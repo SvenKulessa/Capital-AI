@@ -458,3 +458,14 @@ test('brand OS consumer descriptors and native draft templates preserve host and
  assert.throws(()=>buildUniverseBrandProjection('web',p,{...a,source:{...a.source,rightsReference:'unknown'}},t));
  assert.throws(()=>buildUniverseBrandProjection('web',p,{...a,derivation:{...a.derivation,thirdPartyVisualAssetsAdded:true}},t));
 });
+
+test('Universe identity ring is deterministic, seven-color, bounded and non-authorizing', async()=>{
+ const {brandIdentityGeometry,brandIdentitySvg,BRAND_COLORS}=await import('../shared/hub-branding.mjs');
+ const g=brandIdentityGeometry(),svg=brandIdentitySvg();
+ assert.deepEqual(g.map(p=>p.color),Object.values(BRAND_COLORS));
+ assert.equal(new Set(g.map(p=>p.family)).size,7);
+ assert.ok(g.every(p=>p.x>=10&&p.x<=90&&p.y>=10&&p.y<=90));
+ assert.equal(svg,brandIdentitySvg());
+ assert.doesNotMatch(svg,/<(?:script|image|use)\b|href=/i);
+ assert.equal((svg.match(/<circle/g)||[]).length,8);
+});
