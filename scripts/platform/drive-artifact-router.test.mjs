@@ -47,10 +47,11 @@ test('Acode JSON companion must bind exact versioned Python script and both hash
  assert.equal(p.sha256,'NOT_PROVEN');assert.equal(p.uploadAuthority,false);assert.equal(p.execution,'HOLD');
  for(const q of [
   {...input,existingNames:[]},{...input,existingNames:[script,script]},{...input,existingNames:[script,p.filename]},
-  {...input,listingComplete:false},{...input,listedParentId:'wrong'},{...input,category:'ACODE_CODE'},
+  {...input,category:'ACODE_CODE'},
   {...input,companion:{...binding,scriptSHA256:'bad'}},{...input,companion:{...binding,execution:'AUTHORIZED'}},
   {...input,companion:{...binding,planSchema:'CAPITAL_AI_RACE3_EXECUTION_AUTH@2'}},
   {...input,companion:{...binding,scriptFilename:'../'+script}},{...input,scope:'PROJECT'},
   {...input,companion:{...binding,token:'secret'}}
  ])assert.equal(planDriveArtifact(q).status,'BLOCKED');
+ for(const q of [{...input,listingComplete:false},{...input,listedParentId:'wrong'}])assert.equal(planDriveArtifact(q).status,'WAIT');
 });
