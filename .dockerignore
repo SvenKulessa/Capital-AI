@@ -625,3 +625,5 @@
 !server/agent-race/
 !server/agent-race/dobbie-runner.mjs
 !server/agent-race/dobbie-runner.test.mjs
+!server/agent-race/guest-entry.mjs
+!server/agent-race/guest-entry.test.mjs
