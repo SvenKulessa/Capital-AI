@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AgentRaceDashboard } from './AgentRaceDashboard';
 
 import { getRaceMissionPreview } from '../../../shared/agent-race-mission.mjs';
 
@@ -51,6 +52,7 @@ export function AgentRacePage() {
         <button type="button" onClick={() => setChoice(null)} className="min-h-11 rounded-lg border border-slate-600 px-4 focus-visible:outline focus-visible:outline-cyan-300">Neu starten</button>
         <a href="/" className="ml-4 inline-flex min-h-11 items-center text-cyan-200 underline">Zur Startseite</a>
       </div>
+      <AgentRaceDashboard />
     </section>
   );
 }

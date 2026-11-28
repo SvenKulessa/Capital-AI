@@ -512,7 +512,7 @@ export function createApp(root = defaultRoot, options = {}) {
   const marketQuoteLimit = createLimiter(120);
   const marketEvidenceLimit = createLimiter(60);
   const runtimeEnv = options.env || process.env;
-  const raceGuest = createRaceGuestEntry({enabled:runtimeEnv.AGENT_RACE_GUEST_ENABLED==='true',directory:runtimeEnv.AGENT_RACE_GUEST_DIR,keyHex:runtimeEnv.AGENT_RACE_GUEST_HMAC_KEY,renderAvatar:options.raceGuestRenderer});
+  const raceGuest = createRaceGuestEntry({enabled:runtimeEnv.AGENT_RACE_GUEST_ENABLED==='true',directory:runtimeEnv.AGENT_RACE_GUEST_DIR,keyHex:runtimeEnv.AGENT_RACE_GUEST_HMAC_KEY,renderAvatar:options.raceGuestRenderer,readDashboardAggregate:options.raceDashboardReader});
   const apiRateGate = options.apiRateGate || createApiRateGate();
   const repositoryToolCatalog = createRepositoryToolCatalog({ fetchImpl: options.fetchImpl || fetch, env: runtimeEnv });
   const scorerProxy = createScorerProxy({ env: runtimeEnv, fetchImpl: options.fetchImpl || fetch, sourcePolicy: options.sourcePolicy });

@@ -76,7 +76,7 @@ test('public task catalog is a CLI-readable isolated projection, not a claim or 
  assert.equal(a.headers['Access-Control-Allow-Origin'],undefined);
  assert.equal(a.headers['Cross-Origin-Resource-Policy'],'same-origin');
  a.data.tasks[0].id='changed';assert.equal((await call(g,'tasks',{method:'GET'})).data.tasks[0].id,'trace-check-001');
- for(const path of ['mission','tasks','status']){
+ for(const path of ['mission','tasks','status','dashboard']){
   assert.equal((await call(g,path,{method:'POST'})).status,405);
   assert.equal((await call(g,path,{method:'OPTIONS'})).status,405);
   assert.equal((await call(g,path,{method:'GET',site:'https://foreign.example'})).status,403);
@@ -95,3 +95,5 @@ test('public read rate budget is bounded and never trusts forwarding headers',as
  assert.equal((await call(g,'mission',{method:'GET',client:'192.0.2.3'})).status,200);
  clock+=60000;assert.equal((await call(g,'tasks',{method:'GET'})).status,200);
 });
+
+test('dashboard GET cannot allocate or expose private runner details',async()=>{const g=createRaceGuestEntry();const a=await call(g,'dashboard',{method:'GET'});assert.equal(a.status,200);assert.equal(a.data.registered,null);assert.equal(a.data.active,null);assert.equal(a.headers['Set-Cookie'],undefined);assert.equal(a.headers['Cache-Control'],'no-store')});

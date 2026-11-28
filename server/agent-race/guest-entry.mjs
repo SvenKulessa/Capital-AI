@@ -3,12 +3,13 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { createLimiter } from '../http-security.mjs';
 import { openRaceGenesis } from './dobbie-runner.mjs';
 import { getRaceMissionPreview, getRaceTaskPreview } from '../../shared/agent-race-mission.mjs';
+import { getRaceDashboard } from './dashboard.mjs';
 
 const prefix='/api/agent-race/';
 const cookieName='__Host-race_guest';
 const ttl=86400;
 const hash=x=>createHash('sha256').update(x).digest('hex');
-export function createRaceGuestEntry({enabled=false,directory,keyHex,renderAvatar,origin='https://capital-ai.online',now=Date.now}={}){
+export function createRaceGuestEntry({enabled=false,directory,keyHex,renderAvatar,readDashboardAggregate,origin='https://capital-ai.online',now=Date.now}={}){
   const configured=enabled===true&&typeof directory==='string'&&directory.startsWith('/')&&/^[a-f0-9]{64}$/i.test(keyHex??'')&&typeof renderAvatar==='function';
   const key=configured?Buffer.from(keyHex,'hex'):null;
   const sign=body=>createHmac('sha256',key).update('race-guest-v1:'+body).digest('hex');
@@ -40,7 +41,7 @@ export function createRaceGuestEntry({enabled=false,directory,keyHex,renderAvata
     const limited=()=>{res.setHeader('Retry-After','60');return reply(429,{error:'rate_limited'})};
     // Exact request targets only: do not accept query tokens, fragments or normalized path aliases.
     if(url.search||url.hash||(typeof req.url==='string'&&req.url!==url.pathname))return reply(400,{error:'invalid_request'});
-    const publicReads=[prefix+'mission',prefix+'tasks',prefix+'status'];
+    const publicReads=[prefix+'mission',prefix+'tasks',prefix+'status',prefix+'dashboard'];
     if(publicReads.includes(url.pathname)){
       if(!readGlobal('global')||!readClient(client))return limited();
       if(req.method!=='GET'){res.setHeader('Allow','GET');return reply(405,{error:'method_not_allowed'})}
@@ -49,6 +50,7 @@ export function createRaceGuestEntry({enabled=false,directory,keyHex,renderAvata
       if(req.headers.origin!==undefined&&req.headers.origin!==origin)return reply(403,{error:'origin_denied'});
       if(url.pathname===prefix+'mission')return reply(200,getRaceMissionPreview());
       if(url.pathname===prefix+'tasks')return reply(200,getRaceTaskPreview());
+      if(url.pathname===prefix+'dashboard')return reply(200,await getRaceDashboard({readAggregate:readDashboardAggregate,now}));
       return reply(200,{state:configured?'CONFIGURED_CANDIDATE':'UNAVAILABLE',liveVerified:false});
     }
     if(![prefix+'session',prefix+'join'].includes(url.pathname))return reply(404,{error:'not_found'});
