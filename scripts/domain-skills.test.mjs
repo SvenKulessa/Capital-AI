@@ -432,3 +432,29 @@ test('universal branding projects all five kits from the existing authorities wi
   assert.throws(()=>buildUniverseBrandProjection('web',profile,{...assets,assets:[]},tokens));
   assert.throws(()=>buildUniverseBrandProjection('web',{...profile,palette:{...profile.palette,cyan:'#ffffff'}},assets,tokens));
 });
+
+test('brand OS consumer descriptors and native draft templates preserve host and rights boundaries', async () => {
+ const {buildUniverseBrandTemplates,brandKitDescriptor,buildUniverseBrandProjection}=await import('../shared/hub-branding.mjs');
+ const p=registry.promptContracts.presentation;
+ const a=JSON.parse(read('public/branding/asset-pack/meta/asset-manifest.json'));
+ const t=JSON.parse(read('public/branding/asset-pack/meta/social-render-tokens.json'));
+ const v=buildUniverseBrandTemplates();
+ assert.equal(v.targets.length,10);
+ assert.equal(new Set(v.targets.map(x=>x.kit)).size,5);
+ for(const row of v.targets){
+   assert.equal(row.publicationAllowed,false);assert.equal(row.assetBytesVerified,false);
+   assert.equal(row.permissionExpansion,false);assert.equal(row.commercialAllowed,false);
+   assert.equal(row.providerCalls,0);assert.equal(row.signature.length,7);
+   assert.ok(a.assets.some(x=>'public/branding/asset-pack/'+x.path===row.assetRef));
+ }
+ assert.deepEqual(v.exports.tokenJson,p.palette);
+ for(const k of p.signature){assert.ok(v.exports.css.includes('--u7-'+k));assert.ok(v.exports.androidXml.includes('u7_'+k));}
+ assert.equal(v.providerTemplates.chatgpt.systemColorOverrides,false);
+ assert.equal(v.providerTemplates.google.oauthMutationAllowed,false);
+ assert.equal(v.providerTemplates.microsoft.card.type,'AdaptiveCard');
+ assert.equal(v.providerTemplates.microsoft.iconFilesProduced,false);
+ assert.throws(()=>brandKitDescriptor('__proto__'));
+ assert.throws(()=>buildUniverseBrandProjection('web',{...p,logo:{...p.logo,path:'other.jpg'}},a,t));
+ assert.throws(()=>buildUniverseBrandProjection('web',p,{...a,source:{...a.source,rightsReference:'unknown'}},t));
+ assert.throws(()=>buildUniverseBrandProjection('web',p,{...a,derivation:{...a.derivation,thirdPartyVisualAssetsAdded:true}},t));
+});
