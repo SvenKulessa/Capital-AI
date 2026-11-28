@@ -628,3 +628,6 @@
 !server/agent-race/dobbie-runner.test.mjs
 !server/agent-race/guest-entry.mjs
 !server/agent-race/guest-entry.test.mjs
+!server/agent-race/aggregate-reader.mjs
+!server/agent-race/dashboard.mjs
+!server/agent-race/dashboard.test.mjs
