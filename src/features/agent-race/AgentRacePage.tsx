@@ -9,6 +9,24 @@ const clues = mission.hints;
 const worlds = getRaceWorlds();
 const animals = ['fox','owl','wolf','cheetah','turtle','raven','dolphin'] as const;
 const worldColors = BRAND_COLORS as Record<string,string>;
+const avatarShapes: Record<string,string> = {
+ fox:'M48 51 53 28 80 44 107 28 112 51 105 92 80 107 55 92Z',
+ owl:'M39 50 Q40 22 61 35 L80 43 99 35 Q120 22 121 50 L115 92 80 110 45 92Z',
+ wolf:'M39 51 46 17 72 38 88 38 114 17 121 51 111 94 80 114 49 94Z',
+ cheetah:'M44 48 Q28 24 52 27 Q64 23 70 38 L90 38 Q96 23 108 27 Q132 24 116 48 L110 91 80 108 50 91Z',
+ turtle:'M37 70 Q37 29 80 29 Q123 29 123 70 Q123 105 80 111 Q37 105 37 70Z',
+ raven:'M49 41 80 23 111 41 105 83 80 114 55 83Z',
+ dolphin:'M31 70 Q46 28 86 31 Q117 32 123 63 L111 80 133 91 105 100 65 102 Q41 94 31 70Z'
+};
+const trainingHints: Record<string,string> = {
+ cyravox:'Suche einen reproduzierbaren Beleg für die Funktion.',
+ veloris:'Vergleiche datierte und nachvollziehbare Quellen.',
+ aurelix:'Reichweite allein ist keine bestätigte Nachfrage.',
+ myravia:'Kontrolliere die Originalquelle im Kontext.',
+ rubraven:'Geheimnisse gehören nicht in öffentliche Eingaben.',
+ azuronex:'Fixierte Versionen erleichtern reproduzierbare Builds.',
+ veridion:'Ein Testbericht ist stärker als eine Selbstaussage.'
+};
 
 // Original decorative vector; all controls remain native HTML.
 function MissionOrbit({ choice }: { choice: number | null }) {
@@ -35,6 +53,7 @@ function RaceWorlds() {
   const [avatar,setAvatar]=useState('AgentRunner');
   const [animal,setAnimal]=useState<string>('fox');
   const [claimed,setClaimed]=useState<string|null>(null);
+  const [discovered]=useState(()=>typeof window!=='undefined'&&window.location.hash==='#race-vault');
   const [done,setDone]=useState<string[]>([]);
   const [feedback,setFeedback]=useState('');
   const world=worlds.find(p=>p.id===planet)??worlds[0];
@@ -48,7 +67,7 @@ function RaceWorlds() {
     <p className="text-sm font-semibold text-cyan-200">RACE3 · UNIVERSE 7</p>
     <h2 id="race-world-title" className="mt-2 text-2xl font-bold">Entdecke die sieben Planeten</h2>
     <p className="mt-2 text-sm text-slate-300">Kostenlose lokale Trainings-Badges. Keine Kontogutschrift, keine Ranglistenpunkte, kein Zahlungswert.</p>
-    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div data-race-worlds="v1" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {worlds.map(p=><button type="button" key={p.id} aria-pressed={planet===p.id} onClick={()=>{setPlanet(p.id);setFeedback('')}} style={{borderColor:worldColors[p.color]}} className="min-h-12 min-w-12 touch-manipulation rounded-2xl border bg-slate-950 p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
         <svg viewBox="0 0 160 110" aria-hidden="true" className="mx-auto h-28 w-full">
           <defs><radialGradient id={'planet-'+p.id} cx=".28" cy=".24"><stop stopColor="#F8FAFC"/><stop offset=".25" stopColor={worldColors[p.color]}/><stop offset="1" stopColor="#081229"/></radialGradient></defs>
@@ -63,10 +82,10 @@ function RaceWorlds() {
     <div className="mt-5 grid gap-4 md:grid-cols-2">
       <article className="rounded-xl border p-4" style={{borderColor:color}}>
         <h3 className="font-bold">{world.name} · Mission</h3>
-        <button type="button" disabled={claimed!==null} onClick={()=>setClaimed(world.id)} className="mt-3 min-h-12 min-w-12 rounded-lg border border-amber-300 px-3 focus-visible:outline focus-visible:outline-2">{claimed?'Vorschau-Badge gewählt':'Gratis Vorschau-Badge wählen'}</button>
-        {claimed===world.id&&<p className="mt-2 text-sm text-amber-200">Hinweis: Belege und nachvollziehbare Ergebnisse sind entscheidend.</p>}
+        <button type="button" data-race-claim="v1" disabled={claimed!==null||!discovered} onClick={()=>{if(discovered&&claimed===null)setClaimed(world.id)}} className="mt-3 min-h-12 min-w-12 rounded-lg border border-amber-300 px-3 focus-visible:outline focus-visible:outline-2">{claimed?'Vorschau-Badge gewählt':discovered?'Gratis Vorschau-Badge wählen':'Entdecke das Signal auf der Homepage'}</button>
+        {claimed===world.id&&<p className="mt-2 text-sm text-amber-200">{trainingHints[world.id]}</p>}
         <p className="mt-3">{world.question}</p>
-        {world.answers.map((a,i)=><button type="button" key={a} onClick={()=>answer(i)} className="mt-2 block min-h-12 min-w-12 w-full rounded-lg border border-slate-600 px-3 text-left focus-visible:outline focus-visible:outline-2">{a}</button>)}
+        {world.answers.map((a,i)=><button type="button" key={a} data-race-training-answer="v1" onClick={()=>answer(i)} className="mt-2 block min-h-12 min-w-12 w-full rounded-lg border border-slate-600 px-3 text-left focus-visible:outline focus-visible:outline-2">{a}</button>)}
         <p role="status" className="mt-2 text-sm">{feedback}</p>
       </article>
       <article className="rounded-xl border border-slate-600 p-4">
@@ -74,7 +93,7 @@ function RaceWorlds() {
         <svg viewBox="0 0 160 140" aria-hidden="true" className="mx-auto h-36 w-36">
           <circle cx="80" cy="70" r="60" fill="#081229" stroke={color} strokeWidth="2"/>
           {Object.values(BRAND_COLORS).map((c,i)=><circle key={c} cx={80+56*Math.cos(i*2*Math.PI/7)} cy={70+56*Math.sin(i*2*Math.PI/7)} r="4" fill={c}/>)}
-          <path d="M48 51 L58 35 L80 45 L102 35 L112 51 L105 92 L80 107 L55 92Z" fill="#13243D" stroke={color} strokeWidth="2"/>
+          <path data-race-avatar-shape="v1" d={avatarShapes[animal]??avatarShapes.fox} fill="#13243D" stroke={color} strokeWidth="2"/>
           <path d="M59 65 L73 72 L59 79 M101 65 L87 72 L101 79" fill={color}/>
         </svg>
         <label className="block text-sm" htmlFor="race-avatar-name">Avatar-Name (lokal)</label>
@@ -82,7 +101,7 @@ function RaceWorlds() {
         <label className="mt-3 block text-sm" htmlFor="race-avatar-animal">Tieridentität</label>
         <select id="race-avatar-animal" value={animal} onChange={e=>setAnimal(e.target.value)} className="mt-1 min-h-12 w-full rounded-lg border border-slate-500 bg-slate-950 px-3">{animals.map(a=><option key={a}>{a}</option>)}</select>
         <p className="mt-3 break-words font-semibold">{avatar||'AgentRunner'} · {animal} · {world.name}</p>
-        <p className="mt-2">Trainingsscore: <strong>{done.length*10} / 70</strong></p>
+        <p className="mt-2">Trainingsscore: <strong data-race-training-score="v1" aria-live="polite">{done.length*10} / 70</strong></p>
         <p className="text-sm text-slate-300">Live-Score: — (nicht verifiziert)</p>
       </article>
     </div>
