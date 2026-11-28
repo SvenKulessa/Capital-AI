@@ -136,3 +136,36 @@ test('Genesis uses canonical VIE graphic renderer in offline card mode',async()=
  const image=await renderRaceGenesisCard({name:'Runner TEST',animal:'owl',strength:'Analytik',secondary:'Sicherheit'});
  assert.equal(image.png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
 });
+
+test('HUD binds chat to one owner, keeps score unknown, and searches only opted-in aliases',async()=>{
+ const {mkdtemp,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {openRaceGenesis,registerRaceHudMcp,RACE_HUD_URI}=await import('./dobbie-runner.mjs');
+ const directory=await mkdtemp(join(tmpdir(),'race-hud-'));
+ const png=Buffer.alloc(33);Buffer.from('89504e470d0a1a0a','hex').copy(png);
+ let p={authenticated:true,raceId:'race1',tenantId:'tenant1',ownerId:'owner1',chatVerified:true,chatId:'chat1'},consent=false,t=1000000,receipt=null;
+ const options={directory,readPrincipal:async()=>p,renderAvatar:async()=>({png}),readConsent:async()=>consent,readScore:async()=>receipt,clock:()=>t};
+ let store;
+ try{
+  store=await openRaceGenesis(options);const x=await store.enter();
+  await assert.rejects(store.hud(),/RACE_CHAT_BINDING/);await store.bindChat();
+  let d=await store.hud();assert.equal(d.points,null);assert.equal(d.registered,1);assert.equal(d.active,0);
+  await assert.rejects(store.markPresence(),/RACE_CONSENT/);consent=true;
+  await store.markPresence();await store.markPresence();assert.equal((await store.hud()).active,1);
+  assert.equal((await store.findPlayer('Pippi Langstrumpf')).status,'NOT_FOUND_OR_PRIVATE');
+  receipt={verified:true,raceId:'race1',tenantId:'tenant1',ownerId:'owner1',agentId:x.runnerId,points:5,observedAt:t,evidenceSha256:hash('a')};
+  assert.equal((await store.hud()).points,5);t+=301000;assert.equal((await store.hud()).points,null);assert.equal((await store.hud()).active,0);
+  p={...p,ownerId:'owner2'};await store.enter();await assert.rejects(store.bindChat(),/RACE_CHAT_OWNER_MISMATCH/);await assert.rejects(store.hud());
+  p={...p,chatId:'chat2'};await store.bindChat();await store.directoryConsent({alias:'Pippi Langstrumpf',enabled:true});
+  p={...p,ownerId:'owner1',chatId:'chat1'};assert.equal((await store.findPlayer('Pippi Langstrumpf')).status,'OPTED_IN_ALIAS_FOUND');
+  const tools=new Map(),resources=new Map();registerRaceHudMcp({registerTool:(n,c,f)=>tools.set(n,{c,f}),registerResource:(n,u,c,f)=>resources.set(u,f)},{getStore:async()=>store});
+  const out=await tools.get('race_hud').f({},{});assert.equal(out.structuredContent.avatarBase64,undefined);assert.ok(out._meta.avatarBase64);
+  assert.equal((await resources.get(RACE_HUD_URI)()).contents[0].mimeType,'text/html;profile=mcp-app');
+  await assert.rejects(tools.get('race_hud').f({ownerId:'owner2'},{}));
+  p={...p,ownerId:'owner2',chatId:'chat2'};await store.directoryConsent({enabled:false});
+  p={...p,ownerId:'owner1',chatId:'chat1'};assert.equal((await store.findPlayer('Pippi Langstrumpf')).status,'NOT_FOUND_OR_PRIVATE');
+  store.close();store=null;store=await openRaceGenesis(options);assert.equal((await store.hud()).registered,2);
+  p={...p,chatVerified:false};await assert.rejects(store.hud(),/RACE_CHAT_AUTH/);
+ }finally{store?.close();await rm(directory,{recursive:true,force:true})}
+});
