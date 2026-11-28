@@ -2,7 +2,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createLimiter } from '../http-security.mjs';
 import { openRaceGenesis } from './dobbie-runner.mjs';
-import { getRaceMissionPreview } from '../../shared/agent-race-mission.mjs';
+import { getRaceMissionPreview, getRaceTaskPreview } from '../../shared/agent-race-mission.mjs';
 
 const prefix='/api/agent-race/';
 const cookieName='__Host-race_guest';
@@ -25,25 +25,38 @@ export function createRaceGuestEntry({enabled=false,directory,keyHex,renderAvata
     return hash('race-owner-v1:'+m[1]);
   };
   const globalLimit=createLimiter(12,60000,1,now), clientLimit=createLimiter(8,60000,1024,now);
+  // Public reads have their own bounded budget, independent of guest allocation.
+  const readGlobal=createLimiter(600,60000,1,now), readClient=createLimiter(120,60000,1024,now);
   let inFlight=0;
   return {async handle(req,res,url,json){
-    if(!url.pathname.startsWith(prefix))return false;
+    if(!url.pathname.startsWith(prefix)&&url.pathname!==prefix.slice(0,-1))return false;
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Robots-Tag','noindex, nofollow');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy','same-origin');
     const reply=(status,data)=>{json(res,status,data);return true};
-    if(url.search)return reply(400,{error:'invalid_request'});
-    if(url.pathname===prefix+'mission'){
+    const bodyPresent=()=>Boolean(req.headers['transfer-encoding']||req.headers['content-encoding']||(req.headers['content-length']&&req.headers['content-length']!=='0'));
+    const client=req.socket.remoteAddress||'unknown';
+    const limited=()=>{res.setHeader('Retry-After','60');return reply(429,{error:'rate_limited'})};
+    // Exact request targets only: do not accept query tokens, fragments or normalized path aliases.
+    if(url.search||url.hash||(typeof req.url==='string'&&req.url!==url.pathname))return reply(400,{error:'invalid_request'});
+    const publicReads=[prefix+'mission',prefix+'tasks',prefix+'status'];
+    if(publicReads.includes(url.pathname)){
+      if(!readGlobal('global')||!readClient(client))return limited();
       if(req.method!=='GET'){res.setHeader('Allow','GET');return reply(405,{error:'method_not_allowed'})}
-      if(req.headers['transfer-encoding']||(req.headers['content-length']&&req.headers['content-length']!=='0'))return reply(400,{error:'body_not_allowed'});
-      return reply(200,getRaceMissionPreview());
+      if(bodyPresent())return reply(400,{error:'body_not_allowed'});
+      // Public metadata permits CLI reads without Origin, never grants CORS.
+      if(req.headers.origin!==undefined&&req.headers.origin!==origin)return reply(403,{error:'origin_denied'});
+      if(url.pathname===prefix+'mission')return reply(200,getRaceMissionPreview());
+      if(url.pathname===prefix+'tasks')return reply(200,getRaceTaskPreview());
+      return reply(200,{state:configured?'CONFIGURED_CANDIDATE':'UNAVAILABLE',liveVerified:false});
     }
-    if(url.pathname===prefix+'status'&&req.method==='GET')return reply(200,{state:configured?'CONFIGURED_CANDIDATE':'UNAVAILABLE',liveVerified:false});
     if(![prefix+'session',prefix+'join'].includes(url.pathname))return reply(404,{error:'not_found'});
     if(req.method!=='POST'){res.setHeader('Allow','POST');return reply(405,{error:'method_not_allowed'})}
     if(req.headers.origin!==origin||(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return reply(403,{error:'origin_denied'});
-    if(req.headers['transfer-encoding']||(req.headers['content-length']&&req.headers['content-length']!=='0'))return reply(400,{error:'body_not_allowed'});
+    if(bodyPresent())return reply(400,{error:'body_not_allowed'});
     if(!configured)return reply(503,{error:'guest_entry_unavailable'});
-    if(!globalLimit('global')||!clientLimit(req.socket.remoteAddress||'unknown'))return reply(429,{error:'rate_limited'});
+    if(!globalLimit('global')||!clientLimit(client))return limited();
     if(url.pathname===prefix+'session'){
       if(!read(req))res.setHeader('Set-Cookie',cookieName+'='+issue()+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+ttl);
       return reply(200,{state:'SESSION_ISSUED'});

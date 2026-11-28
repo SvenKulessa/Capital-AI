@@ -18,3 +18,19 @@ export function getRaceMissionPreview() {
     liveVerified: false,
   };
 }
+
+// Explicit public task projection; never an assignment, claim or scoring authority.
+export function getRaceTaskPreview() {
+  const mission = getRaceMissionPreview();
+  return {
+    schema: 'CAPITAL_AI_AGENT_RACE_TASK_PREVIEW@1',
+    missionId: mission.id,
+    state: 'PREVIEW_ONLY',
+    tasks: [{ id: 'trace-check-001', title: 'Digitale Spur prüfen', description: 'Wähle in der lokalen Spielvorschau das bestätigte Signal.', route: '/agent-race', state: 'PREVIEW_ONLY' }],
+    assignmentAvailable: false,
+    submissionAvailable: false,
+    points: null,
+    publicationAllowed: false,
+    liveVerified: false,
+  };
+}
