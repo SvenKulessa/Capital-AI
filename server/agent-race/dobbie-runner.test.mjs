@@ -154,6 +154,8 @@ test('HUD binds chat to one owner, keeps score unknown, and searches only opted-
   await assert.rejects(store.markPresence(),/RACE_CONSENT/);consent=true;
   await store.markPresence();await store.markPresence();assert.equal((await store.hud()).active,1);
   assert.equal((await store.findPlayer('Pippi Langstrumpf')).status,'NOT_FOUND_OR_PRIVATE');
+  assert.equal((await store.findPlayer(' ÄÖ 7 ')).status,'NOT_FOUND_OR_PRIVATE');
+  for(const alias of ['  ','--','<script>','a','a\nb'])await assert.rejects(store.findPlayer(alias),/RACE_ALIAS_INVALID/);
   receipt={verified:true,raceId:'race1',tenantId:'tenant1',ownerId:'owner1',agentId:x.runnerId,points:5,observedAt:t,evidenceSha256:hash('a')};
   assert.equal((await store.hud()).points,5);t+=301000;assert.equal((await store.hud()).points,null);assert.equal((await store.hud()).active,0);
   p={...p,ownerId:'owner2'};await store.enter();await assert.rejects(store.bindChat(),/RACE_CHAT_OWNER_MISMATCH/);await assert.rejects(store.hud());
