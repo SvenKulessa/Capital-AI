@@ -16,6 +16,7 @@
 !.agents/contracts/
 !.agents/contracts/acode-shared-delivery.json
 !.agents/contracts/drive-artifact-routing.json
+!.agents/contracts/agent-race.json
 !.github/
 !.github/agents/
 !.github/workflows/
@@ -199,6 +200,10 @@
 !scripts/growth/product-channel-intelligence.test.mjs
 !scripts/growth/product-market-research.mjs
 !scripts/growth/product-market-research.test.mjs
+!scripts/growth/agent-race-candidate.mjs
+!scripts/growth/agent-race-candidate.test.mjs
+!scripts/growth/agent-race-distribution.mjs
+!scripts/growth/agent-race-distribution.test.mjs
 !docs/product/
 !docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
 !scripts/growth/growth-intelligence-image-drafts.mjs
