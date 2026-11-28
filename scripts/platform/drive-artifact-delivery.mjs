@@ -108,6 +108,12 @@ function validCompanionBytes(bytes,binding,authorization){
  */
 export async function deliverDriveArtifact({request,bytes,provider,authorization}={}){
   if(!request || request.project!=='CAPITAL-AI')return deny('PROJECT_SCOPE_MISMATCH');
+  // Snapshot the new companion metadata before any asynchronous connector call.
+  // A caller may not substitute an approved plan/script pair while listing is pending.
+  if(request.category==='ACODE_COMPANION'){
+    request={...request,companion:request.companion?{...request.companion}:null};
+    authorization=authorization?{...authorization}:null;
+  }
   if(!bytesOk(bytes))return deny('INVALID_OR_OVERSIZED_BYTES');
   if(!authorization || authorization.project!=='CAPITAL-AI' ||
      authorization.operation!=='CREATE_ONLY' || authorization.approved!==true)
