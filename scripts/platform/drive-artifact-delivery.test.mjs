@@ -277,3 +277,26 @@ test('host writer ignores caller provider override and holds on tampered readbac
   assert.equal((await writer.deliver({request,bytes:content,authorization:auth})).status,'HOLD');
   assert.equal(written.length,1);
 });
+
+test('paired JSON delivery verifies exact plan bytes, authorization and actual script readback',async()=>{
+ const script='2026-11-28_PLATFORM_CHATGPT_RACE3_TERMINX_v3.py',scriptBytes=Buffer.from('fixture python');
+ const plan={schema:'CAPITAL_AI_RACE3_MERGE_PLAN@2',repository:'SvenKulessa/Capital-AI',character:'DOBBIE',main:'a'.repeat(40),execution:'HOLD',publication:'HOLD',additionalBudgetEUR:0,items:[{pr:976,head:'b'.repeat(40),purpose:'review',expectedChecks:['Docker Security Gate','Domain Governance']}]};
+ const bytes=Buffer.from(JSON.stringify(plan,null,2)+'\n');
+ const companion={execution:'HOLD',planSchema:plan.schema,scriptFilename:script,scriptSHA256:hash(scriptBytes),planSHA256:hash(bytes)};
+ const req={...request,scope:'ACODE',category:'ACODE_COMPANION',domain:'PLATFORM',date:'2026-11-28',topic:'RACE3_TERMINX',extension:'json',companion};
+ const authorization={...auth,scriptFilename:script,scriptSHA256:companion.scriptSHA256,planSHA256:companion.planSHA256};
+ const {p,records,written}=mock();
+ const id='1PairedPythonFixture';records.set(id,{id,name:script,parents:[acodeFolder],bytes:scriptBytes});
+ for(const args of [{bytes:Buffer.from('{}')},{authorization:auth},{request:{...req,companion:{...companion,scriptSHA256:'c'.repeat(64)}}}]){
+  assert.equal((await deliverDriveArtifact({request:req,bytes,provider:p,authorization,...args})).status,'HOLD');
+ }
+ records.get(id).bytes=Buffer.from('tampered script');
+ assert.equal((await deliverDriveArtifact({request:req,bytes,provider:p,authorization})).status,'HOLD');
+ assert.equal(written.length,0);
+ records.get(id).bytes=scriptBytes;
+ const out=await deliverDriveArtifact({request:req,bytes,provider:p,authorization});
+ assert.equal(out.status,'VERIFIED_CREATED');assert.equal(out.filename,script.replace(/\.py$/,'.json'));
+ assert.equal(out.sha256,hash(bytes));assert.equal(written.length,1);
+ assert.equal((await deliverDriveArtifact({request:req,bytes,provider:p,authorization})).status,'HOLD');
+ assert.equal(written.length,1);
+});
