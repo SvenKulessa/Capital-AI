@@ -545,6 +545,7 @@
 !scripts/solo2-config.test.mjs
 # Offline artifact routing tests/metadata only; no credentials or transfer clients.
 !scripts/platform/
+!scripts/platform/acode-shared-delivery.mjs
 !scripts/platform/drive-artifact-router.mjs
 !scripts/platform/drive-artifact-router.test.mjs
 !scripts/platform/drive-artifact-delivery.mjs
