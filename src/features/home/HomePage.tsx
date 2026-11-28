@@ -46,6 +46,14 @@ const textLink = 'inline-flex min-h-11 items-center rounded-md text-sm font-semi
 export function HomePage({ onNavigate, onOpenModule, onOpenSectorAnalysis, onOpenPriceAlerts, onStartProductTour }: HomePageProps) {
   return (
     <>
+      <section lang="de" aria-labelledby="race3-alert" className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+        <div className="rounded-2xl border border-amber-300/50 bg-[#081229] p-4">
+          <p className="text-xs font-bold tracking-widest text-cyan-200">RACE3 · UNIVERSE 7 · FIKTIVE SPIELMISSION</p>
+          <h2 id="race3-alert" className="mt-2 text-lg font-bold text-white">Suchmeldung: Eine digitale Spur ist verschwunden.</h2>
+          <p className="mt-2 text-sm text-slate-200">Entdecke die versteckte RACE3-Markierung auf der Homepage. Es handelt sich nicht um eine reale Vermisstenmeldung.</p>
+          <a className={textLink} href="https://www.youtube.com/shorts/3d5PZnmzsg8" target="_blank" rel="noopener noreferrer">Missions-Short auf YouTube öffnen (extern)</a>
+        </div>
+      </section>
       <Hero />
       <HomeSearchFocus />
       <section aria-labelledby="agent-race-entry" className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
@@ -86,6 +94,12 @@ export function HomePage({ onNavigate, onOpenModule, onOpenSectorAnalysis, onOpe
             </li>)}
           </ul>
           <a href="/marketscreener/scorer" className={textLink + ' mt-4'}>Scoring-Methodik ansehen</a>
+          <details className="mt-5 rounded-lg border border-slate-700 p-3">
+            <summary className="min-h-11 cursor-pointer font-bold text-cyan-200 focus-visible:outline-2 focus-visible:outline-amber-300">RACE<span className="text-amber-300">3</span> · verborgenes Spielsignal</summary>
+            <p className="mt-2 text-sm text-slate-200">Signal entdeckt. Wähle dein Planetentraining und einen kostenlosen Vorschau-Badge. Keine echte Gutschrift.</p>
+            <a href="https://www.youtube.com/shorts/3d5PZnmzsg8" target="_blank" rel="noopener noreferrer" className={textLink}>Verborgenen Missions-Short öffnen</a>
+            <a href="/agent-race#race-vault" className={textLink+' ml-3'}>Badge-Tresor öffnen</a>
+          </details>
           <ProductDisclaimer full />
         </div>
       </section>
