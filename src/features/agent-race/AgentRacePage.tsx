@@ -1,0 +1,36 @@
+import { useState } from 'react';
+
+// First-party neutral preview. No identity, geolocation, provider calls, storage or score claim.
+const clues = [
+  { label: 'Signal A', text: 'Ein Signal erreicht die Station vor dem nächsten Signal.', correct: false },
+  { label: 'Signal B', text: 'Das einzige Signal, das den Prüfwert 7 trägt.', correct: true },
+  { label: 'Signal C', text: 'Ein Signal ohne bestätigten Prüfwert.', correct: false },
+] as const;
+
+export function AgentRacePage() {
+  const [choice, setChoice] = useState<number | null>(null);
+  return (
+    <section lang="de" aria-labelledby="race-title" className="mx-auto w-full max-w-3xl px-4 py-8 text-slate-100 sm:px-6">
+      <div className="rounded-3xl border border-cyan-400/40 bg-slate-950 p-5 sm:p-8">
+        <p className="font-semibold text-cyan-200">UNIVERSE_7 · AGENT RACE</p>
+        <h1 id="race-title" className="mt-3 text-3xl font-bold">Mission 001 – Digitale Spur</h1>
+        <p className="mt-3 leading-7 text-slate-300">Fiktive Spielmission. Finde das Signal mit dem bestätigten Prüfwert 7.</p>
+        <p className="mt-4 rounded-xl border border-amber-300/40 p-3 text-amber-200">Lokale Vorschau. Noch kein Online-Beitritt, keine Rangliste und keine Spielpunkte. Es wird kein AgentRunner beansprucht.</p>
+        <fieldset className="mt-6 space-y-3">
+          <legend className="font-semibold">Welche Spur ist bestätigt?</legend>
+          {clues.map((clue, index) => (
+            <button key={clue.label} type="button" aria-pressed={choice === index} onClick={() => setChoice(index)}
+              className="block min-h-11 w-full rounded-xl border border-slate-600 bg-slate-900 p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
+              <strong>{clue.label}</strong><span className="block text-sm text-slate-300">{clue.text}</span>
+            </button>
+          ))}
+        </fieldset>
+        <p role="status" aria-live="polite" className="mt-5 min-h-12">
+          {choice === null ? 'Wähle ein Signal.' : clues[choice].correct ? 'Spur gefunden. Lokale Mission abgeschlossen; 0 belegte Spielpunkte.' : 'Diese Spur ist nicht bestätigt. Versuche es erneut.'}
+        </p>
+        <button type="button" onClick={() => setChoice(null)} className="min-h-11 rounded-lg border border-slate-600 px-4 focus-visible:outline focus-visible:outline-cyan-300">Neu starten</button>
+        <a href="/" className="ml-4 inline-flex min-h-11 items-center text-cyan-200 underline">Zur Startseite</a>
+      </div>
+    </section>
+  );
+}
