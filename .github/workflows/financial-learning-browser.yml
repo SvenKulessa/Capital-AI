@@ -6,6 +6,7 @@ on:
       - 'package-lock.json'
       - 'vite.config.ts'
       - 'src/features/learning/**'
+      - 'src/features/agent-race/**'
       - 'src/features/analysis/**'
       - 'src/features/screener/EnterpriseScorerDashboard.tsx'
       - 'src/index.css'

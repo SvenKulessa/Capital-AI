@@ -33,10 +33,10 @@ export function AgentRaceDashboard(){
   return <section id="live-dashboard" aria-labelledby="race-dashboard-title" className="mt-8 rounded-2xl border border-violet-400/40 bg-slate-950 p-4 sm:p-6">
     <p className="text-sm font-semibold text-cyan-200">UNIVERSE_7 · AGENT RACE</p>
     <h2 id="race-dashboard-title" className="mt-2 text-2xl font-bold">Live Dashboard</h2>
-    <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div className="rounded-xl border border-cyan-400/40 p-3"><dt>Registriert</dt><dd className="text-2xl font-bold">{data.registered??'—'}</dd></div>
-      <div className="rounded-xl border border-green-400/40 p-3"><dt>Aktiv · 5 Min.</dt><dd className="text-2xl font-bold">{data.active??'—'}</dd></div>
-      <div className="rounded-xl border border-amber-400/40 p-3"><dt>Social Challenge</dt><dd className="text-2xl font-bold">2 Plattformen</dd></div>
+    <dl data-race-metrics="v1" className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="min-w-0 rounded-xl border border-cyan-400/40 p-3"><dt>Registriert</dt><dd className="text-xl font-bold tabular-nums sm:text-2xl">{data.registered??'—'}</dd></div>
+      <div className="min-w-0 rounded-xl border border-cyan-400/40 p-3"><dt>Aktiv · 5 Min.</dt><dd className="text-xl font-bold tabular-nums sm:text-2xl">{data.active??'—'}</dd></div>
+      <div className="min-w-0 rounded-xl border border-amber-400/40 p-3"><dt>Social Challenge</dt><dd className="text-xl font-bold tabular-nums sm:text-2xl">2 Plattformen</dd></div>
     </dl>
     <p role="status" className="mt-3 text-sm text-slate-300">{data.state==='VERIFIED'?'Verifizierter Aggregat-Readback. Aktualisierung alle 30 Sekunden bei sichtbarer Seite.':'Keine Live-Spielerdaten verifiziert. Unbekannt ist nicht null Spieler.'}</p>
     <article className="mt-5 rounded-xl border border-slate-600 p-4">
@@ -48,7 +48,7 @@ export function AgentRaceDashboard(){
       </ol>
       <p className="mt-3 text-sm text-amber-200">Entwurf · Veröffentlichung gesperrt · keine Punkte ohne Evidence.</p>
       <p className="mt-2 text-sm text-slate-300">Keine realen Vermisstenmeldungen, keine fremden Figuren ohne Rechte, keine automatischen Mehrfachkonten.</p>
-      <a className="mt-3 inline-flex min-h-11 items-center text-cyan-200 underline focus-visible:outline focus-visible:outline-2" href="/agent-race">Spiel-Link</a>
+      <a className="mt-3 inline-flex min-h-12 min-w-12 touch-manipulation items-center rounded-lg border border-cyan-400/40 px-4 py-3 text-cyan-200 underline focus-visible:outline focus-visible:outline-2" href="/agent-race">Spiel-Link</a>
     </article>
   </section>;
 }

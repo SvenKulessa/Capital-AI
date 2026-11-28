@@ -42,7 +42,7 @@ async function navigate(path) {
   for (let attempt = 0; attempt < 120; attempt++) {
     try {
       const target = path === '/' ? '#hub-directory' : path === '/learning/simulator' ? '#sim-title'
-        : path.startsWith('/learning') ? '.hub-navigation nav.hub-tab-strip' : 'main,nav,header';
+        : path === '/agent-race' ? '[data-race-layout="v1"]' : path.startsWith('/learning') ? '.hub-navigation nav.hub-tab-strip' : 'main,nav,header';
       const ready = await evaluate("document.readyState === 'complete' && !!document.querySelector(" + JSON.stringify(target) + ")");
       if (ready) { await pause(800); return; }
     } catch { /* navigation in progress */ }
@@ -381,6 +381,55 @@ try {
       }
     }
   }
+  // Real browser smoke: local puzzle only, never issue a guest session or award.
+  for (const viewport of [{width:320,height:800,mobile:true},{width:390,height:844,mobile:true},{width:768,height:1024,mobile:true},{width:1440,height:900,mobile:false}]) {
+    await send('Emulation.setDeviceMetricsOverride',{...viewport,deviceScaleFactor:2});
+    await send('Emulation.setTouchEmulationEnabled',{enabled:viewport.mobile});
+    await navigate('/agent-race');
+    await evaluate(`document.querySelector('[aria-labelledby="cookie-consent-v3-title"] button[data-consent-choice="necessary"]')?.click()`);
+    await pause(200);
+    const layout=await evaluate(String.raw`(() => {
+      const root=document.querySelector('[data-race-layout]');
+      const grid=root.querySelector('[data-race-signals]');
+      const svg=root.querySelector('[data-race-orbit]');
+      const metrics=root.querySelector('[data-race-metrics]');
+      const controls=[...root.querySelectorAll('button,a[href]')];
+      return {overflow:Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth),
+        grid:getComputedStyle(grid).display,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+        metricsGrid:getComputedStyle(metrics).display,count:grid.querySelectorAll('button').length,
+        smallTargets:controls.filter(e=>{const r=e.getBoundingClientRect();return r.width<48||r.height<48}).length,
+        svg:svg.hasAttribute('viewBox')&&svg.getAttribute('aria-hidden')==='true'&&svg.getAttribute('focusable')==='false'&&svg.getBoundingClientRect().width>0,
+        unknown:metrics.querySelector('dd').textContent==='—'};
+    })()`);
+    const rec={path:'/agent-race',viewport,raceLayout:layout}; pages.push(rec);
+    if(layout.overflow>2||layout.grid!=='grid'||layout.metricsGrid!=='grid'||layout.columns!==(viewport.width>=768?3:1)||layout.count!==3||layout.smallTargets||!layout.svg||!layout.unknown)
+      failures.push('/agent-race layout regression '+JSON.stringify(layout));
+    await evaluate(`document.querySelectorAll('[data-race-signals] button')[0].focus()`);
+    await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
+    rec.keyboardFocus=await evaluate(`(() => {const b=document.querySelectorAll('[data-race-signals] button')[1];return document.activeElement===b&&b.matches(':focus-visible')&&parseFloat(getComputedStyle(b).outlineWidth)>=2;})()`);
+    await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+    await send('Input.dispatchKeyEvent',{type:'char',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+    await pause(150);
+    rec.selection=await evaluate(`document.querySelectorAll('[data-race-signals] button')[1].getAttribute('aria-pressed')==='true'&&document.querySelector('[data-race-feedback]').textContent.includes('Spur gefunden')`);
+    if(!rec.keyboardFocus||!rec.selection)failures.push('/agent-race keyboard regression '+viewport.width);
+    if(viewport.mobile){
+      const point=await evaluate(`(() => {const b=document.querySelector('[data-race-reset]');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
+      await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+      await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await pause(150);
+      rec.touchReset=await evaluate(`[...document.querySelectorAll('[data-race-signals] button')].every(b=>b.getAttribute('aria-pressed')==='false')`);
+      if(!rec.touchReset)failures.push('/agent-race touch reset regression '+viewport.width);
+    }
+    if(process.env.CAPITAL_AI_BROWSER_EVIDENCE_DIR){
+      await mkdir(process.env.CAPITAL_AI_BROWSER_EVIDENCE_DIR,{recursive:true});
+      await evaluate('window.scrollTo(0,0)');
+      const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+      await writeFile(join(process.env.CAPITAL_AI_BROWSER_EVIDENCE_DIR,'agent-race-'+viewport.width+'.png'),Buffer.from(shot.data,'base64'));
+    }
+  }
+  await send('Emulation.setTouchEmulationEnabled',{enabled:false});
   console.log(JSON.stringify({schemaVersion:'CAPITAL_AI_PRODUCT_BROWSER_A11Y@1',target:base.origin,startedAt,
     pages,failures,status:failures.length?'FAILED':'TARGETED_PASS',
     actualScreenReader:'NOT_PROVEN',liveTenantIsolation:'NOT_PROVEN',fullWCAGConformance:'NOT_PROVEN'},null,2));
