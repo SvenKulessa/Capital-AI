@@ -37,3 +37,26 @@ function checkPrompt(assert,build,registry,contract){
   }
 }
 test('Agent Race copy-only prompt candidate and canonical skills',()=>checkPrompt((v,m)=>assert.ok(v,m),buildRacePromptCandidate,registry,contract));
+
+
+import {scoreExecutionCandidate,compareExecutionCandidates} from './agent-race-candidate.mjs';
+test('execution benchmark rewards verified work and security, penalizes avoidable reruns only, never grants authority',()=>{
+  const d=c=>c.repeat(64);
+  const base={scopeDigest:d('a'),modelDigest:d('b'),budgetDigest:d('c'),evidenceDigest:d('d'),runId:'base',gates:{security:'PASS',compliance:'PASS',authorization:'PASS',quality:'PASS'},work:[{id:'task-1',weight:5,state:'VERIFIED',receipt:d('1')},{id:'task-2',weight:5,state:'OPEN',receipt:null}],securityQuality:100,quality:100,avoidableInvocations:0};
+  const better={...base,runId:'better',evidenceDigest:d('e'),work:[base.work[0],{...base.work[1],state:'VERIFIED',receipt:d('2')}]};
+  const s=x=>scoreExecutionCandidate(x,contract);
+  assert.equal(s(base).score,82.5);
+  assert.equal(s(better).score,100);
+  assert.equal(s({...better,avoidableInvocations:1}).score,98.5);
+  assert.equal(s({...better,securityQuality:90}).score,97);
+  assert.equal(s({...better,gates:{...better.gates,compliance:'FAIL'}}).score,null);
+  assert.equal(s({...better,work:[base.work[0],base.work[0]]}).score,null);
+  assert.equal(s({...better,work:[base.work[0],{...better.work[1],receipt:d('1')}]}).score,null);
+  assert.equal(s({...better,avoidableInvocations:-1}).score,null);
+  assert.equal(s(better).publicRankingAllowed,false);
+  assert.equal(s(better).promotionAllowed,false);
+  assert.equal(compareExecutionCandidates(base,better,contract).delta,17.5);
+  assert.equal(compareExecutionCandidates(base,{...better,scopeDigest:d('f')},contract).delta,null);
+  assert.equal(compareExecutionCandidates(base,{...better,work:[better.work[0],{...better.work[1],weight:1}]},contract).delta,null);
+  assert.equal(compareExecutionCandidates(base,{...better,evidenceDigest:base.evidenceDigest},contract).delta,null);
+});

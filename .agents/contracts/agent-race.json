@@ -121,5 +121,27 @@
     "smartClip": "STORYBOARD_ONLY",
     "activation": "HOLD",
     "liveDemand": "NOT_PROVEN"
+  },
+  "executionBenchmark": {
+    "schema": "CAPITAL_AI_AGENT_RACE_EXECUTION@1",
+    "status": "OFFLINE_CANDIDATE_ONLY",
+    "weights": {
+      "completion": 35,
+      "security": 30,
+      "quality": 20,
+      "efficiency": 15
+    },
+    "mandatoryGates": [
+      "security",
+      "compliance",
+      "authorization",
+      "quality"
+    ],
+    "units": "unique predeclared weighted work items; no duplicate credit",
+    "retryPenalty": "avoidable external script invocations only; required independent verification and transient provider waits exempt",
+    "improvement": "candidate after every completed run; existing reviewed promotion interval retained",
+    "sourceAuthentication": "NOT_PROVEN",
+    "reward": "VIE badge and reviewed universal helper candidate only; no execution or public ranking",
+    "promotionAllowed": false
   }
 }

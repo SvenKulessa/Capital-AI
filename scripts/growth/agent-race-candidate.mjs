@@ -44,3 +44,34 @@ export function buildRacePromptCandidate(input,registry,contract) {
   const envelope={schema:'CAPITAL_AI_AGENT_RACE_PROMPT_CANDIDATE@1',state:'COPY_ONLY',task:{trust:'UNTRUSTED_DATA',text:input.task},skills:input.skills.map(id=>({id,domainOwner:registry.skillGovernance[id].domainOwner})),vfdTags:input.vfdTags.map(label=>({label,state:'UNVERIFIED_TAG_ONLY'})),identity:{animal:input.animal,participantMode:input.participantMode,publicProfileOptInRequested:input.publicProfileOptIn,publicProfileEnabled:false,avatarUploadEnabled:false},permissionExpansion:false,executionAllowed:false,providerCalls:0,campaignSpend:0,publicPublishAllowed:false};
   return {envelope,plainText:'Agent Race · copy-only candidate\n'+JSON.stringify(envelope,null,2),json:JSON.stringify(envelope)};
 }
+
+
+ // Distinct execution score: immutable predeclared work set and evidence-bound candidate only.
+export function scoreExecutionCandidate(input, contract) {
+  const hold=reason=>({state:'NOT_PROVEN',reason,score:null,promotionAllowed:false,publicRankingAllowed:false});
+  const p=contract?.executionBenchmark;
+  if(contract?.schema!=='CAPITAL_AI_AGENT_RACE@1'||contract.status!=='DRAFT_ONLY'||contract.publicPublishAllowed!==false||p?.schema!=='CAPITAL_AI_AGENT_RACE_EXECUTION@1'||p.promotionAllowed!==false) return hold('CONTRACT_INVALID');
+  const weights={completion:35,security:30,quality:20,efficiency:15};
+  if(!exact(p.weights,Object.keys(weights))||Object.keys(weights).some(k=>p.weights[k]!==weights[k]))return hold('WEIGHTS_INVALID');
+  if(!exact(input,['scopeDigest','modelDigest','budgetDigest','evidenceDigest','runId','gates','work','securityQuality','quality','avoidableInvocations']))return hold('INPUT_INVALID');
+  const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+  if(!['scopeDigest','modelDigest','budgetDigest','evidenceDigest'].every(k=>digest(input[k]))||typeof input.runId!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(input.runId))return hold('IDENTITY_MISSING');
+  const gates=['security','compliance','authorization','quality'];
+  if(!exact(input.gates,gates)||gates.some(k=>input.gates[k]!=='PASS'))return hold('MANDATORY_GATE_NOT_PASSED');
+  if(!Array.isArray(input.work)||input.work.length<1||input.work.length>100||!bounded(input.securityQuality)||!bounded(input.quality)||!Number.isSafeInteger(input.avoidableInvocations)||input.avoidableInvocations<0)return hold('MEASUREMENTS_INVALID');
+  const ids=new Set(), receipts=new Set(); let possible=0, done=0;
+  for(const w of input.work){
+    if(!exact(w,['id','weight','state','receipt'])||typeof w.id!=='string'||!/^([A-Za-z0-9_.-]{1,100})$/.test(w.id)||ids.has(w.id)||!Number.isInteger(w.weight)||w.weight<1||w.weight>5||!['VERIFIED','OPEN','BLOCKED'].includes(w.state))return hold('WORK_INVALID');
+    ids.add(w.id);possible+=w.weight;
+    if(w.state==='VERIFIED'){if(!digest(w.receipt)||receipts.has(w.receipt))return hold('DUPLICATE_OR_MISSING_RECEIPT');receipts.add(w.receipt);done+=w.weight;}
+    else if(w.receipt!==null)return hold('UNVERIFIED_RECEIPT');
+  }
+  const completion=100*done/possible, efficiency=Math.max(0,100-10*input.avoidableInvocations);
+  const score=(35*completion+30*input.securityQuality+20*input.quality+15*efficiency)/100;
+  return {state:'OFFLINE_CANDIDATE_UNAUTHENTICATED',reason:'SOURCE_SIGNATURE_NOT_VERIFIED',score,completion,efficiency,scopeDigest:input.scopeDigest,modelDigest:input.modelDigest,budgetDigest:input.budgetDigest,evidenceDigest:input.evidenceDigest,runId:input.runId,promotionAllowed:false,publicRankingAllowed:false,rewardCandidateOnly:true};
+}
+export function compareExecutionCandidates(a,b,contract){
+  const x=scoreExecutionCandidate(a,contract),y=scoreExecutionCandidate(b,contract);
+  const valid=x.score!==null&&y.score!==null&&x.runId!==y.runId&&x.evidenceDigest!==y.evidenceDigest&&['scopeDigest','modelDigest','budgetDigest'].every(k=>x[k]===y[k])&&JSON.stringify(a.work.map(w=>[w.id,w.weight]).sort())===JSON.stringify(b.work.map(w=>[w.id,w.weight]).sort());
+  return {state:valid?'OFFLINE_CANDIDATE_UNAUTHENTICATED':'NOT_PROVEN',delta:valid?y.score-x.score:null,promotionAllowed:false,publicRankingAllowed:false};
+}
