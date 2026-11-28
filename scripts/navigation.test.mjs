@@ -766,3 +766,12 @@ test('public presentations do not expose internal operational identifiers and ca
     assert.match(css, /clip-path: ellipse\(20% 25% at 20% 25%\)/);
   }
 });
+
+
+test('Agent Race public preview deep link resolves, is linked from home and remains noindex', async()=>{
+ assert.equal(resolveAppRoute('/AGENT-RACE/'),'/agent-race');
+ assert.equal(resolveNavigationTarget('/agent-race?ref=game#mission'),'/agent-race?ref=game#mission');
+ const {resolveSeoIndexingPolicy}=await import('../shared/seo-indexing-policy.mjs');
+ assert.equal(resolveSeoIndexingPolicy('/agent-race').classification,'NOINDEX');
+ assert.match(readFileSync(new URL('../src/features/home/HomePage.tsx',import.meta.url),'utf8'),/href="\/agent-race"/);
+});

@@ -68,8 +68,9 @@ export async function buildDobbieNewsDraft(input){
 }
 
 // Offline persistent Genesis reference. No HTTP mounting, external provider or production DB mutation.
-export async function openRaceGenesis({directory,readPrincipal,renderAvatar,readScore,readConsent,clock=Date.now}={}){
+export async function openRaceGenesis({directory,readPrincipal,renderAvatar,readScore,readConsent,clock=Date.now,maxRunners=Number.MAX_SAFE_INTEGER}={}){
   if(typeof directory!=='string'||typeof readPrincipal!=='function'||typeof renderAvatar!=='function')throw Error('RACE_GENESIS_ADAPTERS_REQUIRED');
+  if(!Number.isSafeInteger(maxRunners)||maxRunners<1)throw Error('RACE_CAPACITY_INVALID');
   const {DatabaseSync}=await import('node:sqlite');
   const {mkdir,lstat,open,realpath}=await import('node:fs/promises');
   const {join,resolve}=await import('node:path');
@@ -87,7 +88,7 @@ export async function openRaceGenesis({directory,readPrincipal,renderAvatar,read
     db.exec('PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF; CREATE TABLE IF NOT EXISTS runners (race TEXT NOT NULL, tenant TEXT NOT NULL, owner TEXT NOT NULL, agent TEXT NOT NULL UNIQUE, profile TEXT NOT NULL, image BLOB NOT NULL, hash TEXT NOT NULL, PRIMARY KEY(race,tenant,owner)) STRICT; CREATE TABLE IF NOT EXISTS race_chat (chat TEXT PRIMARY KEY, race TEXT NOT NULL, tenant TEXT NOT NULL, owner TEXT NOT NULL, agent TEXT NOT NULL) STRICT; CREATE TABLE IF NOT EXISTS race_presence (race TEXT NOT NULL, agent TEXT NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY(race,agent)) STRICT; CREATE TABLE IF NOT EXISTS race_directory (race TEXT NOT NULL, agent TEXT NOT NULL, alias TEXT NOT NULL, PRIMARY KEY(race,agent), UNIQUE(race,alias)) STRICT');
     const key=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,120}$/.test(v);
     const select=db.prepare('SELECT * FROM runners WHERE race=? AND tenant=? AND owner=?');
-    const insert=db.prepare('INSERT INTO runners VALUES(?,?,?,?,?,?,?) ON CONFLICT(race,tenant,owner) DO NOTHING');
+    const insert=db.prepare('INSERT INTO runners SELECT ?,?,?,?,?,?,? WHERE (SELECT count(*) FROM runners WHERE race=? AND tenant=?) < ? ON CONFLICT(race,tenant,owner) DO NOTHING');
     async function principal(){
       const p=await readPrincipal();
       if(p?.authenticated!==true||![p.raceId,p.tenantId,p.ownerId].every(key))throw Error('RACE_OWNER_REQUIRED');
@@ -131,8 +132,9 @@ export async function openRaceGenesis({directory,readPrincipal,renderAvatar,read
         const image=rendered?.png;
         if(!(image instanceof Uint8Array)||image.length<33||image.length>2_000_000||Buffer.from(image.subarray(0,8)).toString('hex')!=='89504e470d0a1a0a')throw Error('RACE_AVATAR_INVALID');
         if(!same(p,await principal()))throw Error('RACE_OWNER_CHANGED');
-        insert.run(...args,runnerId,JSON.stringify(profile),image,digest(image));
-        return project(select.get(...args));
+        insert.run(...args,runnerId,JSON.stringify(profile),image,digest(image),p.raceId,p.tenantId,maxRunners);
+        const row=select.get(...args);if(!row)throw Error('RACE_CAPACITY_REACHED');
+        return project(row);
       },
       async getOwn(runnerId){
         const p=await principal(),row=select.get(p.raceId,p.tenantId,p.ownerId);

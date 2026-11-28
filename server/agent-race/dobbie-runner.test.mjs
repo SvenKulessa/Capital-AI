@@ -169,3 +169,5 @@ test('HUD binds chat to one owner, keeps score unknown, and searches only opted-
   p={...p,chatVerified:false};await assert.rejects(store.hud(),/RACE_CHAT_AUTH/);
  }finally{store?.close();await rm(directory,{recursive:true,force:true})}
 });
+
+import './guest-entry.test.mjs';
