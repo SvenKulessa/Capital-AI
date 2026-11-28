@@ -1,4 +1,5 @@
 // Original first-party square VIE profile asset. Fixed brand tokens, local rendering only.
+import { BRAND_COLORS } from '../../../../shared/hub-branding.mjs';
 import { readFile } from 'node:fs/promises';
 import { Resvg } from '@resvg/resvg-wasm';
 import { ensureResvgWasmInitialized } from './ResvgWasmRuntime.mjs';
@@ -10,7 +11,8 @@ export async function renderRaceProfileAvatar(profile){
  if(typeof name!=='string'||name!==name.normalize('NFKC').trim()||! /^[\p{L}\p{N}][\p{L}\p{N} ._-]{1,39}$/u.test(name)||!animals.includes(animal))throw Error('RACE_PROFILE_AVATAR_INVALID');
  resources??=Promise.all([ensureResvgWasmInitialized(),readFile(new URL('../../../../public/fonts/PlusJakartaSans-Regular.ttf',import.meta.url)),readFile(new URL('../../../../public/branding/asset-pack/meta/social-render-tokens.json',import.meta.url),'utf8')]).then(([,font,raw])=>{
   const tokens=JSON.parse(raw);if(tokens.schemaVersion!=='CAPITAL_AI_SOCIAL_RENDER_TOKENS@1'||tokens.publishReady!==false)throw Error('RACE_PROFILE_TOKENS_INVALID');
-  const palette=['cyan','violet','gold','pink','rose','blue','green'].map(n=>tokens.color.universe[n].$value);
+  const palette=Object.keys(BRAND_COLORS).map(n=>tokens.color?.universe?.[n]?.$value);
+  if(palette.some((c,i)=>c!==Object.values(BRAND_COLORS)[i]))throw Error('RACE_PROFILE_CANONICAL_PALETTE_MISMATCH');
   if(palette.some(c=>!/^#[a-fA-F0-9]{6}$/.test(c)))throw Error('RACE_PROFILE_PALETTE_INVALID');
   return {font,palette};
  });
