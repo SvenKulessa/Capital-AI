@@ -85,3 +85,6 @@ test('local location requires explicit consent and HTTPS, coarsens and clears',(
  assert.equal(view,null);assert.equal(cleared,1);
  c.start({consent:true,secureContext:true});error();assert.equal(view,null);assert.equal(cleared,2);
 });
+
+// #Agentrunner — reuse the existing CI suite for the standalone challenge.
+import '../../src/features/agent-race/challenge-002/challenge.test.mjs';
