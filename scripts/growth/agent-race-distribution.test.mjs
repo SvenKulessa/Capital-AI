@@ -27,3 +27,21 @@ test('shared neutral mission is projected to GIE distribution and VIE storyboard
  assert.ok(a.channels.filter(c=>c.smartClip).every(c=>c.smartClip.missionId===m.id&&JSON.stringify(c.smartClip.hashtags)===JSON.stringify(m.hashtags)&&c.smartClip.actualMediaAssets===0));
  assert.equal(a.publicPublishAllowed,false);assert.equal(a.providerCalls,0);
 });
+
+import {getRaceWorldCatalog,resolveRaceTraining} from '../../shared/agent-race-mission.mjs';
+test('seven world GIE candidates and training points never grant live rights',()=>{
+ const c=getRaceWorldCatalog();
+ assert.equal(c.worlds.length,7);assert.equal(new Set(c.worlds.map(p=>p.color)).size,7);
+ assert.deepEqual(buildRaceDistribution(plan).worldCatalog,c);
+ assert.equal(c.publicationAllowed,false);assert.equal(c.liveDemand,null);
+ let done=[];
+ for(const [i,p] of c.worlds.entries()){
+   assert.equal(resolveRaceTraining(done,p.id,1-i%2).trainingScore,done.length*10);
+   const r=resolveRaceTraining(done,p.id,i%2);done=r.completed;
+   assert.equal(r.liveScore,null);assert.equal(r.entitlementGranted,false);
+   assert.equal(resolveRaceTraining(done,p.id,i%2).trainingScore,done.length*10);
+ }
+ assert.equal(done.length,7);
+ for(const x of ['__proto__','unknown'])assert.throws(()=>resolveRaceTraining([],x,0));
+ assert.throws(()=>resolveRaceTraining(['cyravox','cyravox'],'cyravox',0));
+});
