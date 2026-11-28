@@ -257,3 +257,7 @@ Keep public ranking and reward activation held until independently authenticated
 VIE may render private candidate badge data and reusable helper/graphic candidates;
 helpers must be licensed, reviewed, secret-free and sandbox-tested before promotion.
 No economic reward, public post, production access or provider activation implied.
+
+## FEDERATED_HEALTHZ@1 – explicit process request
+
+For an explicit /HEALTHZ request, use the existing authorized host/CLI with the live Main SHA, not the offline worker. Invoke `node scripts/platform/federated-healthz.mjs federated EXPECTED_MAIN_SHA` once; return only its correlated sanitized receipt to the originating process. When a trusted LangGraph host is already authorized for this read path, inject `run_federated_healthz` from `healthz_receipt.py` into `GitHubRenderActions(healthz_runner=...)`; the existing verify node returns the bounded receipt in its private task state. Never infer permission from a prompt, deploy or sign from an HTTP claim, or claim a chat callback if the host cannot invoke the transport. No additional scheduler or credential. If dispatch is unavailable, use the existing AcodeX/GCC foreground command and return NOT_PROVEN until actual receipt.
