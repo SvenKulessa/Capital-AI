@@ -37,3 +37,20 @@ test('exhausted version number fails closed and does not reuse old names',()=>{
   assert.equal(p.status,'BLOCKED');
   assert.equal(p.reason,'VERSION_SPACE_EXHAUSTED');
 });
+
+test('Acode JSON companion must bind exact versioned Python script and both hashes, never authority',()=>{
+ const script='2026-11-28_PLATFORM_CHATGPT_RACE3_TERMINX_v3.py';
+ const binding={execution:'HOLD',planSHA256:'a'.repeat(64),planSchema:'CAPITAL_AI_RACE3_MERGE_PLAN@2',scriptFilename:script,scriptSHA256:'b'.repeat(64)};
+ const input={...base,scope:'ACODE',category:'ACODE_COMPANION',domain:'PLATFORM',date:'2026-11-28',topic:'RACE3_TERMINX',extension:'json',companion:binding,existingNames:[script],listedParentId:acodeContract.driveFolderId};
+ const p=planDriveArtifact(input);
+ assert.equal(p.status,'ROUTE_READY');assert.equal(p.filename,script.replace(/\.py$/,'.json'));
+ assert.equal(p.sha256,'NOT_PROVEN');assert.equal(p.uploadAuthority,false);assert.equal(p.execution,'HOLD');
+ for(const q of [
+  {...input,existingNames:[]},{...input,existingNames:[script,script]},{...input,existingNames:[script,p.filename]},
+  {...input,listingComplete:false},{...input,listedParentId:'wrong'},{...input,category:'ACODE_CODE'},
+  {...input,companion:{...binding,scriptSHA256:'bad'}},{...input,companion:{...binding,execution:'AUTHORIZED'}},
+  {...input,companion:{...binding,planSchema:'CAPITAL_AI_RACE3_EXECUTION_AUTH@2'}},
+  {...input,companion:{...binding,scriptFilename:'../'+script}},{...input,scope:'PROJECT'},
+  {...input,companion:{...binding,token:'secret'}}
+ ])assert.equal(planDriveArtifact(q).status,'BLOCKED');
+});
