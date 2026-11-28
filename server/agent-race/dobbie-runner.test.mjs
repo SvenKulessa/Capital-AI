@@ -1,7 +1,9 @@
 // #Agentrunner — synthetic adapters only; no production points.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDobbieRunner,createNewsDraftBridge} from './dobbie-runner.mjs';
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {createDobbieRunner,createNewsDraftBridge,buildDobbieNewsDraft} from './dobbie-runner.mjs';
 import {createLocalLocationChallenge} from '../../src/features/agent-race/local-location-challenge.mjs';
 const hash=c=>c.repeat(64);
 const base={evidenceId:'ev1',kind:'PROGRESS',agentId:'dobbie',raceId:'race1',evidenceSha256:hash('a'),independent:true,securityPass:true,privacyPass:true,authorized:true,repository:'SvenKulessa/Capital-AI',pr:1,merged:true,mergeSha:'b'.repeat(40),workItemId:'task1',acceptancePass:true};
@@ -17,6 +19,8 @@ function setup(initial=base){
 test('merged evidence earns 5 once; no self-supplied score',async()=>{
  const x=setup();assert.equal((await x.award('PROGRESS')).points,5);
  assert.equal((await x.award('PROGRESS')).points,0);
+ x.set({...base,workItemId:'another-work-item'});assert.equal((await x.award('PROGRESS')).points,0);
+ x.set({...base,pr:2,workItemId:'different-pr'});assert.equal((await x.award('PROGRESS')).points,0);
  await assert.rejects(x.runner.award({kind:'PROGRESS',evidenceId:'ev1',points:99}));
 });
 test('unmerged, foreign agent, unverified, wrong evidence and privacy failures deny',async()=>{
@@ -44,11 +48,31 @@ test('missing or mismatched ledger readback cannot award',async()=>{
  const x=createDobbieRunner({readEvidence:async()=>base,claimAward:async()=>({status:'AWARDED',points:5})});
  await assert.rejects(x.award({kind:'PROGRESS',evidenceId:'ev1'}));
 });
-test('news draft bridge cannot promote to publication',async()=>{
- const valid={manifest:{publicPublishAllowed:false,provenance:{asset:{sha256:hash('a')}},graphicOwnerReview:{state:'REVIEW_REQUIRED'}},png:new Uint8Array([1]),text:'draft'};
- const draft=await createNewsDraftBridge({buildHomeEditorialDraft:async()=>valid})({});
- assert.equal(draft.publishAllowed,false);assert.equal(draft.providerCalls,0);
- await assert.rejects(createNewsDraftBridge({buildHomeEditorialDraft:async()=>({...valid,manifest:{...valid.manifest,publicPublishAllowed:true}})})({}));
+test('news draft bridge cannot promote or accept tampered bytes',async()=>{
+ const png=Buffer.alloc(33);Buffer.from('89504e470d0a1a0a','hex').copy(png);
+ const sha256=createHash('sha256').update(png).digest('hex');
+ const text='draft',textSha256=createHash('sha256').update(text).digest('hex');
+ const asset={sha256,mimeType:'image/png',origin:'FIRST_PARTY_TEMPLATE',thirdPartyAssets:false};
+ const valid={manifest:{publicPublishAllowed:false,textSha256,story:{graphic:{asset}},provenance:{asset,sourceDigest:hash('b')},graphicOwnerReview:{state:'REVIEW_REQUIRED',requestedChannel:'WEBSITE',assetSha256:sha256,sourceDigest:hash('b')}},png,text};
+ const run=d=>createNewsDraftBridge({buildHomeEditorialDraft:async()=>d})({});
+ const draft=await run(valid);
+ assert.equal(draft.publishAllowed,false);assert.equal(draft.providerCalls,0);assert.equal(draft.evidence.assetSha256,sha256);assert.equal(draft.evidence.scoreAwarded,false);
+ await assert.rejects(run({...valid,manifest:{...valid.manifest,publicPublishAllowed:true}}));
+ await assert.rejects(run({...valid,text:'different'}));
+ const bad=Buffer.from(png);bad[32]=1;await assert.rejects(run({...valid,png:bad}));
+ await assert.rejects(run({...valid,manifest:{...valid.manifest,graphicOwnerReview:{...valid.manifest.graphicOwnerReview,assetSha256:hash('c')}}}));
+});
+test('canonical editorial builder and actual VIE renderer produce a hash-bound offline draft',async()=>{
+ const edition=JSON.parse(await readFile(new URL('../../src/features/home/homeEditorialEdition.json',import.meta.url)));
+ const candidate={...edition.stories[0],title:'Synthetic offline editorial integration',summary:'Synthetic test fixture, not a public news report.',context:'No provider calls or publication.'};
+ const sourceBytes=new TextEncoder().encode('synthetic offline source');
+ const d=await buildDobbieNewsDraft({candidate,sourceBytes,sourceSha:'a'.repeat(40),asOf:edition.date,observedAt:edition.date+'T00:00:00Z',
+  recipe:{format:'landscape',eyebrow:'SYNTHETIC TEST',title:'Offline VIE draft',subtitle:'Review required',note:'Synthetic data only',sourceLabel:'Synthetic fixture',altText:'Three offline test states.',rows:[{title:'Source',lines:['Fixture']},{title:'Graphic',lines:['Generated']},{title:'Publish',lines:['Denied']}]},layout:'briefing'});
+ assert.equal(d.state,'DRAFT_ONLY');assert.equal(d.publishAllowed,false);assert.equal(d.evidence.scoreAwarded,false);
+ assert.equal(d.evidence.sourceDigest,createHash('sha256').update(sourceBytes).digest('hex'));
+ assert.equal(d.evidence.assetSha256,createHash('sha256').update(d.draft.png).digest('hex'));
+ assert.equal(d.draft.png.subarray(0,8).join(','),'137,80,78,71,13,10,26,10');
+ assert.equal(d.draft.manifest.graphicOwnerReview.state,'REVIEW_REQUIRED');
 });
 test('local location requires explicit consent and HTTPS, coarsens and clears',()=>{
  let callback,error,view=null,cleared=0;

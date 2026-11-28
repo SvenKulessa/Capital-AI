@@ -1,4 +1,6 @@
 // #Agentrunner — Dobbie backend reference; no mounted route, network, DB or publishing authority.
+import {createHash} from 'node:crypto';
+const digest=value=>createHash('sha256').update(value).digest('hex');
 export function createDobbieRunner({readEvidence,claimAward}={}){
   if(typeof readEvidence!=="function"||typeof claimAward!=="function")throw Error("DOBBIE_TRUSTED_ADAPTERS_REQUIRED");
   const id=v=>typeof v==="string"&&/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,119}$/.test(v);
@@ -16,7 +18,7 @@ export function createDobbieRunner({readEvidence,claimAward}={}){
       points=40;keys=["x:post:"+e.postId,"x:content:"+e.contentKey];
     }else{
       check(e.repository==="SvenKulessa/Capital-AI"&&Number.isSafeInteger(e.pr)&&e.pr>0&&e.merged===true&&git(e.mergeSha)&&id(e.workItemId)&&e.acceptancePass===true,"DOBBIE_MERGE_EVIDENCE_REQUIRED");
-      points=5;keys=["work:"+e.workItemId];
+      points=5;keys=["work:"+e.workItemId,"pr:"+e.repository+":"+e.pr,"merge:"+e.repository+":"+e.mergeSha];
       if(request.kind==="QUICK_WIN"){
         check(e.qualityPass===true&&e.valueReviewed===true&&Number.isSafeInteger(e.netBenefitCents)&&e.netBenefitCents>0&&sha(e.valueEvidenceSha256),"DOBBIE_QUICK_WIN_VALUE_REQUIRED");
         points=15;
@@ -26,7 +28,7 @@ export function createDobbieRunner({readEvidence,claimAward}={}){
     // No in-memory fallback or client-supplied points. Replays return no new award.
     const award=Object.freeze({raceId:e.raceId,agentId:"dobbie",kind:request.kind,points,evidenceSha256:e.evidenceSha256,keys:Object.freeze(keys)});
     const receipt=await claimAward(award);
-    check(receipt&&["AWARDED","DUPLICATE"].includes(receipt.status)&&receipt.raceId===award.raceId&&receipt.agentId===award.agentId&&receipt.evidenceSha256===award.evidenceSha256&&receipt.points===(receipt.status==="AWARDED"?points:0),"DOBBIE_LEDGER_READBACK_REQUIRED");
+    check(receipt&&["AWARDED","DUPLICATE"].includes(receipt.status)&&receipt.raceId===award.raceId&&receipt.agentId===award.agentId&&receipt.evidenceSha256===award.evidenceSha256&&receipt.kind===award.kind&&Array.isArray(receipt.keys)&&receipt.keys.length===award.keys.length&&award.keys.every((key,i)=>receipt.keys[i]===key)&&receipt.points===(receipt.status==="AWARDED"?points:0),"DOBBIE_LEDGER_READBACK_REQUIRED");
     return Object.freeze({status:receipt.status,points:receipt.points,tag:"#Agentrunner"});
   }});
 }
@@ -35,7 +37,25 @@ export function createNewsDraftBridge({buildHomeEditorialDraft}={}){
   if(typeof buildHomeEditorialDraft!=="function")throw Error("DOBBIE_NEWS_BUILDER_REQUIRED");
   return async input=>{
     const d=await buildHomeEditorialDraft(input);
-    if(d?.manifest?.publicPublishAllowed!==false||!d.png?.length||typeof d.text!=="string"||!/^[a-f0-9]{64}$/.test(d.manifest?.provenance?.asset?.sha256??"")||d.manifest?.graphicOwnerReview?.state!=="REVIEW_REQUIRED")throw Error("DOBBIE_NEWS_DRAFT_INVALID");
-    return {state:"DRAFT_ONLY",draft:d,publishAllowed:false,providerCalls:0,tag:"#Agentrunner"};
+    const m=d?.manifest, asset=m?.provenance?.asset, review=m?.graphicOwnerReview;
+    if(m?.publicPublishAllowed!==false||!(d.png instanceof Uint8Array)||d.png.length<33||d.png.length>2_000_000||
+      Buffer.from(d.png.subarray(0,8)).toString('hex')!=='89504e470d0a1a0a'||
+      typeof d.text!=="string"||!d.text.trim()||Buffer.byteLength(d.text)>65536||
+      asset?.mimeType!=='image/png'||asset.origin!=='FIRST_PARTY_TEMPLATE'||asset.thirdPartyAssets!==false||
+      asset.sha256!==digest(d.png)||m.textSha256!==digest(d.text)||
+      review?.state!=='REVIEW_REQUIRED'||review.requestedChannel!=='WEBSITE'||review.assetSha256!==asset.sha256||
+      m.story?.graphic?.asset?.sha256!==asset.sha256||
+      !/^[a-f0-9]{64}$/.test(m.provenance.sourceDigest??'')||review.sourceDigest!==m.provenance.sourceDigest)
+      throw Error("DOBBIE_NEWS_DRAFT_INVALID");
+    const evidence=Object.freeze({schema:'CAPITAL_AI_DOBBIE_NEWS_DRAFT_RECEIPT@1',status:'DRAFT_ONLY',
+      sourceDigest:m.provenance.sourceDigest,assetSha256:asset.sha256,textSha256:m.textSha256,
+      publicationAllowed:false,scoreAwarded:false});
+    return {state:"DRAFT_ONLY",draft:d,evidence,publishAllowed:false,providerCalls:0,tag:"#Agentrunner"};
   };
+}
+
+// Trusted offline worker entry: reuse canonical editorial builder, no publishing authority.
+export async function buildDobbieNewsDraft(input){
+  const {buildHomeEditorialDraft}=await import('../../scripts/media/home-editorial-draft.mts');
+  return createNewsDraftBridge({buildHomeEditorialDraft})(input);
 }

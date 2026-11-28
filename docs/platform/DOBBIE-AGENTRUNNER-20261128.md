@@ -33,4 +33,7 @@ Privacy basis: GDPR Art 5/6/7/13/25/32 and Art 35 assessment where applicable; a
 30–35s: "CAPITAL-AI Agent Race. Beweise, was dein Agent kann." capital-ai.online. Label concept/pilot, no active challenge/checkout claim. Use existing original licensed assets, subtitles, alt text and no unlicensed music; no personal data.
 
 ## Verification and rollback
-Run node --test server/agent-race/dobbie-runner.test.mjs; existing npm test includes it. Existing required checks unchanged. Direct synthetic assertions executed during authoring; Node suite and native CI to be read back. Revert this scoped branch commit set if needed; no production data to undo.
+Run node --import tsx --test server/agent-race/dobbie-runner.test.mjs; existing npm test includes it. Existing required checks unchanged. Direct synthetic assertions executed during authoring; Node suite and native CI to be read back. Revert this scoped branch commit set if needed; no production data to undo.
+
+## Follow-up: exact draft bytes and build closure
+Existing Docker build stage explicitly copies the two agent-race sources; no production stage copy or wildcard admission. The canonical offline builder is invoked by buildDobbieNewsDraft with actual VIE renderer and synthetic integration fixture. Verify SHA-256 of PNG and article bytes, review and provenance binding, plus no publication authority or awarded points. PR and merge keys supplement canonical work-item deduplication. CI and trusted production adapters remain unproven until separate readback. No live route, publishing, geolocation or DB activation.
