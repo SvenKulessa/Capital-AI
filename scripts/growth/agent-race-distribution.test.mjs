@@ -18,3 +18,12 @@ function checks(assert,build,reconcile,plan,fixture){
 test('Agent Race offline draft and attribution safety',()=>checks((v,m)=>assert.ok(v,m),buildRaceDistribution,reconcileRaceDemand,plan,fixture));
 
 import './agent-race-candidate.test.mjs';
+
+import {getRaceMissionPreview} from '../../shared/agent-race-mission.mjs';
+test('shared neutral mission is projected to GIE distribution and VIE storyboard drafts without publishing',()=>{
+ const a=buildRaceDistribution(plan),m=getRaceMissionPreview();
+ assert.deepEqual(a.missionPreview,m);
+ assert.ok(a.channels.every(c=>c.caption.includes(m.disclaimer)&&m.hashtags.every(tag=>c.caption.includes(tag))&&c.publication==='HOLD'));
+ assert.ok(a.channels.filter(c=>c.smartClip).every(c=>c.smartClip.missionId===m.id&&JSON.stringify(c.smartClip.hashtags)===JSON.stringify(m.hashtags)&&c.smartClip.actualMediaAssets===0));
+ assert.equal(a.publicPublishAllowed,false);assert.equal(a.providerCalls,0);
+});
