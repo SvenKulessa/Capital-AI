@@ -103,7 +103,7 @@ export async function openRaceGenesis({directory,readPrincipal,renderAvatar,read
     const aliasDelete=db.prepare('DELETE FROM race_directory WHERE race=? AND agent=?');
     const aliasSearch=db.prepare('SELECT alias FROM race_directory WHERE race=? AND alias=?');
     const now=()=>{const n=clock();if(!Number.isSafeInteger(n)||n<0)throw Error('RACE_CLOCK_INVALID');return n};
-    const aliasValue=v=>{if(typeof v!=='string'||v.length>64||! /^[\\p{L}\\p{N} ._-]{2,64}$/u.test(v))throw Error('RACE_ALIAS_INVALID');return v.normalize('NFKC').trim().toLocaleLowerCase('de-DE')};
+    const aliasValue=v=>{if(typeof v!=='string'||v.length>64)throw Error('RACE_ALIAS_INVALID');const alias=v.normalize('NFKC').trim().toLocaleLowerCase('de-DE');if(!/^[\p{L}\p{N} ._-]{2,64}$/u.test(alias)||!/[\p{L}\p{N}]/u.test(alias))throw Error('RACE_ALIAS_INVALID');return alias};
     async function chatScope(){
       const raw=await readPrincipal();
       if(raw?.authenticated!==true||raw.chatVerified!==true||![raw.raceId,raw.tenantId,raw.ownerId,raw.chatId].every(key))throw Error('RACE_CHAT_AUTH_REQUIRED');
