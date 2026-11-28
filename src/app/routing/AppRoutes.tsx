@@ -150,7 +150,7 @@ export function AppRoutes({
   onSelectModule,
   onStartProductTour,
 }: AppRoutesProps) {
-  if (currentRoute === '/agent-race') return <AgentRacePage />;
+  if (currentRoute === '/agent-race' || currentRoute === '/agent-races') return <AgentRacePage />;
   if (currentRoute === '/social') return <SocialHubPage onNavigate={navigateTo} />;
   if (currentRoute === '/blog' || currentRoute.startsWith('/blog/')) return <BlogPage path={currentRoute} />;
 
