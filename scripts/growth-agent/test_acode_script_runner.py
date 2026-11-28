@@ -1,0 +1,58 @@
+import base64
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+import acode_script_runner as r
+
+class SignedRunnerTests(unittest.TestCase):
+    def setUp(self):
+        self.t=tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        self.root=Path(self.t.name)
+        self.key=b"x"*44
+        self.policy={"device_id":"device_1234567890","base_sha":"a"*40,"public_key_sha256":r.digest(self.key),"operations":["RELEASE_GUARD","RELEASE_CHECK"]}
+        self.job={"schema":r.SCHEMA,"job_id":"job_123456789012","repository":r.REPO,"device_id":self.policy["device_id"],"base_sha":self.policy["base_sha"],"operation":"RELEASE_GUARD","issued_at":100,"expires_at":200}
+        self.sig=base64.b64encode(b"s"*64).decode()
+    def admit(self,job=None,verify=True):
+        return r.admit({"job":job or self.job,"signature":self.sig},self.policy,self.key,self.root,now=150,verifier=lambda *args:verify)
+    def test_scope_and_signature(self):
+        self.assertEqual(self.admit(),self.job)
+        for changes in ({"base_sha":"b"*40},{"device_id":"wrong"},{"operation":"SHELL"},{"expires_at":149},{"issued_at":151},{"expires_at":401},{"command":"echo test"}):
+            with self.assertRaises(ValueError): self.admit({**self.job,**changes})
+        with self.assertRaises(ValueError): self.admit(verify=False)
+    def test_replay_and_safe_next(self):
+        calls=[]
+        result=r.execute_once(self.root,self.admit(),operation=lambda op:(calls.append(op) or ("VERIFIED",0)))
+        self.assertEqual(result["status"],"VERIFIED")
+        with self.assertRaisesRegex(ValueError,"JOB_ALREADY_CLAIMED"): r.execute_once(self.root,self.job,operation=lambda op:calls.append(op))
+        self.assertEqual(calls,["RELEASE_GUARD"])
+        self.assertFalse(r.next_candidate(result)["execution_allowed"])
+        self.assertFalse(r.next_candidate(result)["score_promotion_allowed"])
+    def test_crash_claim_and_failure(self):
+        r.write_new(self.root/(self.job["job_id"]+".claim"),{"job_digest":"x"})
+        with self.assertRaises(ValueError): r.execute_once(self.root,self.job,operation=lambda _:self.fail("replay"))
+        j={**self.job,"job_id":"job_999999999999"}
+        def fail(_): raise OSError("private raw error")
+        self.assertEqual(r.execute_once(self.root,j,operation=fail)["exit_code"],3)
+    def test_duplicate_and_key_pin(self):
+        with self.assertRaises(ValueError): r.decode(b'{"a":1,"a":2}')
+        self.policy["public_key_sha256"]="b"*64
+        with self.assertRaises(ValueError): self.admit()
+    def test_wrong_script_pin(self):
+        with self.assertRaises(ValueError): r.extract_payload(b"PAYLOAD='print(1)'")
+    @unittest.skipUnless(shutil.which("openssl")=="/usr/bin/openssl","system OpenSSL unavailable")
+    def test_real_ed25519(self):
+        key=self.root/"test-key.pem";pub=self.root/"test-public.der";msg=self.root/"message";sig=self.root/"signature"
+        def cmd(*args): subprocess.run(["/usr/bin/openssl",*map(str,args)],check=True,capture_output=True)
+        cmd("genpkey","-algorithm","ED25519","-out",key)
+        cmd("pkey","-in",key,"-pubout","-outform","DER","-out",pub)
+        msg.write_bytes(r.canonical(self.job))
+        cmd("pkeyutl","-sign","-inkey",key,"-rawin","-in",msg,"-out",sig)
+        k=pub.read_bytes();s=sig.read_bytes()
+        self.assertTrue(r.verify_ed25519(k,msg.read_bytes(),s,self.root))
+        self.assertFalse(r.verify_ed25519(k,msg.read_bytes()+b"x",s,self.root))
+
+if __name__=="__main__": unittest.main()

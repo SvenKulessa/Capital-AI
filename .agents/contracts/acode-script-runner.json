@@ -1,0 +1,24 @@
+{
+  "schema": "CAPITAL_AI_ACODE_SCRIPT_RUNNER@1",
+  "authority": "AGENTS.md",
+  "status": "INACTIVE_REFERENCE",
+  "entrypoint": "scripts/growth-agent/acode_script_runner.py",
+  "jobSchema": "CAPITAL_AI_ACODE_SCRIPT_JOB@1",
+  "receiptSchema": "CAPITAL_AI_ACODE_SCRIPT_RECEIPT@1",
+  "signature": "ED25519",
+  "maxJobSeconds": 300,
+  "operations": [
+    "RELEASE_GUARD",
+    "RELEASE_CHECK"
+  ],
+  "arbitraryShell": false,
+  "inboundListener": false,
+  "transport": "NOT_PROVEN",
+  "ownerProvisioning": "REQUIRED",
+  "automaticActivation": false,
+  "permissionExpansion": false,
+  "scorePromotionAllowed": false,
+  "existingOrchestration": "scripts/growth-agent/auto_loop.py",
+  "existingCheckpoint": "scripts/growth-agent/checkpoint_store.py",
+  "existingLearning": "scripts/growth-agent/trusted_learning_adapter.py"
+}
