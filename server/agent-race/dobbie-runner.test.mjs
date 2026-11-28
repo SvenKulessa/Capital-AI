@@ -6,10 +6,13 @@ import {readFile} from 'node:fs/promises';
 import {createDobbieRunner,createNewsDraftBridge,buildDobbieNewsDraft} from './dobbie-runner.mjs';
 import {createLocalLocationChallenge} from '../../src/features/agent-race/local-location-challenge.mjs';
 const hash=c=>c.repeat(64);
-const base={evidenceId:'ev1',kind:'PROGRESS',agentId:'dobbie',raceId:'race1',evidenceSha256:hash('a'),independent:true,securityPass:true,privacyPass:true,authorized:true,repository:'SvenKulessa/Capital-AI',pr:1,merged:true,mergeSha:'b'.repeat(40),workItemId:'task1',acceptancePass:true};
+const principal={authenticated:true,agentId:'dobbie',raceId:'race1',tenantId:'tenant1',ownerId:'owner1'};
+const ownership={active:true,agentId:'dobbie',raceId:'race1',tenantId:'tenant1',ownerId:'owner1',version:'v1'};
+const trusted={readPrincipal:async()=>principal,readOwnership:async()=>ownership};
+const base={tenantId:'tenant1',ownerId:'owner1',evidenceId:'ev1',kind:'PROGRESS',agentId:'dobbie',raceId:'race1',evidenceSha256:hash('a'),independent:true,securityPass:true,privacyPass:true,authorized:true,repository:'SvenKulessa/Capital-AI',pr:1,merged:true,mergeSha:'b'.repeat(40),workItemId:'task1',acceptancePass:true};
 function setup(initial=base){
  let evidence=initial;const seen=new Set();
- const runner=createDobbieRunner({readEvidence:async()=>evidence,claimAward:async a=>{
+ const runner=createDobbieRunner({...trusted,readEvidence:async()=>evidence,claimAward:async a=>{
    const duplicate=a.keys.some(k=>seen.has(a.raceId+':'+k));
    if(!duplicate)a.keys.forEach(k=>seen.add(a.raceId+':'+k));
    return {...a,status:duplicate?'DUPLICATE':'AWARDED',points:duplicate?0:a.points};
@@ -43,9 +46,24 @@ test('X post requires verified VIE attachment, budget, account and rights; repla
   x.set({...post,...patch});await assert.rejects(x.award('X_VIE_POST'));
  }
 });
+test('exclusive runner ownership denies foreign users before evidence access',async()=>{
+ for(const p of [null,{...principal,authenticated:false},{...principal,agentId:'mawgly'},{...principal,ownerId:'owner2'},{...principal,tenantId:'tenant2'},{...principal,raceId:'race2'}]){
+  let reads=0,claims=0;
+  const runner=createDobbieRunner({...trusted,readPrincipal:async()=>p,readEvidence:async()=>{reads++;return base},claimAward:async()=>{claims++}});
+  await assert.rejects(runner.award({kind:'PROGRESS',evidenceId:'ev1'}),/DOBBIE_OWNER/);
+  assert.equal(reads,0);assert.equal(claims,0);
+ }
+ for(const patch of [{active:false},{ownerId:'owner2'},{tenantId:'tenant2'},{version:null}]){
+  const runner=createDobbieRunner({...trusted,readOwnership:async()=>({...ownership,...patch}),readEvidence:async()=>assert.fail('foreign evidence read'),claimAward:async()=>assert.fail('foreign claim')});
+  await assert.rejects(runner.award({kind:'PROGRESS',evidenceId:'ev1'}),/DOBBIE_OWNER/);
+ }
+ for(const patch of [{ownerId:'owner2'},{tenantId:'tenant2'},{raceId:'race2'}])await assert.rejects(setup({...base,...patch}).award('PROGRESS'),/DOBBIE_EVIDENCE/);
+ const runner=createDobbieRunner({...trusted,readEvidence:async()=>base,claimAward:async a=>({...a,status:'AWARDED',ownerId:'owner2'})});
+ await assert.rejects(runner.award({kind:'PROGRESS',evidenceId:'ev1'}),/DOBBIE_LEDGER/);
+});
 test('missing or mismatched ledger readback cannot award',async()=>{
  assert.throws(()=>createDobbieRunner());
- const x=createDobbieRunner({readEvidence:async()=>base,claimAward:async()=>({status:'AWARDED',points:5})});
+ const x=createDobbieRunner({...trusted,readEvidence:async()=>base,claimAward:async()=>({status:'AWARDED',points:5})});
  await assert.rejects(x.award({kind:'PROGRESS',evidenceId:'ev1'}));
 });
 test('news draft bridge cannot promote or accept tampered bytes',async()=>{
