@@ -163,6 +163,7 @@ def write_new(path, obj):
 
 def execute_once(root, j, *, operation=run_operation):
     # Claim before side effects. After crash a claim is never auto-replayed.
+    require(type(j) is dict and type(j.get("job_id")) is str and ID.fullmatch(j["job_id"]) and type(j.get("operation")) is str and j["operation"] in OPS and type(j.get("base_sha")) is str and SHA.fullmatch(j["base_sha"]), "JOB_BINDING_INVALID")
     claim=root/(j["job_id"]+".claim")
     binding=digest(canonical(j))
     try:

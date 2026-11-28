@@ -25,3 +25,5 @@ Reuse the existing LangGraph checkpoint, trusted learning adapter, #1026 correla
 healthz receipt and #1027 benchmark when their authorized host adapters are available.
 Acode shared delivery requires the existing name/parent/SHA/create-only contract and
 an intentional owner invocation; no auto execution from synced files. No public ranking.
+
+The existing worker_service private inbox accepts the exact sanitized receipt schema as an unauthenticated offline PLATFORM research observation, reusing existing domain binding and durable checkpoints. This is a proposal path, not an authenticated result return or an execution adapter. No promotion to trusted failure learning or Agent Race until separate verification.

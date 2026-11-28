@@ -55,4 +55,17 @@ class SignedRunnerTests(unittest.TestCase):
         self.assertTrue(r.verify_ed25519(k,msg.read_bytes(),s,self.root))
         self.assertFalse(r.verify_ed25519(k,msg.read_bytes()+b"x",s,self.root))
 
+    def test_worker_projection(self):
+        from acode_failure_event import script_receipt_task
+        result=r.execute_once(self.root,self.admit(),operation=lambda _:("VERIFIED",0))
+        task=script_receipt_task(result)
+        self.assertEqual(task["schema"],"CAPITAL_AI_OFFLINE_RESEARCH@1")
+        self.assertIn("unauthenticated",task["query"])
+        self.assertEqual(task,script_receipt_task(result))
+        for change in ({"source_authentication":"VERIFIED"},{"permission_expansion":True},{"raw_output":"private"},{"exit_code":True}):
+            with self.assertRaises(ValueError): script_receipt_task({**result,**change})
+    def test_invalid_direct_claim_id(self):
+        with self.assertRaises(ValueError):
+            r.execute_once(self.root,{**self.job,"job_id":"../unsafe"},operation=lambda _:self.fail("unsafe"))
+
 if __name__=="__main__": unittest.main()
