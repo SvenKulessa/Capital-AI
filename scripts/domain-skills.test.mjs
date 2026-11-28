@@ -400,3 +400,35 @@ test('Universe-7 presentation and adaptive profile are bounded, source-bound pro
   assert.equal(p.targets.android,'NOT_PROVEN');
   assert.match(read('.agents/skills/visual-chat/SKILL.md'), /promptContracts\.presentation/);
 });
+
+test('universal branding projects all five kits from the existing authorities without permission expansion', async () => {
+  const {buildUniverseBrandProjection, BRAND_COLORS}=await import('../shared/hub-branding.mjs');
+  const profile=registry.promptContracts.presentation;
+  const assets=JSON.parse(read('public/branding/asset-pack/meta/asset-manifest.json'));
+  const tokens=JSON.parse(read('public/branding/asset-pack/meta/social-render-tokens.json'));
+  const targets=['web','android','chatgpt','google','microsoft','game','social','product','document','profile'];
+  const kits=new Set();
+  for(const target of targets){
+    const v=buildUniverseBrandProjection(target,profile,assets,tokens);
+    kits.add(v.kit);
+    assert.deepEqual(v.palette,BRAND_COLORS);
+    assert.equal(v.signature.length,7);
+    assert.equal(v.publishAllowed,false);
+    assert.equal(v.commercialAllowed,false);
+    assert.equal(v.permissionExpansion,false);
+    assert.equal(v.providerCalls,0);
+    assert.equal(v.rights,'REVIEW_REQUIRED');
+    if(['android','chatgpt','google','microsoft'].includes(target)) {
+      assert.equal(v.style.hostTheme,true);
+      assert.equal(v.style.background,null);
+      assert.equal(v.output.cssVariables,false);
+    }
+  }
+  assert.equal(kits.size,5);
+  assert.throws(()=>buildUniverseBrandProjection('__proto__',profile,assets,tokens));
+  assert.throws(()=>buildUniverseBrandProjection('web',{...profile,permissionExpansion:true},assets,tokens));
+  assert.throws(()=>buildUniverseBrandProjection('web',profile,{...assets,publishReady:true},tokens));
+  assert.throws(()=>buildUniverseBrandProjection('web',profile,assets,{...tokens,publishReady:true}));
+  assert.throws(()=>buildUniverseBrandProjection('web',profile,{...assets,assets:[]},tokens));
+  assert.throws(()=>buildUniverseBrandProjection('web',{...profile,palette:{...profile.palette,cyan:'#ffffff'}},assets,tokens));
+});
