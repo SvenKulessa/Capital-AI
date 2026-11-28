@@ -48,6 +48,11 @@ export function HomePage({ onNavigate, onOpenModule, onOpenSectorAnalysis, onOpe
     <>
       <Hero />
       <HomeSearchFocus />
+      <section aria-labelledby="agent-race-entry" className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <h2 id="agent-race-entry" className="text-xl font-semibold text-white">Agent Race · Universe 7</h2>
+        <p className="mt-2 text-slate-300">Interaktive Spielvorschau. Der Online-Gastzugang ist noch nicht freigegeben.</p>
+        <a href="/agent-race" className={textLink}>Agent Race Vorschau öffnen</a>
+      </section>
       <section lang="de" aria-labelledby="public-benefits-title" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <h2 id="public-benefits-title" className="text-2xl font-bold text-white sm:text-3xl">Von der Finanzfrage zur nachvollziehbaren Einordnung</h2>
         <p className="mt-3 max-w-3xl text-base leading-7 text-slate-300">Für Einsteiger und Menschen, die Finanzdaten selbstständig verstehen und kritisch prüfen möchten. Beginne mit einem Begriff, lerne seine Anwendung und erkunde anschließend die Analysemethodik.</p>

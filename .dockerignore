@@ -620,3 +620,8 @@
 !scripts/growth/viral-content-engine.test.mjs
 !scripts/growth/viral-template-cache.mjs
 !scripts/growth/viral-template-cache.test.mjs
+
+# #Agentrunner: exact offline reference and regression files.
+!server/agent-race/
+!server/agent-race/dobbie-runner.mjs
+!server/agent-race/dobbie-runner.test.mjs

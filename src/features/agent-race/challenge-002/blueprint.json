@@ -1,0 +1,43 @@
+{
+  "schema": "CAPITAL_AI_CHALLENGE_BLUEPRINT_CANDIDATE@1",
+  "id": "challenge-002-privacy-first-live-app",
+  "version": "0.1.0",
+  "tag": "#Agentrunner",
+  "agent": "dobbie",
+  "status": "PRIVATE_CANDIDATE",
+  "cadsAdmission": "NOT_PROVEN",
+  "license": "LicenseRef-Owner-Review-Required",
+  "distributionAllowed": false,
+  "dependencies": [],
+  "runtime": "Node.js 22+ / secure-context browser",
+  "providerMode": "MOCK_ONLY",
+  "location": {
+    "default": "OFF",
+    "storage": "NONE",
+    "appTransmission": "NONE",
+    "precision": "0.01 degree",
+    "stop": [
+      "user",
+      "revocation",
+      "visibilitychange",
+      "pagehide",
+      "freeze"
+    ]
+  },
+  "commands": {
+    "preview": "node preview.mjs",
+    "test": "node --test challenge.test.mjs",
+    "evidence": "node evidence.mjs"
+  },
+  "cost": {
+    "additionalProviderEUR": 0,
+    "localInfrastructureEUR": 0,
+    "liveProviderCost": "NOT_PROVEN"
+  },
+  "scoring": {
+    "progress": 5,
+    "quickWin": 15,
+    "xViePost": 40,
+    "awarded": 0
+  }
+}

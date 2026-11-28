@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRaceGuestEntry } from './guest-entry.mjs';
+import { openRaceGenesis } from './dobbie-runner.mjs';
+
+const origin='https://capital-ai.online';
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+W0l8AAAAASUVORK5CYII=','base64');
+const call=async(g,path,{cookie,method='POST',site=origin,body=false}={})=>{
+  const headers={}, req={method,headers:{origin:site,...(cookie?{cookie}:{}),...(body?{'content-length':'5'}:{})},socket:{remoteAddress:'127.0.0.1'}};
+  let result;
+  const handled=await g.handle(req,{setHeader:(k,v)=>headers[k]=v},new URL('/api/agent-race/'+path,origin),(_res,status,data)=>{result={status,data,headers}});
+  assert.equal(handled,true);return result;
+};
+test('guest gateway default deny and cross-origin/body denial before any store access',async()=>{
+ const g=createRaceGuestEntry();
+ assert.equal((await call(g,'status',{method:'GET'})).data.state,'UNAVAILABLE');
+ assert.equal((await call(g,'session')).status,503);
+ assert.equal((await call(g,'session',{site:'https://evil.example'})).status,403);
+ assert.equal((await call(g,'join',{body:true})).status,400);
+});
+test('signed guest session isolates owners; replay and restart retain the same runner',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'race-guest-'));
+ const opt={enabled:true,directory,keyHex:'a'.repeat(64),renderAvatar:async()=>({png})};
+ try{
+  const g=createRaceGuestEntry(opt);
+  assert.equal((await call(g,'join')).status,401);
+  const s=await call(g,'session'), raw=s.headers['Set-Cookie'], cookie=raw.split(';')[0];
+  assert.match(raw,/Secure; HttpOnly; SameSite=Strict/);
+  const a=await call(g,'join',{cookie});assert.equal(a.status,200);assert.equal(a.data.points,null);
+  const repeat=await call(createRaceGuestEntry(opt),'join',{cookie});assert.equal(repeat.data.runnerId,a.data.runnerId);
+  const bad=cookie.slice(0,-1)+(cookie.endsWith('a')?'b':'a');
+  assert.equal((await call(g,'join',{cookie:bad})).status,401);
+  const s2=await call(g,'session'), other=s2.headers['Set-Cookie'].split(';')[0];
+  const b=await call(g,'join',{cookie:other});assert.equal(b.status,200);assert.notEqual(a.data.runnerId,b.data.runnerId);
+  assert.equal((await call(g,'session',{cookie})).headers['Set-Cookie'],undefined);
+ }finally{await rm(directory,{recursive:true,force:true})}
+});
+test('capacity atomically blocks new owners, but existing owner can resume',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'race-cap-'));let ownerId='owner1',a;
+ try{
+  a=await openRaceGenesis({directory,maxRunners:1,readPrincipal:async()=>({authenticated:true,raceId:'race',tenantId:'guest',ownerId}),renderAvatar:async()=>({png})});
+  const first=await a.enter();ownerId='owner2';
+  await assert.rejects(a.enter(),/RACE_CAPACITY_REACHED/);ownerId='owner1';
+  assert.equal((await a.enter()).runnerId,first.runnerId);
+ }finally{a?.close();await rm(directory,{recursive:true,force:true})}
+});

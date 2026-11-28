@@ -24,6 +24,7 @@ export const SEO_INDEXING_STATES = Object.freeze({
 });
 
 const routes = [
+  { path: '/agent-race', classification: 'NOINDEX', contentType: 'game-preview', reason: 'Spielvorschau; keine Freigabe für Search oder kommerzielle Distribution.' },
   { path: '/blueprints', classification: 'NOINDEX', contentType: 'offer', reason: 'Öffentliches Blueprint-Angebot; Suchindexierung separat prüfen.' },
   { path: '/governance-evidence-sprint', classification: 'NOINDEX', contentType: 'b2b-offer', reason: 'Manuell erbrachtes B2B-Pilotangebot; indexierbarer SSR-Content und Angebotsfreigabe separat prüfen.' },
   { path: '/checkout/confirmation', classification: 'NOINDEX', contentType: 'confirmation', reason: 'Öffentliche Zahlungsbestätigung ohne Search-Promotion.' },

@@ -23,6 +23,7 @@ const SubscriptionPage = lazy(() => import('../../features/account/SubscriptionP
 const PrivateDashboardPage = lazy(() => import('../../features/account/PrivateDashboardPage').then(module => ({default:module.PrivateDashboardPage})));
 
 const BlogPage = lazy(() => import('../../features/learning/BlogPage').then(module => ({ default: module.BlogPage })));
+const AgentRacePage = lazy(() => import('../../features/agent-race/AgentRacePage').then(module => ({ default: module.AgentRacePage })));
 const SocialHubPage = lazy(() => import('../../features/social/SocialHubPage').then(module => ({ default: module.SocialHubPage })));
 
 const LoginPage = lazy(() =>
@@ -149,6 +150,7 @@ export function AppRoutes({
   onSelectModule,
   onStartProductTour,
 }: AppRoutesProps) {
+  if (currentRoute === '/agent-race') return <AgentRacePage />;
   if (currentRoute === '/social') return <SocialHubPage onNavigate={navigateTo} />;
   if (currentRoute === '/blog' || currentRoute.startsWith('/blog/')) return <BlogPage path={currentRoute} />;
 
