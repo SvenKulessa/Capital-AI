@@ -34,3 +34,102 @@ export function getRaceTaskPreview() {
     liveVerified: false,
   };
 }
+
+/** GIE offline naming and mission candidates. No trademark clearance or live demand claim. */
+const RACE_WORLDS = [
+  [
+    "cyravox",
+    "CYRAVOX",
+    "PRODUCT",
+    "cyan",
+    "Produkt-Schmiede",
+    "Blueprint-Hinweis",
+    "Welche Eigenschaft belegt eine funktionierende App?",
+    "Reproduzierbarer Funktionstest",
+    "Eine schöne Vorschau"
+  ],
+  [
+    "veloris",
+    "VELORIS",
+    "MARKET",
+    "violet",
+    "Markt-Observatorium",
+    "Daten-Hinweis",
+    "Welche Quelle ist für einen Vergleich geeigneter?",
+    "Datierte und nachvollziehbare Daten",
+    "Eine unbelegte Behauptung"
+  ],
+  [
+    "aurelix",
+    "AURELIX",
+    "GROWTH",
+    "gold",
+    "Kreativ-Arena",
+    "Story-Hinweis",
+    "Welches Signal misst echte Nachfrage besser?",
+    "Freiwillige bestätigte Teilnahme",
+    "Erfundene Reichweite"
+  ],
+  [
+    "myravia",
+    "MYRAVIA",
+    "RAG",
+    "pink",
+    "Wissensarchiv",
+    "Quellen-Hinweis",
+    "Wie prüfst du eine Wissensantwort?",
+    "Originalquelle und Kontext lesen",
+    "Nur den Titel lesen"
+  ],
+  [
+    "rubraven",
+    "RUBRAVEN",
+    "TRUST",
+    "rose",
+    "Sicherheits-Zitadelle",
+    "Schutz-Hinweis",
+    "Was gehört niemals in einen öffentlichen Prompt?",
+    "Private API-Schlüssel",
+    "Ein öffentliches Beispiel"
+  ],
+  [
+    "azuronex",
+    "AZURONEX",
+    "PLATFORM",
+    "blue",
+    "Technik-Werft",
+    "Architektur-Hinweis",
+    "Was sichert einen reproduzierbaren Build?",
+    "Gepinnte Abhängigkeiten und Tests",
+    "Zufällige Versionswechsel"
+  ],
+  [
+    "veridion",
+    "VERIDION",
+    "QUALITY",
+    "green",
+    "Evidence-Akademie",
+    "Prüf-Hinweis",
+    "Was beweist einen erfolgreichen Test?",
+    "Nachvollziehbarer Testlauf",
+    "Ein selbst vergebenes PASS"
+  ]
+];
+export function getRaceWorlds(){
+ return RACE_WORLDS.map(([id,name,role,color,station,perk,question,correct,wrong],index)=>({
+ id,name,role,color,station,perk,question,answers:index%2?[wrong,correct]:[correct,wrong],
+ state:'TRAINING_ONLY'
+ }));
+}
+export function getRaceWorldCatalog(){
+ return {schema:'CAPITAL_AI_RACE_WORLD_CATALOG@1',brand:'RACE3',worlds:getRaceWorlds(),selection:'GIE_OFFLINE_ROLE_MAPPING',trademark:'REVIEW_REQUIRED',liveDemand:null,providerCalls:0,publicationAllowed:false};
+}
+export function resolveRaceTraining(previous, planetId, answer){
+ const validIds=getRaceWorlds().map(p=>p.id);
+ if(!Array.isArray(previous)||previous.length>7||new Set(previous).size!==previous.length||previous.some(id=>!validIds.includes(id)))throw Error('RACE_TRAINING_STATE_INVALID');
+ const index=RACE_WORLDS.findIndex(p=>p[0]===planetId);
+ if(index<0||!Number.isInteger(answer)||answer<0||answer>1)throw Error('RACE_TRAINING_INPUT_INVALID');
+ const correct=answer===index%2;
+ const completed=correct&&!previous.includes(planetId)?[...previous,planetId]:[...previous];
+ return {completed,trainingScore:completed.length*10,correct,liveScore:null,entitlementGranted:false,publicRankingAllowed:false};
+}
