@@ -294,7 +294,10 @@ test('paired JSON delivery verifies exact plan bytes, authorization and actual s
  assert.equal((await deliverDriveArtifact({request:req,bytes,provider:p,authorization})).status,'HOLD');
  assert.equal(written.length,0);
  records.get(id).bytes=scriptBytes;
+ const originalListing=p.listFolder;
+ p.listFolder=async args=>{req.companion={...companion,scriptSHA256:'c'.repeat(64)};authorization.planSHA256='d'.repeat(64);return originalListing(args);};
  const out=await deliverDriveArtifact({request:req,bytes,provider:p,authorization});
+ req.companion=companion;authorization.planSHA256=companion.planSHA256;p.listFolder=originalListing;
  assert.equal(out.status,'VERIFIED_CREATED');assert.equal(out.filename,script.replace(/\.py$/,'.json'));
  assert.equal(out.sha256,hash(bytes));assert.equal(written.length,1);
  assert.equal((await deliverDriveArtifact({request:req,bytes,provider:p,authorization})).status,'HOLD');
