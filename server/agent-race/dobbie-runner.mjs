@@ -66,3 +66,66 @@ export async function buildDobbieNewsDraft(input){
   const {buildHomeEditorialDraft}=await import('../../scripts/media/home-editorial-draft.mts');
   return createNewsDraftBridge({buildHomeEditorialDraft})(input);
 }
+
+// Offline persistent Genesis reference. No HTTP mounting, external provider or production DB mutation.
+export async function openRaceGenesis({directory,readPrincipal,renderAvatar}={}){
+  if(typeof directory!=='string'||typeof readPrincipal!=='function'||typeof renderAvatar!=='function')throw Error('RACE_GENESIS_ADAPTERS_REQUIRED');
+  const {DatabaseSync}=await import('node:sqlite');
+  const {mkdir,lstat,open,realpath}=await import('node:fs/promises');
+  const {join,resolve}=await import('node:path');
+  const {randomUUID}=await import('node:crypto');
+  const root=resolve(directory);
+  await mkdir(root,{recursive:true,mode:0o700});
+  const st=await lstat(root);
+  if(!st.isDirectory()||st.isSymbolicLink()||(st.mode&0o077)||await realpath(root)!==root)throw Error('RACE_PRIVATE_STORE_REQUIRED');
+  const file=join(root,'runner-genesis.sqlite');
+  const handle=await open(file,'a',0o600);
+  try{const s=await lstat(file);if(!s.isFile()||s.isSymbolicLink()||(s.mode&0o077)||s.nlink!==1)throw Error('RACE_PRIVATE_STORE_REQUIRED')}finally{await handle.close()}
+  const db=new DatabaseSync(file);
+  try{
+    db.exec('PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF; CREATE TABLE IF NOT EXISTS runners (race TEXT NOT NULL, tenant TEXT NOT NULL, owner TEXT NOT NULL, agent TEXT NOT NULL UNIQUE, profile TEXT NOT NULL, image BLOB NOT NULL, hash TEXT NOT NULL, PRIMARY KEY(race,tenant,owner)) STRICT');
+    const key=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,120}$/.test(v);
+    const select=db.prepare('SELECT * FROM runners WHERE race=? AND tenant=? AND owner=?');
+    const insert=db.prepare('INSERT INTO runners VALUES(?,?,?,?,?,?,?) ON CONFLICT(race,tenant,owner) DO NOTHING');
+    async function principal(){
+      const p=await readPrincipal();
+      if(p?.authenticated!==true||![p.raceId,p.tenantId,p.ownerId].every(key))throw Error('RACE_OWNER_REQUIRED');
+      return Object.freeze({raceId:p.raceId,tenantId:p.tenantId,ownerId:p.ownerId});
+    }
+    const same=(a,b)=>a.raceId===b.raceId&&a.tenantId===b.tenantId&&a.ownerId===b.ownerId;
+    const project=row=>{
+      if(!row||digest(row.image)!==row.hash)throw Error('RACE_IMAGE_INTEGRITY');
+      return {runnerId:row.agent,...JSON.parse(row.profile),imageSha256:row.hash,image:new Uint8Array(row.image),publicationAllowed:false,points:0};
+    };
+    return Object.freeze({
+      async enter(){
+        const p=await principal(),args=[p.raceId,p.tenantId,p.ownerId];
+        const existing=select.get(...args);
+        if(existing)return project(existing);
+        const runnerId='runner-'+randomUUID();
+        const seed=Buffer.from(digest(runnerId),'hex');
+        const animals=['fox','owl','wolf','cheetah','turtle','raven','dolphin'];
+        const traits=['Analytik','Kreativität','Sicherheit','Effizienz','Robustheit','Kommunikation','Strategie'];
+        const profile={name:'Runner '+runnerId.slice(7,15).toUpperCase(),animal:animals[seed[0]%7],strength:traits[seed[1]%7],secondary:traits[(seed[1]%7+1+seed[2]%6)%7],source:'X_ENTRY_CANDIDATE'};
+        const rendered=await renderAvatar(Object.freeze({...profile,runnerId}));
+        const image=rendered?.png;
+        if(!(image instanceof Uint8Array)||image.length<33||image.length>2_000_000||Buffer.from(image.subarray(0,8)).toString('hex')!=='89504e470d0a1a0a')throw Error('RACE_AVATAR_INVALID');
+        if(!same(p,await principal()))throw Error('RACE_OWNER_CHANGED');
+        insert.run(...args,runnerId,JSON.stringify(profile),image,digest(image));
+        return project(select.get(...args));
+      },
+      async getOwn(runnerId){
+        const p=await principal(),row=select.get(p.raceId,p.tenantId,p.ownerId);
+        if(!row||row.agent!==runnerId)throw Error('RACE_OWNER_REQUIRED');
+        return project(row);
+      },
+      close(){db.close()}
+    });
+  }catch(e){db.close();throw e}
+}
+
+// Reuse the local Universe-7 renderer, without external image calls.
+export async function renderRaceGenesisCard(profile){
+  const {renderEditorialStatusGraphic}=await import('../../src/platform/SocialMediaEngine/Branding/EditorialStatusGraphicRenderer.mjs');
+  return renderEditorialStatusGraphic({format:'portrait',eyebrow:'#Agentrunner · GENESIS',title:profile.name,subtitle:'Dein eigener AgentRunner',note:'Privater Entwurf · keine automatische Veröffentlichung',sourceLabel:'CAPITAL-AI · Universe-7',altText:profile.name+' mit Tier '+profile.animal+' und zwei Stärken.',rows:[{title:'Charakter',lines:[profile.animal]},{title:'Primäre Stärke',lines:[profile.strength]},{title:'Sekundäre Stärke',lines:[profile.secondary]}]});
+}

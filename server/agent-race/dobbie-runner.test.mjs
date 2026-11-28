@@ -106,3 +106,33 @@ test('local location requires explicit consent and HTTPS, coarsens and clears',(
 
 // #Agentrunner — reuse the existing CI suite for the standalone challenge.
 import '../../src/features/agent-race/challenge-002/challenge.test.mjs';
+
+test('persistent Genesis isolates owners, survives restart and deduplicates concurrent entries',async()=>{
+ const {mkdtemp,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {openRaceGenesis}=await import('./dobbie-runner.mjs');
+ const directory=await mkdtemp(join(tmpdir(),'race-genesis-'));
+ let p={authenticated:true,raceId:'race1',tenantId:'tenant1',ownerId:'owner1'};
+ const png=Buffer.alloc(33);Buffer.from('89504e470d0a1a0a','hex').copy(png);
+ const options={directory,readPrincipal:async()=>p,renderAvatar:async()=>({png})};
+ let a,b;
+ try{
+  a=await openRaceGenesis(options);b=await openRaceGenesis(options);
+  const [x,y]=await Promise.all([a.enter(),b.enter()]);
+  assert.equal(x.runnerId,y.runnerId);assert.equal(x.imageSha256,y.imageSha256);
+  assert.equal(x.publicationAllowed,false);assert.equal(x.points,0);
+  a.close();a=null;b.close();b=null;
+  a=await openRaceGenesis(options);
+  assert.equal((await a.enter()).runnerId,x.runnerId);
+  p={...p,ownerId:'owner2'};
+  await assert.rejects(a.getOwn(x.runnerId),/RACE_OWNER_REQUIRED/);
+  const z=await a.enter();assert.notEqual(z.runnerId,x.runnerId);
+  p={...p,authenticated:false};await assert.rejects(a.enter(),/RACE_OWNER_REQUIRED/);
+ }finally{a?.close();b?.close();await rm(directory,{recursive:true,force:true})}
+});
+test('Genesis uses canonical VIE graphic renderer in offline card mode',async()=>{
+ const {renderRaceGenesisCard}=await import('./dobbie-runner.mjs');
+ const image=await renderRaceGenesisCard({name:'Runner TEST',animal:'owl',strength:'Analytik',secondary:'Sicherheit'});
+ assert.equal(image.png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+});
