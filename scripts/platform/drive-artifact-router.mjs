@@ -28,7 +28,8 @@ export function planArtifact(input, contract, acodeContract) {
       const filename=script.slice(0,-3)+".json";
       const validated=checkAcodeCompanion(filename,binding,acodeContract);
       if(validated.status!=="VERIFIED")return hold(validated.reason);
-      if(!Array.isArray(input.existingNames)||input.listingComplete!==true||input.listedParentId!==acodeContract.driveFolderId)return hold("PARENT_LISTING_NOT_VERIFIED");
+      if(!Array.isArray(input.existingNames)||input.existingNames.some(x=>typeof x!=="string"||x.length>240)||input.listingComplete!==true||input.listedParentId!==acodeContract.driveFolderId)
+        return {...hold("PARENT_LISTING_NOT_VERIFIED"),status:"WAIT",driveFolder:acodeContract.driveFolder,folderId:acodeContract.driveFolderId,uploadAdmission:"HOLD"};
       if(input.existingNames.filter(x=>x===script).length!==1)return hold("COMPANION_SCRIPT_NOT_UNIQUE");
       if(input.existingNames.includes(filename))return hold("EXACT_NAME_COLLISION");
       return {...validated,status:"ROUTE_READY",folderId:acodeContract.driveFolderId,driveFolder:acodeContract.driveFolder,
