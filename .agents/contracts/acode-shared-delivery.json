@@ -57,5 +57,18 @@
     "separatePresentationFromCapture": true,
     "plainFallbackIfSeparationUnproven": true,
     "preserveForegroundTty": true
+  },
+  "companion": {
+    "schema": "CAPITAL_AI_ACODE_JSON_COMPANION@1",
+    "extension": "json",
+    "planSchema": "CAPITAL_AI_RACE3_MERGE_PLAN@2",
+    "category": "ACODE_COMPANION",
+    "sameScriptStem": true,
+    "scriptExtension": "py",
+    "requireBothSha256": true,
+    "requireScriptInVerifiedListing": true,
+    "execution": "HOLD",
+    "authorizationFilesAllowed": false,
+    "uploadAuthority": false
   }
 }
