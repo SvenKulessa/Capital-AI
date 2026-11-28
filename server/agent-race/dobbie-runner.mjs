@@ -79,8 +79,9 @@ export async function openRaceGenesis({directory,readPrincipal,renderAvatar}={})
   const st=await lstat(root);
   if(!st.isDirectory()||st.isSymbolicLink()||(st.mode&0o077)||await realpath(root)!==root)throw Error('RACE_PRIVATE_STORE_REQUIRED');
   const file=join(root,'runner-genesis.sqlite');
-  const handle=await open(file,'a',0o600);
-  try{const s=await lstat(file);if(!s.isFile()||s.isSymbolicLink()||(s.mode&0o077)||s.nlink!==1)throw Error('RACE_PRIVATE_STORE_REQUIRED')}finally{await handle.close()}
+  const {constants}=await import('node:fs');
+  const handle=await open(file,constants.O_CREAT|constants.O_RDWR|constants.O_NOFOLLOW,0o600);
+  try{const s=await handle.stat();if(!s.isFile()||(s.mode&0o077)||s.nlink!==1)throw Error('RACE_PRIVATE_STORE_REQUIRED')}finally{await handle.close()}
   const db=new DatabaseSync(file);
   try{
     db.exec('PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF; CREATE TABLE IF NOT EXISTS runners (race TEXT NOT NULL, tenant TEXT NOT NULL, owner TEXT NOT NULL, agent TEXT NOT NULL UNIQUE, profile TEXT NOT NULL, image BLOB NOT NULL, hash TEXT NOT NULL, PRIMARY KEY(race,tenant,owner)) STRICT');
