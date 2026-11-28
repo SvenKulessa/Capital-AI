@@ -184,6 +184,45 @@ def next_candidate(receipt):
     require(type(receipt) is dict and receipt.get("schema")==RECEIPT and receipt.get("repository")==REPO and type(receipt.get("base_sha")) is str and SHA.fullmatch(receipt["base_sha"]) and receipt.get("operation") in OPS and (receipt.get("status"),receipt.get("exit_code")) in (("VERIFIED",0),("NOT_PROVEN",2),("BLOCKED",3)), "RECEIPT_INVALID")
     return {"schema":"CAPITAL_AI_ACODE_NEXT_PROMPT@1","mode":"CANDIDATE_ONLY","prompt":"SOLO2 /RESUME /VERIFY /QUALITY /OPTIMIZE; REPOSITORY="+REPO+"; BASE="+receipt["base_sha"]+"; OP="+receipt["operation"]+"; OBSERVATION="+receipt["status"]+"; Authenticate the receipt and revalidate current Main. Reuse verified evidence; repair only within existing authority; no implicit dispatch.","execution_allowed":False,"score_promotion_allowed":False}
 
+
+def receipt_message(receipt, job, device_id, issued_at):
+    require(type(issued_at) is int and type(device_id) is str and ID.fullmatch(device_id), "RECEIPT_IDENTITY")
+    require(shape(receipt,["schema","job_id","job_digest","repository","base_sha","operation","status","exit_code","source_authentication","runtime_attestation","permission_expansion"]), "RECEIPT_FIELDS")
+    require(receipt["schema"]==RECEIPT and receipt["repository"]==REPO and receipt["job_id"]==job["job_id"] and receipt["job_digest"]==digest(canonical(job)) and receipt["base_sha"]==job["base_sha"] and receipt["operation"]==job["operation"] and device_id==job["device_id"], "RECEIPT_BINDING")
+    require(receipt["source_authentication"]=="NOT_PROVEN" and receipt["runtime_attestation"]=="NOT_PROVEN" and receipt["permission_expansion"] is False and type(receipt["exit_code"]) is int and (receipt["status"],receipt["exit_code"]) in (("VERIFIED",0),("NOT_PROVEN",2),("BLOCKED",3)), "RECEIPT_RESULT")
+    require(job["issued_at"] <= issued_at <= job["expires_at"]+60, "RECEIPT_TIME")
+    return {"schema":"CAPITAL_AI_ACODE_SIGNED_RECEIPT@1","device_id":device_id,"issued_at":issued_at,"receipt":receipt}
+
+def sign_receipt(receipt, job, private_key, root, *, now=None):
+    require(private_key==root/"device-signing.pem","PRIVATE_KEY_PATH")
+    read_file(private_key,limit=1024)
+    body=receipt_message(receipt,job,job["device_id"],int(time.time()) if now is None else now)
+    with tempfile.TemporaryDirectory(prefix="receipt-",dir=root) as td:
+        msg=Path(td)/"message"
+        with os.fdopen(os.open(msg,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600),"wb") as f:
+            f.write(canonical(body))
+        p=subprocess.run(["/usr/bin/openssl","pkeyutl","-sign","-inkey",str(private_key),"-rawin","-in",str(msg)],env=SAFE_ENV,cwd="/",stdin=subprocess.DEVNULL,capture_output=True,timeout=5)
+    require(p.returncode==0 and len(p.stdout)==64,"RECEIPT_SIGNING_FAILED")
+    return {"body":body,"signature":base64.b64encode(p.stdout).decode("ascii")}
+
+def verify_receipt(envelope, job, device_public_key, expected_key_sha, root, *, now=None, verifier=verify_ed25519):
+    """Trusted supervisor supplies exact dispatched job and enrolled device pin.
+    Authenticated origin does not prove the device's runtime or CI claims.
+    """
+    require(shape(envelope,["body","signature"]) and digest(device_public_key)==expected_key_sha,"RETURN_KEY_PIN")
+    body=envelope["body"]
+    require(shape(body,["schema","device_id","issued_at","receipt"]),"RETURN_FIELDS")
+    expected=receipt_message(body["receipt"],job,job["device_id"],body["issued_at"])
+    require(body==expected,"RETURN_BINDING")
+    now=int(time.time()) if now is None else now
+    require(0<=now-body["issued_at"]<=300,"RETURN_STALE")
+    sig=envelope["signature"]
+    require(type(sig) is str and len(sig)==88,"RETURN_SIGNATURE")
+    decoded=base64.b64decode(sig,validate=True)
+    require(len(decoded)==64 and base64.b64encode(decoded).decode("ascii")==sig and verifier(device_public_key,canonical(body),decoded,root),"RETURN_SIGNATURE")
+    return {"receipt":body["receipt"],"source_authentication":"DEVICE_KEY_SIGNATURE_VERIFIED","runtime_attestation":"NOT_PROVEN","score_promotion_allowed":False}
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--once",action="store_true",required=True)
@@ -192,9 +231,12 @@ def main():
     secure_root(ROOT)
     policy=decode(read_file(ROOT/"policy.json"))
     key=read_file(ROOT/"owner-public.der",limit=128)
+    read_file(ROOT/"device-signing.pem",limit=1024)
     job=admit(decode(sys.stdin.buffer.read(MAX+1)),policy,key,ROOT)
     receipt=execute_once(ROOT,job)
-    print(json.dumps({"receipt":receipt,"next":next_candidate(receipt)},sort_keys=True))
+    signed=sign_receipt(receipt,job,ROOT/"device-signing.pem",ROOT)
+    write_new(ROOT/(job["job_id"]+".signed-receipt"),signed)
+    print(json.dumps({"signed_receipt":signed,"next":next_candidate(receipt)},sort_keys=True))
     return receipt["exit_code"]
 
 if __name__=="__main__":

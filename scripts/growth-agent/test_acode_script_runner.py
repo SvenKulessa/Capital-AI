@@ -68,4 +68,23 @@ class SignedRunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.execute_once(self.root,{**self.job,"job_id":"../unsafe"},operation=lambda _:self.fail("unsafe"))
 
+    @unittest.skipUnless(shutil.which("openssl")=="/usr/bin/openssl","system OpenSSL unavailable")
+    def test_signed_return_binding(self):
+        key=self.root/"device-signing.pem"; pub=self.root/"device-public.der"
+        subprocess.run(["/usr/bin/openssl","genpkey","-algorithm","ED25519","-out",str(key)],check=True,capture_output=True)
+        key.chmod(0o600)
+        subprocess.run(["/usr/bin/openssl","pkey","-in",str(key),"-pubout","-outform","DER","-out",str(pub)],check=True,capture_output=True)
+        j=self.admit(); receipt=r.execute_once(self.root,j,operation=lambda _:("VERIFIED",0))
+        signed=r.sign_receipt(receipt,j,key,self.root,now=150)
+        p=pub.read_bytes()
+        result=r.verify_receipt(signed,j,p,r.digest(p),self.root,now=151)
+        self.assertEqual(result["source_authentication"],"DEVICE_KEY_SIGNATURE_VERIFIED")
+        self.assertFalse(result["score_promotion_allowed"])
+        for other in ({**j,"job_id":"job_888888888888"},{**j,"base_sha":"b"*40}):
+            with self.assertRaises(ValueError): r.verify_receipt(signed,other,p,r.digest(p),self.root,now=151)
+        with self.assertRaises(ValueError): r.verify_receipt(signed,j,p,"0"*64,self.root,now=151)
+        with self.assertRaises(ValueError): r.verify_receipt(signed,j,p,r.digest(p),self.root,now=500)
+        tampered={**signed,"body":{**signed["body"],"receipt":{**receipt,"status":"BLOCKED","exit_code":3}}}
+        with self.assertRaises(ValueError): r.verify_receipt(tampered,j,p,r.digest(p),self.root,now=151)
+
 if __name__=="__main__": unittest.main()

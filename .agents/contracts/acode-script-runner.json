@@ -20,5 +20,21 @@
   "scorePromotionAllowed": false,
   "existingOrchestration": "scripts/growth-agent/auto_loop.py",
   "existingCheckpoint": "scripts/growth-agent/checkpoint_store.py",
-  "existingLearning": "scripts/growth-agent/trusted_learning_adapter.py"
+  "existingLearning": "scripts/growth-agent/trusted_learning_adapter.py",
+  "returnAuthentication": {
+    "schema": "CAPITAL_AI_ACODE_SIGNED_RECEIPT@1",
+    "signature": "ED25519",
+    "keySeparation": true,
+    "deviceKeyProvisioning": "OWNER_AUTHORIZED_RUNTIME_NOT_PROVEN",
+    "bind": [
+      "job_digest",
+      "device_id",
+      "repository",
+      "base_sha",
+      "operation",
+      "issued_at"
+    ],
+    "runtimeAttestation": "NOT_PROVEN",
+    "scorePromotionAllowed": false
+  }
 }
