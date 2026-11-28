@@ -173,3 +173,12 @@ test('HUD binds chat to one owner, keeps score unknown, and searches only opted-
 });
 
 import './guest-entry.test.mjs';
+
+
+test('original square profile avatar contains canonical name and homepage without publication permission',async()=>{
+ const {renderRaceProfileAvatar}=await import('./dobbie-runner.mjs');
+ const image=await renderRaceProfileAvatar({name:'Runner TEST',animal:'owl'});
+ assert.equal(image.width,1080);assert.equal(image.height,1080);assert.equal(image.png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+ assert.match(image.svg,/Runner TEST/);assert.match(image.svg,/capital-ai.online\/agent-race/);assert.equal(image.publicationAllowed,false);
+ await assert.rejects(renderRaceProfileAvatar({name:'<script>',animal:'owl'}),/RACE_PROFILE_AVATAR_INVALID/);
+});

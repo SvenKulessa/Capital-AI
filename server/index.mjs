@@ -1,4 +1,5 @@
 import { createRaceGuestEntry } from './agent-race/guest-entry.mjs';
+import { createRaceAggregateReader } from './agent-race/aggregate-reader.mjs';
 import { createOpenAiStatus } from './openai-provider.mjs';
 import { createHistoricalAnalyticsDemo } from './historical-analytics-demo.mjs';
 import { canonicalHubTarget, DOCUMENT_ROUTES } from '../shared/hub-routes.mjs';
@@ -512,7 +513,8 @@ export function createApp(root = defaultRoot, options = {}) {
   const marketQuoteLimit = createLimiter(120);
   const marketEvidenceLimit = createLimiter(60);
   const runtimeEnv = options.env || process.env;
-  const raceGuest = createRaceGuestEntry({enabled:runtimeEnv.AGENT_RACE_GUEST_ENABLED==='true',directory:runtimeEnv.AGENT_RACE_GUEST_DIR,keyHex:runtimeEnv.AGENT_RACE_GUEST_HMAC_KEY,renderAvatar:options.raceGuestRenderer,readDashboardAggregate:options.raceDashboardReader});
+  const raceDashboardReader = options.raceDashboardReader || createRaceAggregateReader({enabled:runtimeEnv.NODE_ENV==='production'&&runtimeEnv.AGENT_RACE_PUBLIC_COUNTS_ENABLED==='true'&&runtimeEnv.AGENT_RACE_GUEST_ENABLED==='true'&&typeof options.raceGuestRenderer==='function',directory:runtimeEnv.AGENT_RACE_GUEST_DIR});
+  const raceGuest = createRaceGuestEntry({enabled:runtimeEnv.AGENT_RACE_GUEST_ENABLED==='true',directory:runtimeEnv.AGENT_RACE_GUEST_DIR,keyHex:runtimeEnv.AGENT_RACE_GUEST_HMAC_KEY,renderAvatar:options.raceGuestRenderer,readDashboardAggregate:raceDashboardReader});
   const apiRateGate = options.apiRateGate || createApiRateGate();
   const repositoryToolCatalog = createRepositoryToolCatalog({ fetchImpl: options.fetchImpl || fetch, env: runtimeEnv });
   const scorerProxy = createScorerProxy({ env: runtimeEnv, fetchImpl: options.fetchImpl || fetch, sourcePolicy: options.sourcePolicy });

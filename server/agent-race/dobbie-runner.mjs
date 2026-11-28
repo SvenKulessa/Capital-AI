@@ -166,7 +166,13 @@ export async function openRaceGenesis({directory,readPrincipal,renderAvatar,read
 // Reuse the local Universe-7 renderer, without external image calls.
 export async function renderRaceGenesisCard(profile){
   const {renderEditorialStatusGraphic}=await import('../../src/platform/SocialMediaEngine/Branding/EditorialStatusGraphicRenderer.mjs');
-  return renderEditorialStatusGraphic({format:'portrait',eyebrow:'#Agentrunner · GENESIS',title:profile.name,subtitle:'Dein eigener AgentRunner',note:'Privater Entwurf · keine automatische Veröffentlichung',sourceLabel:'CAPITAL-AI · Universe-7',altText:profile.name+' mit Tier '+profile.animal+' und zwei Stärken.',rows:[{title:'Charakter',lines:[profile.animal]},{title:'Primäre Stärke',lines:[profile.strength]},{title:'Sekundäre Stärke',lines:[profile.secondary]}]});
+  return renderEditorialStatusGraphic({format:'portrait',eyebrow:'#Agentrunner · GENESIS',title:profile.name,subtitle:'capital-ai.online/agent-race',note:'Privater Entwurf · keine automatische Veröffentlichung',sourceLabel:'CAPITAL-AI · Universe-7',altText:profile.name+' mit Tier '+profile.animal+' und zwei Stärken.',rows:[{title:'Charakter',lines:[profile.animal]},{title:'Primäre Stärke',lines:[profile.strength]},{title:'Sekundäre Stärke',lines:[profile.secondary]}]});
+}
+
+// Original square profile asset; caller must use its canonical owner-bound runner profile.
+export async function renderRaceProfileAvatar(profile){
+  const {renderRaceProfileAvatar:render}=await import('../../src/platform/SocialMediaEngine/Branding/RaceProfileAvatarRenderer.mjs');
+  return render(profile);
 }
 
 // MCP Apps resource and read-only tools; caller supplies authenticated per-request store.
