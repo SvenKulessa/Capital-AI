@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRaceGuestEntry } from './guest-entry.mjs';
 import { openRaceGenesis } from './dobbie-runner.mjs';
+import { getRaceMissionPreview } from '../../shared/agent-race-mission.mjs';
 
 const origin='https://capital-ai.online';
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+W0l8AAAAASUVORK5CYII=','base64');
@@ -46,4 +47,22 @@ test('capacity atomically blocks new owners, but existing owner can resume',asyn
   await assert.rejects(a.enter(),/RACE_CAPACITY_REACHED/);ownerId='owner1';
   assert.equal((await a.enter()).runnerId,first.runnerId);
  }finally{a?.close();await rm(directory,{recursive:true,force:true})}
+});
+
+test('neutral mission GET shares website metadata and never exposes identities or authority',async()=>{
+ const g=createRaceGuestEntry();
+ const a=await call(g,'mission',{method:'GET'});
+ assert.equal(a.status,200);
+ assert.deepEqual(a.data,getRaceMissionPreview());
+ assert.equal(a.headers['Cache-Control'],'no-store');
+ assert.equal(a.headers['X-Robots-Tag'],'noindex, nofollow');
+ assert.equal(a.headers['Set-Cookie'],undefined);
+ assert.equal(a.data.points,null);assert.equal(a.data.publicationAllowed,false);
+ assert.ok(a.data.hashtags.includes('#AgentRace'));assert.equal(a.data.hints.length,3);
+ assert.equal(JSON.stringify(a.data).includes('correct'),false);
+ assert.equal((await call(g,'mission')).status,405);
+ assert.equal((await call(g,'mission',{method:'GET',body:true})).status,400);
+ assert.equal((await call(g,'mission?ownerId=other',{method:'GET'})).status,400);
+ a.data.hashtags.push('#injected');
+ assert.equal((await call(g,'mission',{method:'GET'})).data.hashtags.includes('#injected'),false);
 });

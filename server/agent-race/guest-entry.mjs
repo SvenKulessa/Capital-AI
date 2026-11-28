@@ -2,6 +2,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createLimiter } from '../http-security.mjs';
 import { openRaceGenesis } from './dobbie-runner.mjs';
+import { getRaceMissionPreview } from '../../shared/agent-race-mission.mjs';
 
 const prefix='/api/agent-race/';
 const cookieName='__Host-race_guest';
@@ -31,6 +32,11 @@ export function createRaceGuestEntry({enabled=false,directory,keyHex,renderAvata
     res.setHeader('X-Robots-Tag','noindex, nofollow');
     const reply=(status,data)=>{json(res,status,data);return true};
     if(url.search)return reply(400,{error:'invalid_request'});
+    if(url.pathname===prefix+'mission'){
+      if(req.method!=='GET'){res.setHeader('Allow','GET');return reply(405,{error:'method_not_allowed'})}
+      if(req.headers['transfer-encoding']||(req.headers['content-length']&&req.headers['content-length']!=='0'))return reply(400,{error:'body_not_allowed'});
+      return reply(200,getRaceMissionPreview());
+    }
     if(url.pathname===prefix+'status'&&req.method==='GET')return reply(200,{state:configured?'CONFIGURED_CANDIDATE':'UNAVAILABLE',liveVerified:false});
     if(![prefix+'session',prefix+'join'].includes(url.pathname))return reply(404,{error:'not_found'});
     if(req.method!=='POST'){res.setHeader('Allow','POST');return reply(405,{error:'method_not_allowed'})}
