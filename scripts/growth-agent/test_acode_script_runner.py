@@ -87,4 +87,27 @@ class SignedRunnerTests(unittest.TestCase):
         tampered={**signed,"body":{**signed["body"],"receipt":{**receipt,"status":"BLOCKED","exit_code":3}}}
         with self.assertRaises(ValueError): r.verify_receipt(tampered,j,p,r.digest(p),self.root,now=151)
 
+    def test_healthz_correlation(self):
+        j=self.admit()
+        receipt=r.execute_once(self.root,j,operation=lambda _:("VERIFIED",0))
+        d={"receipt":receipt,"source_authentication":"DEVICE_KEY_SIGNATURE_VERIFIED","score_promotion_allowed":False}
+        rid="00000000-0000-4000-8000-000000000001"
+        h={"schema":"CAPITAL_AI_FEDERATED_HEALTHZ@1","requestId":rid,"expectedMainSha":j["base_sha"],"readOnly":True,"permissionExpansion":False,"signedRuntimeIdentity":"NOT_PROVEN","status":"HTTP_SHA_CLAIM_MATCH_ONLY","runtimeSha":j["base_sha"],"httpStatus":200,"reason":"HTTP_OK"}
+        x=r.correlate_healthz(d,h,expected_job=j,expected_request_id=rid)
+        self.assertEqual(x["health_observation"],"HTTP_SHA_CLAIM_MATCH_ONLY")
+        self.assertEqual(x["runtime_attestation"],"NOT_PROVEN")
+        self.assertFalse(x["score_promotion_allowed"])
+        self.assertEqual(r.correlate_healthz(d,{**h,"runtimeSha":"b"*40},expected_job=j,expected_request_id=rid)["health_observation"],"NOT_PROVEN")
+        with self.assertRaises(ValueError): r.correlate_healthz(d,{**h,"requestId":"wrong"},expected_job=j,expected_request_id=rid)
+        with self.assertRaises(ValueError): r.correlate_healthz({**d,"source_authentication":"NOT_PROVEN"},h,expected_job=j,expected_request_id=rid)
+    def test_controller_replay_claim(self):
+        from unittest.mock import patch
+        j=self.admit(); receipt=r.execute_once(self.root,j,operation=lambda _:("VERIFIED",0))
+        envelope={"body":receipt,"signature":"synthetic"}
+        result={"receipt":receipt,"source_authentication":"DEVICE_KEY_SIGNATURE_VERIFIED","score_promotion_allowed":False}
+        # Isolated test of claim mechanics; real verification tested separately.
+        with patch.object(r,"secure_root"), patch.object(r,"verify_receipt",return_value=result):
+            self.assertEqual(r.consume_verified_receipt(envelope,j,b"key","pin",self.root),result)
+            with self.assertRaisesRegex(ValueError,"RETURN_ALREADY_CONSUMED"): r.consume_verified_receipt(envelope,j,b"key","pin",self.root)
+
 if __name__=="__main__": unittest.main()

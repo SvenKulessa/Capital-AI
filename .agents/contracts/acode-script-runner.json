@@ -35,6 +35,14 @@
       "issued_at"
     ],
     "runtimeAttestation": "NOT_PROVEN",
-    "scorePromotionAllowed": false
+    "scorePromotionAllowed": false,
+    "replayProtection": "CONTROLLER_CREATE_ONLY_CLAIM"
+  },
+  "healthzCorrelation": {
+    "schema": "CAPITAL_AI_ACODE_FEDERATED_CORRELATION@1",
+    "adapter": "scripts/platform/federated-healthz.mjs",
+    "dependency": "PR_1026",
+    "claims": "HTTP_SHA_CLAIM_ONLY",
+    "executionAllowed": false
   }
 }

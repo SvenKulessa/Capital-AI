@@ -223,6 +223,32 @@ def verify_receipt(envelope, job, device_public_key, expected_key_sha, root, *, 
     return {"receipt":body["receipt"],"source_authentication":"DEVICE_KEY_SIGNATURE_VERIFIED","runtime_attestation":"NOT_PROVEN","score_promotion_allowed":False}
 
 
+def consume_verified_receipt(envelope, job, device_public_key, expected_key_sha, root, *, now=None):
+    """Owner-private controller only. Replay is denied before downstream use.
+    On crash, a claimed receipt is not automatically applied a second time.
+    """
+    secure_root(root)
+    result=verify_receipt(envelope,job,device_public_key,expected_key_sha,root,now=now)
+    token=digest(canonical(job))
+    try:
+        write_new(root/("received-"+token+".claim"),{"receipt_digest":digest(canonical(envelope))})
+    except FileExistsError:
+        raise ValueError("RETURN_ALREADY_CONSUMED")
+    return result
+
+def correlate_healthz(device_result, health, *, expected_job, expected_request_id):
+    """Correlate observations only; caller must obtain Healthz from existing
+    trusted FEDERATED_HEALTHZ adapter, not an arbitrary inbox value.
+    """
+    require(type(device_result) is dict and device_result.get("source_authentication")=="DEVICE_KEY_SIGNATURE_VERIFIED" and device_result.get("score_promotion_allowed") is False,"DEVICE_RESULT_UNVERIFIED")
+    r=device_result.get("receipt")
+    require(type(r) is dict and r.get("job_digest")==digest(canonical(expected_job)) and r.get("base_sha")==expected_job["base_sha"],"DEVICE_JOB_MISMATCH")
+    require(type(expected_request_id) is str and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",expected_request_id),"HEALTH_REQUEST_ID")
+    require(type(health) is dict and health.get("schema")=="CAPITAL_AI_FEDERATED_HEALTHZ@1" and health.get("requestId")==expected_request_id and health.get("expectedMainSha")==expected_job["base_sha"] and health.get("readOnly") is True and health.get("permissionExpansion") is False and health.get("signedRuntimeIdentity")=="NOT_PROVEN","HEALTH_BINDING")
+    match=(health.get("status")=="HTTP_SHA_CLAIM_MATCH_ONLY" and health.get("runtimeSha")==expected_job["base_sha"] and health.get("httpStatus")==200 and health.get("reason")=="HTTP_OK")
+    return {"schema":"CAPITAL_AI_ACODE_FEDERATED_CORRELATION@1","job_digest":r["job_digest"],"base_sha":r["base_sha"],"health_request_id":expected_request_id,"device_source_authentication":"DEVICE_KEY_SIGNATURE_VERIFIED","device_observation":r["status"],"health_observation":"HTTP_SHA_CLAIM_MATCH_ONLY" if match else "NOT_PROVEN","runtime_attestation":"NOT_PROVEN","score_promotion_allowed":False,"execution_allowed":False}
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--once",action="store_true",required=True)
