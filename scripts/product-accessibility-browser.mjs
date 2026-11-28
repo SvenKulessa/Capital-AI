@@ -409,10 +409,12 @@ try {
         smallTargets:controls.filter(e=>{const r=e.getBoundingClientRect();return r.width<48||r.height<48}).length,
         svg:svg.hasAttribute('viewBox')&&svg.getAttribute('aria-hidden')==='true'&&svg.getAttribute('focusable')==='false'&&svg.getBoundingClientRect().width>0,
         brandSignature:svg?.querySelectorAll('[data-race-brand-signature] rect').length===7 && new Set([...svg.querySelectorAll('[data-race-brand-signature] rect')].map(e=>e.getAttribute('fill'))).size===7,
+        worldCount:root.querySelectorAll('[data-race-worlds] button').length,
+        scoreStart:root.querySelector('[data-race-training-score]')?.textContent==='0 / 70',
         unknown:metrics.querySelector('dd').textContent==='—'};
     })()`);
     const rec={path:'/agent-race',viewport,raceLayout:layout}; pages.push(rec);
-    if(layout.overflow>2||layout.grid!=='grid'||layout.metricsGrid!=='grid'||layout.columns!==(viewport.width>=768?3:1)||layout.count!==3||layout.smallTargets||!layout.svg||!layout.brandSignature||!layout.unknown)
+    if(layout.overflow>2||layout.grid!=='grid'||layout.metricsGrid!=='grid'||layout.columns!==(viewport.width>=768?3:1)||layout.count!==3||layout.smallTargets||!layout.svg||!layout.brandSignature||layout.worldCount!==7||!layout.scoreStart||!layout.unknown)
       failures.push('/agent-race layout regression '+JSON.stringify(layout));
     await evaluate(`document.querySelectorAll('[data-race-signals] button')[0].focus()`);
     await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
@@ -424,6 +426,16 @@ try {
     await pause(150);
     rec.selection=await evaluate(`document.querySelectorAll('[data-race-signals] button')[1].getAttribute('aria-pressed')==='true'&&document.querySelector('[data-race-feedback]').textContent.includes('Spur gefunden')`);
     if(!rec.keyboardFocus||!rec.selection)failures.push('/agent-race keyboard regression '+viewport.width);
+    await evaluate(`document.querySelectorAll('[data-race-training-answer]')[0].click()`);
+    await pause(100);
+    const trainingOnce=await evaluate(`document.querySelector('[data-race-training-score]').textContent==='10 / 70'`);
+    await evaluate(`document.querySelectorAll('[data-race-training-answer]')[0].click()`);
+    await pause(100);
+    const trainingDedup=await evaluate(`document.querySelector('[data-race-training-score]').textContent==='10 / 70'`);
+    const avatarChanged=await evaluate(`(() => {const s=document.querySelector('#race-avatar-animal');const before=document.querySelector('[data-race-avatar-shape]').getAttribute('d');s.value='wolf';s.dispatchEvent(new Event('change',{bubbles:true}));return before;})()`);
+    await pause(100);
+    rec.training=trainingOnce&&trainingDedup&&await evaluate(`document.querySelector('[data-race-avatar-shape]').getAttribute('d')!==`+JSON.stringify(avatarChanged));
+    if(!rec.training)failures.push('/agent-race training or avatar regression '+viewport.width);
     if(viewport.mobile){
       const point=await evaluate(`(() => {const b=document.querySelector('[data-race-reset]');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
       await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
