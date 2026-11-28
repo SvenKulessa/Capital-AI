@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { AgentRaceDashboard } from './AgentRaceDashboard';
 
 import { BRAND_COLORS } from '../../../shared/hub-branding.mjs';
-import { getRaceMissionPreview } from '../../../shared/agent-race-mission.mjs';
+import { getRaceMissionPreview, getRaceWorlds, resolveRaceTraining } from '../../../shared/agent-race-mission.mjs';
 
 const mission = getRaceMissionPreview();
 const clues = mission.hints;
+const worlds = getRaceWorlds();
+const animals = ['fox','owl','wolf','cheetah','turtle','raven','dolphin'] as const;
+const worldColors = BRAND_COLORS as Record<string,string>;
 
 // Original decorative vector; all controls remain native HTML.
 function MissionOrbit({ choice }: { choice: number | null }) {
@@ -25,6 +28,65 @@ function MissionOrbit({ choice }: { choice: number | null }) {
       {choice === index && <path d={`M${node.x-5} ${node.y+22} l4 4 7 -8`} fill="none" stroke={BRAND_COLORS.gold} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>}
     </g>)}
   </svg>;
+}
+
+function RaceWorlds() {
+  const [planet,setPlanet]=useState(worlds[0].id);
+  const [avatar,setAvatar]=useState('AgentRunner');
+  const [animal,setAnimal]=useState<string>('fox');
+  const [claimed,setClaimed]=useState<string|null>(null);
+  const [done,setDone]=useState<string[]>([]);
+  const [feedback,setFeedback]=useState('');
+  const world=worlds.find(p=>p.id===planet)??worlds[0];
+  const color=worldColors[world.color];
+  function answer(index:number){
+    const r=resolveRaceTraining(done,planet,index);
+    setDone(r.completed);
+    setFeedback(r.correct?'Bestätigt. Trainingsfortschritt aktualisiert.':'Noch nicht bestätigt. Prüfe den Hinweis.');
+  }
+  return <section id="race-vault" aria-labelledby="race-world-title" className="mt-8 rounded-2xl border border-slate-700 bg-[#081229] p-4 sm:p-6">
+    <p className="text-sm font-semibold text-cyan-200">RACE3 · UNIVERSE 7</p>
+    <h2 id="race-world-title" className="mt-2 text-2xl font-bold">Entdecke die sieben Planeten</h2>
+    <p className="mt-2 text-sm text-slate-300">Kostenlose lokale Trainings-Badges. Keine Kontogutschrift, keine Ranglistenpunkte, kein Zahlungswert.</p>
+    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {worlds.map(p=><button type="button" key={p.id} aria-pressed={planet===p.id} onClick={()=>{setPlanet(p.id);setFeedback('')}} style={{borderColor:worldColors[p.color]}} className="min-h-12 min-w-12 touch-manipulation rounded-2xl border bg-slate-950 p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+        <svg viewBox="0 0 160 110" aria-hidden="true" className="mx-auto h-28 w-full">
+          <defs><radialGradient id={'planet-'+p.id} cx=".28" cy=".24"><stop stopColor="#F8FAFC"/><stop offset=".25" stopColor={worldColors[p.color]}/><stop offset="1" stopColor="#081229"/></radialGradient></defs>
+          <circle cx="80" cy="54" r="45" fill="none" stroke={worldColors[p.color]} strokeWidth="2"/>
+          <circle cx="80" cy="54" r="38" fill={'url(#planet-'+p.id+')'}/>
+          <ellipse cx="80" cy="54" rx="64" ry="18" transform="rotate(-19 80 54)" stroke={worldColors[p.color]} fill="none" strokeWidth="2"/>
+          <path d="M42 58 Q74 27 119 49 M44 71 Q80 44 116 63" stroke="#F8FAFC" strokeOpacity=".35" fill="none"/>
+        </svg>
+        <strong className="block" style={{color:worldColors[p.color]}}>{p.name}</strong><span className="block text-sm">{p.station}</span><span className="block text-xs text-slate-300">{done.includes(p.id)?'Training abgeschlossen':p.perk}</span>
+      </button>)}
+    </div>
+    <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <article className="rounded-xl border p-4" style={{borderColor:color}}>
+        <h3 className="font-bold">{world.name} · Mission</h3>
+        <button type="button" disabled={claimed!==null} onClick={()=>setClaimed(world.id)} className="mt-3 min-h-12 min-w-12 rounded-lg border border-amber-300 px-3 focus-visible:outline focus-visible:outline-2">{claimed?'Vorschau-Badge gewählt':'Gratis Vorschau-Badge wählen'}</button>
+        {claimed===world.id&&<p className="mt-2 text-sm text-amber-200">Hinweis: Belege und nachvollziehbare Ergebnisse sind entscheidend.</p>}
+        <p className="mt-3">{world.question}</p>
+        {world.answers.map((a,i)=><button type="button" key={a} onClick={()=>answer(i)} className="mt-2 block min-h-12 min-w-12 w-full rounded-lg border border-slate-600 px-3 text-left focus-visible:outline focus-visible:outline-2">{a}</button>)}
+        <p role="status" className="mt-2 text-sm">{feedback}</p>
+      </article>
+      <article className="rounded-xl border border-slate-600 p-4">
+        <h3 className="font-bold">Avatar-Studio</h3>
+        <svg viewBox="0 0 160 140" aria-hidden="true" className="mx-auto h-36 w-36">
+          <circle cx="80" cy="70" r="60" fill="#081229" stroke={color} strokeWidth="2"/>
+          {Object.values(BRAND_COLORS).map((c,i)=><circle key={c} cx={80+56*Math.cos(i*2*Math.PI/7)} cy={70+56*Math.sin(i*2*Math.PI/7)} r="4" fill={c}/>)}
+          <path d="M48 51 L58 35 L80 45 L102 35 L112 51 L105 92 L80 107 L55 92Z" fill="#13243D" stroke={color} strokeWidth="2"/>
+          <path d="M59 65 L73 72 L59 79 M101 65 L87 72 L101 79" fill={color}/>
+        </svg>
+        <label className="block text-sm" htmlFor="race-avatar-name">Avatar-Name (lokal)</label>
+        <input id="race-avatar-name" maxLength={40} value={avatar} onChange={e=>setAvatar(e.target.value)} className="mt-1 min-h-12 w-full rounded-lg border border-slate-500 bg-slate-950 px-3"/>
+        <label className="mt-3 block text-sm" htmlFor="race-avatar-animal">Tieridentität</label>
+        <select id="race-avatar-animal" value={animal} onChange={e=>setAnimal(e.target.value)} className="mt-1 min-h-12 w-full rounded-lg border border-slate-500 bg-slate-950 px-3">{animals.map(a=><option key={a}>{a}</option>)}</select>
+        <p className="mt-3 break-words font-semibold">{avatar||'AgentRunner'} · {animal} · {world.name}</p>
+        <p className="mt-2">Trainingsscore: <strong>{done.length*10} / 70</strong></p>
+        <p className="text-sm text-slate-300">Live-Score: — (nicht verifiziert)</p>
+      </article>
+    </div>
+  </section>;
 }
 
 export function AgentRacePage() {
@@ -82,6 +144,7 @@ export function AgentRacePage() {
         <a href="/" className="flex min-h-12 min-w-12 touch-manipulation items-center justify-center rounded-lg border border-slate-600 px-4 py-3 text-cyan-200 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">Zur Startseite</a>
         </div>
       </div>
+      <RaceWorlds />
       <AgentRaceDashboard />
     </section>
   );
