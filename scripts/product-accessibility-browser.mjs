@@ -78,14 +78,23 @@ async function checkPage(path, viewport) {
   });
   await navigate(path);
   if (path === '/' || path.startsWith('/blog/')) {
-    await evaluate(`(() => {
-      const panel = document.querySelector('[aria-labelledby="cookie-consent-v3-title"]');
-      const reject = panel?.querySelector('button[data-consent-choice="necessary"]');
-      reject?.click();
-    })()`);
-    await pause(200);
-    const consent = await evaluate(`({ panelOpen: !!document.querySelector('[aria-labelledby="cookie-consent-v3-title"]'), analyticsLoaded: !!document.querySelector('#capital-ai-ga4') })`);
-    if (consent.panelOpen || consent.analyticsLoaded) failures.push(path + ': necessary-only choice must close banner without GA4');
+    // Wait for the real saved denial, not a fixed hydration delay. Never write consent from the test.
+    let consentVerified=false, analyticsObserved=false;
+    for(let attempt=0;attempt<30;attempt++){
+      const consent=await evaluate(`(() => {
+        const panel=document.querySelector('[aria-labelledby="cookie-consent-v3-title"]');
+        const analyticsLoaded=!!document.querySelector('#capital-ai-ga4');
+        let denied=false;
+        try {const choice=JSON.parse(localStorage.getItem('capital-ai-cookie-consent-v3')||'null');denied=choice?.analytics===false&&choice?.marketing===false;}catch{}
+        if(panel)panel.querySelector('button[data-consent-choice="necessary"]')?.click();
+        return {panelOpen:!!panel,analyticsLoaded,denied};
+      })()`);
+      analyticsObserved ||= consent.analyticsLoaded;
+      if(analyticsObserved)break;
+      if(!consent.panelOpen&&consent.denied){consentVerified=true;break;}
+      await pause(100);
+    }
+    if (!consentVerified || analyticsObserved) failures.push(path + ': necessary-only choice must close banner without GA4');
   }
   const dom = await evaluate(domExpression);
   const ax = await send('Accessibility.getFullAXTree');
