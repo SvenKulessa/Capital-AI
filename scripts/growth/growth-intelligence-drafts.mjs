@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { buildUniverseBrandTemplates } from '../../shared/hub-branding.mjs';
 import { readFileSync, readSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildGrowthIntelligenceContentDrafts, xAcquisitionDraftOverview, forecastXAcquisitionBudget, buildXAcquisitionCandidate } from '../../src/contracts/growthIntelligenceContent.ts';
@@ -44,6 +45,7 @@ export function buildGrowthIntelligenceDraftBundle(dataInput) {
     providerCalls: 0,
     campaignSpend: 0,
     mediaAssetsProduced: 0,
+    branding: buildUniverseBrandTemplates(),
     providerCandidates: [{
       id: 'legal-data-hunter',
       intendedUse: 'CUSTOMER_FACING_LEGAL_SOURCE_RESEARCH',
