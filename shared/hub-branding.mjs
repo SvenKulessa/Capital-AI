@@ -204,3 +204,12 @@ export function buildUniverseBrandTemplates() {
     microsoft:{type:'ADAPTIVE_CARD_AND_ICON_REQUIREMENTS',card:{type:'AdaptiveCard',$schema:'https://adaptivecards.io/schemas/adaptive-card.json',version:'1.2',body:[{type:'TextBlock',text:'CAPITAL-AI · Universe 7',weight:'Bolder',wrap:true},{type:'TextBlock',text:'Branding-Entwurf · Keine Freigabe',wrap:true}]},icons:{color:{filename:'color.png',width:192,height:192},outline:{filename:'outline.png',width:32,height:32}},iconFilesProduced:false,appManifestReady:false}
   },publicationAllowed:false,permissionExpansion:false,providerCalls:0,commercialAllowed:false};
 }
+
+/** Decorative identity, never an entitlement, role verification or score. */
+export function brandIdentityGeometry(){
+ return Object.entries(BRAND_COLORS).map(([family,color],index)=>({family,color,x:Number((50+39*Math.cos(index*2*Math.PI/7-Math.PI/2)).toFixed(4)),y:Number((50+39*Math.sin(index*2*Math.PI/7-Math.PI/2)).toFixed(4))}));
+}
+export function brandIdentitySvg(){
+ const nodes=brandIdentityGeometry().map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="3.5" fill="'+p.color+'"/>').join('');
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="CAPITAL-AI Universe 7 Identity Ring"><circle cx="50" cy="50" r="32" fill="none" stroke="#F8FAFC" stroke-opacity=".7" stroke-width="1"/>'+nodes+'</svg>\n';
+}
