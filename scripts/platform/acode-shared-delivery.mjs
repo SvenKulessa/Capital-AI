@@ -33,8 +33,29 @@ export function checkAcodeArtifactName(filename) {
   };
 }
 
+
+/** Metadata admission only. Byte-level verification remains a delivery/readback step. */
+export function checkAcodeCompanion(filename, binding, policy=contract) {
+  const deny=reason=>({status:'BLOCKED',reason});
+  const rule=policy.companion;
+  if(rule?.schema!=='CAPITAL_AI_ACODE_JSON_COMPANION@1'||!binding||
+    Object.keys(binding).sort().join(',')!=='execution,planSHA256,planSchema,scriptFilename,scriptSHA256'||
+    binding.planSchema!==rule.planSchema||binding.execution!=='HOLD'||
+    !/^[a-f0-9]{64}$/.test(binding.planSHA256??'')||! /^[a-f0-9]{64}$/.test(binding.scriptSHA256??''))
+    return deny('COMPANION_BINDING_REQUIRED');
+  if(typeof filename!=='string'||typeof binding.scriptFilename!=='string'||
+    !binding.scriptFilename.endsWith('.py')||filename!==binding.scriptFilename.slice(0,-3)+'.json'||
+    checkAcodeArtifactName(binding.scriptFilename).status!=='VERIFIED')
+    return deny('COMPANION_SCRIPT_NAME_MISMATCH');
+  return {status:'VERIFIED',filename,scriptFilename:binding.scriptFilename,planSHA256:binding.planSHA256,
+    scriptSHA256:binding.scriptSHA256,sha256:'NOT_PROVEN',driveUpload:'NOT_PROVEN',deviceSync:'NOT_PROVEN',
+    execution:'HOLD',uploadAuthority:false};
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const checked = checkAcodeArtifactName(process.argv[2]);
+  let checked;
+  try { checked = process.argv[3] ? checkAcodeCompanion(process.argv[2], JSON.parse(readFileSync(process.argv[3], 'utf8'))) : checkAcodeArtifactName(process.argv[2]); }
+  catch { checked={status:'BLOCKED',reason:'INVALID_COMPANION_METADATA'}; }
   console.log('ACODE_NAME=' + checked.status);
   if (checked.reason) console.log('REASON=' + checked.reason);
   if (checked.androidPath) console.log('ACODE_TARGET=' + checked.androidPath);
