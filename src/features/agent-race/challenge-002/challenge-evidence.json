@@ -1,0 +1,71 @@
+{
+  "schema": "CAPITAL_AI_CHALLENGE_FILE_EVIDENCE@1",
+  "version": "0.1.0",
+  "sourceHead": "53bb8919b4e10d3f40862c7844d05919e5d2ea0f",
+  "method": "SHA-256 over UTF-8 repository file readbacks; known-vector self-tests passed",
+  "releaseStatus": "NOT_RELEASED",
+  "providerCalls": 0,
+  "testStatus": "NOT_PROVEN_AT_SOURCE_HEAD",
+  "files": [
+    {
+      "path": "../local-location-challenge.mjs",
+      "bytes": 1708,
+      "sha256": "c2cdb941d9715928e2057b66e54009f7625856c96564a5fd5ab249b3ccc073e4",
+      "gitBlobSha": "6a2ccdc4025832592de847581c2f05f4b8a488ce"
+    },
+    {
+      "path": "index.html",
+      "bytes": 1760,
+      "sha256": "346a1856512f1ded8660940f76bea821c30561b371e4bf37b58495af8154d7ce",
+      "gitBlobSha": "7365aff5b15a846a37b356453c8d8690fe416a17"
+    },
+    {
+      "path": "style.css",
+      "bytes": 1194,
+      "sha256": "ac0e9da8babbfd1989f2f24d8860cbb47e6bed42f68c108c347adad0f0b04f66",
+      "gitBlobSha": "f219d682b0890a79dd91ee6f99440db68e6b950e"
+    },
+    {
+      "path": "app.mjs",
+      "bytes": 3622,
+      "sha256": "b4da95a2b4c1830a961847f363c5cef4125854c7b92d392995ae8e4482b9b7a9",
+      "gitBlobSha": "7f89331248c2300c2db39f69bb40a4402927ad16"
+    },
+    {
+      "path": "providers.mjs",
+      "bytes": 2815,
+      "sha256": "6af9a915c6a271db805daa5ba48221f9d21f318defa3cfee3eb0fd6e0e12aa8e",
+      "gitBlobSha": "ca86e1d329f18ddfb77007d3a9a930863e01c25e"
+    },
+    {
+      "path": "preview.mjs",
+      "bytes": 1949,
+      "sha256": "6459c5047833e8c948c5ebc78cf0c4f83c428582d1047eb5252c0fc07939daa7",
+      "gitBlobSha": "f7b1cd2981717ec3f9479f7bf2f27d0cbfb4c19c"
+    },
+    {
+      "path": "challenge.test.mjs",
+      "bytes": 3866,
+      "sha256": "050e4692fd68bf1c20bfd2343b2692ea8b2c284ba1508132d45449b6f6dc692a",
+      "gitBlobSha": "9c591b9a4d3c6e568934e9ee60b42aeea0a47407"
+    },
+    {
+      "path": "blueprint.json",
+      "bytes": 1025,
+      "sha256": "25d93e56687bd1b9e50338df0d4106cf52bb00d9db6cfe5c56b634b9468f45a2",
+      "gitBlobSha": "f61f0448dd83658942c103bda8447fc9c5f49408"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3948,
+      "sha256": "47a2f7a8705191a72c6a4234e875df6cf6e40266d28e21b6f53a959ee4daf850",
+      "gitBlobSha": "334fab8b6e24050fe44b6b569ba87554f2541ece"
+    },
+    {
+      "path": "evidence.mjs",
+      "bytes": 918,
+      "sha256": "95f27651ae3567400d60af6b44389bb654341d992b6f990f2b8b10e77d9a05e7",
+      "gitBlobSha": "aec42fb540d4381b785c0533588eb46edd95ad40"
+    }
+  ]
+}
