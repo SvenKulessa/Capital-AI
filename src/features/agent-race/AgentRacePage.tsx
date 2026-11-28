@@ -13,6 +13,7 @@ function MissionOrbit({ choice }: { choice: number | null }) {
   return <svg data-race-orbit="v1" aria-hidden="true" focusable="false" viewBox="0 0 324 152"
     preserveAspectRatio="xMidYMid meet" className="block h-auto w-full max-w-md pointer-events-none select-none">
     <rect x="1" y="1" width="322" height="150" rx="18" fill="#081229" stroke={BRAND_COLORS.violet} strokeOpacity=".35"/>
+    <g data-race-brand-signature="v1">{Object.entries(BRAND_COLORS).map(([family,color],index)=><rect key={family} x={101+index*18} y="139" width="14" height="4" rx="2" fill={color}/>)}</g>
     <ellipse cx="162" cy="77" rx="125" ry="42" fill="none" stroke={BRAND_COLORS.cyan} strokeOpacity=".32"/>
     <ellipse cx="162" cy="77" rx="91" ry="62" fill="none" stroke={BRAND_COLORS.violet} strokeOpacity=".4" transform="rotate(-24 162 77)"/>
     <path d="M64 78 L162 32 L260 78 M64 78 L162 118 L260 78" fill="none" stroke={BRAND_COLORS.cyan} strokeOpacity=".45" strokeDasharray="4 5"/>
