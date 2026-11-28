@@ -78,6 +78,29 @@ async function compareRemote(provider,file,folderId,hash){
   if(!bytesOk(remote))fail('REMOTE_BYTES_UNAVAILABLE');
   return digest(remote)===hash;
 }
+function validCompanionBytes(bytes,binding,authorization){
+  if(bytes.length>65536||digest(bytes)!==binding?.planSHA256||
+    authorization.planSHA256!==binding.planSHA256||authorization.scriptSHA256!==binding.scriptSHA256||
+    authorization.scriptFilename!==binding.scriptFilename)return false;
+  try{
+    const raw=bytes.toString('utf8'),p=JSON.parse(raw);
+    // Exact canonical JSON rejects duplicate keys and ambiguous encodings.
+    if(raw!==JSON.stringify(p,null,2)+'\n'||Object.keys(p).sort().join(',')!=='additionalBudgetEUR,character,execution,items,main,publication,repository,schema'||
+      p.schema!=='CAPITAL_AI_RACE3_MERGE_PLAN@2'||p.repository!=='SvenKulessa/Capital-AI'||p.character!=='DOBBIE'||
+      p.execution!=='HOLD'||p.publication!=='HOLD'||p.additionalBudgetEUR!==0||! /^[a-f0-9]{40}$/.test(p.main)||
+      !Array.isArray(p.items)||p.items.length<1||p.items.length>3)return false;
+    const seen=new Set();
+    for(const x of p.items){
+      if(!x||Object.keys(x).sort().join(',')!=='expectedChecks,head,pr,purpose'||
+        !Number.isSafeInteger(x.pr)||x.pr<1||x.pr===913||seen.has(x.pr)||! /^[a-f0-9]{40}$/.test(x.head)||
+        typeof x.purpose!=='string'||x.purpose.length<1||x.purpose.length>200||
+        !Array.isArray(x.expectedChecks)||x.expectedChecks.length<1||x.expectedChecks.length>50||
+        x.expectedChecks.some(k=>typeof k!=='string'||k.length<1||k.length>180)||new Set(x.expectedChecks).size!==x.expectedChecks.length)return false;
+      seen.add(x.pr);
+    }
+    return true;
+  }catch{return false;}
+}
 /**
  * Provider ports: assertCreateAuthorized, resolveFolderId, getFolder, listFolder,
  * getFile, readFileBytes, uploadNewFile and withExclusiveCreateLease.
@@ -101,6 +124,8 @@ export async function deliverDriveArtifact({request,bytes,provider,authorization
   // Snapshot caller-owned bytes before the first asynchronous provider operation.
   const snapshot=Buffer.from(bytes);
   const hash=digest(snapshot);
+  const companion=request.category==='ACODE_COMPANION';
+  if(companion&&!validCompanionBytes(snapshot,request.companion,authorization))return deny('COMPANION_BYTES_OR_AUTHORIZATION_MISMATCH');
   const scope=request.scope==='ACODE'?'ACODE':'PROJECT';
   // The complete folder listing is a shared invariant. Use one project-wide
   // namespace for all authorized creators, regardless of route, topic or host.
@@ -118,6 +143,10 @@ export async function deliverDriveArtifact({request,bytes,provider,authorization
       });
       if(planned.status!=='ROUTE_READY'||planned.folderId!==folderId)
         return deny('ROUTING_READBACK_FAILED');
+      if(companion){
+        const script=listed.find(f=>f.name===request.companion.scriptFilename);
+        if(!script||!await compareRemote(provider,script,folderId,request.companion.scriptSHA256))return deny('COMPANION_SCRIPT_HASH_MISMATCH');
+      }
       const marker=planned.filename.lastIndexOf('_v');
       if(marker<0) return deny('INVALID_GENERATED_FILENAME');
       const prefix=planned.filename.slice(0,marker+2);
@@ -125,6 +154,7 @@ export async function deliverDriveArtifact({request,bytes,provider,authorization
       const rx=new RegExp('^[1-9][0-9]*(?:\\.[0-9]+)?\\.'+escaped+'$');
       // Verify contents of prior versions: replay = verified skip, not duplicate upload.
       for(const file of listed){
+        if(companion&&file.name!==planned.filename)continue;
         if(!file.name.startsWith(prefix)||!rx.test(file.name.slice(prefix.length)))continue;
         if(await compareRemote(provider,file,folderId,hash)){
           return {status:'VERIFIED_SKIP',filename:file.name,fileId:file.id,folderId,
