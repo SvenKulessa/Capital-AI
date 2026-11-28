@@ -46,19 +46,14 @@ const textLink = 'inline-flex min-h-11 items-center rounded-md text-sm font-semi
 export function HomePage({ onNavigate, onOpenModule, onOpenSectorAnalysis, onOpenPriceAlerts, onStartProductTour }: HomePageProps) {
   return (
     <>
-      <section lang="de" aria-labelledby="race3-alert" className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
-        <div className="rounded-2xl border border-amber-300/50 bg-[#081229] p-4">
-          <p className="text-xs font-bold tracking-widest text-cyan-200">RACE3 · UNIVERSE 7 · FIKTIVE SPIELMISSION</p>
-          <h2 id="race3-alert" className="mt-2 text-lg font-bold text-white">Suchmeldung: Eine digitale Spur ist verschwunden.</h2>
-          <p className="mt-2 text-sm text-slate-200">Entdecke die versteckte RACE3-Markierung auf der Homepage. Es handelt sich nicht um eine reale Vermisstenmeldung.</p>
-          <a className={textLink} href="https://www.youtube.com/shorts/3d5PZnmzsg8" target="_blank" rel="noopener noreferrer">Missions-Short auf YouTube öffnen (extern)</a>
-        </div>
-      </section>
+      <aside lang="de" aria-label="RACE3 – fiktive Spielmission, keine reale Vermisstenmeldung" className="mx-auto max-w-6xl px-3 sm:px-6">
+        <a href="https://www.youtube.com/shorts/3d5PZnmzsg8" target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-lg border border-amber-300/50 bg-[#081229] px-2 text-xs font-semibold text-cyan-200 focus-visible:outline-2 focus-visible:outline-amber-300">RACE3 · Fiktive Suche · Short (extern)</a>
+      </aside>
       <Hero />
       <HomeSearchFocus />
       <section aria-labelledby="agent-race-entry" className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <h2 id="agent-race-entry" className="text-xl font-semibold text-white">Agent Race · Universe 7</h2>
-        <p className="mt-2 text-slate-300">Interaktive Spielvorschau. Der Online-Gastzugang ist noch nicht freigegeben.</p>
+        <p className="mt-2 text-slate-300">Suchmeldung: Eine digitale Spur ist verschwunden. Fiktive Spielmission, keine reale Vermisstenmeldung. Entdecke die RACE3-Markierung auf der Homepage. Der Online-Gastzugang ist noch nicht freigegeben.</p>
         <a href="/agent-race" className={textLink}>Agent Race Vorschau öffnen</a>
       </section>
       <section lang="de" aria-labelledby="public-benefits-title" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
