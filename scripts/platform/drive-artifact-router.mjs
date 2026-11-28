@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { checkAcodeCompanion } from './acode-shared-delivery.mjs';
 export const routingContract = Object.freeze(JSON.parse(readFileSync(new URL('../../.agents/contracts/drive-artifact-routing.json',import.meta.url),'utf8')));
 export const acodeContract = Object.freeze(JSON.parse(readFileSync(new URL('../../.agents/contracts/acode-shared-delivery.json',import.meta.url),'utf8')));
 export function planArtifact(input, contract, acodeContract) {
@@ -18,13 +19,28 @@ export function planArtifact(input, contract, acodeContract) {
   const category=input.category;
   let folder, domain, prefix;
   if (input.scope==="ACODE") {
+    if (category==="ACODE_COMPANION") {
+      if(extension!=="json"||!acodeContract.allowedDomains.includes(input.domain)) return hold("ACODE_CONTRACT_REJECTED");
+      const binding=input.companion;
+      const script=binding?.scriptFilename;
+      const expectedPrefix=date+"_"+input.domain+"_CHATGPT_"+input.topic+"_v";
+      if(typeof script!=="string"||!script.startsWith(expectedPrefix)||! /^[1-9][0-9]*\.py$/.test(script.slice(expectedPrefix.length))) return hold("COMPANION_SCRIPT_NAME_MISMATCH");
+      const filename=script.slice(0,-3)+".json";
+      const validated=checkAcodeCompanion(filename,binding,acodeContract);
+      if(validated.status!=="VERIFIED")return hold(validated.reason);
+      if(!Array.isArray(input.existingNames)||input.listingComplete!==true||input.listedParentId!==acodeContract.driveFolderId)return hold("PARENT_LISTING_NOT_VERIFIED");
+      if(input.existingNames.filter(x=>x===script).length!==1)return hold("COMPANION_SCRIPT_NOT_UNIQUE");
+      if(input.existingNames.includes(filename))return hold("EXACT_NAME_COLLISION");
+      return {...validated,status:"ROUTE_READY",folderId:acodeContract.driveFolderId,driveFolder:acodeContract.driveFolder,
+        category,domain:input.domain,uploadAdmission:"READY_FOR_AUTHORIZED_CONNECTOR",driveParent:"NOT_PROVEN"};
+    }
     if (category!=="ACODE_CODE") return hold("ACODE_SHARED_IS_ACODE_ONLY");
     domain=input.domain;
     if (!acodeContract.allowedDomains.includes(domain)||!acodeContract.allowedExtensions.includes(extension)) return hold("ACODE_CONTRACT_REJECTED");
     folder={folderId:acodeContract.driveFolderId,folder:acodeContract.driveFolder};
     prefix=`${date}_${domain}_CHATGPT_${input.topic}_v`;
   } else {
-    if (category==="ACODE_CODE") return hold("ACODE_CODE_REQUIRES_ACODE_SCOPE");
+    if (category==="ACODE_CODE"||category==="ACODE_COMPANION") return hold("ACODE_CODE_REQUIRES_ACODE_SCOPE");
     folder=contract.routes[category];
     if (!folder || !folder.folder) return hold("CATEGORY_NOT_MAPPED");
     domain=folder.domain||input.domain;
