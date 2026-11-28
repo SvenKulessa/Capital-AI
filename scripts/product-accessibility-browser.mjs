@@ -399,10 +399,11 @@ try {
         metricsGrid:getComputedStyle(metrics).display,count:grid.querySelectorAll('button').length,
         smallTargets:controls.filter(e=>{const r=e.getBoundingClientRect();return r.width<48||r.height<48}).length,
         svg:svg.hasAttribute('viewBox')&&svg.getAttribute('aria-hidden')==='true'&&svg.getAttribute('focusable')==='false'&&svg.getBoundingClientRect().width>0,
+        brandSignature:svg?.querySelectorAll('[data-race-brand-signature] rect').length===7 && new Set([...svg.querySelectorAll('[data-race-brand-signature] rect')].map(e=>e.getAttribute('fill'))).size===7,
         unknown:metrics.querySelector('dd').textContent==='—'};
     })()`);
     const rec={path:'/agent-race',viewport,raceLayout:layout}; pages.push(rec);
-    if(layout.overflow>2||layout.grid!=='grid'||layout.metricsGrid!=='grid'||layout.columns!==(viewport.width>=768?3:1)||layout.count!==3||layout.smallTargets||!layout.svg||!layout.unknown)
+    if(layout.overflow>2||layout.grid!=='grid'||layout.metricsGrid!=='grid'||layout.columns!==(viewport.width>=768?3:1)||layout.count!==3||layout.smallTargets||!layout.svg||!layout.brandSignature||!layout.unknown)
       failures.push('/agent-race layout regression '+JSON.stringify(layout));
     await evaluate(`document.querySelectorAll('[data-race-signals] button')[0].focus()`);
     await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
