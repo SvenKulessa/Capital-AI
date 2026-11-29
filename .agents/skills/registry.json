@@ -307,7 +307,17 @@
         "lead scoring",
         "vertriebsabschluss",
         "unternehmenskunden",
-        "verkaufszyklus"
+        "verkaufszyklus",
+        "sales funnel",
+        "tofu",
+        "mofu",
+        "bofu",
+        "marketing qualified lead",
+        "sales qualified lead",
+        "revops",
+        "revenue operations",
+        "go to market",
+        "customer journey"
       ],
       "legal-compliance": [
         "dsgvo",
@@ -363,7 +373,23 @@
         "experiment analyse",
         "aktivierungsrate",
         "akquisitionskanaele",
-        "kpi dashboard"
+        "kpi dashboard",
+        "business intelligence",
+        "business analytics",
+        "conversion",
+        "konversionsrate",
+        "conversion rate optimization",
+        "cro",
+        "marketing attribution",
+        "kohortenanalyse",
+        "roas",
+        "cac",
+        "customer lifetime value",
+        "ltv",
+        "aov",
+        "cart abandonment",
+        "predictive analytics",
+        "prescriptive analytics"
       ],
       "mobile-engineering": [
         "android",
@@ -899,7 +925,10 @@
         "canonical",
         "indexierung",
         "suchmaschinenoptimierung",
-        "structured data"
+        "structured data",
+        "vocabulary seo",
+        "fachbegriff seo",
+        "glossar seo"
       ],
       "revenue-engineering": [
         "commerce",
@@ -914,7 +943,19 @@
         "lead funnel",
         "leadgen",
         "monetarisierung",
-        "campaign roi"
+        "campaign roi",
+        "product lifecycle",
+        "produktlebenszyklus",
+        "e commerce",
+        "conversion rate",
+        "conversion bewertung",
+        "deckungsbeitrag",
+        "break even",
+        "ltv cac",
+        "mrr",
+        "roas",
+        "cart abandonment",
+        "revops"
       ],
       "integration-engineering": [
         "mcp adapter",
