@@ -84,7 +84,7 @@ test('simple video lesson uses an actual Elite glossary term and no repository i
 });
 
 test('architecture, governance and OCC-v2 skills reach glossary and SEO from the same source', () => {
-  assert.equal(ARCHITECTURE_GOVERNANCE_VOCABULARY.length, 22);
+  assert.equal(ARCHITECTURE_GOVERNANCE_VOCABULARY.length, 52);
   const glossary = new Map(VOCABULARY_TERMS.map(term => [term.id, term]));
   const metadata = new Map(vocabularyMetadata.map(entry => [entry.id, entry]));
   for (const item of ARCHITECTURE_GOVERNANCE_VOCABULARY) {
@@ -100,7 +100,7 @@ test('architecture, governance and OCC-v2 skills reach glossary and SEO from the
     assert.ok(term?.searchTags.length);
     assert.ok(term?.practicalExample);
     assert.ok(term?.sources?.length);
-    assert.ok(['Elite','Enterprise'].includes(vocabularySkillLevel(term!)));
+    assert.ok(['Elite','Enterprise','Quant'].includes(vocabularySkillLevel(term!)));
   }
   const expected = new Map([
     ['learning-governance-as-code', 'Enterprise'],

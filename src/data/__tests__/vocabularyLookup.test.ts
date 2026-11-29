@@ -42,12 +42,21 @@ test('Hub and modal use normalized tags and the same lookup without substring ev
     assert.match(readFileSync(file,'utf8'),/matchesVocabularySearch\(term,\s*(?:searchQuery|query)\)/);
   }
 });
-test('61 additions have complete lessons, unique identities and accessible skill categories across consumers',()=>{
+test('reviewed additions have complete lessons, unique identities and accessible skill categories across consumers',()=>{
   const additions=researched.filter(t=>t.reviewedAt==='2026-11-06');assert.equal(additions.length,61);
-  assert.equal(VOCABULARY_TERMS.length,388);assert.equal(vocabularyMetadata.length,388);
-  assert.equal(new Set(VOCABULARY_TERMS.map(t=>t.id)).size,388);
+  assert.equal(VOCABULARY_TERMS.length,418);assert.equal(vocabularyMetadata.length,418);
+  assert.equal(new Set(VOCABULARY_TERMS.map(t=>t.id)).size,418);
   assert.deepEqual(vocabularyMetadata.map(t=>t.id).sort(),VOCABULARY_TERMS.map(t=>t.id).sort());
-  for(const [id,query] of [['learning-subshell','Subshell'],['learning-probe','Probe']]) {
+  for(const [id,query] of [
+    ['learning-subshell','Subshell'],
+    ['learning-probe','Probe'],
+    ['learning-rust-tokio-bridge','Rust-Bridge mit Tokio'],
+    ['learning-valkey-vector-search','Valkey Vector Search'],
+    ['learning-jamba-mamba-retriever','Jamba-Mamba-Retriever'],
+    ['learning-structured-scene-reasoning','Structured Scene Reasoning'],
+    ['learning-semantic-state-reading','Semantic State Reading'],
+    ['learning-agent-iam','Agent-IAM'],
+  ]) {
     const term=VOCABULARY_TERMS.find(t=>t.id===id);
     assert.ok(term);
     assert.ok(lookupVocabulary(query).some(t=>t.id===id));
@@ -62,6 +71,11 @@ test('61 additions have complete lessons, unique identities and accessible skill
     assert.ok(term.sources.length&&term.practicalExample&&term.formulaOrRule&&term.keyTakeaway);
     assert.equal(new Set(term.thesaurus).size,3);
   }
+  for (const term of VOCABULARY_TERMS.filter(term=>term.id.startsWith('learning-'))) {
+    assert.ok(term.sources?.length,term.id);
+    assert.equal(term.thesaurus.length,3,term.id);
+    assert.ok(term.practicalExample&&term.formulaOrRule&&term.keyTakeaway,term.id);
+  }
   assert.ok(!VOCABULARY_TERMS.some(t=>['langgraph','backpressure','telemetry'].includes(t.id)));
 });
 test('Content and Social attach identical dictionary definitions without granting publication rights',()=>{
@@ -69,7 +83,7 @@ test('Content and Social attach identical dictionary definitions without grantin
     objective:'MiFID II und Firecrawl erklären',audience:['FinTech Teams'],channels:['WEBSITE'] as ['WEBSITE'],outputs:['TEXT'] as ['TEXT'],sourceUrls:[]};
   const plan=planContentCampaign(campaign),social=buildDraftContentSocialPackage({campaign,contentId:'draft',assets:[{assetId:'text',contentId:'draft',sourceSha:campaign.sourceSha,kind:'TEXT',sha256:'b'.repeat(64),mimeType:'text/plain',evidenceRef:'owned:test'}]});
   assert.deepEqual(plan.vocabularyContext,social.vocabularyContext);
-  assert.equal(plan.vocabularyContext!.catalogCount,388);
+  assert.equal(plan.vocabularyContext!.catalogCount,418);
   assert.ok(plan.vocabularyContext!.terms.some(t=>t.id==='mifid-ii'));
   assert.equal(plan.publication.publicPublishAllowed,false);
   assert.deepEqual(social.approvals,[]);assert.deepEqual(social.deliveries,[]);

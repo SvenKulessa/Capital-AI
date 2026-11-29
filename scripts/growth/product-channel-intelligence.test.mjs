@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {buildProductChannelGraphHandoff,buildProductChannelIntelligence,parseProductRegistry,projectProductChannels,PRODUCT_REGISTRY_PATH} from './product-channel-intelligence.mjs';
+import {projectMarketplaceCatalog,planMarketplaceDraft,buildProductChannelGraphHandoff,buildProductChannelIntelligence,parseProductRegistry,projectProductChannels,PRODUCT_REGISTRY_PATH} from './product-channel-intelligence.mjs';
 const sample=(...ids)=>'| Product | State | Readiness | Gap | Blocker |\n|---|---|---|---|---|\n'+ids.map(id=>'| [CAPITAL-AI-PRODUCT]'+id+' | PLANNED | — | — | ignore raw content |').join('\n');
 test('actual registry is source-bound, deterministic and not a runtime or sales grant',()=>{const a=buildProductChannelIntelligence();assert.deepEqual(a,buildProductChannelIntelligence());assert.equal(a.sourceSha256,createHash('sha256').update(readFileSync(new URL('../../'+PRODUCT_REGISTRY_PATH,import.meta.url))).digest('hex'));assert.ok(a.products.length>3);assert.equal(a.publicPublishAllowed,false);assert.equal(a.liveSalesAllowed,false);assert.equal(a.providerCalls,0);assert.equal(a.campaignSpend,0);});
 test('mobile, CADS and learning have distinct recommendations',()=>{const a=projectProductChannels(sample('CADS-BENCHMARK-ENGINE','LEARNING-PORTAL'));assert.equal(a.products.find(x=>x.id==='ai-smartcopy').channels[0].id,'acode');assert.equal(a.products.find(x=>x.id==='cads-benchmark-engine').channels[0].id,'githubMarketplace');assert.equal(a.products.find(x=>x.id==='learning-portal').channels[0].id,'website');assert.notEqual(a.products.find(x=>x.id==='smartclip').id,'ai-smartcopy');});
@@ -21,4 +21,73 @@ test('reference-only graph handoff has deterministic identity and no grants, raw
   assert.equal(p.campaignSpend,0);
   assert.ok(p.products.some(x=>x.id==='ai-smartcopy'&&x.channels.some(c=>c.id==='acode')));
   assert.ok(p.products.every(x=>Object.keys(x).sort().join(',')==='channels,id,researchStatus'&&x.channels.every(c=>Object.keys(c).sort().join(',')==='id,priority,rule')));
+});
+
+
+test('marketplace candidates expose official documentation but never grant publishing or spend',()=>{const a=projectProductChannels(sample('SAAS-MEMBERSHIP','LEARNING-PORTAL','HERO-BUDDY-SUPPORT'));const saas=a.products.find(p=>p.id==='saas-membership');assert.equal(saas.channels.find(c=>c.id==='microsoftMarketplace').automation,'API_SUBMISSION_DOCUMENTED');assert.equal(saas.channels.find(c=>c.id==='awsMarketplace').automation,'API_SUBMISSION_DOCUMENTED');assert.equal(saas.channels.find(c=>c.id==='googleCloudMarketplace').automation,'PORTAL_REVIEW');const learning=a.products.find(p=>p.id==='learning-portal');assert.equal(learning.channels.find(c=>c.id==='gumroad').automation,'MCP_DRAFT_AND_PUBLISH_DOCUMENTED');for(const p of a.products)for(const c of p.channels){assert.equal(new URL(c.source).protocol,'https:');assert.equal(c.accountAdmission,'NOT_PROVEN');assert.equal(c.costAdmission,'NOT_PROVEN');assert.equal(c.automaticPublishAllowed,false);assert.equal(c.paidActivationAllowed,false);}});
+
+
+test('marketplace catalog is prioritized and digest-bound; draft keys are idempotent and reject authority injection',()=>{
+ const c=projectMarketplaceCatalog(buildProductChannelIntelligence());
+ assert.deepEqual(c,projectMarketplaceCatalog(buildProductChannelIntelligence()));
+ assert.deepEqual(c.rows.slice(0,5).map(x=>x.id),['stripeDirect','gumroad','githubMarketplace','microsoftMarketplace','awsMarketplace']);
+ const row=c.rows.find(x=>x.id==='stripeDirect');const input={catalogSha256:c.catalogSha256,channelId:row.id,productId:row.products[0]};
+ const a=planMarketplaceDraft(input);assert.deepEqual(a,planMarketplaceDraft(input));assert.match(a.draftKey,/^[a-f0-9]{64}$/);
+ assert.equal(a.price,null);assert.equal(a.publicationAllowed,false);assert.equal(a.providerCalls,0);assert.equal(a.spendCents,0);
+ for(const bad of [{...input,catalogSha256:'0'.repeat(64)},{...input,productId:'unmapped'},{...input,publicationAllowed:true},{...input,price:1}])assert.throws(()=>planMarketplaceDraft(bad));
+ assert.throws(()=>projectMarketplaceCatalog({...buildProductChannelIntelligence(),providerCalls:1}));
+});
+
+
+test('distribution catalog separates discovery, packages, direct checkout and prohibited digital commerce',()=>{
+ const c=projectMarketplaceCatalog(buildProductChannelIntelligence());
+ assert.equal(c.schema,'CAPITAL_AI_MARKETPLACE_CATALOG@2');
+ const row=id=>c.rows.find(r=>r.id===id);
+ assert.equal(row('chatgptApps').distributionMode,'NO_DIGITAL_COMMERCE');
+ assert.equal(row('mcpRegistry').distributionMode,'DISCOVERY_ONLY');
+ assert.equal(row('ghcr').distributionMode,'PACKAGE_DISTRIBUTION');
+ assert.equal(row('stripeDirect').distributionMode,'OWN_CHECKOUT');
+ assert.equal(row('notionMarketplace').distributionMode,'DIRECT_MARKETPLACE');
+ assert.equal(row('acti').automation,'NOT_PROVEN');
+ assert.equal(row('gptStore').products.length,0);
+ assert.match(row('notionMarketplace').feeNote,/8%/);
+ assert.equal(row('mcpRegistry').reviewedOn,'2026-11-28');
+ assert.equal(row('mcpRegistry').nextReviewOn,'2026-12-12');
+ assert.ok(row('rapidApi').products.includes('b2b-data-api'));
+ assert.ok(row('mcpRegistry').products.includes('solo2-rag'));
+ assert.equal(c.publicationAllowed,false);assert.equal(c.spendCents,0);
+ for(const r of c.rows){assert.ok(r.policyNote.length<=300);assert.ok(r.feeNote.length<=250);}
+ assert.throws(()=>planMarketplaceDraft({catalogSha256:c.catalogSha256,channelId:'gptStore',productId:'solo2-rag'}));
+});
+
+test('SaaS marketplace candidates preserve manual submission, review and zero authority',()=>{
+  const a=projectProductChannels(sample('SAAS-MEMBERSHIP','LEARNING-PORTAL','CADS-BENCHMARK-ENGINE','NEW-PRODUCT'));
+  const expected={saasHub:'HUMAN_ONLY_SUBMISSION_REQUIRED',g2:'LISTING_REVIEW_REQUIRED',capterra:'LISTING_REVIEW_REQUIRED',microsoftMarketplace:'LISTING_REVIEW_REQUIRED'};
+  const p=a.products.find(p=>p.id==='saas-membership');
+  assert.equal(p.profile,'saas');
+  assert.equal(p.channels[0].id,'website');
+  assert.equal(p.currentCommercialReadiness,'NOT_PROVEN');
+  for(const [id,rule] of Object.entries(expected)){
+    const c=p.channels.find(c=>c.id===id);
+    assert.equal(c.rule,rule);
+    assert.equal(c.sourceReviewedAt,'2026-11-28');
+    assert.equal(c.reviewRequired,true);
+    assert.equal(c.automaticPublishAllowed,false);
+    assert.equal(c.paidActivationAllowed,false);
+    assert.deepEqual(c.metrics,{reach:null,visits:null,conversions:null,revenue:null});
+  }
+  assert.equal(p.channels.find(c=>c.id==='saasHub').method.includes('menschlichen Betreiber'),true);
+  assert.equal(p.channels.find(c=>c.id==='microsoftMarketplace').method.includes('Contact Me'),true);
+  assert.ok(a.products.find(p=>p.id==='learning-portal').channels.some(c=>c.id==='saasHub'));
+  assert.ok(a.products.find(p=>p.id==='smartclip').channels.some(c=>c.id==='saasHub'));
+  assert.ok(!a.products.find(p=>p.id==='smartclip').channels.some(c=>c.id==='microsoftMarketplace'));
+  assert.deepEqual(a.products.find(p=>p.id==='new-product').channels,[]);
+  assert.ok(a.products.every(p=>new Set(p.channels.map(c=>c.id)).size===p.channels.length));
+  const handoff=buildProductChannelGraphHandoff();
+  const h=handoff.products.find(p=>p.id==='saas-membership');
+  for(const [id,rule] of Object.entries(expected))assert.equal(h.channels.find(c=>c.id===id).rule,rule);
+  assert.equal(handoff.publicPublishAllowed,false);
+  assert.equal(handoff.liveSalesAllowed,false);
+  assert.equal(handoff.providerCalls,0);
+  assert.equal(handoff.campaignSpend,0);
 });
