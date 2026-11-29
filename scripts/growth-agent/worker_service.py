@@ -19,7 +19,7 @@ from agent_platform import DOMAINS, build_research_graph, research_evidence_hand
 from domain_profile_binding import bind_domain_task
 from offline_task_input import MAX_TASK_BYTES, decode_offline_task, valid_research_query
 from checkpoint_store import execute_durable_graph
-from acode_failure_event import research_task, SCHEMA as ACOPY_SCHEMA
+from acode_failure_event import research_task, SCHEMA as ACOPY_SCHEMA, script_receipt_task, SCRIPT_RECEIPT_SCHEMA
 
 ROOT = Path("/var/lib/capital-ai-agent")
 MAX_TASK_SIZE = MAX_TASK_BYTES
@@ -67,6 +67,8 @@ def load_task(path: Path, inbox: Path) -> dict:
     task = decode_offline_task(raw)
     if isinstance(task, dict) and task.get("schema") == ACOPY_SCHEMA:
         task = research_task(task)
+    elif isinstance(task, dict) and task.get("schema") == SCRIPT_RECEIPT_SCHEMA:
+        task = script_receipt_task(task)
     if (not isinstance(task, dict) or set(task) != {"schema", "task_id", "domain", "query"}
             or task["schema"] != "CAPITAL_AI_OFFLINE_RESEARCH@1"
             or not isinstance(task["task_id"], str)
