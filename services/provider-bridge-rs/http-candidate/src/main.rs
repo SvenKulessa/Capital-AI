@@ -150,7 +150,7 @@ async fn run() -> Result<()> {
     let listener=tokio::net::TcpListener::bind(("0.0.0.0",port)).await?;
     let db=mounted_store()?;
     let app=App{db:Arc::new(Mutex::new(db)),token_hash,requests:Arc::new(AtomicU64::new(0)),denied:Arc::new(AtomicU64::new(0))};
-    eprintln!("{}", r#"{"schema":"CAPITAL_AI_RUSTI_EVENT@1","event":"offline_http_ready","providerReady":false}"#);
+    eprintln!("{}", serde_json::json!({"schema":"CAPITAL_AI_RUSTI_EVENT@1","event":"offline_http_ready","providerReady":false}));
     let service = router(app);
     let limit = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     let mut tasks = JoinSet::new();

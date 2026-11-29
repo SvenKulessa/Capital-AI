@@ -31,7 +31,11 @@
         "growth-stakeholder-analysis",
         "growth-solution-lifecycle",
         "growth-sales-funnel",
-        "growth-product-lifecycle"
+        "growth-product-lifecycle",
+        "growth-buyer-persona",
+        "growth-icp",
+        "growth-lead-generation",
+        "growth-seo-search-intent"
       ]
     },
     {
@@ -74,7 +78,12 @@
         "growth-conversion-rate",
         "growth-revops",
         "growth-contribution-margin",
-        "growth-break-even"
+        "growth-break-even",
+        "growth-buyer-persona",
+        "growth-icp",
+        "growth-forecast-accuracy",
+        "growth-revenue-planning",
+        "growth-seo-search-intent"
       ]
     },
     {
@@ -170,7 +179,9 @@
         "growth-bi",
         "growth-ba",
         "growth-product-lifecycle",
-        "growth-conversion-rate"
+        "growth-conversion-rate",
+        "growth-forecast-accuracy",
+        "growth-data-storytelling"
       ]
     },
     {
@@ -215,7 +226,13 @@
         "growth-conversion-rate",
         "growth-revops",
         "growth-contribution-margin",
-        "growth-break-even"
+        "growth-break-even",
+        "growth-icp",
+        "growth-lead-nurturing",
+        "growth-customer-success",
+        "growth-revenue-planning",
+        "growth-lead-generation",
+        "growth-seo-search-intent"
       ]
     },
     {
@@ -275,7 +292,13 @@
         "growth-conversion-rate",
         "growth-revops",
         "growth-contribution-margin",
-        "growth-break-even"
+        "growth-break-even",
+        "growth-forecast-accuracy",
+        "growth-lead-nurturing",
+        "growth-customer-success",
+        "growth-revenue-planning",
+        "growth-lead-generation",
+        "growth-data-storytelling"
       ]
     }
   ],
@@ -1029,6 +1052,110 @@
       "seo": "Break Even Berechnung",
       "trigger": "positive Stückmarge",
       "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-buyer-persona",
+      "domain": "marketing-sales",
+      "phases": [
+        "P1",
+        "P2"
+      ],
+      "seo": "Buyer Persona B2B",
+      "trigger": "Zielperson und Entscheider",
+      "action": "Validiere Rollen und Bedürfnisse ohne personenbezogene Profilbildung."
+    },
+    {
+      "vocabularyId": "growth-icp",
+      "domain": "marketing-sales",
+      "phases": [
+        "P1",
+        "P2",
+        "P6"
+      ],
+      "seo": "Ideal Customer Profile B2B",
+      "trigger": "Zielsegment und Marktpassung",
+      "action": "Prüfe Bedarf, erreichbare Nachfrage und ICP-Kriterien."
+    },
+    {
+      "vocabularyId": "growth-forecast-accuracy",
+      "domain": "analytics",
+      "phases": [
+        "P2",
+        "P5",
+        "P7"
+      ],
+      "seo": "Forecast Accuracy WAPE",
+      "trigger": "Forecast gegen Ist",
+      "action": "Vergleiche eingefrorene Forecast-Versionen mit Ist-Werten gleicher Kohorte."
+    },
+    {
+      "vocabularyId": "growth-lead-nurturing",
+      "domain": "marketing-sales",
+      "phases": [
+        "P6",
+        "P7"
+      ],
+      "seo": "Lead Nurturing B2B",
+      "trigger": "Interessentenentwicklung",
+      "action": "Plane relevante, consent-konforme Inhalte; kein Versand ohne Freigabe."
+    },
+    {
+      "vocabularyId": "growth-customer-success",
+      "domain": "marketing-sales",
+      "phases": [
+        "P6",
+        "P7"
+      ],
+      "seo": "Customer Success B2B",
+      "trigger": "Kundenerfolg und Retention",
+      "action": "Bewerte Onboarding, Adoption, tatsächlichen Nutzen und Retention."
+    },
+    {
+      "vocabularyId": "growth-revenue-planning",
+      "domain": "marketing-sales",
+      "phases": [
+        "P2",
+        "P6",
+        "P7"
+      ],
+      "seo": "Umsatzplanung B2B",
+      "trigger": "Umsatzziel und Kapazität",
+      "action": "Trenne Plan, Forecast und Ist; dokumentiere Ressourcen und Annahmen."
+    },
+    {
+      "vocabularyId": "growth-lead-generation",
+      "domain": "marketing-sales",
+      "phases": [
+        "P1",
+        "P6",
+        "P7"
+      ],
+      "seo": "Lead Generation B2B",
+      "trigger": "Leadgewinnung",
+      "action": "Trenne Reichweite, deduplizierte Leads und qualifizierte Kontakte."
+    },
+    {
+      "vocabularyId": "growth-data-storytelling",
+      "domain": "bi",
+      "phases": [
+        "P5",
+        "P7"
+      ],
+      "seo": "Data Storytelling BI",
+      "trigger": "Analytische Ergebnisvermittlung",
+      "action": "Visualisiere Daten, Herkunft, Unsicherheit und Handlungsbedarf."
+    },
+    {
+      "vocabularyId": "growth-seo-search-intent",
+      "domain": "marketing-sales",
+      "phases": [
+        "P1",
+        "P2",
+        "P6"
+      ],
+      "seo": "SEO Search Intent",
+      "trigger": "Suchintention und Content",
+      "action": "Ordne hilfreiche Inhalte der Suchintention und kanonischen Route zu."
     }
   ],
   "thresholds": {

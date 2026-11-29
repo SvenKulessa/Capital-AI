@@ -2394,7 +2394,8 @@
       "Vertriebspipeline",
       "Verkaufschancen-Pipeline",
       "Opportunity-Pipeline",
-      "Sales Pipeline Management B2B"
+      "Sales Pipeline Management B2B",
+      "Pipeline / Sales Pipeline"
     ],
     "thesaurus": [
       "Vertriebspipeline",
@@ -2518,7 +2519,8 @@
       "RevOps",
       "Umsatzprozessmanagement",
       "Revenue Operations Management",
-      "RevOps Revenue Operations"
+      "RevOps Revenue Operations",
+      "RevOps (Revenue Operations)"
     ],
     "thesaurus": [
       "RevOps",
@@ -2579,7 +2581,8 @@
       "CAC",
       "Kundenakquisitionskosten",
       "Kundengewinnungskosten",
-      "CAC Berechnung B2B"
+      "CAC Berechnung B2B",
+      "CAC (Customer Acquisition Cost)"
     ],
     "thesaurus": [
       "CAC",
@@ -2610,7 +2613,8 @@
       "CLV",
       "LTV",
       "Kundenlebenszeitwert",
-      "LTV CLV Ratio B2B SaaS"
+      "LTV CLV Ratio B2B SaaS",
+      "LTV / CLV (Customer Lifetime Value)"
     ],
     "thesaurus": [
       "CLV",
@@ -2884,7 +2888,8 @@
       "Kundenabwanderungsrate",
       "Kündigungsquote",
       "Customer Churn",
-      "Churn Rate SaaS"
+      "Churn Rate SaaS",
+      "Churn Rate"
     ],
     "thesaurus": [
       "Kundenabwanderungsrate",
@@ -3966,7 +3971,8 @@
       "KPI",
       "Leistungskennzahl",
       "Schlüsselkennzahl",
-      "KPI Definition Vorlage"
+      "KPI Definition Vorlage",
+      "KPI (Key Performance Indicator)"
     ],
     "thesaurus": [
       "KPI",
@@ -4121,7 +4127,8 @@
       "Vertriebsgeschwindigkeit",
       "Pipeline Velocity",
       "Umsatzgeschwindigkeit",
-      "Sales Velocity Formel"
+      "Sales Velocity Formel",
+      "Velocity (Sales Velocity)"
     ],
     "thesaurus": [
       "Vertriebsgeschwindigkeit",
@@ -4597,6 +4604,289 @@
       {
         "title": "Salesforce Sales Pipeline",
         "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-buyer-persona",
+    "term": "Buyer Persona",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Forschungsbasiertes Profil einer typischen kaufentscheidenden oder mitentscheidenden Person.",
+    "detailedExplanation": "Beschreibt Rolle, Aufgaben, Bedürfnisse und Entscheidungskriterien; das ICP beschreibt insbesondere passende Organisationen.",
+    "formulaOrRule": "Persona aus Interviews und belegten Beobachtungen ableiten.",
+    "practicalExample": "Synthetische Demo: IT-Leitung benötigt nachvollziehbare Sicherheits- und Betriebsnachweise.",
+    "keyTakeaway": "Keine unbelegten Personenattribute erfinden.",
+    "searchTags": [
+      "Buyer Persona",
+      "Käuferpersona",
+      "Zielpersonenprofil",
+      "Käufertyp",
+      "Buyer Persona B2B"
+    ],
+    "thesaurus": [
+      "Käuferpersona",
+      "Zielpersonenprofil",
+      "Käufertyp"
+    ],
+    "sources": [
+      {
+        "title": "HubSpot – Ideal Customer Profile",
+        "url": "https://www.hubspot.com/make-my-persona/ideal-customer-profile-template"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-icp",
+    "term": "ICP (Ideal Customer Profile)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Profil der Organisationen oder Kunden, die besonders gut zu einem Angebot passen.",
+    "detailedExplanation": "Kriterien können Branche, Größe, Anwendungsfall und Bedarf umfassen; von Buyer Persona unterscheiden.",
+    "formulaOrRule": "ICP-Fit anhand definierter Kriterien dokumentieren.",
+    "practicalExample": "Synthetische Demo: Ein B2B-Angebot richtet sich an Organisationen mit passendem MDM-Bedarf.",
+    "keyTakeaway": "Passung und erreichbare Nachfrage separat validieren.",
+    "searchTags": [
+      "ICP (Ideal Customer Profile)",
+      "Ideal Customer Profile",
+      "Idealkundenprofil",
+      "Zielkundenprofil",
+      "ICP Zielgruppe",
+      "Ideal Customer Profile B2B"
+    ],
+    "thesaurus": [
+      "Ideal Customer Profile",
+      "Idealkundenprofil",
+      "Zielkundenprofil"
+    ],
+    "sources": [
+      {
+        "title": "HubSpot – Ideal Customer Profile",
+        "url": "https://www.hubspot.com/make-my-persona/ideal-customer-profile-template"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-forecast-accuracy",
+    "term": "Forecast Accuracy",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Übereinstimmung einer vorab gespeicherten Prognose mit dem tatsächlichen Ergebnis.",
+    "detailedExplanation": "Prognoseversion, Zeitraum und Ist-Wert festhalten. Fehlermaß definieren; bei null Ist-Umsatz keine relative Prozentabweichung erzwingen.",
+    "formulaOrRule": "WAPE = Summe |Ist − Forecast| / Summe |Ist|; Nenner muss positiv sein.",
+    "practicalExample": "Synthetische Demo: Forecast 1000 EUR, Ist 800 EUR: absolute Abweichung 200 EUR, WAPE 25 %.",
+    "keyTakeaway": "Nur eingefrorene Prognosen fair vergleichen.",
+    "searchTags": [
+      "Forecast Accuracy",
+      "Prognosegenauigkeit",
+      "Forecast-Genauigkeit",
+      "Vorhersagegüte",
+      "Umsatzprognose RevOps"
+    ],
+    "thesaurus": [
+      "Prognosegenauigkeit",
+      "Forecast-Genauigkeit",
+      "Vorhersagegüte"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Forecast performance",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-forecasting/track-sales-forecast-performance"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-lead-nurturing",
+    "term": "Nurturing / Lead Nurturing",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Bedarfsgerechte Weiterentwicklung von Interessenten durch relevante Inhalte und Kontakte.",
+    "detailedExplanation": "Kanal, Kontaktgrundlage, Frequenz und Abmeldung beachten; Inhalte erst nach Freigabe versenden.",
+    "formulaOrRule": "Inhalt + Lifecycle-Stadium + zulässiger Kontaktkanal.",
+    "practicalExample": "Synthetische Demo: Ein Interessent erhält nach erlaubter Anmeldung eine passende Produktdemo.",
+    "keyTakeaway": "Relevanz und Einwilligung vor Automatisierung.",
+    "searchTags": [
+      "Nurturing / Lead Nurturing",
+      "Lead-Pflege",
+      "Interessentenentwicklung",
+      "Lead Nurturing",
+      "Lead Nurturing B2B"
+    ],
+    "thesaurus": [
+      "Lead-Pflege",
+      "Interessentenentwicklung",
+      "Lead Nurturing"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – AI Lead Nurturing",
+        "url": "https://www.salesforce.com/sales/engagement-platform/ai-lead-nurturing/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-customer-success",
+    "term": "Customer Success / CS",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Proaktive Unterstützung von Kunden beim Erreichen ihrer gewünschten Ergebnisse mit dem Produkt.",
+    "detailedExplanation": "Onboarding, Adoption, Nutzenerreichung und Verlängerung gehören zum Lebenszyklus; Support allein genügt nicht.",
+    "formulaOrRule": "Adoption + messbarer Kundennutzen + Betreuung.",
+    "practicalExample": "Synthetische Demo: Ein Kunde erreicht nach einer Einführung seinen vereinbarten Nutzungsmeilenstein.",
+    "keyTakeaway": "Kundenerfolg stützt Retention und Produktpflege.",
+    "searchTags": [
+      "Customer Success / CS",
+      "Customer Success Management",
+      "Kundenerfolgsmanagement",
+      "Kundenerfolg",
+      "Customer Success B2B"
+    ],
+    "thesaurus": [
+      "Customer Success Management",
+      "Kundenerfolgsmanagement",
+      "Kundenerfolg"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Customer Success",
+        "url": "https://www.salesforce.com/eu/small-business/what-is-customer-success/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-revenue-planning",
+    "term": "Revenue Planning",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Planung zukünftiger Umsatzziele, Ressourcen und Maßnahmen.",
+    "detailedExplanation": "Forecast beschreibt erwartete Ergebnisse; Planning beschreibt Ziele und Maßnahmen unter Szenarien.",
+    "formulaOrRule": "Plan = Ziel + Annahmen + Ressourcen + Zeitachse.",
+    "practicalExample": "Synthetische Demo: Ein Quartalsplan enthält Akquise-, Retention- und Umsatzannahmen.",
+    "keyTakeaway": "Plan und Forecast nicht gleichsetzen.",
+    "searchTags": [
+      "Revenue Planning",
+      "Umsatzplanung",
+      "Erlösplanung",
+      "Revenue Plan",
+      "Umsatzplanung B2B"
+    ],
+    "thesaurus": [
+      "Umsatzplanung",
+      "Erlösplanung",
+      "Revenue Plan"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Revenue forecasting",
+        "url": "https://www.salesforce.com/eu/sales/analytics/sales-forecasting-guide/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-lead-generation",
+    "term": "Lead Generation",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Gewinnung potenzieller Kundenkontakte mit klar definiertem Interesse.",
+    "detailedExplanation": "Reichweite, Formularabgabe und qualifizierter Kontakt getrennt zählen; Kontaktgrundlage beachten.",
+    "formulaOrRule": "Lead-Konversion = eindeutige Leads / vergleichbare relevante Besuche × 100 %; Zeitraum, Definition und Consent festhalten.",
+    "practicalExample": "Synthetische Demo: Eine erlaubte Demoanfrage wird als generate_lead erfasst.",
+    "keyTakeaway": "Besuche sind keine Leads.",
+    "searchTags": [
+      "Lead Generation",
+      "Lead-Generierung",
+      "Interessentengewinnung",
+      "Leadgewinnung",
+      "Lead Generierung B2B",
+      "Landing Page Lead Generation"
+    ],
+    "thesaurus": [
+      "Lead-Generierung",
+      "Interessentengewinnung",
+      "Leadgewinnung"
+    ],
+    "sources": [
+      {
+        "title": "Google – GA4 events",
+        "url": "https://support.google.com/analytics/answer/9267735?hl=de"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-data-storytelling",
+    "term": "Data Storytelling",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Vermittlung analytischer Erkenntnisse durch nachvollziehbare Daten, Kontext und Visualisierung.",
+    "detailedExplanation": "Zeitachsen, Heatmaps und Matrizen benötigen korrekte Einheiten, Quellen und Grenzen.",
+    "formulaOrRule": "Fragestellung → Evidenz → Darstellung → Handlung.",
+    "practicalExample": "Synthetische Demo: Ein Forecast-Dashboard erklärt die größte Abweichung und den nächsten Test.",
+    "keyTakeaway": "Grafik darf Unsicherheit nicht verschleiern.",
+    "searchTags": [
+      "Data Storytelling",
+      "datengestützte Erzählung",
+      "Datenstory",
+      "analytische Ergebnisvermittlung",
+      "Data Storytelling BI",
+      "Analytics Visualisierung"
+    ],
+    "thesaurus": [
+      "datengestützte Erzählung",
+      "Datenstory",
+      "analytische Ergebnisvermittlung"
+    ],
+    "sources": [
+      {
+        "title": "IBM – Data storytelling",
+        "url": "https://www.ibm.com/think/insights/bridge-the-data-literacy-skills-gap-with-data-storytelling"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-seo-search-intent",
+    "term": "SEO Search Intent",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Ziel, das eine Person mit einer Suchanfrage verfolgt.",
+    "detailedExplanation": "Informative, vergleichende und transaktionale Inhalte an echte Bedürfnisse ausrichten; keine Keyword-Massenflächen.",
+    "formulaOrRule": "Suchintention → passende kanonische Seite → relevanter Inhalt.",
+    "practicalExample": "Synthetische Demo: Eine Definition verlinkt auf ein sachlich passendes Produktangebot.",
+    "keyTakeaway": "Meta-Keywords sind kein Google-Rankinghebel.",
+    "searchTags": [
+      "SEO Search Intent",
+      "Suchintention",
+      "Suchabsicht",
+      "User Intent",
+      "SEO Suchintention",
+      "Search Intent B2B"
+    ],
+    "thesaurus": [
+      "Suchintention",
+      "Suchabsicht",
+      "User Intent"
+    ],
+    "sources": [
+      {
+        "title": "Google – SEO starter guide",
+        "url": "https://developers.google.com/search/docs/fundamentals/seo-starter-guide"
       }
     ],
     "reviewedAt": "2026-11-29"
