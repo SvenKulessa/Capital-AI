@@ -7,6 +7,9 @@ on:
       - 'deploy/Dockerfile.langgraph-worker.dockerignore'
       - 'scripts/growth-agent/agent_platform.py'
       - 'scripts/growth-agent/auto_loop.py'
+      - 'scripts/growth-agent/provider_adapters.py'
+      - 'scripts/growth-agent/healthz_receipt.py'
+      - 'scripts/growth-agent/test_provider_adapters.py'
       - 'scripts/growth-agent/test_auto_loop.py'
       - 'scripts/growth-agent/test_domain_task_contract.py'
       - 'scripts/growth-agent/domain_profile_binding.py'
@@ -118,6 +121,12 @@ jobs:
             --entrypoint python3 "$image" \
             -m unittest discover -s /app/scripts/growth-agent \
             -p test_auto_loop.py -v
+          docker run --rm --network none --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint python3 "$image" \
+            -m unittest discover -s /app/scripts/growth-agent \
+            -p test_provider_adapters.py -v
           docker run --rm --network none --read-only \
             --tmpfs /tmp:rw,noexec,nosuid,size=64m \
             --cap-drop ALL --security-opt no-new-privileges \

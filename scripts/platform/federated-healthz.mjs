@@ -94,7 +94,7 @@ async function federated(id,sha) {
 }
 async function main() {
   const mode=process.argv[2],worker=mode==='worker';
-  const id=worker?process.env.HEALTH_REQUEST_ID:randomUUID();
+  const id=worker?process.env.HEALTH_REQUEST_ID:(process.argv[4] ?? randomUUID());
   const sha=worker?process.env.HEALTH_EXPECTED_SHA:process.argv[3];
   if(!valid(id,sha)) throw new Error('INVALID_REQUEST');
   if(worker && (process.env.HEALTH_REPOSITORY_ID!=='1293009324' ||
