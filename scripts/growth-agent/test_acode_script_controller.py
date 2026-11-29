@@ -60,4 +60,14 @@ class ControllerRoundtripTests(unittest.TestCase):
         with self.assertRaises(ValueError): c.accept(self.controller,self.base,"../not-a-job",signed,now=103)
         self.assertEqual(c.accept(self.controller,self.base,j["job_id"],signed,now=103)["runtime_attestation"],"NOT_PROVEN")
 
+class PrivateRootTests(unittest.TestCase):
+    def test_private_leaf_with_trusted_ancestors(self):
+        with tempfile.TemporaryDirectory(dir=Path.home()) as tmp:
+            root=Path(tmp)
+            root.chmod(0o700)
+            r.secure_root(root)
+            root.chmod(0o755)
+            with self.assertRaises(ValueError):
+                r.secure_root(root)
+
 if __name__=="__main__": unittest.main()
