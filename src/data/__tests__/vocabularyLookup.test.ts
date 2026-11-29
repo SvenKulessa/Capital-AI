@@ -44,8 +44,8 @@ test('Hub and modal use normalized tags and the same lookup without substring ev
 });
 test('reviewed additions have complete lessons, unique identities and accessible skill categories across consumers',()=>{
   const additions=researched.filter(t=>t.reviewedAt==='2026-11-06');assert.equal(additions.length,61);
-  assert.equal(VOCABULARY_TERMS.length,418);assert.equal(vocabularyMetadata.length,418);
-  assert.equal(new Set(VOCABULARY_TERMS.map(t=>t.id)).size,418);
+  assert.equal(VOCABULARY_TERMS.length,450);assert.equal(vocabularyMetadata.length,450);
+  assert.equal(new Set(VOCABULARY_TERMS.map(t=>t.id)).size,450);
   assert.deepEqual(vocabularyMetadata.map(t=>t.id).sort(),VOCABULARY_TERMS.map(t=>t.id).sort());
   for(const [id,query] of [
     ['learning-subshell','Subshell'],
@@ -83,8 +83,14 @@ test('Content and Social attach identical dictionary definitions without grantin
     objective:'MiFID II und Firecrawl erklären',audience:['FinTech Teams'],channels:['WEBSITE'] as ['WEBSITE'],outputs:['TEXT'] as ['TEXT'],sourceUrls:[]};
   const plan=planContentCampaign(campaign),social=buildDraftContentSocialPackage({campaign,contentId:'draft',assets:[{assetId:'text',contentId:'draft',sourceSha:campaign.sourceSha,kind:'TEXT',sha256:'b'.repeat(64),mimeType:'text/plain',evidenceRef:'owned:test'}]});
   assert.deepEqual(plan.vocabularyContext,social.vocabularyContext);
-  assert.equal(plan.vocabularyContext!.catalogCount,418);
+  assert.equal(plan.vocabularyContext!.catalogCount,450);
   assert.ok(plan.vocabularyContext!.terms.some(t=>t.id==='mifid-ii'));
   assert.equal(plan.publication.publicPublishAllowed,false);
   assert.deepEqual(social.approvals,[]);assert.deepEqual(social.deliveries,[]);
 });
+
+ test('Growth lifecycle terms share canonical vocabulary, SEO path and lookup',()=>{
+ const additions=researched.filter(t=>t.reviewedAt==='2026-11-29');
+ assert.equal(additions.length,32);
+ for(const term of additions){const ui=VOCABULARY_TERMS.find(t=>t.id===term.id); const seo=vocabularyMetadata.find(t=>t.id===term.id);assert.ok(ui&&seo,term.id);assert.equal(seo.path,'/vocabulary/'+term.id);assert.equal(ui.shortDefinition,term.shortDefinition);assert.equal(new Set(term.thesaurus).size,3);assert.ok(lookupVocabulary(term.term).some(t=>t.id===term.id),term.id);}
+ });
