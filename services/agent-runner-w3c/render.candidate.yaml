@@ -1,0 +1,13 @@
+# Documentation only; do not apply as a Blueprint.
+# Reuse an existing approved Render service and authenticated ingress.
+schema: U7_RENDER_CANDIDATE_V3
+activation: HOLD
+additionalBudgetEur: 0
+existingServiceOnly: true
+healthCheckPath: /healthz
+mode: edge-preview
+requires:
+  - authenticated reverse proxy and exact origin
+  - tenant isolation and durable checkpoint evidence
+  - locked dependencies and image digest
+  - measured Android frame timing

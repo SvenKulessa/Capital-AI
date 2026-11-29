@@ -1,0 +1,13 @@
+# Local development only. No public port or new cloud service.
+services:
+  valkey:
+    image: valkey/valkey:8
+    command: ["valkey-server", "/etc/valkey/valkey.conf", "--requirepass", "${U7_CACHE_PASSWORD:?set local password}"]
+    mem_limit: 256m
+    volumes:
+      - ./valkey.conf:/etc/valkey/valkey.conf:ro
+      - u7-cache:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+volumes:
+  u7-cache:

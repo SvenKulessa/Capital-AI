@@ -1,0 +1,28 @@
+{
+  "schema": "U7_GAME_OPTIMIZATION@3",
+  "sourceRepository": "SvenKulessa/7UniverseFE",
+  "sourceBaseline": "837a6071af17980afed1de27151ab1af129c59d5",
+  "targetRepository": "SvenKulessa/Capital-AI",
+  "targetRoute": "/agent-race",
+  "contracts": [
+    "CAPITAL_AI_AGENT_RACE@1",
+    "CAPITAL_AI_UNIVERSE_BRAND_OS@1",
+    "AGENT_RACE_PR_SPRINT@1",
+    "AGENT_RACE_REWARD@1",
+    "AGENT_RACE_IMPROVEMENT@1"
+  ],
+  "mission": {
+    "id": "FIND_PIPPI_001",
+    "fictional": true,
+    "promoCode": "SHW7NR",
+    "redemption": "DEMO_ONLY"
+  },
+  "profile": {
+    "logoGenerator": "SSR_AUTHENTICATED_OWNER_ENTITLEMENT_REQUIRED",
+    "skillUpload": "QUARANTINE_SCAN_REVIEW_REQUIRED"
+  },
+  "evidence": "NOT_PROVEN",
+  "publication": "HOLD",
+  "additionalBudgetEur": 0,
+  "providerCalls": 0
+}

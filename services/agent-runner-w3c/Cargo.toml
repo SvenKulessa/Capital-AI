@@ -1,0 +1,17 @@
+[package]
+name = "universe7-agent-runner"
+version = "0.3.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+axum = { version = "0.8", features = ["ws"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "signal", "fs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+redis = { version = "0.32", features = ["tokio-comp"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

@@ -1,0 +1,17 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Universe 7 · Offline Preview</title><style>
+:root{color-scheme:dark;--u7-product:#67E8F9;--u7-rag:#F9A8D4;--u7-platform:#60A5FA;--u7-market:#B794F4;--u7-trust:#F87171;--u7-growth:#F9BF21;--u7-quality:#4ADE80}
+body{font:1rem system-ui;background:#081229;color:#F8FAFC;margin:1rem}canvas{width:min(100%,640px);height:auto;display:block}a{color:var(--u7-product)}
+</style><main><h1>Universe 7 – Offline Preview</h1><p>DEMO_ONLY · Fiktive Mission · keine realen Punkte</p>
+<canvas id="game" width="640" height="360" aria-label="Abstrakter animierter Universumsorbit">Universe-7-Orbit</canvas><p id="status" role="status">Nicht verbunden</p><p><a href="/healthz">Runtime-Vorschau</a></p><p>Deep File Protection und Agent-Skill-Upload: produktive Freischaltung nur nach serverseitiger Berechtigungs- und Dateiprüfung.</p></main>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),status=document.getElementById('status'), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let target=0,angle=0,seq=-1,last=performance.now(),active=false;
+function draw(){if(!ctx)return;ctx.clearRect(0,0,640,360);ctx.strokeStyle='#67E8F9';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(320,180,180,100,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#B794F4';ctx.beginPath();ctx.arc(320+180*Math.cos(angle),180+100*Math.sin(angle),12,0,Math.PI*2);ctx.fill();}
+function animate(now){const dt=Math.min(100,now-last);last=now;const delta=Math.atan2(Math.sin(target-angle),Math.cos(target-angle));angle+=delta*Math.min(1,dt/65);draw();if(active&&!reduced.matches&&!document.hidden)requestAnimationFrame(animate);else active=false;}
+function start(){if(!active&&!reduced.matches&&!document.hidden){active=true;last=performance.now();requestAnimationFrame(animate);}}
+const ws=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws/frames');
+ws.onopen=()=>{status.textContent='Lokale Vorschau verbunden';start()};
+ws.onmessage=e=>{try{const f=JSON.parse(e.data);if(!Number.isSafeInteger(f.seq)||f.seq<=seq||!Number.isFinite(f.angle))return;seq=f.seq;target=f.angle;if(reduced.matches){angle=0;draw()}else start()}catch{}};
+ws.onclose=()=>{active=false;status.textContent='Verbindung getrennt'};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ws.readyState===WebSocket.OPEN)start()});reduced.addEventListener('change',()=>{if(reduced.matches){angle=0;draw()}else start()});draw();
+</script></html>
