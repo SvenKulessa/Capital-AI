@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AgentRaceDashboard } from './AgentRaceDashboard';
+import { Universe7SectorMap } from './Universe7SectorMap';
 
 import { BRAND_COLORS } from '../../../shared/hub-branding.mjs';
 import { getRaceMissionPreview, getRaceWorlds, resolveRaceTraining } from '../../../shared/agent-race-mission.mjs';
@@ -50,6 +51,15 @@ function MissionOrbit({ choice }: { choice: number | null }) {
 
 function RaceWorlds() {
   const [planet,setPlanet]=useState(worlds[0].id);
+  const [discovery,setDiscovery]=useState('');
+  const [discovering,setDiscovering]=useState(false);
+  async function discover(){
+    if(discovering)return;
+    setDiscovering(true);setDiscovery('');
+    try{const r=await fetch('/api/profile/agent-race/discover',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error'});const v=r.ok?await r.json():null;if(v?.state!=='GRANTED')throw Error('not verified');setDiscovery('Missionsfreigabe bestätigt. Öffne deinen privaten Profile Hub.');}
+    catch{setDiscovery('Signal lokal entdeckt. Serverfreigabe nicht bestätigt; Anmeldung und Missionsnachweis erforderlich.');}
+    finally{setDiscovering(false);}
+  }
   const [avatar,setAvatar]=useState('AgentRunner');
   const [animal,setAnimal]=useState<string>('fox');
   const [claimed,setClaimed]=useState<string|null>(null);
@@ -67,6 +77,8 @@ function RaceWorlds() {
     <p className="text-sm font-semibold text-cyan-200">RACE3 · UNIVERSE 7</p>
     <h2 id="race-world-title" className="mt-2 text-2xl font-bold">Entdecke die sieben Planeten</h2>
     <p className="mt-2 text-sm text-slate-300">Kostenlose lokale Trainings-Badges. Keine Kontogutschrift, keine Ranglistenpunkte, kein Zahlungswert.</p>
+    <Universe7SectorMap selected={world.role} onSelect={role=>{const p=worlds.find(w=>w.role===role);if(p){setPlanet(p.id);setFeedback('')}}} onDiscover={()=>void discover()} />
+    {discovery&&<p role="status" className="mt-3">{discovery} <a className="underline text-cyan-200" href="/profile/dashboard">Privater Profile Hub</a></p>}
     <div data-race-worlds="v1" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {worlds.map(p=><button type="button" key={p.id} aria-pressed={planet===p.id} onClick={()=>{setPlanet(p.id);setFeedback('')}} style={{borderColor:worldColors[p.color]}} className="min-h-12 min-w-12 touch-manipulation rounded-2xl border bg-slate-950 p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
         <svg viewBox="0 0 160 110" aria-hidden="true" className="mx-auto h-28 w-full">

@@ -133,3 +133,51 @@ export function resolveRaceTraining(previous, planetId, answer){
  const completed=correct&&!previous.includes(planetId)?[...previous,planetId]:[...previous];
  return {completed,trainingScore:completed.length*10,correct,liveScore:null,entitlementGranted:false,publicRankingAllowed:false};
 }
+
+// Source-pinned 7UniverseFE sector metadata. CAPITAL-AI owns the canonical color values.
+const U7_SECTORS = [
+  {
+    "role": "PRODUCT",
+    "station": "Innovation Station",
+    "domain": "Produktentwicklung und Programmierung",
+    "color": "cyan"
+  },
+  {
+    "role": "MARKET",
+    "station": "Market Intelligence Observatory",
+    "domain": "Marktforschung und Intelligence",
+    "color": "violet"
+  },
+  {
+    "role": "GROWTH",
+    "station": "Growth Arena",
+    "domain": "Marketing und Social Media",
+    "color": "gold"
+  },
+  {
+    "role": "RAG",
+    "station": "Knowledge Nexus",
+    "domain": "Wissen und Informationssuche",
+    "color": "pink"
+  },
+  {
+    "role": "TRUST",
+    "station": "Security Citadel",
+    "domain": "Sicherheit und Datenschutz",
+    "color": "rose"
+  },
+  {
+    "role": "PLATFORM",
+    "station": "Technology Command Center",
+    "domain": "Infrastruktur und Automatisierung",
+    "color": "blue"
+  },
+  {
+    "role": "QUALITY",
+    "station": "Verification Academy",
+    "domain": "Prüfungen und Benchmarks",
+    "color": "green"
+  }
+];
+export function getUniverse7Sectors(){return U7_SECTORS.map(s=>({...s}));}
+export function getRaceDiscoveryMetadata(){return {missionId:'FIND_PIPPI_001',fictional:true,promoCode:'SHW7NR',promoStatus:'DEMO_ONLY',sourceSha:'fe505b54fef8978fc2a93b1ca67822c65fd68207',publicationAllowed:false,points:null};}

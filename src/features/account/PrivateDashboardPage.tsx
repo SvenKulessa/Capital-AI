@@ -1,3 +1,4 @@
+import { AgentRaceProfilePanel } from './AgentRaceProfilePanel';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AccountPageShell } from './AccountPageShell';
 import { OwnerAgentOperationsPanel } from '../../components/OwnerAgentOperationsPanel';
@@ -213,6 +214,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
 
   return (
     <div className="space-y-5">
+      <AgentRaceProfilePanel key={userId}/>
       <div role="tablist" aria-label="Privates Dashboard" className="hub-tab-strip"
         onKeyDown={event => {
           if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;

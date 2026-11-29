@@ -637,3 +637,5 @@
 !server/agent-race/aggregate-reader.mjs
 !server/agent-race/dashboard.mjs
 !server/agent-race/dashboard.test.mjs
+!server/agent-race/profile-hub.mjs
+!server/agent-race/profile-hub.test.mjs

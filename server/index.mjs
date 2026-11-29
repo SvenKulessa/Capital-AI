@@ -1,3 +1,4 @@
+import { createRaceProfileHub } from './agent-race/profile-hub.mjs';
 import { createRaceGuestEntry } from './agent-race/guest-entry.mjs';
 import { createRaceAggregateReader } from './agent-race/aggregate-reader.mjs';
 import { createOpenAiStatus } from './openai-provider.mjs';
@@ -514,6 +515,7 @@ export function createApp(root = defaultRoot, options = {}) {
   const marketEvidenceLimit = createLimiter(60);
   const runtimeEnv = options.env || process.env;
   const raceDashboardReader = options.raceDashboardReader || createRaceAggregateReader({enabled:runtimeEnv.NODE_ENV==='production'&&runtimeEnv.AGENT_RACE_PUBLIC_COUNTS_ENABLED==='true'&&runtimeEnv.AGENT_RACE_GUEST_ENABLED==='true'&&typeof options.raceGuestRenderer==='function',directory:runtimeEnv.AGENT_RACE_GUEST_DIR});
+  const raceProfileHub = createRaceProfileHub({auth,grantStore:options.raceMissionGrantStore,quarantine:options.raceSkillQuarantine,scan:options.profileAvatarScan,socketPath:runtimeEnv.PROFILE_AVATAR_CLAMAV_SOCKET});
   const raceGuest = createRaceGuestEntry({enabled:runtimeEnv.AGENT_RACE_GUEST_ENABLED==='true',directory:runtimeEnv.AGENT_RACE_GUEST_DIR,keyHex:runtimeEnv.AGENT_RACE_GUEST_HMAC_KEY,renderAvatar:options.raceGuestRenderer,readDashboardAggregate:raceDashboardReader});
   const apiRateGate = options.apiRateGate || createApiRateGate();
   const repositoryToolCatalog = createRepositoryToolCatalog({ fetchImpl: options.fetchImpl || fetch, env: runtimeEnv });
@@ -564,6 +566,7 @@ export function createApp(root = defaultRoot, options = {}) {
   if (await learningInquiry.handle(req, res, url, json)) return;
   if (await learningSimulator.handle(req, res, url, json)) return;
   if (await auth.handle(req, res, url, json)) return;
+  if (await raceProfileHub.handle(req, res, url, json)) return;
   if (await profileAvatarUpload.handle(req, res, url, json)) return;
   if (await profileProviderAvatar.handle(req, res, url, json)) return;
   if (await oauthConsent.handle(req, res, url)) return;
