@@ -108,6 +108,39 @@ class ProviderAdapterTests(unittest.TestCase):
         self.assertEqual(state["merge_sha"], MERGE)
         self.assertIn(("health", "/healthz"), client.calls)
 
+    def test_federated_receipt_returns_in_real_graph_without_promoting_signature(self):
+        from datetime import datetime, timezone
+        from healthz_receipt import SCHEMA
+        calls = []
+        def runner(request_id, target):
+            calls.append((request_id, target))
+            return {"schema": SCHEMA, "requestId": request_id, "expectedMainSha": target,
+                    "observedAt": datetime.now(timezone.utc).isoformat(),
+                    "readOnly": True, "permissionExpansion": False,
+                    "signedRuntimeIdentity": "NOT_PROVEN", "status": "HTTP_SHA_CLAIM_MATCH_ONLY",
+                    "reason": "HTTP_OK", "runtimeSha": target, "httpStatus": 200,
+                    "buildBound": False, "workflowRunId": 123, "secret": "not retained"}
+        client = FakeHTTP()
+        a = GitHubRenderActions(client, pr_number=42, assessment=GOOD, enable_merge=True,
+                                approved_head_sha=HEAD, approved_base_sha=MAIN, healthz_runner=runner)
+        loop = sys.modules["auto_loop"]
+        state = loop.execute(a, loop.Authority(allow_changes=True, allow_merge=True,
+                                               observe_existing_deploy=True), "receipt-42")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(state["healthz_receipt"]["requestId"], calls[0][0])
+        self.assertEqual(state["healthz_receipt"]["signedRuntimeIdentity"], "NOT_PROVEN")
+        self.assertNotIn("secret", state["healthz_receipt"])
+        client.health_sha = MAIN
+        outcome = a.verify_runtime({"merge_sha": MERGE, "observed_sha": MERGE})
+        self.assertNotIn("verified", outcome)
+        self.assertEqual(outcome["healthz_receipt"]["status"], "HTTP_SHA_CLAIM_MATCH_ONLY")
+
+    def test_federated_foreign_receipt_is_not_proven(self):
+        from healthz_receipt import request_receipt
+        value = request_receipt(lambda request_id, target: {"requestId": "foreign"}, MERGE)
+        self.assertEqual(value["status"], "NOT_PROVEN_TRANSPORT")
+        self.assertIsNone(value["workflowRunId"])
+
     def test_repair_executor_requires_current_approved_scope_even_without_merge(self):
         class Executor:
             calls = 0

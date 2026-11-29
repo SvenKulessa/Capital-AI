@@ -11,6 +11,7 @@ from hashlib import sha256
 import os
 import re
 from urllib.error import HTTPError, URLError
+from healthz_receipt import request_receipt
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 REPO = "SvenKulessa/Capital-AI"
@@ -161,7 +162,7 @@ class GitHubRenderActions:
     """
     def __init__(self, http, *, pr_number, assessment: TrustedAssessment,
                  executor=None, enable_merge=False, approved_head_sha=None,
-                 approved_base_sha=None):
+                 approved_base_sha=None, healthz_runner=None):
         if type(pr_number) is not int or not 1 <= pr_number <= 999999:
             raise ValueError("invalid PR number")
         if not isinstance(assessment, TrustedAssessment):
@@ -176,6 +177,9 @@ class GitHubRenderActions:
         self.approved_head_sha = approved_head_sha
         self.approved_base_sha = approved_base_sha
         self._head = None
+        if healthz_runner is not None and not callable(healthz_runner):
+            raise TypeError('trusted healthz runner required')
+        self.healthz_runner = healthz_runner
 
     def _pr(self):
         result = self.http.github(f"/pulls/{self.number}")
@@ -384,11 +388,20 @@ class GitHubRenderActions:
         # Deployment may have changed between observation and health readback.
         if self.observe_deployment(state).get("deployed_sha") != target:
             return {}
-        response = self.http.health()
+        # The trusted host opts in explicitly; no network authority is created by graph state.
+        receipt = (request_receipt(self.healthz_runner, target)
+                   if self.healthz_runner is not None else None)
+        outcome = {"healthz_receipt": receipt} if receipt is not None else {}
+        try:
+            response = self.http.health()
+        except Exception:
+            return outcome
         if not isinstance(response, dict):
-            return {}
+            return outcome
         identity = response.get("runtimeIdentity") or {}
-        if (response.get("status") == "ok" and response.get("ingress") == "fail_closed"
-                and identity.get("sourceSha") == target):
-            return {"verified": True, "deployed_sha": target}
-        return {}
+        if (isinstance(identity, dict) and response.get("status") == "ok"
+                and response.get("ingress") == "fail_closed"
+                and identity.get("sourceSha") == target
+                and self.observe_deployment(state).get("deployed_sha") == target):
+            return {**outcome, "verified": True, "deployed_sha": target}
+        return outcome
