@@ -57,5 +57,19 @@
     "separatePresentationFromCapture": true,
     "plainFallbackIfSeparationUnproven": true,
     "preserveForegroundTty": true
+  },
+  "healthzForeground": {
+    "schema": "FEDERATED_HEALTHZ@1",
+    "entrypoint": "scripts/platform/acodex-healthz-launcher.mjs",
+    "defaultMode": "local",
+    "federated": "EXPLICIT_EXISTING_AUTHORITY_AND_QUOTA",
+    "source": "EXACT_MAIN_SHA_AND_GIT_BLOB",
+    "delivery": "EXISTING_SHA256_PINNED_SHARED",
+    "sync": "EXISTING_PINNED_PULL_ONLY",
+    "capture": "EXISTING_ACOPY",
+    "terminalStatus": "ANCHORED_PLAIN_STATUS_EXISTING_RENDERER",
+    "signedRuntimeIdentity": "NOT_PROVEN",
+    "deviceActivation": "NOT_PROVEN",
+    "startupMutation": false
   }
 }

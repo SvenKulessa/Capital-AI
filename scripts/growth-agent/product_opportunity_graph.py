@@ -721,6 +721,138 @@ def build_visual_read_graph():
     return build_offline_review_graph(VisualReadState, visual_source_review, visual_domain_review, visual_quality)
 
 
+# On-demand production orchestration of the existing fixed, offline exporter.
+# No commands, paths, rights or retries are accepted from imported RAG data.
+VISUAL_OUTPUT = Path("docs/growth/drafts/growth-intelligence-images-20261121-visual-v1")
+VISUAL_MAX_ATTEMPTS = 2
+
+
+class VisualProductionState(TypedDict, total=False):
+    attempts: list[dict]
+    report: dict
+    status: str
+
+
+def write_visual_receipt(path: Path, payload: dict):
+    import hashlib
+    raw = (json.dumps(payload, sort_keys=True, ensure_ascii=True, allow_nan=False) + "\n").encode()
+    # The parent is a newly created private run directory. Never overwrite evidence.
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return hashlib.sha256(raw).hexdigest()
+
+
+def verified_visual_bytes(directory: Path, payload: dict):
+    import hashlib
+    if not visual_source_review({"payload": payload})["visual_valid"]:
+        raise ValueError("VISUAL_RECEIPT_INVALID")
+    names = {"CAP-GROW-005": "CAP-GROW-005-X", "CAP-GROW-007": "CAP-GROW-007-INSTAGRAM"}
+    suffix = {"image/png": ".png", "image/svg+xml": ".svg", "image/jpeg": ".jpg", "image/webp": ".webp"}
+    def check(path, expected, size=None):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 16777216:
+            raise ValueError("VISUAL_BYTES_INVALID")
+        with path.open("rb") as stream:
+            raw = stream.read(16777217)
+        if len(raw) > 16777216 or (size is not None and len(raw) != size) or hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError("VISUAL_BYTES_INVALID")
+        if path.suffix == ".webp" and (raw[:4] != b"RIFF" or raw[8:12] != b"WEBP"):
+            raise ValueError("VISUAL_BYTES_INVALID")
+    for draft in payload["drafts"]:
+        stem = names[draft["contentId"]]
+        for asset in draft["assets"]:
+            check(directory / (stem + suffix[asset["mimeType"]]), asset["sha256"], asset["byteLength"])
+        check(directory / (stem + "-mediakit.json"), draft["manifestSha256"])
+
+
+def execute_visual_attempt(directory: Path):
+    import shutil
+    import subprocess
+    root = Path(__file__).resolve().parents[2]
+    script = root / "scripts/growth/growth-intelligence-image-drafts.mjs"
+    loader = root / "node_modules/tsx/dist/loader.mjs"
+    node = shutil.which("node")
+    if not node or not loader.is_file():
+        raise FileNotFoundError("VISUAL_LOCAL_DEPENDENCIES")
+    (directory / "docs/growth/drafts").mkdir(parents=True, mode=0o700)
+    # No inherited credentials, NODE_OPTIONS, tracing or external provider settings.
+    env = {"PATH": os.defpath, "HOME": str(directory), "LANGSMITH_TRACING": "false", "LANGCHAIN_TRACING_V2": "false"}
+    subprocess.run([node, "--import", str(loader), str(script), "--write-visual"],
+                   cwd=directory, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                   timeout=60, check=True)
+    output = directory / VISUAL_OUTPUT
+    with (output / "visual-graph-input.json").open("rb") as stream:
+        payload = read_growth_input(stream)
+    verified_visual_bytes(output, payload)
+    return payload
+
+
+def build_visual_production_graph(run_directory: Path, producer=execute_visual_attempt):
+    import subprocess
+    import time
+    from langgraph.graph import START, END, StateGraph
+    def production(state):
+        attempts = list(state.get("attempts", []))
+        number = len(attempts) + 1
+        directory = run_directory / ("attempt-" + str(number))
+        directory.mkdir(mode=0o700)
+        write_visual_receipt(directory / "started.json", {"attempt": number, "status": "STARTED", "publicPublishAllowed": False})
+        start = time.monotonic_ns()
+        report = None
+        reason = "NONE"
+        try:
+            payload = producer(directory)
+            report = build_visual_read_graph().invoke({"payload": payload, "findings": []}, {"recursion_limit": 8})["report"]
+            status = "DRAFT_COMPLETE" if report["quality"] == "PASS_WITH_GAPS" else "FAILED"
+            if status == "FAILED":
+                reason = "TRUST_QUALITY_BLOCKED"
+        except subprocess.TimeoutExpired:
+            status, reason = "RETRYABLE", "EXPORT_TIMEOUT"
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            status, reason = "FAILED", "EXPORT_UNAVAILABLE"
+        except (Exception, SystemExit):
+            status, reason = "FAILED", "EXPORT_OR_REVIEW_INVALID"
+        if status == "RETRYABLE" and number >= VISUAL_MAX_ATTEMPTS:
+            status = "FAILED"
+        receipt = {"attempt": number, "status": status, "reason": reason,
+                   "elapsedMs": (time.monotonic_ns() - start) // 1000000,
+                   "publicationAllowed": False, "providerCalls": 0,
+                   "productionMetrics": "NOT_PROVEN"}
+        digest = write_visual_receipt(directory / "outcome.json", receipt)
+        attempts.append({**receipt, "receiptSha256": digest})
+        return {"attempts": attempts, "report": report or visual_quality({})["report"], "status": status}
+    graph = StateGraph(VisualProductionState)
+    graph.add_node("visual_production", production)
+    graph.add_edge(START, "visual_production")
+    graph.add_conditional_edges("visual_production",
+        lambda state: "retry" if state["status"] == "RETRYABLE" else "done",
+        {"retry": "visual_production", "done": END})
+    return graph.compile()
+
+
+def run_visual_production(parent: Path, producer=execute_visual_attempt):
+    import tempfile
+    if parent.is_symlink() or not parent.is_dir() or parent.stat().st_mode & 0o077:
+        raise ValueError("VISUAL_PRIVATE_PARENT_REQUIRED")
+    run = Path(tempfile.mkdtemp(prefix="visual-run-", dir=parent))
+    result = build_visual_production_graph(run, producer).invoke({"attempts": []}, {"recursion_limit": 8})
+    report = result["report"]
+    report_sha = write_visual_receipt(run / "graph-report.json", report)
+    metrics = report["metrics"]
+    receipt = {"schema": "CAPITAL_AI_VISUAL_PRODUCTION_RECEIPT@1",
+               "status": result["status"], "attempts": result["attempts"],
+               "repairCycles": len(result["attempts"]) - 1,
+               "failedAttempts": sum(a["status"] != "DRAFT_COMPLETE" for a in result["attempts"]),
+               "graphReportSha256": report_sha, "metrics": metrics,
+               "savedBytes": metrics["inputBytes"] - metrics["selectedBytes"] if metrics else None,
+               "manualTimeSavedMs": None, "operatingCost": None,
+               "productionMetrics": "NOT_PROVEN", "publicPublishAllowed": False}
+    write_visual_receipt(run / "run-receipt.json", receipt)
+    return run, receipt
+
+
 def read_growth_input(stream):
     """Bound input before parsing, including stdin or changing local files."""
     raw = stream.read(262145)
@@ -743,7 +875,14 @@ def main():
     inputs.add_argument("--conversion-data", type=Path, help="Bounded candidate JSON, or - for stdin")
     inputs.add_argument("--product-channels", type=Path, help="Bounded draft-only channel JSON, or - for stdin")
     inputs.add_argument("--visual-data", type=Path, help="Bounded local visual receipt, or - for stdin")
+    inputs.add_argument('--visual-run', type=Path, help='Existing private local directory for bounded visual production')
     args = parser.parse_args()
+    if args.visual_run is not None:
+        run, receipt = run_visual_production(args.visual_run)
+        print(json.dumps({'run': str(run), **receipt}, sort_keys=True))
+        if receipt['status'] != 'DRAFT_COMPLETE':
+            raise SystemExit(1)
+        return
     if args.visual_data is not None:
         if args.visual_data == Path("-"):
             raw = read_growth_input(sys.stdin.buffer)

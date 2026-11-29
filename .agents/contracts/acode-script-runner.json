@@ -1,0 +1,48 @@
+{
+  "schema": "CAPITAL_AI_ACODE_SCRIPT_RUNNER@1",
+  "authority": "AGENTS.md",
+  "status": "INACTIVE_REFERENCE",
+  "entrypoint": "scripts/growth-agent/acode_script_runner.py",
+  "jobSchema": "CAPITAL_AI_ACODE_SCRIPT_JOB@1",
+  "receiptSchema": "CAPITAL_AI_ACODE_SCRIPT_RECEIPT@1",
+  "signature": "ED25519",
+  "maxJobSeconds": 300,
+  "operations": [
+    "RELEASE_GUARD",
+    "RELEASE_CHECK"
+  ],
+  "arbitraryShell": false,
+  "inboundListener": false,
+  "transport": "NOT_PROVEN",
+  "ownerProvisioning": "REQUIRED",
+  "automaticActivation": false,
+  "permissionExpansion": false,
+  "scorePromotionAllowed": false,
+  "existingOrchestration": "scripts/growth-agent/auto_loop.py",
+  "existingCheckpoint": "scripts/growth-agent/checkpoint_store.py",
+  "existingLearning": "scripts/growth-agent/trusted_learning_adapter.py",
+  "returnAuthentication": {
+    "schema": "CAPITAL_AI_ACODE_SIGNED_RECEIPT@1",
+    "signature": "ED25519",
+    "keySeparation": true,
+    "deviceKeyProvisioning": "OWNER_AUTHORIZED_RUNTIME_NOT_PROVEN",
+    "bind": [
+      "job_digest",
+      "device_id",
+      "repository",
+      "base_sha",
+      "operation",
+      "issued_at"
+    ],
+    "runtimeAttestation": "NOT_PROVEN",
+    "scorePromotionAllowed": false,
+    "replayProtection": "CONTROLLER_CREATE_ONLY_CLAIM"
+  },
+  "healthzCorrelation": {
+    "schema": "CAPITAL_AI_ACODE_FEDERATED_CORRELATION@1",
+    "adapter": "scripts/platform/federated-healthz.mjs",
+    "dependency": "PR_1026",
+    "claims": "HTTP_SHA_CLAIM_ONLY",
+    "executionAllowed": false
+  }
+}

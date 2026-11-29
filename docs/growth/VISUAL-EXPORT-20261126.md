@@ -20,3 +20,14 @@ The local receipt records exact source/output/manifest hashes, asset formats/siz
 Local synthetic adapter tests: 3 passed with locally installed Sharp 0.34.1; source/test blob hashes 42d8141dcc1827b6c93fef31f39d96df9de7e72c and 1cecb11e4dbf01e8bcd624e53a6e5911a20aef3d. Independent prior Pillow evidence is a reference only, not certification of this code. Pinned Sharp 0.35.5 tests, real Resvg integration, existing LangGraph join, existing Owner import/roundtrip tests and full security/browser CI must be read back at the actual PR head. Browser live performance, production graph activation and authenticated archive readback are separately NOT_PROVEN.
 
 Rollback: revert the scoped PR. No data migration, secret, paid service, public asset publication or runtime worker activation.
+
+## Bounded visual production follow-up
+
+Run with existing pinned Node/Python dependencies from a trusted checkout: 
+
+```sh
+mkdir -m 700 /path/to/private-visual-runs
+python3 scripts/growth-agent/product_opportunity_graph.py --visual-run /path/to/private-visual-runs
+```
+
+The existing graph calls the fixed offline renderer in a fresh private attempt directory. At most one retry after a 60-second subprocess timeout; source, integrity, review and dependency failures are terminal. Each attempt has create-only started/outcome receipts. A missing outcome after process interruption is NOT_PROVEN, not a success. Successful attempts independently re-read asset and manifest bytes and pass the existing domain/QUALITY review; a final receipt links the graph report and records actual attempt duration, failed attempts, byte savings and retry count. The existing Owner import accepts graph-report.json; the run receipt remains private operator evidence. No manual time savings, live productivity or full operating cost asserted. No external providers or scheduler; no new package. Rollback: revert the scoped change.
