@@ -10,6 +10,8 @@ on:
       - 'scripts/provider-bridge-deployment-contract.test.mjs'
       - 'scripts/private-market-broker-ci.sh'
       - '.github/workflows/provider-bridge-security.yml'
+      - 'deploy/Dockerfile.langgraph-worker*'
+      - 'scripts/growth-agent/intelligence_worker.py'
 
 permissions:
   contents: read
@@ -157,3 +159,61 @@ jobs:
           path: provider-bridge-evidence/
           if-no-files-found: error
           retention-days: 7
+
+  intelligence-candidate:
+    name: Rusti offline intelligence candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build pinned combined candidate
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --target intelligence \
+            --build-arg PYTHON_BUILD_BASE=bellsoft/hardened-python@sha256:267c24fca93f8882fde084442224fe230231b0c0b095f4b182ecb2d54d6cb72a \
+            --build-arg PYTHON_BASE=bellsoft/hardened-python@sha256:bb03a9fdd7fd8e03b3ac887ca6c480d29aba1a4fe99e1eee6501588042e5f2d9 \
+            --file deploy/Dockerfile.langgraph-worker --tag "capital-ai-intelligence-candidate:$GITHUB_SHA" .
+      - name: Networkless mode and mount negatives
+        run: |
+          set -euo pipefail
+          image="capital-ai-intelligence-candidate:$GITHUB_SHA"
+          test "$(docker image inspect --format '{{.Config.User}}' "$image")" = "10001:10001"
+          name="rusti-combined-$GITHUB_RUN_ID"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -e NATS_URL=nats://unreachable.invalid:4222 "$image" >/dev/null
+          for attempt in 1 2 3 4 5; do
+            if docker logs "$name" 2>&1 | grep -q RUSTI_BOOTSTRAP_READY; then break; fi
+            sleep 1
+          done
+          docker logs "$name" 2>&1 | grep -q RUSTI_BOOTSTRAP_READY
+          test "$(docker inspect --format '{{.State.Running}}' "$name")" = true
+          docker stop --time 5 "$name" >/dev/null
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$name")" = 0
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint python3 "$image" -c 'import sqlite_vec;from langgraph.checkpoint.sqlite import SqliteSaver;import langgraph.graph;print("RUSTI_OFFLINE_IMPORTS_OK")'
+          set +e
+          output="$(docker run --rm --network none --read-only -e CAI_WORKER_MODE=offline -e CAPITAL_AI_OFFLINE_WORKER_ENABLED=true "$image" 2>&1)"
+          status=$?
+          set -e
+          test "$status" -ne 0
+          grep -q 'persistent worker mount not proven' <<< "$output"
+          set +e
+          output="$(docker run --rm --network none --read-only -e CAI_WORKER_MODE=offline -e CAI_CONTROLLER_ENABLED=true "$image" 2>&1)"
+          status=$?
+          set -e
+          test "$status" -ne 0
+          grep -q CONTROLLER_ISOLATION_NOT_PROVEN <<< "$output"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint python3 "$image" -c 'import sys;sys.path.insert(0,"/app/scripts/growth-agent");from agent_platform import build_research_graph;g=build_research_graph("/app");r=g.invoke({"task_id":"rusti-smoke","domain":"PLATFORM","query":"LangGraph checkpoint"});assert r["status"]=="RESEARCH_DRAFT";assert "trust_reviewer" in r["agent_route"];print("RUSTI_OFFLINE_RAG_PASS")'
+      - name: Scan exact combined candidate
+        run: |
+          set -euo pipefail
+          docker save "capital-ai-intelligence-candidate:$GITHUB_SHA" --output /tmp/rusti-intelligence.tar
+          chmod 0644 /tmp/rusti-intelligence.tar
+          docker run --rm -v /tmp/rusti-intelligence.tar:/candidate.tar:ro \
+            aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+            image --input /candidate.tar --scanners vuln,secret --ignorefile /dev/null \
+            --severity HIGH,CRITICAL --exit-code 1 --no-progress
