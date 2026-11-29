@@ -24,5 +24,7 @@
   "evidence": "NOT_PROVEN",
   "publication": "HOLD",
   "additionalBudgetEur": 0,
-  "providerCalls": 0
+  "providerCalls": 0,
+  "sourceCandidateHead": "fe505b54fef8978fc2a93b1ca67822c65fd68207",
+  "sourceIntegrationStatus": "REFERENCE_ONLY_FULL_FRONTEND_PORT_NOT_PROVEN"
 }
