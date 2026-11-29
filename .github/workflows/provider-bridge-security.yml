@@ -1,8 +1,15 @@
-name: PLATFORM Provider Bridge Security (paused, manual only)
-# Rust bridge has no confirmed commercial need; no automatic CI until reactivation.
-# Existing security checks remain executable on explicit workflow_dispatch.
+name: PLATFORM Provider Bridge Security
+# PR-only validation of inert bootstrap and synthetic fixtures; no provider activation.
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'services/provider-bridge-rs/**'
+      - 'deploy/Dockerfile.provider-bridge*'
+      - 'deploy/render-provider-bridge.yaml'
+      - 'scripts/provider-bridge-deployment-contract.test.mjs'
+      - 'scripts/private-market-broker-ci.sh'
+      - '.github/workflows/provider-bridge-security.yml'
 
 permissions:
   contents: read
@@ -24,12 +31,12 @@ jobs:
       - name: Deployment Contract prüfen
         run: node --test scripts/provider-bridge-deployment-contract.test.mjs
 
-      - name: Rust 1.99.1 und Supply-Chain-Tools
+      - name: Rust 1.100.0 und Supply-Chain-Tools
         run: |
           set -euo pipefail
-          rustup toolchain install 1.99.1 --profile minimal --component clippy
-          rustup override set 1.99.1
-          test "$(rustc --version | awk '{print $2}')" = "1.99.1"
+          rustup toolchain install 1.100.0 --profile minimal --component clippy
+          rustup override set 1.100.0
+          test "$(rustc --version | awk '{print $2}')" = "1.100.0"
           cargo install cargo-audit --version 0.22.2 --locked
           cargo install cargo-deny --version 0.20.2 --locked
 
@@ -63,12 +70,31 @@ jobs:
           test "$(docker image inspect --format '{{json .Config.Entrypoint}}' capital-ai-provider-bridge:${{ github.sha }})" = '["/usr/local/bin/capital-ai-provider-bridge"]'
           docker image inspect --format '{{json .Config.Healthcheck}}' capital-ai-provider-bridge:${{ github.sha }} | grep -q -- '--healthcheck'
 
+      - name: Rusti bootstrap without NATS, network or disk
+        run: |
+          set -euo pipefail
+          image="capital-ai-provider-bridge:${{ github.sha }}"
+          output="$(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges -e NATS_URL=nats://unreachable.invalid:4222 "$image" --healthcheck)"
+          test "$output" = '{"agent":"Rusti","mode":"bootstrap","providerReady":false,"persistentReady":false}'
+          name="rusti-bootstrap-$GITHUB_RUN_ID"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --network none --read-only --cap-drop ALL --security-opt no-new-privileges "$image" >/dev/null
+          for attempt in 1 2 3 4 5; do
+            if docker logs "$name" 2>&1 | grep -q RUSTI_BOOTSTRAP_READY; then break; fi
+            sleep 1
+          done
+          docker logs "$name" 2>&1 | grep -q RUSTI_BOOTSTRAP_READY
+          test "$(docker inspect --format '{{.State.Running}}' "$name")" = true
+          docker stop --time 5 "$name" >/dev/null
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$name")" = 0
+          if docker run --rm --network none --read-only -e CAI_WORKER_MODE=invalid "$image" --healthcheck; then exit 1; fi
+
       - name: Hardened Runtime Smoke
         run: |
           set -euo pipefail
           set +e
           docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges --network none \
-            -e NATS_URL=nats://127.0.0.1:4222 \
+            -e CAI_WORKER_MODE=nats -e NATS_URL=nats://127.0.0.1:4222 \
             -e NATS_BRIDGE_USER=capital-ai-provider-bridge \
             -e NATS_BRIDGE_PASSWORD=000000000000000000000000 \
             capital-ai-provider-bridge:${{ github.sha }} --healthcheck \
