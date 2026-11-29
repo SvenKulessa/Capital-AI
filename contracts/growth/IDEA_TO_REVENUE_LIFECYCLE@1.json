@@ -1,0 +1,980 @@
+{
+  "schema": "CAPITAL_AI_IDEA_TO_REVENUE_LIFECYCLE@1",
+  "version": "2026-11",
+  "authority": "AGENTS.md",
+  "mode": "ADVISORY_NON_AUTHORIZING",
+  "permissionExpansion": false,
+  "publicPublishAllowed": false,
+  "liveSalesAllowed": false,
+  "domainRoutes": {
+    "analytics": "docs/analytics/",
+    "ba": "docs/ba/",
+    "bi": "docs/bi/",
+    "marketing-sales": "docs/marketing-sales/"
+  },
+  "phases": [
+    {
+      "id": "P1",
+      "name": "Discovery & Ideation",
+      "must": [
+        "Business Need und Zielprodukt/Prozess",
+        "Dublettenprüfung"
+      ],
+      "should": [
+        "strategischer Fit",
+        "Stakeholder"
+      ],
+      "terms": [
+        "growth-sales-funnel",
+        "growth-product-lifecycle"
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Scoping & Business Case",
+      "must": [
+        "Scope IN/OUT",
+        "Nutzen, Kosten und Alternativen",
+        "Verwertungskategorie"
+      ],
+      "should": [
+        "ROI-Szenario",
+        "Leading/Lagging KPIs"
+      ],
+      "terms": [
+        "growth-ba",
+        "growth-sales-funnel",
+        "growth-lead-scoring",
+        "growth-cac",
+        "growth-clv",
+        "growth-ltv-cac",
+        "growth-sales-pipeline",
+        "growth-product-lifecycle",
+        "growth-conversion-rate",
+        "growth-revops",
+        "growth-contribution-margin",
+        "growth-break-even"
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "Requirements & Design",
+      "must": [
+        "Verifikation und Validierung",
+        "Verantwortlichkeit aus bestehender Governance",
+        "Trust Boundaries"
+      ],
+      "should": [
+        "SIPOC",
+        "RACI"
+      ],
+      "terms": [
+        "growth-product-lifecycle"
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "Build & Data Infrastructure",
+      "must": [
+        "Funktionaler autorisierter Slice",
+        "Datenqualität und Fehlerbehandlung nach Risikoprofil"
+      ],
+      "should": [
+        "ETL-Route",
+        "Jidoka/Andon"
+      ],
+      "terms": [
+        "growth-predictive-analytics",
+        "growth-bi",
+        "growth-product-lifecycle"
+      ]
+    },
+    {
+      "id": "P5",
+      "name": "Verification & UAT",
+      "must": [
+        "Relevante Tests und Evidence",
+        "Tatsächliche Abnahme soweit erforderlich"
+      ],
+      "should": [
+        "Drill-down",
+        "maximal fünf Kern-KPIs pro Ansicht"
+      ],
+      "terms": [
+        "growth-predictive-analytics",
+        "growth-prescriptive-analytics",
+        "growth-bi",
+        "growth-ba",
+        "growth-product-lifecycle",
+        "growth-conversion-rate"
+      ]
+    },
+    {
+      "id": "P6",
+      "name": "Commercialization & Launch",
+      "must": [
+        "Rechte, Kosten, Checkout, Fulfillment und tatsächliche Verkaufsfreigabe",
+        "Conversion-Messplan"
+      ],
+      "should": [
+        "LTV:CAC 3:1 als Planungsschwelle",
+        "CAC Payback"
+      ],
+      "terms": [
+        "growth-sales-funnel",
+        "growth-lead-scoring",
+        "growth-mql",
+        "growth-sql-lead",
+        "growth-cac",
+        "growth-clv",
+        "growth-ltv-cac",
+        "growth-sales-pipeline",
+        "growth-product-lifecycle",
+        "growth-conversion-rate",
+        "growth-revops",
+        "growth-contribution-margin",
+        "growth-break-even"
+      ]
+    },
+    {
+      "id": "P7",
+      "name": "Maintenance, Kaizen & Revenue Assurance",
+      "must": [
+        "Billed/Delivered/Contracted Abgleich soweit Daten vorhanden",
+        "Risikobasierte Korrektur"
+      ],
+      "should": [
+        "NRR Zielwert kohortenspezifisch",
+        "monatlicher PDCA-Review"
+      ],
+      "terms": [
+        "growth-predictive-analytics",
+        "growth-prescriptive-analytics",
+        "growth-bi",
+        "growth-ba",
+        "growth-sales-funnel",
+        "growth-cac",
+        "growth-clv",
+        "growth-ltv-cac",
+        "growth-sales-pipeline",
+        "growth-churn",
+        "growth-product-lifecycle",
+        "growth-conversion-rate",
+        "growth-revops",
+        "growth-contribution-margin",
+        "growth-break-even"
+      ]
+    }
+  ],
+  "terminology": [
+    {
+      "vocabularyId": "growth-dmaic",
+      "domain": "analytics",
+      "phases": [
+        "DMAIC",
+        "Six",
+        "Sigma",
+        "B2B"
+      ],
+      "seo": "Bestehenden Prozess messen, Ursachen analysieren, verbessern und Wirkung kontrollieren.",
+      "trigger": "P3 P5 P7",
+      "action": "Fünfphasige Methode zur messbaren Verbesserung bestehender Prozesse."
+    },
+    {
+      "vocabularyId": "growth-dmadv",
+      "domain": "analytics",
+      "phases": [
+        "DMADV",
+        "vs",
+        "DMAIC"
+      ],
+      "seo": "Bedarf und messbare Anforderungen vor Design und Verifikation festlegen.",
+      "trigger": "P1 P3 P5",
+      "action": "DMADV ist eine Design-for-Six-Sigma-Methode für neue oder grundlegend neu gestaltete Prozesse; DFSS ist der breitere Ansatz."
+    },
+    {
+      "vocabularyId": "growth-pdca",
+      "domain": "analytics",
+      "phases": [
+        "PDCA",
+        "Zyklus",
+        "Controlling"
+      ],
+      "seo": "Planen, umsetzen, Wirkung prüfen, erfolgreiche Änderung standardisieren oder anpassen.",
+      "trigger": "P5 P7",
+      "action": "Iterativer Vier-Schritt-Zyklus zur kontinuierlichen Verbesserung."
+    },
+    {
+      "vocabularyId": "growth-kaizen",
+      "domain": "analytics",
+      "phases": [
+        "Kaizen",
+        "KVP",
+        "B2B"
+      ],
+      "seo": "Nach messbaren Ergebnissen eine kleine überprüfbare Maßnahme ableiten.",
+      "trigger": "P7",
+      "action": "Fortlaufende kleine Verbesserungen unter Beteiligung der Prozessbeteiligten."
+    },
+    {
+      "vocabularyId": "growth-kanban",
+      "domain": "analytics",
+      "phases": [
+        "Kanban",
+        "Sales",
+        "Pipeline"
+      ],
+      "seo": "WIP-Limits und verfügbare Kapazität berücksichtigen.",
+      "trigger": "P3 P4 P7",
+      "action": "Visuelle Steuerung von Arbeitsfluss und Bestand mit begrenzter paralleler Arbeit."
+    },
+    {
+      "vocabularyId": "growth-value-stream-mapping",
+      "domain": "analytics",
+      "phases": [
+        "Value",
+        "Stream",
+        "Mapping",
+        "B2B"
+      ],
+      "seo": "Lead-to-Cash vom Eingang bis zur Lieferung abbilden.",
+      "trigger": "P3 P7",
+      "action": "Darstellung von Material- und Informationsfluss zur Erkennung nicht wertschöpfender Schritte."
+    },
+    {
+      "vocabularyId": "growth-muda-mura-muri",
+      "domain": "analytics",
+      "phases": [
+        "Muda",
+        "Mura",
+        "Muri",
+        "Lean"
+      ],
+      "seo": "Ineffizienzen nach Ursache klassifizieren, nicht bloß nach Aufwand.",
+      "trigger": "P3 P7",
+      "action": "Muda bezeichnet Verschwendung, Mura Unregelmäßigkeit und Muri Überlastung."
+    },
+    {
+      "vocabularyId": "growth-root-cause-analysis",
+      "domain": "analytics",
+      "phases": [
+        "Root",
+        "Cause",
+        "Analysis",
+        "Methoden"
+      ],
+      "seo": "Hypothesen mit unabhängiger Evidence prüfen.",
+      "trigger": "P5 P7",
+      "action": "Strukturierte Ermittlung von Ursachen statt reiner Symptombehandlung, etwa mit 5-Why oder Ishikawa."
+    },
+    {
+      "vocabularyId": "growth-poka-yoke",
+      "domain": "analytics",
+      "phases": [
+        "Poka",
+        "Yoke",
+        "Beispiele"
+      ],
+      "seo": "Pflichtfeld-, Typ- und Plausibilitätsprüfung risikobezogen einsetzen.",
+      "trigger": "P3 P4 P5 P7",
+      "action": "Gestaltung, die Fehler verhindert oder früh erkennbar macht."
+    },
+    {
+      "vocabularyId": "growth-andon",
+      "domain": "analytics",
+      "phases": [
+        "Andon",
+        "System",
+        "Definition"
+      ],
+      "seo": "Schwellenwert, Datenbasis, Empfänger und Reaktion vorab definieren; 2 Sigma nur bei geeigneter Basis.",
+      "trigger": "P4 P5 P7",
+      "action": "Sichtbares Signal für einen abnormalen Prozesszustand."
+    },
+    {
+      "vocabularyId": "growth-jidoka",
+      "domain": "analytics",
+      "phases": [
+        "Jidoka",
+        "Lean",
+        "Prinzip"
+      ],
+      "seo": "Betroffenen Datenpfad isolieren, unabhängige Arbeit fortführen.",
+      "trigger": "P4 P5 P7",
+      "action": "Automatisierung mit Erkennung und kontrolliertem Stopp eines fehlerhaften Prozesspfads."
+    },
+    {
+      "vocabularyId": "growth-business-analysis",
+      "domain": "ba",
+      "phases": [
+        "Business",
+        "Analysis",
+        "BABOK",
+        "2026"
+      ],
+      "seo": "Business Need, Stakeholder, Nutzen und Anforderungen vor Umsetzung klären.",
+      "trigger": "P1 P2 P3",
+      "action": "Ermittlung von Geschäftsbedürfnissen und Beschreibung wertstiftender Lösungen; nicht mit Business Analytics gleichsetzen."
+    },
+    {
+      "vocabularyId": "growth-requirements-elicitation",
+      "domain": "ba",
+      "phases": [
+        "Requirements",
+        "Elicitation",
+        "Techniken"
+      ],
+      "seo": "Vorhandene Evidence nutzen; nur entscheidende Lücken gezielt klären.",
+      "trigger": "P1 P3",
+      "action": "Systematische Erhebung und Bestätigung von Anforderungen, etwa durch Interviews und Beobachtung."
+    },
+    {
+      "vocabularyId": "growth-requirements-verification-validation",
+      "domain": "ba",
+      "phases": [
+        "Verification",
+        "Validation",
+        "Unterschied"
+      ],
+      "seo": "Beide Prüfungen anhand expliziter Kriterien unterscheiden.",
+      "trigger": "P3 P5",
+      "action": "Verifikation prüft Qualität und Konsistenz der Anforderungen; Validierung prüft, ob sie tatsächlichen Bedarf und Wert adressieren."
+    },
+    {
+      "vocabularyId": "growth-stakeholder-analysis",
+      "domain": "ba",
+      "phases": [
+        "Stakeholder",
+        "Analysis",
+        "BA"
+      ],
+      "seo": "Tatsächliche Beteiligte erfassen, keine künstlichen Stakeholder erfinden.",
+      "trigger": "P1 P2 P3",
+      "action": "Identifikation relevanter Betroffener und Bewertung ihrer Bedürfnisse, ihres Einflusses und ihrer Beteiligung."
+    },
+    {
+      "vocabularyId": "growth-raci",
+      "domain": "ba",
+      "phases": [
+        "RACI",
+        "Matrix",
+        "Vorlage"
+      ],
+      "seo": "Verantwortlichkeit aus vorhandenen Rollen ermitteln; unklare kritische Entscheidung eskalieren.",
+      "trigger": "P2 P3",
+      "action": "Zuordnung von Responsible, Accountable, Consulted und Informed."
+    },
+    {
+      "vocabularyId": "growth-sipoc",
+      "domain": "ba",
+      "phases": [
+        "SIPOC",
+        "Vorlage",
+        "Prozessanalyse"
+      ],
+      "seo": "Prozessgrenzen und Schnittstellen vor Detaildesign beschreiben.",
+      "trigger": "P2 P3",
+      "action": "High-Level-Modell von Lieferanten, Eingaben, Prozess, Ausgaben und Kunden."
+    },
+    {
+      "vocabularyId": "growth-scope-model",
+      "domain": "ba",
+      "phases": [
+        "Scope",
+        "Model",
+        "Projektabgrenzung"
+      ],
+      "seo": "Scope-Erweiterung separat bewerten, bestehende Autorisierung respektieren.",
+      "trigger": "P2 P3",
+      "action": "Dokumentierte Abgrenzung von enthaltenen und ausgeschlossenen Leistungen."
+    },
+    {
+      "vocabularyId": "growth-solution-lifecycle",
+      "domain": "ba",
+      "phases": [
+        "Solution",
+        "Lifecycle",
+        "B2B"
+      ],
+      "seo": "Phasenspezifischen Nutzen, Kosten und Risiken bewerten.",
+      "trigger": "P1 P2 P6 P7",
+      "action": "Lebenszyklus einer fachlichen oder technischen Lösung von Entstehung bis Stilllegung, einschließlich interner Prozesse."
+    },
+    {
+      "vocabularyId": "growth-residual-risk",
+      "domain": "ba",
+      "phases": [
+        "Residualrisiko",
+        "Definition"
+      ],
+      "seo": "Auswirkung, Wahrscheinlichkeit und Toleranz dokumentieren; kritische Grenzüberschreitungen eskalieren.",
+      "trigger": "P3 P5 P6 P7",
+      "action": "Nach Risikobehandlung verbleibendes Risiko."
+    },
+    {
+      "vocabularyId": "growth-statement-of-work",
+      "domain": "ba",
+      "phases": [
+        "Statement",
+        "of",
+        "Work",
+        "Vorlage"
+      ],
+      "seo": "Entwurf aus validierten Anforderungen; keine Vertragsannahme durch Agent.",
+      "trigger": "P3 P6",
+      "action": "Dokument mit Leistungsumfang, Ergebnissen, Fristen und Abnahmekriterien; rechtliche Bindung hängt von vertraglicher Einbeziehung ab."
+    },
+    {
+      "vocabularyId": "growth-etl",
+      "domain": "bi",
+      "phases": [
+        "ETL",
+        "vs",
+        "ELT",
+        "2026"
+      ],
+      "seo": "Quelle, Schema, Rechte, Fehlerbehandlung und Readback dokumentieren.",
+      "trigger": "P4 P5",
+      "action": "Daten werden extrahiert, transformiert und in ein Zielsystem geladen."
+    },
+    {
+      "vocabularyId": "growth-data-warehouse",
+      "domain": "bi",
+      "phases": [
+        "DWH",
+        "Architektur",
+        "B2B"
+      ],
+      "seo": "Vorhandene autorisierte Datenhaltung nutzen; keinen neuen Dienst voraussetzen.",
+      "trigger": "P4 P5",
+      "action": "Konsolidierter, analytisch ausgerichteter Datenspeicher; nicht zwingend denormalisiert."
+    },
+    {
+      "vocabularyId": "growth-data-mart",
+      "domain": "bi",
+      "phases": [
+        "Data",
+        "Mart",
+        "vs",
+        "Data",
+        "Warehouse"
+      ],
+      "seo": "Für RevOps-Simulation bevorzugt isolierte temporäre Views ohne Produktionsmutation.",
+      "trigger": "P4 P5",
+      "action": "Fachlich abgegrenzter analytischer Datenbestand."
+    },
+    {
+      "vocabularyId": "growth-olap",
+      "domain": "bi",
+      "phases": [
+        "OLAP",
+        "Definition",
+        "B2B"
+      ],
+      "seo": "Dimensionen, Aggregationsregeln und zulässige Drill-Downs definieren.",
+      "trigger": "P4 P5",
+      "action": "Interaktive mehrdimensionale Analyse aggregierter Daten."
+    },
+    {
+      "vocabularyId": "growth-bi-dashboard",
+      "domain": "bi",
+      "phases": [
+        "BI",
+        "Dashboard",
+        "Design",
+        "Regeln"
+      ],
+      "seo": "Mobil möglichst höchstens fünf Kern-KPIs je Ansicht; keine Live-Behauptung ohne Readback.",
+      "trigger": "P5 P7",
+      "action": "Visuelle Übersicht fachlich definierter Kennzahlen und Zustände."
+    },
+    {
+      "vocabularyId": "growth-kpi",
+      "domain": "bi",
+      "phases": [
+        "KPI",
+        "Definition",
+        "Vorlage"
+      ],
+      "seo": "Formel, Einheit, Frequenz, Owner, Zielwert und Datenquelle dokumentieren.",
+      "trigger": "P2 P5 P7",
+      "action": "Kennzahl zur Bewertung des Fortschritts gegenüber einem definierten Ziel."
+    },
+    {
+      "vocabularyId": "growth-leading-lagging",
+      "domain": "bi",
+      "phases": [
+        "Leading",
+        "Lagging",
+        "Indicators",
+        "Vertrieb"
+      ],
+      "seo": "Relevante Früh- und Ergebnisindikatoren kombinieren; keine Scheinkausalität.",
+      "trigger": "P2 P5 P7",
+      "action": "Leading Indicators geben Hinweise auf künftige Entwicklung; Lagging Indicators messen realisierte Ergebnisse."
+    },
+    {
+      "vocabularyId": "growth-drill-down",
+      "domain": "bi",
+      "phases": [
+        "Drill",
+        "Down",
+        "BI"
+      ],
+      "seo": "Tenant- und Datenschutzgrenzen auch bei Detailansichten erhalten.",
+      "trigger": "P5 P7",
+      "action": "Navigation von aggregierten Kennzahlen zu granulareren Ebenen."
+    },
+    {
+      "vocabularyId": "growth-data-mining",
+      "domain": "bi",
+      "phases": [
+        "Data",
+        "Mining",
+        "B2B",
+        "2026"
+      ],
+      "seo": "Ausreichende Datenqualität, Umfang und zeitliche Validierung statt starrer sechs Monate.",
+      "trigger": "P4 P5 P7",
+      "action": "Methodische Entdeckung von Mustern und Zusammenhängen in Daten."
+    },
+    {
+      "vocabularyId": "growth-win-rate",
+      "domain": "marketing-sales",
+      "phases": [
+        "Win",
+        "Rate",
+        "nach",
+        "Stage"
+      ],
+      "seo": "Won / (Won + Lost); offene Deals ausschließen, Nenner 0 nicht definiert.",
+      "trigger": "P6 P7",
+      "action": "Anteil gewonnener an abgeschlossenen Opportunities derselben Kohorte."
+    },
+    {
+      "vocabularyId": "growth-sales-velocity",
+      "domain": "marketing-sales",
+      "phases": [
+        "Sales",
+        "Velocity",
+        "Formel"
+      ],
+      "seo": "Anzahl × mittlerer Dealwert × Win Rate / mittlere Zyklusdauer; Dauer positiv.",
+      "trigger": "P2 P6 P7",
+      "action": "Erwarteter Umsatz pro Zeiteinheit aus qualifizierten Opportunities."
+    },
+    {
+      "vocabularyId": "growth-pipeline-coverage",
+      "domain": "marketing-sales",
+      "phases": [
+        "Pipeline",
+        "Coverage",
+        "Ratio",
+        "B2B"
+      ],
+      "seo": "Pipelinewert / positives Ziel; 3x–4x ist eine zu prüfende Planungsannahme.",
+      "trigger": "P2 P6 P7",
+      "action": "Verhältnis offenen Pipeline-Werts zum verbleibenden Umsatzziel im gleichen Zeitraum."
+    },
+    {
+      "vocabularyId": "growth-nrr",
+      "domain": "marketing-sales",
+      "phases": [
+        "NRR",
+        "SaaS",
+        "Berechnung"
+      ],
+      "seo": "(Startumsatz + Expansion − Kontraktion − Churn) / Startumsatz; Neukunden ausschließen.",
+      "trigger": "P7",
+      "action": "Umsatzbindung einer bestehenden Kundenkohorte einschließlich Expansion, Kontraktion und Churn."
+    },
+    {
+      "vocabularyId": "growth-magic-number",
+      "domain": "marketing-sales",
+      "phases": [
+        "Magic",
+        "Number",
+        "SaaS"
+      ],
+      "seo": "4 × (MRR-basierter Quartalsumsatz aktuell − vorher) / S&M Vorquartal, oder annualisierte ARR-Differenz / S&M; nicht doppelt annualisieren.",
+      "trigger": "P6 P7",
+      "action": "Kennzahl zur Effizienz von Sales- und Marketingausgaben anhand der Veränderung wiederkehrender Umsätze."
+    },
+    {
+      "vocabularyId": "growth-cac-payback",
+      "domain": "marketing-sales",
+      "phases": [
+        "CAC",
+        "Payback",
+        "SaaS"
+      ],
+      "seo": "CAC / monatlicher positiver Kunden-Deckungsbeitrag; <12 Monate nur Hypothese.",
+      "trigger": "P2 P6 P7",
+      "action": "Zeitraum bis der Deckungsbeitrag eines Kunden die Akquisitionskosten deckt."
+    },
+    {
+      "vocabularyId": "growth-hyperpersonalization",
+      "domain": "marketing-sales",
+      "phases": [
+        "Hyperpersonalisierung",
+        "B2B"
+      ],
+      "seo": "Nur zulässige Daten, Einwilligung soweit erforderlich und keine unerlaubten Profile.",
+      "trigger": "P6 P7",
+      "action": "Datenbasierte individualisierte Kundenansprache; KI kann dabei unterstützen."
+    },
+    {
+      "vocabularyId": "growth-revenue-assurance",
+      "domain": "marketing-sales",
+      "phases": [
+        "Revenue",
+        "Assurance",
+        "B2B"
+      ],
+      "seo": "Abweichung und Ursache bezogen auf gleiche Periode und Währung erfassen.",
+      "trigger": "P6 P7",
+      "action": "Abgleich von vertraglich geschuldeten, gelieferten, abgerechneten und bezahlten Leistungen."
+    },
+    {
+      "vocabularyId": "growth-revenue-leakage",
+      "domain": "marketing-sales",
+      "phases": [
+        "Revenue",
+        "Leakage",
+        "Detection"
+      ],
+      "seo": "Vertrags-, Liefer-, Rechnungs- und Zahlungsstatus separat prüfen.",
+      "trigger": "P6 P7",
+      "action": "Nicht realisierter vertraglich zustehender Erlös, etwa wegen fehlender Abrechnung."
+    },
+    {
+      "vocabularyId": "growth-pricing-strategy",
+      "domain": "marketing-sales",
+      "phases": [
+        "Pricing",
+        "Strategy",
+        "B2B"
+      ],
+      "seo": "Preisannahmen und tatsächlich freigegebene Preise trennen.",
+      "trigger": "P2 P6",
+      "action": "Systematische Festlegung von Preisen und Preismodellen anhand Nutzen, Kosten, Nachfrage und Wettbewerb."
+    },
+    {
+      "vocabularyId": "growth-uat",
+      "domain": "ba",
+      "phases": [
+        "UAT",
+        "Akzeptanztest"
+      ],
+      "seo": "Synthetische Tests und tatsächliche Nutzerabnahme getrennt ausweisen.",
+      "trigger": "P5",
+      "action": "Prüfung einer Lösung aus Sicht ihrer vorgesehenen Nutzer anhand definierter Akzeptanzkriterien."
+    },
+    {
+      "vocabularyId": "growth-arr",
+      "domain": "marketing-sales",
+      "phases": [
+        "ARR",
+        "SaaS",
+        "Berechnung"
+      ],
+      "seo": "MRR × 12 nur bei konsistenter Normalisierung; Einmalumsatz ausschließen.",
+      "trigger": "P6 P7",
+      "action": "Auf Jahresbasis normalisierter wiederkehrender Umsatz aktiver Verträge."
+    },
+    {
+      "vocabularyId": "growth-gross-margin",
+      "domain": "marketing-sales",
+      "phases": [
+        "Gross",
+        "Margin",
+        "SaaS"
+      ],
+      "seo": "(Nettoerlös − Leistungskosten) / Nettoerlös bei positivem Erlös.",
+      "trigger": "P2 P6 P7",
+      "action": "Anteil des Nettoerlöses nach direkt zurechenbaren Leistungskosten."
+    },
+    {
+      "vocabularyId": "growth-unit-economics",
+      "domain": "marketing-sales",
+      "phases": [
+        "Unit",
+        "Economics",
+        "B2B"
+      ],
+      "seo": "Erlöse, variable Kosten und Akquisition ohne Doppelzählung vergleichen.",
+      "trigger": "P2 P6 P7",
+      "action": "Wirtschaftliche Betrachtung pro definierter Einheit, etwa Kunde oder Bestellung."
+    },
+    {
+      "vocabularyId": "growth-opportunity",
+      "domain": "marketing-sales",
+      "phases": [
+        "Opportunity",
+        "Sales",
+        "B2B"
+      ],
+      "seo": "Nicht als Abschluss oder Umsatz zählen.",
+      "trigger": "P2 P6",
+      "action": "Konkrete potenzielle Verkaufschance mit dokumentiertem Status."
+    },
+    {
+      "vocabularyId": "growth-sales-cycle",
+      "domain": "marketing-sales",
+      "phases": [
+        "Sales",
+        "Cycle",
+        "B2B"
+      ],
+      "seo": "Einheitliche Start-/Endereignisse und Kohorten definieren.",
+      "trigger": "P6 P7",
+      "action": "Zeitspanne zwischen definiertem Start einer Verkaufschance und Abschluss."
+    },
+    {
+      "vocabularyId": "growth-forecast",
+      "domain": "marketing-sales",
+      "phases": [
+        "Sales",
+        "Forecast",
+        "B2B"
+      ],
+      "seo": "Modellprognose ergänzt menschlichen Forecast, überschreibt ihn nicht ungeprüft.",
+      "trigger": "P2 P6 P7",
+      "action": "Schätzung künftiger Verkaufsresultate mit Annahmen und Unsicherheit."
+    },
+    {
+      "vocabularyId": "growth-predictive-analytics",
+      "domain": "analytics",
+      "phases": [
+        "P4",
+        "P5",
+        "P7"
+      ],
+      "seo": "Predictive Analytics Vertrieb",
+      "trigger": "Forecast; Modellprognose nur mit Validierung, keine ungeprüfte Überschreibung",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-prescriptive-analytics",
+      "domain": "analytics",
+      "phases": [
+        "P5",
+        "P7"
+      ],
+      "seo": "Prescriptive Analytics B2B",
+      "trigger": "Forecast-Gap; Handlungsvorschlag ohne Selbstautorisierung",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-bi",
+      "domain": "bi",
+      "phases": [
+        "P4",
+        "P5",
+        "P7"
+      ],
+      "seo": "Business Intelligence Definition 2026",
+      "trigger": "Deskriptive Datenanalyse; BI umfasst auch Analyse, BA nicht nur prädiktiv",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-ba",
+      "domain": "bi",
+      "phases": [
+        "P2",
+        "P5",
+        "P7"
+      ],
+      "seo": "Business Analytics Definition",
+      "trigger": "Business Analytics von Business Analysis unterscheiden",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-sales-funnel",
+      "domain": "marketing-sales",
+      "phases": [
+        "P1",
+        "P2",
+        "P6",
+        "P7"
+      ],
+      "seo": "Sales Funnel Definition 2026 B2B Vertriebstrichter",
+      "trigger": "Stage-Conversions",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-lead-scoring",
+      "domain": "marketing-sales",
+      "phases": [
+        "P2",
+        "P6"
+      ],
+      "seo": "Lead Scoring B2B KI 2026",
+      "trigger": "Fit und Verhalten; kein erzwungenes Profiling",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-mql",
+      "domain": "marketing-sales",
+      "phases": [
+        "P6"
+      ],
+      "seo": "MQL SQL Unterschied B2B",
+      "trigger": "MQL zu SQL Qualifizierung",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-sql-lead",
+      "domain": "marketing-sales",
+      "phases": [
+        "P6"
+      ],
+      "seo": "MQL SQL Unterschied B2B",
+      "trigger": "SQL Lead von SQL Datenbanksprache unterscheiden",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-cac",
+      "domain": "marketing-sales",
+      "phases": [
+        "P2",
+        "P6",
+        "P7"
+      ],
+      "seo": "CAC Berechnung B2B",
+      "trigger": "Kostenbasis und Kohorte",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-clv",
+      "domain": "marketing-sales",
+      "phases": [
+        "P2",
+        "P6",
+        "P7"
+      ],
+      "seo": "LTV CLV Ratio B2B SaaS",
+      "trigger": "Umsatz-LTV vs Margen-LTV unterscheiden",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-ltv-cac",
+      "domain": "marketing-sales",
+      "phases": [
+        "P2",
+        "P6",
+        "P7"
+      ],
+      "seo": "LTV CAC Ratio B2B",
+      "trigger": "3:1 als konfigurierbare Planungsschwelle",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-sales-pipeline",
+      "domain": "marketing-sales",
+      "phases": [
+        "P2",
+        "P6",
+        "P7"
+      ],
+      "seo": "Sales Pipeline Management B2B",
+      "trigger": "Status Wert Wahrscheinlichkeit",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-churn",
+      "domain": "marketing-sales",
+      "phases": [
+        "P7"
+      ],
+      "seo": "Churn Rate SaaS",
+      "trigger": "Kundenabwanderung und NRR getrennt",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-product-lifecycle",
+      "domain": "ba",
+      "phases": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7"
+      ],
+      "seo": "Product Lifecycle B2B",
+      "trigger": "Vorabprüfung aller relevanten Änderungen",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-conversion-rate",
+      "domain": "marketing-sales",
+      "phases": [
+        "P2",
+        "P5",
+        "P6",
+        "P7"
+      ],
+      "seo": "Conversion Rate Berechnung B2B",
+      "trigger": "gleiche Population und Zeitraum",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-revops",
+      "domain": "marketing-sales",
+      "phases": [
+        "P2",
+        "P6",
+        "P7"
+      ],
+      "seo": "RevOps Revenue Operations",
+      "trigger": "Marketing Vertrieb Customer Success",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-contribution-margin",
+      "domain": "marketing-sales",
+      "phases": [
+        "P2",
+        "P6",
+        "P7"
+      ],
+      "seo": "Deckungsbeitrag Berechnung",
+      "trigger": "variable Kosten",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    },
+    {
+      "vocabularyId": "growth-break-even",
+      "domain": "marketing-sales",
+      "phases": [
+        "P2",
+        "P6",
+        "P7"
+      ],
+      "seo": "Break Even Berechnung",
+      "trigger": "positive Stückmarge",
+      "action": "Kanonische Definition und bestehende fachliche Berechnung verwenden."
+    }
+  ],
+  "thresholds": {
+    "ltvCac": {
+      "value": 3,
+      "kind": "planning_hypothesis"
+    },
+    "pipelineCoverage": {
+      "value": 3,
+      "kind": "planning_hypothesis"
+    },
+    "revenueLeakage": {
+      "fraction": 0.01,
+      "kind": "alert_candidate_requires_comparable_data"
+    },
+    "andonSigma": {
+      "value": 2,
+      "kind": "only_valid_with_baseline_and_distribution"
+    }
+  },
+  "transition": "Readback at phases; proceed within existing authorization. Stop affected unsafe or unauthorized action only; missing commercial evidence holds commercial decision, not necessary P0 work.",
+  "automation": "Reuse existing LangGraph/RAG and checkpoints; no new scheduler or provider activation."
+}
