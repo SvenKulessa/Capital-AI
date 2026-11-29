@@ -1,0 +1,86 @@
+name: PLATFORM Rusti HTTP candidate (offline only)
+on:
+  pull_request:
+    paths:
+      - 'services/provider-bridge-rs/http-candidate/**'
+      - 'deploy/Dockerfile.rusti-http.candidate'
+      - 'deploy/render-rusti-http.candidate.yaml'
+      - 'scripts/rusti-http-candidate-ci.sh'
+      - '.github/workflows/rusti-http-candidate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: rusti-http-candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  offline:
+    name: Rusti HTTP locked build, security and local restart
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install existing pinned Rust tools
+        run: |
+          set -euo pipefail
+          mkdir -p rusti-http-evidence
+          rustup toolchain install 1.100.0 --profile minimal --component clippy
+          rustup override set 1.100.0
+          cargo install cargo-audit --version 0.22.2 --locked
+          cargo install cargo-deny --version 0.20.2 --locked
+      - name: Generate candidate lock only if absent
+        run: |
+          set -euo pipefail
+          dir=services/provider-bridge-rs/http-candidate
+          if ! git ls-files --error-unmatch "$dir/Cargo.lock" >/dev/null 2>&1; then
+            cargo generate-lockfile --manifest-path "$dir/Cargo.toml"
+            echo CANDIDATE_LOCK_NOT_COMMITTED | tee rusti-http-evidence/lock-state.txt
+          else
+            echo TRACKED_LOCK | tee rusti-http-evidence/lock-state.txt
+          fi
+          cp "$dir/Cargo.lock" rusti-http-evidence/Cargo.lock
+          sha256sum rusti-http-evidence/Cargo.lock | tee rusti-http-evidence/lock.sha256
+          # Public dependency metadata only, suitable for readback; no environment or secrets.
+          echo RUSTI_CARGO_LOCK_BEGIN
+          cat rusti-http-evidence/Cargo.lock
+          echo RUSTI_CARGO_LOCK_END
+      - name: Locked Rust tests and dependency security
+        run: |
+          set -euo pipefail
+          dir=services/provider-bridge-rs/http-candidate
+          cargo tree --locked --manifest-path "$dir/Cargo.toml" | tee rusti-http-evidence/cargo-tree.txt
+          ! grep -Eq '(^|[[:space:]])(async-nats|nkeys|curve25519-dalek) v' rusti-http-evidence/cargo-tree.txt
+          cargo test --locked --manifest-path "$dir/Cargo.toml" 2>&1 | tee rusti-http-evidence/tests.txt
+          cargo clippy --locked --manifest-path "$dir/Cargo.toml" --all-targets -- -D warnings 2>&1 | tee rusti-http-evidence/clippy.txt
+          cargo audit --file "$dir/Cargo.lock" 2>&1 | tee rusti-http-evidence/audit.txt
+          (cd "$dir"; cargo deny check advisories licenses bans sources) 2>&1 | tee rusti-http-evidence/deny.txt
+      - name: Build and isolated restart
+        run: bash scripts/rusti-http-candidate-ci.sh
+      - name: OCI scan and SBOM (existing security toolchain)
+        run: |
+          set -euo pipefail
+          docker build -f Dockerfile.security -t capital-ai-security .
+          image="capital-ai-rusti-http:$GITHUB_SHA"
+          docker save "$image" -o rusti-http-evidence/image.tar
+          chmod a+r rusti-http-evidence/image.tar
+          docker run --rm -v "$PWD/rusti-http-evidence:/reports:ro" capital-ai-security image --input /reports/image.tar --ignorefile /dev/null --scanners vuln,secret --list-all-pkgs --exit-code 0 --format json > rusti-http-evidence/trivy.json
+          node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; const r=JSON.parse(readFileSync("rusti-http-evidence/trivy.json","utf8")); assert.ok(r.Results?.some(x=>x.Type==="cargo"&&x.Target.endsWith("Cargo.lock")&&x.Packages?.length>0));'
+          node scripts/summarize-trivy.mjs rusti-http-evidence/trivy.json --gate
+          docker run --rm -v "$PWD/rusti-http-evidence:/reports:ro" capital-ai-security image --input /reports/image.tar --ignorefile /dev/null --scanners vuln --format cyclonedx > rusti-http-evidence/sbom.cdx.json
+          rm rusti-http-evidence/image.tar
+      - name: Require reviewed lock for final candidate acceptance
+        run: |
+          set -euo pipefail
+          git ls-files --error-unmatch services/provider-bridge-rs/http-candidate/Cargo.lock
+          git diff --exit-code -- services/provider-bridge-rs/http-candidate/Cargo.lock
+      - name: Upload bounded evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rusti-http-evidence-${{ github.sha }}
+          path: |
+            rusti-http-evidence/
+            !rusti-http-evidence/image.tar
+          if-no-files-found: error
+          retention-days: 7

@@ -1,6 +1,8 @@
 //! Offline-only HTTP readiness and checkpoint candidate. No provider execution.
 use axum::{Json, Router, extract::State, http::{HeaderMap, StatusCode, header}, response::{IntoResponse, Response}, routing::get};
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, TransactionBehavior};
+use hyper_util::{rt::{TokioIo, TokioTimer}, service::TowerToHyperService};
+use tokio::{sync::Semaphore, task::JoinSet, time::{Instant, timeout}};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 use std::{env, fs, io, path::Path, sync::{Arc, Mutex, atomic::{AtomicU64, Ordering}}, time::Duration};
@@ -9,6 +11,30 @@ use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 const MOUNT: &str = "/var/data";
 const PRIVATE_DIR: &str = "/var/data/rusti-http";
 const UID: u32 = 65532;
+const MAX_CONNECTIONS: usize = 32;
+const MAX_ACCEPTS_PER_SECOND: u32 = 64;
+const MAX_DB_BYTES: u64 = 16 * 1024 * 1024;
+const HEADER_TIMEOUT: Duration = Duration::from_secs(2);
+const CONNECTION_TIMEOUT: Duration = Duration::from_secs(5);
+
+struct AdmissionWindow { start: Instant, used: u32 }
+impl AdmissionWindow {
+    fn new(now: Instant) -> Self { Self { start: now, used: 0 } }
+    fn admit(&mut self, now: Instant) -> bool {
+        if now.duration_since(self.start) >= Duration::from_secs(1) {
+            self.start = now;
+            self.used = 0;
+        }
+        if self.used >= MAX_ACCEPTS_PER_SECOND { return false; }
+        self.used += 1;
+        true
+    }
+}
+fn has_body(headers: &HeaderMap) -> bool {
+    headers.contains_key(header::TRANSFER_ENCODING) ||
+        headers.get_all(header::CONTENT_LENGTH).iter().count() > 1 ||
+        headers.get_all(header::CONTENT_LENGTH).iter().any(|v| v.as_bytes() != b"0")
+}
 type Error = Box<dyn std::error::Error + Send + Sync>;
 type Result<T> = std::result::Result<T, Error>;
 #[derive(Clone)]
@@ -33,7 +59,7 @@ fn authorized(headers: &HeaderMap, expected: &[u8; 32]) -> bool {
 
 fn open_store(dir: &Path, uid: u32) -> Result<Connection> {
     let meta = fs::symlink_metadata(dir)?;
-    if !meta.is_dir() || meta.uid() != uid || meta.mode() & 0o077 != 0 {
+    if !meta.is_dir() || meta.uid() != uid || meta.mode() & 0o777 != 0o700 {
         return Err("PRIVATE_DIRECTORY_NOT_ADMITTED".into());
     }
     let path = dir.join("readiness.sqlite3");
@@ -43,18 +69,19 @@ fn open_store(dir: &Path, uid: u32) -> Result<Connection> {
         Err(e) => return Err(e.into()),
     }
     let meta = fs::symlink_metadata(&path)?;
-    if !meta.is_file() || meta.uid() != uid || meta.mode() & 0o077 != 0 || meta.nlink() != 1 {
+    if !meta.is_file() || meta.uid() != uid || meta.mode() & 0o777 != 0o600 || meta.nlink() != 1 || meta.len() > MAX_DB_BYTES {
         return Err("PRIVATE_DATABASE_NOT_ADMITTED".into());
     }
-    let db = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    let mut db = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW)?;
     db.busy_timeout(Duration::from_millis(250))?;
-    db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;")?;
+    db.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; PRAGMA max_page_count=1024;")?;
     let check: String = db.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
     if check != "ok" { return Err("DATABASE_INTEGRITY_FAILED".into()); }
-    db.execute_batch("BEGIN IMMEDIATE;
-        CREATE TABLE IF NOT EXISTS readiness_v1(id INTEGER PRIMARY KEY CHECK(id=1), boots INTEGER NOT NULL CHECK(boots>0));
-        INSERT INTO readiness_v1(id,boots) VALUES(1,1) ON CONFLICT(id) DO UPDATE SET boots=boots+1;
-        COMMIT;")?;
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    tx.execute_batch("CREATE TABLE IF NOT EXISTS readiness_v1(id INTEGER PRIMARY KEY CHECK(id=1), boots INTEGER NOT NULL CHECK(boots>0)) STRICT;")?;
+    let changed = tx.execute("INSERT INTO readiness_v1(id,boots) VALUES(1,1) ON CONFLICT(id) DO UPDATE SET boots=boots+1 WHERE boots<9223372036854775807", [])?;
+    if changed != 1 { return Err("BOOT_COUNTER_LIMIT".into()); }
+    tx.commit()?;
     Ok(db)
 }
 
@@ -81,13 +108,15 @@ fn json(status: StatusCode, body: serde_json::Value) -> Response {
     (status, [(header::CACHE_CONTROL, "no-store"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], Json(body)).into_response()
 }
 
-async fn health(State(app): State<App>) -> Response {
+async fn health(State(app): State<App>, headers: HeaderMap) -> Response {
+    if has_body(&headers) { return json(StatusCode::BAD_REQUEST, serde_json::json!({"ok":false})); }
     let ready = boot_count(&app).is_some_and(|n| n > 0);
     json(if ready {StatusCode::OK} else {StatusCode::SERVICE_UNAVAILABLE},
       serde_json::json!({"ok":ready,"providerReady":false}))
 }
 async fn status(State(app): State<App>, headers: HeaderMap) -> Response {
     app.requests.fetch_add(1, Ordering::Relaxed);
+    if has_body(&headers) { return json(StatusCode::BAD_REQUEST, serde_json::json!({"ok":false})); }
     if !authorized(&headers, &app.token_hash) {
         app.denied.fetch_add(1, Ordering::Relaxed);
         return json(StatusCode::UNAUTHORIZED, serde_json::json!({"ok":false}));
@@ -97,7 +126,7 @@ async fn status(State(app): State<App>, headers: HeaderMap) -> Response {
     };
     json(StatusCode::OK, serde_json::json!({
         "schema":"CAPITAL_AI_RUSTI_HTTP_STATUS@1","mode":"offline",
-        "bootCount":boots,"statusRequests":app.requests.load(Ordering::Relaxed),
+        "bootCount":boots,"sqliteVersion":rusqlite::version(),"statusRequests":app.requests.load(Ordering::Relaxed),
         "deniedRequests":app.denied.load(Ordering::Relaxed),"providerReady":false,
         "commercialActivation":false
     }))
@@ -116,16 +145,45 @@ async fn run() -> Result<()> {
         return Err("HTTP_MODE_NOT_ADMITTED".into());
     }
     let token_hash=hash_token(&env::var("RUSTI_HTTP_TOKEN")?).ok_or("AUTH_CONFIG_INVALID")?;
-    let db=mounted_store()?;
     let port: u16 = env::var("PORT")?.parse()?;
     if port == 0 { return Err("PORT_INVALID".into()); }
     let listener=tokio::net::TcpListener::bind(("0.0.0.0",port)).await?;
+    let db=mounted_store()?;
     let app=App{db:Arc::new(Mutex::new(db)),token_hash,requests:Arc::new(AtomicU64::new(0)),denied:Arc::new(AtomicU64::new(0))};
     eprintln!("{}", r#"{"schema":"CAPITAL_AI_RUSTI_EVENT@1","event":"offline_http_ready","providerReady":false}"#);
-    axum::serve(listener,router(app)).with_graceful_shutdown(shutdown()).await?;
+    let service = router(app);
+    let limit = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let mut tasks = JoinSet::new();
+    let stop = shutdown();
+    tokio::pin!(stop);
+    let mut admission = AdmissionWindow::new(Instant::now());
+    loop {
+        tokio::select! {
+            _ = &mut stop => break,
+            _ = tasks.join_next(), if !tasks.is_empty() => {},
+            accepted = listener.accept() => {
+                let (stream, _) = accepted?;
+                if !admission.admit(Instant::now()) { continue; }
+                let Ok(permit) = limit.clone().try_acquire_owned() else { continue; };
+                let service = TowerToHyperService::new(service.clone());
+                tasks.spawn(async move {
+                    let _permit = permit;
+                    let mut builder = hyper::server::conn::http1::Builder::new();
+                    builder.timer(TokioTimer::new())
+                        .header_read_timeout(HEADER_TIMEOUT)
+                        .max_buf_size(8192)
+                        .max_headers(32)
+                        .keep_alive(false);
+                    let _ = timeout(CONNECTION_TIMEOUT, builder.serve_connection(TokioIo::new(stream), service)).await;
+                });
+            }
+        }
+    }
+    // All HTTP operations are read-only; no transaction remains on shutdown.
+    tasks.shutdown().await;
     Ok(())
 }
-#[tokio::main]
+#[tokio::main(worker_threads = 2)]
 async fn main() -> std::process::ExitCode {
     match run().await {
         Ok(()) => std::process::ExitCode::SUCCESS,
@@ -138,6 +196,37 @@ mod tests {
     use super::*;
     use axum::{body::Body, http::Request};
     use tower::ServiceExt;
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    #[test]
+    fn connection_admission_is_bounded() {
+        let now=Instant::now();
+        let mut window=AdmissionWindow::new(now);
+        for _ in 0..MAX_ACCEPTS_PER_SECOND { assert!(window.admit(now)); }
+        assert!(!window.admit(now));
+        assert!(window.admit(now+Duration::from_secs(1)));
+    }
+    #[test]
+    fn unsafe_or_corrupt_store_is_rejected() {
+        let dir=std::env::temp_dir().join(format!("rusti-negative-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+        let uid=fs::metadata(&dir).unwrap().uid();
+        let path=dir.join("readiness.sqlite3");
+        fs::set_permissions(&dir,fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(open_store(&dir,uid).is_err());
+        fs::set_permissions(&dir,fs::Permissions::from_mode(0o700)).unwrap();
+        let other=dir.join("other");
+        fs::write(&other,b"not sqlite").unwrap();
+        fs::set_permissions(&other,fs::Permissions::from_mode(0o600)).unwrap();
+        symlink(&other,&path).unwrap();
+        assert!(open_store(&dir,uid).is_err());
+        fs::remove_file(&path).unwrap();
+        fs::hard_link(&other,&path).unwrap();
+        assert!(open_store(&dir,uid).is_err());
+        fs::remove_file(&path).unwrap();
+        fs::rename(&other,&path).unwrap();
+        assert!(open_store(&dir,uid).is_err());
+        fs::remove_dir_all(dir).unwrap();
+    }
     #[tokio::test]
     async fn offline_http_and_restart() {
         let dir=std::env::temp_dir().join(format!("rusti-http-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
@@ -170,6 +259,8 @@ mod tests {
         }
         let response=router.clone().oneshot(Request::builder().method("POST").uri("/v1/status").body(Body::empty()).unwrap()).await.unwrap();
         assert_eq!(response.status(),StatusCode::METHOD_NOT_ALLOWED);
+        let body_response=router.clone().oneshot(Request::builder().uri("/healthz").header(header::CONTENT_LENGTH,"1").body(Body::from("x")).unwrap()).await.unwrap();
+        assert_eq!(body_response.status(),StatusCode::BAD_REQUEST);
         let response=router.oneshot(Request::builder().uri("/v1/status").header(header::AUTHORIZATION,format!("Bearer {token}")).header(header::AUTHORIZATION,format!("Bearer {token}")).body(Body::empty()).unwrap()).await.unwrap();
         assert_eq!(response.status(),StatusCode::UNAUTHORIZED);
         drop(app);

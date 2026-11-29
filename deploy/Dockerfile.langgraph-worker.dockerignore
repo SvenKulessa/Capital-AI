@@ -25,15 +25,3 @@
 !CAPITAL-AI-TRUST/domain.prompt.json
 !CAPITAL-AI-GROWTH/
 !CAPITAL-AI-GROWTH/domain.prompt.json
-
-# Exact inputs of the optional Rusti target.
-!services/
-!services/provider-bridge-rs/
-!services/provider-bridge-rs/Cargo.toml
-!services/provider-bridge-rs/Cargo.lock
-!services/provider-bridge-rs/rust-toolchain.toml
-!services/provider-bridge-rs/deny.toml
-!services/provider-bridge-rs/src/
-!services/provider-bridge-rs/src/**
-!contracts/
-!contracts/private-provider-query-operations.json

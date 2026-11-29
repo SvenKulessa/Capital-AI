@@ -16,9 +16,6 @@ services:
     dockerfilePath: ./deploy/Dockerfile.provider-bridge
     dockerContext: .
     envVars:
-      # Offline bootstrap only; market rights and NATS activation remain HOLD.
-      - key: CAI_WORKER_MODE
-        value: bootstrap
       - key: NATS_URL
         sync: false
       - key: NATS_BRIDGE_USER

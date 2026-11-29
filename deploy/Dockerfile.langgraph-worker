@@ -3,15 +3,6 @@
 # before passing them into these build args. Omission fails the Docker build.
 ARG PYTHON_BUILD_BASE
 ARG PYTHON_BASE
-# Rust stage is built only for the explicit intelligence target.
-FROM rust:1.100.0-alpine3.23@sha256:9577a4edf61be25721f5fa4006ad463b83ea52c0a17c6e6b673c72c794aee738 AS rusti-build
-WORKDIR /workspace
-COPY services/provider-bridge-rs/Cargo.toml services/provider-bridge-rs/Cargo.lock services/provider-bridge-rs/rust-toolchain.toml services/provider-bridge-rs/deny.toml ./services/provider-bridge-rs/
-COPY services/provider-bridge-rs/src ./services/provider-bridge-rs/src
-COPY contracts/private-provider-query-operations.json ./contracts/private-provider-query-operations.json
-RUN cargo test --locked --manifest-path services/provider-bridge-rs/Cargo.toml \
-    && cargo build --release --locked --manifest-path services/provider-bridge-rs/Cargo.toml
-
 FROM ${PYTHON_BUILD_BASE} AS dependencies
 
 WORKDIR /app
@@ -29,7 +20,7 @@ RUN python3 -m pip install --no-cache-dir --only-binary=:all: --disable-pip-vers
     && chmod 0700 /var/lib/capital-ai-agent /var/lib/capital-ai-agent/checkpoints \
        /var/lib/capital-ai-agent/inbox /var/lib/capital-ai-agent/approvals
 
-FROM ${PYTHON_BASE} AS offline-runtime
+FROM ${PYTHON_BASE}
 # BellSoft's runtime layer still includes pip/setuptools bootstrap with vendored
 # vulnerable libraries. The offline application never needs install/build tools.
 # Remove only those unused bootstrap packages, not Python/SQLite/worker libraries.
@@ -69,14 +60,3 @@ STOPSIGNAL SIGTERM
 # tested UID 10001 / 0700. Service startup fails unless an actual mount exists.
 # Offline mode remains disabled and rejects ALL provider credentials.
 ENTRYPOINT ["python3", "/app/scripts/growth-agent/worker_service.py", "--serve"]
-
-# Explicit candidate; no production/market/credential activation.
-FROM offline-runtime AS intelligence
-LABEL capital-ai.component="rusti-intelligence-candidate"
-COPY --from=rusti-build --chown=10001:10001 /workspace/services/provider-bridge-rs/target/release/capital-ai-provider-bridge /usr/local/bin/capital-ai-provider-bridge
-COPY --from=rusti-build /workspace/services/provider-bridge-rs/Cargo.toml /workspace/services/provider-bridge-rs/Cargo.lock /usr/share/capital-ai/
-ENV CAI_WORKER_MODE=bootstrap OTEL_SDK_DISABLED=true
-ENTRYPOINT ["python3", "/app/scripts/growth-agent/intelligence_worker.py"]
-
-# Original default target remains disabled-by-default.
-FROM offline-runtime AS offline-default

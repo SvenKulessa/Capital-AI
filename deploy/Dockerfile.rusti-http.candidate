@@ -5,6 +5,8 @@ COPY services/provider-bridge-rs/http-candidate/Cargo.toml services/provider-bri
 COPY services/provider-bridge-rs/http-candidate/src ./src
 RUN cargo test --locked && cargo build --release --locked
 FROM scratch
+LABEL org.opencontainers.image.source="https://github.com/SvenKulessa/Capital-AI" \
+      org.opencontainers.image.title="Rusti Offline HTTP Candidate"
 COPY --from=build /workspace/Cargo.toml /workspace/Cargo.lock /usr/share/capital-ai/
 COPY --from=build --chown=65532:65532 /workspace/target/release/capital-ai-rusti-http /usr/local/bin/capital-ai-rusti-http
 ENV RUSTI_HTTP_MODE=offline
