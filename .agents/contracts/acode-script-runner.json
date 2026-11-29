@@ -44,5 +44,17 @@
     "dependency": "PR_1026",
     "claims": "HTTP_SHA_CLAIM_ONLY",
     "executionAllowed": false
+  },
+  "controller": {
+    "entrypoint": "scripts/growth-agent/acode_script_controller.py",
+    "status": "INACTIVE_OWNER_OPERATED_REFERENCE",
+    "persistIssuedJob": true,
+    "verifyOriginalJob": true,
+    "consumeOnce": true,
+    "automaticDispatch": false,
+    "transport": "NOT_PROVEN",
+    "syntheticRoundtripTest": "scripts/growth-agent/test_acode_script_controller.py",
+    "runtimeAttestation": "NOT_PROVEN",
+    "scorePromotionAllowed": false
   }
 }
