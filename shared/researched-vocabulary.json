@@ -2165,5 +2165,2440 @@
       }
     ],
     "reviewedAt": "2026-11-06"
+  },
+  {
+    "id": "growth-sales-funnel",
+    "term": "Sales Funnel",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Modell der Übergänge von Erstkontakt bis Kauf; jede Stufe besitzt eine definierte Grundgesamtheit.",
+    "detailedExplanation": "Modell der Übergänge von Erstkontakt bis Kauf; jede Stufe besitzt eine definierte Grundgesamtheit. Stufenrate = erreichte Folgestufe / berechtigte Ausgangsstufe.",
+    "formulaOrRule": "Stufenrate = erreichte Folgestufe / berechtigte Ausgangsstufe.",
+    "practicalExample": "Synthetische Demo: 100 qualifizierte Kontakte, 10 Abschlüsse: 10 % für diese Stufe.",
+    "keyTakeaway": "Stufenrate = erreichte Folgestufe / berechtigte Ausgangsstufe.",
+    "searchTags": [
+      "Sales Funnel",
+      "Verkaufstrichter",
+      "Vertriebstrichter",
+      "Sales Conversion Funnel",
+      "Sales Funnel Definition 2026 B2B Vertriebstrichter"
+    ],
+    "thesaurus": [
+      "Verkaufstrichter",
+      "Vertriebstrichter",
+      "Sales Conversion Funnel"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Sales pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-tofu",
+    "term": "Top of Funnel (TOFU)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Frühe Funnel-Phase der Bekanntheit und Gewinnung relevanter Besucher.",
+    "detailedExplanation": "Frühe Funnel-Phase der Bekanntheit und Gewinnung relevanter Besucher. Reichweite und qualifizierte Besuche getrennt messen.",
+    "formulaOrRule": "Reichweite und qualifizierte Besuche getrennt messen.",
+    "practicalExample": "Synthetische Demo: Organischer Suchbesuch auf einer Produktseite.",
+    "keyTakeaway": "Reichweite und qualifizierte Besuche getrennt messen.",
+    "searchTags": [
+      "Top of Funnel (TOFU)",
+      "TOFU",
+      "Awareness-Phase",
+      "Aufmerksamkeitsphase"
+    ],
+    "thesaurus": [
+      "TOFU",
+      "Awareness-Phase",
+      "Aufmerksamkeitsphase"
+    ],
+    "sources": [
+      {
+        "title": "Google Analytics – Funnel exploration",
+        "url": "https://support.google.com/analytics/answer/9327974"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-mofu",
+    "term": "Middle of Funnel (MOFU)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Mittlere Funnel-Phase für Interesse, Information und Qualifizierung.",
+    "detailedExplanation": "Mittlere Funnel-Phase für Interesse, Information und Qualifizierung. Qualifizierungsrate und Übergang zur Kaufabsicht beobachten.",
+    "formulaOrRule": "Qualifizierungsrate und Übergang zur Kaufabsicht beobachten.",
+    "practicalExample": "Synthetische Demo: Besucher nutzt eine Produktdemo.",
+    "keyTakeaway": "Qualifizierungsrate und Übergang zur Kaufabsicht beobachten.",
+    "searchTags": [
+      "Middle of Funnel (MOFU)",
+      "MOFU",
+      "Consideration-Phase",
+      "Abwägungsphase"
+    ],
+    "thesaurus": [
+      "MOFU",
+      "Consideration-Phase",
+      "Abwägungsphase"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Sales pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-bofu",
+    "term": "Bottom of Funnel (BOFU)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Späte Funnel-Phase, in der Kaufentscheidung und Abschluss vorbereitet werden.",
+    "detailedExplanation": "Späte Funnel-Phase, in der Kaufentscheidung und Abschluss vorbereitet werden. Kaufabsicht ist kein bezahlter Abschluss.",
+    "formulaOrRule": "Kaufabsicht ist kein bezahlter Abschluss.",
+    "practicalExample": "Synthetische Demo: Ein Interessent erhält ein Angebot.",
+    "keyTakeaway": "Kaufabsicht ist kein bezahlter Abschluss.",
+    "searchTags": [
+      "Bottom of Funnel (BOFU)",
+      "BOFU",
+      "Entscheidungsphase",
+      "Abschlussphase"
+    ],
+    "thesaurus": [
+      "BOFU",
+      "Entscheidungsphase",
+      "Abschlussphase"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Sales pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-conversion-rate",
+    "term": "Conversion Rate",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Anteil einer definierten berechtigten Population, die im Messfenster ein festgelegtes Ziel erreicht.",
+    "detailedExplanation": "Anteil einer definierten berechtigten Population, die im Messfenster ein festgelegtes Ziel erreicht. CR = eindeutige Konvertierende / berechtigte Einheiten; Nenner null oder 0: nicht definiert.",
+    "formulaOrRule": "CR = eindeutige Konvertierende / berechtigte Einheiten; Nenner null oder 0: nicht definiert.",
+    "practicalExample": "Synthetische Demo: 10 von 100 berechtigten Sitzungen kaufen: 10 %.",
+    "keyTakeaway": "CR = eindeutige Konvertierende / berechtigte Einheiten; Nenner null oder 0: nicht definiert.",
+    "searchTags": [
+      "Conversion Rate",
+      "Konversionsrate",
+      "Umwandlungsrate",
+      "Abschlussquote",
+      "Conversion Rate Berechnung B2B"
+    ],
+    "thesaurus": [
+      "Konversionsrate",
+      "Umwandlungsrate",
+      "Abschlussquote"
+    ],
+    "sources": [
+      {
+        "title": "Google Analytics – Funnel exploration",
+        "url": "https://support.google.com/analytics/answer/9327974"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-cro",
+    "term": "Conversion Rate Optimization (CRO)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Systematische Verbesserung eines Zielübergangs anhand überprüfbarer Hypothesen und Messungen.",
+    "detailedExplanation": "Systematische Verbesserung eines Zielübergangs anhand überprüfbarer Hypothesen und Messungen. Vergleichbare Populationen, Zielmetrik und Guardrails vorab definieren.",
+    "formulaOrRule": "Vergleichbare Populationen, Zielmetrik und Guardrails vorab definieren.",
+    "practicalExample": "Synthetische Demo: Zwei Checkout-Varianten unter vergleichbaren Bedingungen prüfen.",
+    "keyTakeaway": "Vergleichbare Populationen, Zielmetrik und Guardrails vorab definieren.",
+    "searchTags": [
+      "Conversion Rate Optimization (CRO)",
+      "CRO",
+      "Konversionsoptimierung",
+      "Conversion-Optimierung"
+    ],
+    "thesaurus": [
+      "CRO",
+      "Konversionsoptimierung",
+      "Conversion-Optimierung"
+    ],
+    "sources": [
+      {
+        "title": "Google Analytics – Funnel exploration",
+        "url": "https://support.google.com/analytics/answer/9327974"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-customer-journey",
+    "term": "Customer Journey",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Abfolge von Berührungspunkten vor, während und nach einer Kundenentscheidung.",
+    "detailedExplanation": "Abfolge von Berührungspunkten vor, während und nach einer Kundenentscheidung. Kanalübergreifende Kontakte nicht ohne zulässige Identität zusammenführen.",
+    "formulaOrRule": "Kanalübergreifende Kontakte nicht ohne zulässige Identität zusammenführen.",
+    "practicalExample": "Synthetische Demo: Suche, Demo, Kauf und Support getrennt beobachten.",
+    "keyTakeaway": "Kanalübergreifende Kontakte nicht ohne zulässige Identität zusammenführen.",
+    "searchTags": [
+      "Customer Journey",
+      "Kundenreise",
+      "Kundenpfad",
+      "Kundenkontaktverlauf"
+    ],
+    "thesaurus": [
+      "Kundenreise",
+      "Kundenpfad",
+      "Kundenkontaktverlauf"
+    ],
+    "sources": [
+      {
+        "title": "Google Analytics – Funnel exploration",
+        "url": "https://support.google.com/analytics/answer/9327974"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-sales-pipeline",
+    "term": "Sales Pipeline",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Operative Übersicht konkreter Verkaufschancen und ihres aktuellen Bearbeitungsstands.",
+    "detailedExplanation": "Operative Übersicht konkreter Verkaufschancen und ihres aktuellen Bearbeitungsstands. Deal-Stufe, Betrag und Wahrscheinlichkeit getrennt halten.",
+    "formulaOrRule": "Deal-Stufe, Betrag und Wahrscheinlichkeit getrennt halten.",
+    "practicalExample": "Synthetische Demo: Ein B2B-Angebot ist in Verhandlung, nicht gewonnen.",
+    "keyTakeaway": "Deal-Stufe, Betrag und Wahrscheinlichkeit getrennt halten.",
+    "searchTags": [
+      "Sales Pipeline",
+      "Vertriebspipeline",
+      "Verkaufschancen-Pipeline",
+      "Opportunity-Pipeline",
+      "Sales Pipeline Management B2B"
+    ],
+    "thesaurus": [
+      "Vertriebspipeline",
+      "Verkaufschancen-Pipeline",
+      "Opportunity-Pipeline"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Sales pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-mql",
+    "term": "Marketing Qualified Lead (MQL)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Kontakt, der festgelegte Marketing-Kriterien für weiteres Nurturing oder Übergabe erfüllt.",
+    "detailedExplanation": "Kontakt, der festgelegte Marketing-Kriterien für weiteres Nurturing oder Übergabe erfüllt. Qualifikationskriterien und Consent dokumentieren.",
+    "formulaOrRule": "Qualifikationskriterien und Consent dokumentieren.",
+    "practicalExample": "Synthetische Demo: Eine Demo-Anfrage erfüllt definierte Zielgruppenkriterien.",
+    "keyTakeaway": "Qualifikationskriterien und Consent dokumentieren.",
+    "searchTags": [
+      "Marketing Qualified Lead (MQL)",
+      "MQL",
+      "marketingqualifizierter Kontakt",
+      "Marketing-Lead mit Qualifikation",
+      "MQL SQL Unterschied B2B"
+    ],
+    "thesaurus": [
+      "MQL",
+      "marketingqualifizierter Kontakt",
+      "Marketing-Lead mit Qualifikation"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Lead qualification",
+        "url": "https://trailhead.salesforce.com/de/content/learn/modules/lead-qualification-quick-look/get-to-know-lead-qualification"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-sql-lead",
+    "term": "Sales Qualified Lead (SQL)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Kontakt, dessen Eignung und Kaufabsicht für die Vertriebsbearbeitung nach definierten Kriterien geprüft wurden.",
+    "detailedExplanation": "Kontakt, dessen Eignung und Kaufabsicht für die Vertriebsbearbeitung nach definierten Kriterien geprüft wurden. SQL im Vertrieb von der Datenbanksprache SQL unterscheiden.",
+    "formulaOrRule": "SQL im Vertrieb von der Datenbanksprache SQL unterscheiden.",
+    "practicalExample": "Synthetische Demo: Vertrieb bestätigt Bedarf und Beschaffungsprozess.",
+    "keyTakeaway": "SQL im Vertrieb von der Datenbanksprache SQL unterscheiden.",
+    "searchTags": [
+      "Sales Qualified Lead (SQL)",
+      "SQL Lead",
+      "vertriebsqualifizierter Kontakt",
+      "Sales-Lead mit Qualifikation",
+      "MQL SQL Unterschied B2B"
+    ],
+    "thesaurus": [
+      "SQL Lead",
+      "vertriebsqualifizierter Kontakt",
+      "Sales-Lead mit Qualifikation"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Lead qualification",
+        "url": "https://trailhead.salesforce.com/de/content/learn/modules/lead-qualification-quick-look/get-to-know-lead-qualification"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-lead-scoring",
+    "term": "Lead Scoring",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Regel- oder modellbasierte Priorisierung von Interessenten nach überprüfbaren Merkmalen.",
+    "detailedExplanation": "Regel- oder modellbasierte Priorisierung von Interessenten nach überprüfbaren Merkmalen. Score ist keine Kaufwahrscheinlichkeit ohne Kalibrierung.",
+    "formulaOrRule": "Score ist keine Kaufwahrscheinlichkeit ohne Kalibrierung.",
+    "practicalExample": "Synthetische Demo: Ein Opt-in und eine Demo-Anfrage erhalten definierte Punkte.",
+    "keyTakeaway": "Score ist keine Kaufwahrscheinlichkeit ohne Kalibrierung.",
+    "searchTags": [
+      "Lead Scoring",
+      "Kontaktbewertung",
+      "Interessentenbewertung",
+      "Lead-Punktbewertung",
+      "Lead Scoring B2B KI 2026"
+    ],
+    "thesaurus": [
+      "Kontaktbewertung",
+      "Interessentenbewertung",
+      "Lead-Punktbewertung"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Lead qualification",
+        "url": "https://trailhead.salesforce.com/de/content/learn/modules/lead-qualification-quick-look/get-to-know-lead-qualification"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-revops",
+    "term": "Revenue Operations (RevOps)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Abstimmung von Marketing, Vertrieb und Customer Success entlang gemeinsamer Umsatzprozesse und Daten.",
+    "detailedExplanation": "Abstimmung von Marketing, Vertrieb und Customer Success entlang gemeinsamer Umsatzprozesse und Daten. Gemeinsame KPI-Definitionen, Verantwortlichkeiten und Übergaben.",
+    "formulaOrRule": "Gemeinsame KPI-Definitionen, Verantwortlichkeiten und Übergaben.",
+    "practicalExample": "Synthetische Demo: Marketing und Vertrieb verwenden dieselbe Definition eines qualifizierten Leads.",
+    "keyTakeaway": "Gemeinsame KPI-Definitionen, Verantwortlichkeiten und Übergaben.",
+    "searchTags": [
+      "Revenue Operations (RevOps)",
+      "RevOps",
+      "Umsatzprozessmanagement",
+      "Revenue Operations Management",
+      "RevOps Revenue Operations"
+    ],
+    "thesaurus": [
+      "RevOps",
+      "Umsatzprozessmanagement",
+      "Revenue Operations Management"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Go-to-market strategy",
+        "url": "https://www.salesforce.com/blog/gtm-strategy-framework-playbook/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-gtm",
+    "term": "Go-to-Market (GTM)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Plan, wie ein Angebot eine Zielgruppe über passende Kanäle, Preise und Vertrieb erreicht.",
+    "detailedExplanation": "Plan, wie ein Angebot eine Zielgruppe über passende Kanäle, Preise und Vertrieb erreicht. Zielgruppe, Nutzen, Kanal, Angebot und Messplan vorab dokumentieren.",
+    "formulaOrRule": "Zielgruppe, Nutzen, Kanal, Angebot und Messplan vorab dokumentieren.",
+    "practicalExample": "Synthetische Demo: Ein B2B-Pilot prüft Nachfrage vor öffentlicher Einführung.",
+    "keyTakeaway": "Zielgruppe, Nutzen, Kanal, Angebot und Messplan vorab dokumentieren.",
+    "searchTags": [
+      "Go-to-Market (GTM)",
+      "GTM",
+      "Markteintrittsstrategie",
+      "Markteinführungsstrategie"
+    ],
+    "thesaurus": [
+      "GTM",
+      "Markteintrittsstrategie",
+      "Markteinführungsstrategie"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Go-to-market strategy",
+        "url": "https://www.salesforce.com/blog/gtm-strategy-framework-playbook/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-cac",
+    "term": "Customer Acquisition Cost (CAC)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Zurechenbare Akquisitionskosten je neu gewonnenem Kunden in einem definierten Zeitraum oder einer Kohorte.",
+    "detailedExplanation": "Zurechenbare Akquisitionskosten je neu gewonnenem Kunden in einem definierten Zeitraum oder einer Kohorte. CAC = zurechenbare Kosten / Neukunden; 0 Neukunden: nicht definiert.",
+    "formulaOrRule": "CAC = zurechenbare Kosten / Neukunden; 0 Neukunden: nicht definiert.",
+    "practicalExample": "Synthetische Demo: 200 EUR Kosten und 10 Neukunden ergeben 20 EUR CAC.",
+    "keyTakeaway": "CAC = zurechenbare Kosten / Neukunden; 0 Neukunden: nicht definiert.",
+    "searchTags": [
+      "Customer Acquisition Cost (CAC)",
+      "CAC",
+      "Kundenakquisitionskosten",
+      "Kundengewinnungskosten",
+      "CAC Berechnung B2B"
+    ],
+    "thesaurus": [
+      "CAC",
+      "Kundenakquisitionskosten",
+      "Kundengewinnungskosten"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – Ecommerce KPIs",
+        "url": "https://stripe.com/resources/more/ecommerce-kpis"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-clv",
+    "term": "Customer Lifetime Value (CLV)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Geschätzter wirtschaftlicher Wert einer Kundenbeziehung über ihre erwartete Dauer; Umsatz- und Margenbasis explizit trennen.",
+    "detailedExplanation": "Geschätzter wirtschaftlicher Wert einer Kundenbeziehung über ihre erwartete Dauer; Umsatz- und Margenbasis explizit trennen. Beispiel: erwarteter Deckungsbeitrag über die Laufzeit abzüglich servicebezogener Kosten, ohne Doppelzählung.",
+    "formulaOrRule": "Beispiel: erwarteter Deckungsbeitrag über die Laufzeit abzüglich servicebezogener Kosten, ohne Doppelzählung.",
+    "practicalExample": "Synthetische Demo: Ein Abonnement wird anhand erwarteter Laufzeit und Marge bewertet.",
+    "keyTakeaway": "Beispiel: erwarteter Deckungsbeitrag über die Laufzeit abzüglich servicebezogener Kosten, ohne Doppelzählung.",
+    "searchTags": [
+      "Customer Lifetime Value (CLV)",
+      "CLV",
+      "LTV",
+      "Kundenlebenszeitwert",
+      "LTV CLV Ratio B2B SaaS"
+    ],
+    "thesaurus": [
+      "CLV",
+      "LTV",
+      "Kundenlebenszeitwert"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – Customer lifetime value",
+        "url": "https://stripe.com/resources/more/customer-lifetime-value"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-ltv-cac",
+    "term": "LTV:CAC Ratio",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Verhältnis eines konsistent auf Margenbasis geschätzten Kundenlebenszeitwerts zu Akquisitionskosten.",
+    "detailedExplanation": "Verhältnis eines konsistent auf Margenbasis geschätzten Kundenlebenszeitwerts zu Akquisitionskosten. LTV / CAC; nur für gleiche Kohorten und positive CAC.",
+    "formulaOrRule": "LTV / CAC; nur für gleiche Kohorten und positive CAC.",
+    "practicalExample": "Synthetische Demo: 60 EUR Margen-LTV und 20 EUR CAC ergeben 3.",
+    "keyTakeaway": "LTV / CAC; nur für gleiche Kohorten und positive CAC.",
+    "searchTags": [
+      "LTV:CAC Ratio",
+      "LTV-CAC-Verhältnis",
+      "CLV-CAC-Quotient",
+      "Kundenwert-Akquisitionskosten-Verhältnis",
+      "LTV CAC Ratio B2B"
+    ],
+    "thesaurus": [
+      "LTV-CAC-Verhältnis",
+      "CLV-CAC-Quotient",
+      "Kundenwert-Akquisitionskosten-Verhältnis"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-aov",
+    "term": "Average Order Value (AOV)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Durchschnittlicher Wert pro Bestellung bei ausdrücklich festgelegter Umsatz- und Erstattungsbasis.",
+    "detailedExplanation": "Durchschnittlicher Wert pro Bestellung bei ausdrücklich festgelegter Umsatz- und Erstattungsbasis. AOV = Bestellumsatz / Bestellzahl.",
+    "formulaOrRule": "AOV = Bestellumsatz / Bestellzahl.",
+    "practicalExample": "Synthetische Demo: 300 EUR Umsatz aus 10 Bestellungen: 30 EUR.",
+    "keyTakeaway": "AOV = Bestellumsatz / Bestellzahl.",
+    "searchTags": [
+      "Average Order Value (AOV)",
+      "AOV",
+      "durchschnittlicher Bestellwert",
+      "mittlerer Warenkorbwert"
+    ],
+    "thesaurus": [
+      "AOV",
+      "durchschnittlicher Bestellwert",
+      "mittlerer Warenkorbwert"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – Ecommerce KPIs",
+        "url": "https://stripe.com/resources/more/ecommerce-kpis"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-cart-abandonment",
+    "term": "Cart Abandonment Rate",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Anteil begonnener Warenkörbe ohne nachfolgenden Kauf innerhalb des definierten Messfensters.",
+    "detailedExplanation": "Anteil begonnener Warenkörbe ohne nachfolgenden Kauf innerhalb des definierten Messfensters. 1 − konvertierte berechtigte Warenkörbe / begonnene berechtigte Warenkörbe.",
+    "formulaOrRule": "1 − konvertierte berechtigte Warenkörbe / begonnene berechtigte Warenkörbe.",
+    "practicalExample": "Synthetische Demo: 20 von 50 Warenkörben kaufen: 60 % Abbruch.",
+    "keyTakeaway": "1 − konvertierte berechtigte Warenkörbe / begonnene berechtigte Warenkörbe.",
+    "searchTags": [
+      "Cart Abandonment Rate",
+      "Warenkorbabbruchrate",
+      "Warenkorbabbruchquote",
+      "Cart Abandonment"
+    ],
+    "thesaurus": [
+      "Warenkorbabbruchrate",
+      "Warenkorbabbruchquote",
+      "Cart Abandonment"
+    ],
+    "sources": [
+      {
+        "title": "Google Analytics – Ecommerce purchases",
+        "url": "https://support.google.com/analytics/answer/12924131?hl=en"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-checkout",
+    "term": "Checkout",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Prozess der Bestellprüfung, Zahlungsabwicklung und Bestätigung einer Bestellung.",
+    "detailedExplanation": "Prozess der Bestellprüfung, Zahlungsabwicklung und Bestätigung einer Bestellung. Zahlungsstatus serverseitig verifizieren; UI-Erfolg genügt nicht.",
+    "formulaOrRule": "Zahlungsstatus serverseitig verifizieren; UI-Erfolg genügt nicht.",
+    "practicalExample": "Synthetische Demo: Checkout gestartet, Zahlung noch nicht bestätigt.",
+    "keyTakeaway": "Zahlungsstatus serverseitig verifizieren; UI-Erfolg genügt nicht.",
+    "searchTags": [
+      "Checkout",
+      "Kaufabwicklung",
+      "Bestellabschlussprozess",
+      "Checkout-Prozess"
+    ],
+    "thesaurus": [
+      "Kaufabwicklung",
+      "Bestellabschlussprozess",
+      "Checkout-Prozess"
+    ],
+    "sources": [
+      {
+        "title": "Google Analytics – Ecommerce purchases",
+        "url": "https://support.google.com/analytics/answer/12924131?hl=en"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-roas",
+    "term": "Return on Ad Spend (ROAS)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Zugerechneter Umsatz je Einheit Werbeausgaben; kein Gewinnmaß.",
+    "detailedExplanation": "Zugerechneter Umsatz je Einheit Werbeausgaben; kein Gewinnmaß. ROAS = zugerechneter Umsatz / Werbeausgaben; bei 0 nicht definiert.",
+    "formulaOrRule": "ROAS = zugerechneter Umsatz / Werbeausgaben; bei 0 nicht definiert.",
+    "practicalExample": "Synthetische Demo: 300 EUR zugerechneter Umsatz bei 100 EUR Werbeausgaben: 3.",
+    "keyTakeaway": "ROAS = zugerechneter Umsatz / Werbeausgaben; bei 0 nicht definiert.",
+    "searchTags": [
+      "Return on Ad Spend (ROAS)",
+      "ROAS",
+      "Werbeumsatzrendite",
+      "Werbeausgaben-Umsatz-Verhältnis"
+    ],
+    "thesaurus": [
+      "ROAS",
+      "Werbeumsatzrendite",
+      "Werbeausgaben-Umsatz-Verhältnis"
+    ],
+    "sources": [
+      {
+        "title": "Google Analytics – Attribution model",
+        "url": "https://support.google.com/analytics/answer/16291112?hl=en"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-contribution-margin",
+    "term": "Deckungsbeitrag",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Umsatz abzüglich zurechenbarer variabler Kosten auf definierter Kostenstufe.",
+    "detailedExplanation": "Umsatz abzüglich zurechenbarer variabler Kosten auf definierter Kostenstufe. DB = Nettoerlös − variable Kosten; fixe Kosten separat.",
+    "formulaOrRule": "DB = Nettoerlös − variable Kosten; fixe Kosten separat.",
+    "practicalExample": "Synthetische Demo: 30 EUR Nettoerlös minus 8 EUR variable Kosten ergeben 22 EUR.",
+    "keyTakeaway": "DB = Nettoerlös − variable Kosten; fixe Kosten separat.",
+    "searchTags": [
+      "Deckungsbeitrag",
+      "Contribution Margin",
+      "Deckungsbetrag",
+      "Beitrag zur Fixkostendeckung",
+      "Deckungsbeitrag Berechnung"
+    ],
+    "thesaurus": [
+      "Contribution Margin",
+      "Deckungsbetrag",
+      "Beitrag zur Fixkostendeckung"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-break-even",
+    "term": "Break-even Point",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Punkt, an dem Erlöse die betrachteten fixen und variablen Kosten decken.",
+    "detailedExplanation": "Punkt, an dem Erlöse die betrachteten fixen und variablen Kosten decken. Bei konstantem positiven Stück-DB: Fixkosten / Stück-DB.",
+    "formulaOrRule": "Bei konstantem positiven Stück-DB: Fixkosten / Stück-DB.",
+    "practicalExample": "Synthetische Demo: 100 EUR Fixkosten bei 20 EUR Stück-DB: 5 Verkäufe.",
+    "keyTakeaway": "Bei konstantem positiven Stück-DB: Fixkosten / Stück-DB.",
+    "searchTags": [
+      "Break-even Point",
+      "Gewinnschwelle",
+      "Kostendeckungspunkt",
+      "Break-even-Menge",
+      "Break Even Berechnung"
+    ],
+    "thesaurus": [
+      "Gewinnschwelle",
+      "Kostendeckungspunkt",
+      "Break-even-Menge"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-mrr",
+    "term": "Monthly Recurring Revenue (MRR)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Monatlich normalisierter wiederkehrender Umsatz aktiver Abonnements nach definierter Regel.",
+    "detailedExplanation": "Monatlich normalisierter wiederkehrender Umsatz aktiver Abonnements nach definierter Regel. Einmalige Einnahmen nicht als MRR zählen.",
+    "formulaOrRule": "Einmalige Einnahmen nicht als MRR zählen.",
+    "practicalExample": "Synthetische Demo: 10 Abos zu 10 EUR pro Monat ergeben 100 EUR MRR.",
+    "keyTakeaway": "Einmalige Einnahmen nicht als MRR zählen.",
+    "searchTags": [
+      "Monthly Recurring Revenue (MRR)",
+      "MRR",
+      "monatlich wiederkehrender Umsatz",
+      "monatlicher Abonnementumsatz"
+    ],
+    "thesaurus": [
+      "MRR",
+      "monatlich wiederkehrender Umsatz",
+      "monatlicher Abonnementumsatz"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-churn",
+    "term": "Customer Churn Rate",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Anteil der zu Periodenbeginn betrachteten Kunden, die im Zeitraum verloren gehen.",
+    "detailedExplanation": "Anteil der zu Periodenbeginn betrachteten Kunden, die im Zeitraum verloren gehen. Verlorene Ausgangskunden / Kunden zu Periodenbeginn.",
+    "formulaOrRule": "Verlorene Ausgangskunden / Kunden zu Periodenbeginn.",
+    "practicalExample": "Synthetische Demo: 2 von 50 Ausgangskunden kündigen: 4 %.",
+    "keyTakeaway": "Verlorene Ausgangskunden / Kunden zu Periodenbeginn.",
+    "searchTags": [
+      "Customer Churn Rate",
+      "Kundenabwanderungsrate",
+      "Kündigungsquote",
+      "Customer Churn",
+      "Churn Rate SaaS"
+    ],
+    "thesaurus": [
+      "Kundenabwanderungsrate",
+      "Kündigungsquote",
+      "Customer Churn"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-retention",
+    "term": "Customer Retention Rate",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Anteil einer definierten Ausgangskohorte, der nach einem Zeitraum weiterhin aktiv ist.",
+    "detailedExplanation": "Anteil einer definierten Ausgangskohorte, der nach einem Zeitraum weiterhin aktiv ist. Verbliebene Ausgangskunden / ursprüngliche Kohortengröße.",
+    "formulaOrRule": "Verbliebene Ausgangskunden / ursprüngliche Kohortengröße.",
+    "practicalExample": "Synthetische Demo: 45 von 50 Ausgangskunden bleiben: 90 %.",
+    "keyTakeaway": "Verbliebene Ausgangskunden / ursprüngliche Kohortengröße.",
+    "searchTags": [
+      "Customer Retention Rate",
+      "Kundenbindungsrate",
+      "Bestandskundenhaltungsquote",
+      "Customer Retention"
+    ],
+    "thesaurus": [
+      "Kundenbindungsrate",
+      "Bestandskundenhaltungsquote",
+      "Customer Retention"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – Customer lifetime value",
+        "url": "https://stripe.com/resources/more/customer-lifetime-value"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-attribution",
+    "term": "Marketing Attribution",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Regelbasierte oder modellbasierte Zurechnung von Zielereignissen zu Marketingkontakten.",
+    "detailedExplanation": "Regelbasierte oder modellbasierte Zurechnung von Zielereignissen zu Marketingkontakten. Attributionsmodell, Fenster, Consent und unbekannte Quellen ausweisen.",
+    "formulaOrRule": "Attributionsmodell, Fenster, Consent und unbekannte Quellen ausweisen.",
+    "practicalExample": "Synthetische Demo: Ein Kauf erhält modellabhängig einen Kanalanteil.",
+    "keyTakeaway": "Attributionsmodell, Fenster, Consent und unbekannte Quellen ausweisen.",
+    "searchTags": [
+      "Marketing Attribution",
+      "Marketing-Zuordnung",
+      "Conversion-Zuordnung",
+      "Kanalattribution"
+    ],
+    "thesaurus": [
+      "Marketing-Zuordnung",
+      "Conversion-Zuordnung",
+      "Kanalattribution"
+    ],
+    "sources": [
+      {
+        "title": "Google Analytics – Attribution model",
+        "url": "https://support.google.com/analytics/answer/16291112?hl=en"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-bi",
+    "term": "Business Intelligence (BI)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Prozesse und Werkzeuge zur konsistenten Erfassung, Aufbereitung und Darstellung von Geschäftsdaten.",
+    "detailedExplanation": "Prozesse und Werkzeuge zur konsistenten Erfassung, Aufbereitung und Darstellung von Geschäftsdaten. Kennzahlen benötigen Definition, Datenquelle, Zeitraum und Qualitätsstatus.",
+    "formulaOrRule": "Kennzahlen benötigen Definition, Datenquelle, Zeitraum und Qualitätsstatus.",
+    "practicalExample": "Synthetische Demo: Ein Dashboard zeigt bestätigte Verkäufe pro Monat.",
+    "keyTakeaway": "Kennzahlen benötigen Definition, Datenquelle, Zeitraum und Qualitätsstatus.",
+    "searchTags": [
+      "Business Intelligence (BI)",
+      "BI",
+      "Geschäftsdatenanalyse und Reporting",
+      "Unternehmensinformationssysteme",
+      "Business Intelligence Definition 2026"
+    ],
+    "thesaurus": [
+      "BI",
+      "Geschäftsdatenanalyse und Reporting",
+      "Unternehmensinformationssysteme"
+    ],
+    "sources": [
+      {
+        "title": "IBM – Business intelligence",
+        "url": "https://www.ibm.com/think/topics/business-intelligence"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-ba",
+    "term": "Business Analytics (BA)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Analytische Methoden zur Erklärung, Prognose und Verbesserung geschäftlicher Entscheidungen.",
+    "detailedExplanation": "Analytische Methoden zur Erklärung, Prognose und Verbesserung geschäftlicher Entscheidungen. Annahmen, Unsicherheit und Vergleichsgrundlage offenlegen.",
+    "formulaOrRule": "Annahmen, Unsicherheit und Vergleichsgrundlage offenlegen.",
+    "practicalExample": "Synthetische Demo: Nachfrage und Kosten werden als Szenarien verglichen.",
+    "keyTakeaway": "Annahmen, Unsicherheit und Vergleichsgrundlage offenlegen.",
+    "searchTags": [
+      "Business Analytics (BA)",
+      "BA",
+      "betriebswirtschaftliche Datenanalyse",
+      "Geschäftsanalytik",
+      "Business Analytics Definition"
+    ],
+    "thesaurus": [
+      "BA",
+      "betriebswirtschaftliche Datenanalyse",
+      "Geschäftsanalytik"
+    ],
+    "sources": [
+      {
+        "title": "IBM – Business analytics",
+        "url": "https://www.ibm.com/think/topics/business-analytics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-cohort-analysis",
+    "term": "Kohortenanalyse",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Vergleich von Gruppen mit gemeinsamem Startmerkmal über konsistente Beobachtungsfenster.",
+    "detailedExplanation": "Vergleich von Gruppen mit gemeinsamem Startmerkmal über konsistente Beobachtungsfenster. Keine unterschiedlich alten Kohorten ohne Zeitnormalisierung vergleichen.",
+    "formulaOrRule": "Keine unterschiedlich alten Kohorten ohne Zeitnormalisierung vergleichen.",
+    "practicalExample": "Synthetische Demo: Kaufkohorten nach Startmonat vergleichen.",
+    "keyTakeaway": "Keine unterschiedlich alten Kohorten ohne Zeitnormalisierung vergleichen.",
+    "searchTags": [
+      "Kohortenanalyse",
+      "Cohort Analysis",
+      "Kohortenvergleich",
+      "Gruppenverlaufsanalyse"
+    ],
+    "thesaurus": [
+      "Cohort Analysis",
+      "Kohortenvergleich",
+      "Gruppenverlaufsanalyse"
+    ],
+    "sources": [
+      {
+        "title": "Google Analytics – Funnel exploration",
+        "url": "https://support.google.com/analytics/answer/9327974"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-predictive-analytics",
+    "term": "Predictive Analytics",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Schätzung zukünftiger Ergebnisse anhand historischer Daten und überprüfter Modelle.",
+    "detailedExplanation": "Schätzung zukünftiger Ergebnisse anhand historischer Daten und überprüfter Modelle. Zeitlich getrennte Validierung und Unsicherheit angeben.",
+    "formulaOrRule": "Zeitlich getrennte Validierung und Unsicherheit angeben.",
+    "practicalExample": "Synthetische Demo: Künftige Nachfrage als Intervall prognostizieren.",
+    "keyTakeaway": "Zeitlich getrennte Validierung und Unsicherheit angeben.",
+    "searchTags": [
+      "Predictive Analytics",
+      "prädiktive Analytik",
+      "Vorhersageanalyse",
+      "Prognoseanalytik",
+      "Predictive Analytics Vertrieb"
+    ],
+    "thesaurus": [
+      "prädiktive Analytik",
+      "Vorhersageanalyse",
+      "Prognoseanalytik"
+    ],
+    "sources": [
+      {
+        "title": "IBM – Prescriptive analytics",
+        "url": "https://www.ibm.com/think/topics/prescriptive-analytics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-prescriptive-analytics",
+    "term": "Prescriptive Analytics",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Ableitung geeigneter Handlungsoptionen unter Annahmen, Zielen und Nebenbedingungen.",
+    "detailedExplanation": "Ableitung geeigneter Handlungsoptionen unter Annahmen, Zielen und Nebenbedingungen. Optimierungsergebnis ist eine Empfehlung, keine automatische Freigabe.",
+    "formulaOrRule": "Optimierungsergebnis ist eine Empfehlung, keine automatische Freigabe.",
+    "practicalExample": "Synthetische Demo: Bei fixem Budget mehrere Vertriebskanäle vergleichen.",
+    "keyTakeaway": "Optimierungsergebnis ist eine Empfehlung, keine automatische Freigabe.",
+    "searchTags": [
+      "Prescriptive Analytics",
+      "präskriptive Analytik",
+      "Handlungsempfehlungsanalytik",
+      "Entscheidungsoptimierung",
+      "Prescriptive Analytics B2B"
+    ],
+    "thesaurus": [
+      "präskriptive Analytik",
+      "Handlungsempfehlungsanalytik",
+      "Entscheidungsoptimierung"
+    ],
+    "sources": [
+      {
+        "title": "IBM – Prescriptive analytics",
+        "url": "https://www.ibm.com/think/topics/prescriptive-analytics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-product-lifecycle",
+    "term": "Product Lifecycle",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Betrachtung eines Produkts von Idee und Validierung über Entwicklung, Betrieb, Vertrieb und Weiterentwicklung bis zur Einstellung.",
+    "detailedExplanation": "Betrachtung eines Produkts von Idee und Validierung über Entwicklung, Betrieb, Vertrieb und Weiterentwicklung bis zur Einstellung. Vor Start Ziel, Nutzen, Risiken, Aufwand und Verwertungspfad definieren; nach Release messen.",
+    "formulaOrRule": "Vor Start Ziel, Nutzen, Risiken, Aufwand und Verwertungspfad definieren; nach Release messen.",
+    "practicalExample": "Synthetische Demo: Ein interner Dienst wird erst bei nachgewiesener Eignung ein Verkaufskandidat.",
+    "keyTakeaway": "Vor Start Ziel, Nutzen, Risiken, Aufwand und Verwertungspfad definieren; nach Release messen.",
+    "searchTags": [
+      "Product Lifecycle",
+      "Produktlebenszyklus",
+      "Produkt-Lifecycle",
+      "Lebenszyklusmanagement",
+      "Product Lifecycle B2B"
+    ],
+    "thesaurus": [
+      "Produktlebenszyklus",
+      "Produkt-Lifecycle",
+      "Lebenszyklusmanagement"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Go-to-market strategy",
+        "url": "https://www.salesforce.com/blog/gtm-strategy-framework-playbook/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-dmaic",
+    "term": "DMAIC",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Fünfphasige Methode zur messbaren Verbesserung bestehender Prozesse.",
+    "detailedExplanation": "Fünfphasige Methode zur messbaren Verbesserung bestehender Prozesse. Bestehenden Prozess messen, Ursachen analysieren, verbessern und Wirkung kontrollieren.",
+    "formulaOrRule": "Bestehenden Prozess messen, Ursachen analysieren, verbessern und Wirkung kontrollieren.",
+    "practicalExample": "Synthetische Demo: conversion gap bestehender Prozess im abgegrenzten Lifecycle-Szenario; Bestehenden Prozess messen, Ursachen analysieren, verbessern und Wirkung kontrollieren.",
+    "keyTakeaway": "Bestehenden Prozess messen, Ursachen analysieren, verbessern und Wirkung kontrollieren.",
+    "searchTags": [
+      "DMAIC",
+      "Six-Sigma-Verbesserungszyklus",
+      "Define Measure Analyze Improve Control",
+      "DMAIC-Methode",
+      "DMAIC Six Sigma B2B"
+    ],
+    "thesaurus": [
+      "Six-Sigma-Verbesserungszyklus",
+      "Define Measure Analyze Improve Control",
+      "DMAIC-Methode"
+    ],
+    "sources": [
+      {
+        "title": "ASQ DMAIC",
+        "url": "https://asq.org/quality-resources/dmaic"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-dmadv",
+    "term": "DMADV / DFSS",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "DMADV ist eine Design-for-Six-Sigma-Methode für neue oder grundlegend neu gestaltete Prozesse; DFSS ist der breitere Ansatz.",
+    "detailedExplanation": "DMADV ist eine Design-for-Six-Sigma-Methode für neue oder grundlegend neu gestaltete Prozesse; DFSS ist der breitere Ansatz. Bedarf und messbare Anforderungen vor Design und Verifikation festlegen.",
+    "formulaOrRule": "Bedarf und messbare Anforderungen vor Design und Verifikation festlegen.",
+    "practicalExample": "Synthetische Demo: Greenfield Neudesign im abgegrenzten Lifecycle-Szenario; Bedarf und messbare Anforderungen vor Design und Verifikation festlegen.",
+    "keyTakeaway": "Bedarf und messbare Anforderungen vor Design und Verifikation festlegen.",
+    "searchTags": [
+      "DMADV / DFSS",
+      "Define Measure Analyze Design Verify",
+      "Design for Six Sigma",
+      "DMADV-Methode",
+      "DMADV vs DMAIC"
+    ],
+    "thesaurus": [
+      "Define Measure Analyze Design Verify",
+      "Design for Six Sigma",
+      "DMADV-Methode"
+    ],
+    "sources": [
+      {
+        "title": "ASQ DMAIC",
+        "url": "https://asq.org/quality-resources/dmaic"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-pdca",
+    "term": "PDCA (Plan-Do-Check-Act)",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Iterativer Vier-Schritt-Zyklus zur kontinuierlichen Verbesserung.",
+    "detailedExplanation": "Iterativer Vier-Schritt-Zyklus zur kontinuierlichen Verbesserung. Planen, umsetzen, Wirkung prüfen, erfolgreiche Änderung standardisieren oder anpassen.",
+    "formulaOrRule": "Planen, umsetzen, Wirkung prüfen, erfolgreiche Änderung standardisieren oder anpassen.",
+    "practicalExample": "Synthetische Demo: Sprint Retrospektive im abgegrenzten Lifecycle-Szenario; Planen, umsetzen, Wirkung prüfen, erfolgreiche Änderung standardisieren oder anpassen.",
+    "keyTakeaway": "Planen, umsetzen, Wirkung prüfen, erfolgreiche Änderung standardisieren oder anpassen.",
+    "searchTags": [
+      "PDCA (Plan-Do-Check-Act)",
+      "PDCA-Zyklus",
+      "Deming-Kreis",
+      "Planen Umsetzen Prüfen Handeln",
+      "PDCA Zyklus Controlling"
+    ],
+    "thesaurus": [
+      "PDCA-Zyklus",
+      "Deming-Kreis",
+      "Planen Umsetzen Prüfen Handeln"
+    ],
+    "sources": [
+      {
+        "title": "ASQ DMAIC",
+        "url": "https://asq.org/quality-resources/dmaic"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-kaizen",
+    "term": "Kaizen",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Fortlaufende kleine Verbesserungen unter Beteiligung der Prozessbeteiligten.",
+    "detailedExplanation": "Fortlaufende kleine Verbesserungen unter Beteiligung der Prozessbeteiligten. Nach messbaren Ergebnissen eine kleine überprüfbare Maßnahme ableiten.",
+    "formulaOrRule": "Nach messbaren Ergebnissen eine kleine überprüfbare Maßnahme ableiten.",
+    "practicalExample": "Synthetische Demo: Deal abgeschlossen im abgegrenzten Lifecycle-Szenario; Nach messbaren Ergebnissen eine kleine überprüfbare Maßnahme ableiten.",
+    "keyTakeaway": "Nach messbaren Ergebnissen eine kleine überprüfbare Maßnahme ableiten.",
+    "searchTags": [
+      "Kaizen",
+      "kontinuierliche Verbesserung",
+      "KVP",
+      "schrittweise Prozessverbesserung",
+      "Kaizen KVP B2B"
+    ],
+    "thesaurus": [
+      "kontinuierliche Verbesserung",
+      "KVP",
+      "schrittweise Prozessverbesserung"
+    ],
+    "sources": [
+      {
+        "title": "Lean Enterprise Institute – Lean Lexicon",
+        "url": "https://www.lean.org/lexicon-terms/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-kanban",
+    "term": "Kanban",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Visuelle Steuerung von Arbeitsfluss und Bestand mit begrenzter paralleler Arbeit.",
+    "detailedExplanation": "Visuelle Steuerung von Arbeitsfluss und Bestand mit begrenzter paralleler Arbeit. WIP-Limits und verfügbare Kapazität berücksichtigen.",
+    "formulaOrRule": "WIP-Limits und verfügbare Kapazität berücksichtigen.",
+    "practicalExample": "Synthetische Demo: WIP Überschreitung im abgegrenzten Lifecycle-Szenario; WIP-Limits und verfügbare Kapazität berücksichtigen.",
+    "keyTakeaway": "WIP-Limits und verfügbare Kapazität berücksichtigen.",
+    "searchTags": [
+      "Kanban",
+      "Pull-Steuerung",
+      "Kanban-System",
+      "WIP-begrenzter Arbeitsfluss",
+      "Kanban Sales Pipeline"
+    ],
+    "thesaurus": [
+      "Pull-Steuerung",
+      "Kanban-System",
+      "WIP-begrenzter Arbeitsfluss"
+    ],
+    "sources": [
+      {
+        "title": "Lean Enterprise Institute – Lean Lexicon",
+        "url": "https://www.lean.org/lexicon-terms/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-value-stream-mapping",
+    "term": "Value Stream Mapping (VSM)",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Darstellung von Material- und Informationsfluss zur Erkennung nicht wertschöpfender Schritte.",
+    "detailedExplanation": "Darstellung von Material- und Informationsfluss zur Erkennung nicht wertschöpfender Schritte. Lead-to-Cash vom Eingang bis zur Lieferung abbilden.",
+    "formulaOrRule": "Lead-to-Cash vom Eingang bis zur Lieferung abbilden.",
+    "practicalExample": "Synthetische Demo: Lead-to-Cash Engpass im abgegrenzten Lifecycle-Szenario; Lead-to-Cash vom Eingang bis zur Lieferung abbilden.",
+    "keyTakeaway": "Lead-to-Cash vom Eingang bis zur Lieferung abbilden.",
+    "searchTags": [
+      "Value Stream Mapping (VSM)",
+      "VSM",
+      "Wertstromanalyse",
+      "Wertstromkartierung",
+      "Value Stream Mapping B2B"
+    ],
+    "thesaurus": [
+      "VSM",
+      "Wertstromanalyse",
+      "Wertstromkartierung"
+    ],
+    "sources": [
+      {
+        "title": "Lean Enterprise Institute – Lean Lexicon",
+        "url": "https://www.lean.org/lexicon-terms/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-muda-mura-muri",
+    "term": "Muda / Mura / Muri",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Muda bezeichnet Verschwendung, Mura Unregelmäßigkeit und Muri Überlastung.",
+    "detailedExplanation": "Muda bezeichnet Verschwendung, Mura Unregelmäßigkeit und Muri Überlastung. Ineffizienzen nach Ursache klassifizieren, nicht bloß nach Aufwand.",
+    "formulaOrRule": "Ineffizienzen nach Ursache klassifizieren, nicht bloß nach Aufwand.",
+    "practicalExample": "Synthetische Demo: Ineffizienz im abgegrenzten Lifecycle-Szenario; Ineffizienzen nach Ursache klassifizieren, nicht bloß nach Aufwand.",
+    "keyTakeaway": "Ineffizienzen nach Ursache klassifizieren, nicht bloß nach Aufwand.",
+    "searchTags": [
+      "Muda / Mura / Muri",
+      "3M Lean",
+      "Verschwendung Unebenheit Überlastung",
+      "Lean-Verlustarten",
+      "Muda Mura Muri Lean"
+    ],
+    "thesaurus": [
+      "3M Lean",
+      "Verschwendung Unebenheit Überlastung",
+      "Lean-Verlustarten"
+    ],
+    "sources": [
+      {
+        "title": "Lean Enterprise Institute – Lean Lexicon",
+        "url": "https://www.lean.org/lexicon-terms/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-root-cause-analysis",
+    "term": "Root Cause Analysis (RCA)",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Strukturierte Ermittlung von Ursachen statt reiner Symptombehandlung, etwa mit 5-Why oder Ishikawa.",
+    "detailedExplanation": "Strukturierte Ermittlung von Ursachen statt reiner Symptombehandlung, etwa mit 5-Why oder Ishikawa. Hypothesen mit unabhängiger Evidence prüfen.",
+    "formulaOrRule": "Hypothesen mit unabhängiger Evidence prüfen.",
+    "practicalExample": "Synthetische Demo: wiederholter Fehler KPI Abweichung im abgegrenzten Lifecycle-Szenario; Hypothesen mit unabhängiger Evidence prüfen.",
+    "keyTakeaway": "Hypothesen mit unabhängiger Evidence prüfen.",
+    "searchTags": [
+      "Root Cause Analysis (RCA)",
+      "RCA",
+      "Ursachenanalyse",
+      "Grundursachenanalyse",
+      "Root Cause Analysis Methoden"
+    ],
+    "thesaurus": [
+      "RCA",
+      "Ursachenanalyse",
+      "Grundursachenanalyse"
+    ],
+    "sources": [
+      {
+        "title": "ASQ DMAIC",
+        "url": "https://asq.org/quality-resources/dmaic"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-poka-yoke",
+    "term": "Poka-Yoke",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Gestaltung, die Fehler verhindert oder früh erkennbar macht.",
+    "detailedExplanation": "Gestaltung, die Fehler verhindert oder früh erkennbar macht. Pflichtfeld-, Typ- und Plausibilitätsprüfung risikobezogen einsetzen.",
+    "formulaOrRule": "Pflichtfeld-, Typ- und Plausibilitätsprüfung risikobezogen einsetzen.",
+    "practicalExample": "Synthetische Demo: Pipeline Eingabe im abgegrenzten Lifecycle-Szenario; Pflichtfeld-, Typ- und Plausibilitätsprüfung risikobezogen einsetzen.",
+    "keyTakeaway": "Pflichtfeld-, Typ- und Plausibilitätsprüfung risikobezogen einsetzen.",
+    "searchTags": [
+      "Poka-Yoke",
+      "Fehlersicherung",
+      "Fehlervermeidung",
+      "Mistake Proofing",
+      "Poka Yoke Beispiele"
+    ],
+    "thesaurus": [
+      "Fehlersicherung",
+      "Fehlervermeidung",
+      "Mistake Proofing"
+    ],
+    "sources": [
+      {
+        "title": "Lean Enterprise Institute – Lean Lexicon",
+        "url": "https://www.lean.org/lexicon-terms/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-andon",
+    "term": "Andon",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Sichtbares Signal für einen abnormalen Prozesszustand.",
+    "detailedExplanation": "Sichtbares Signal für einen abnormalen Prozesszustand. Schwellenwert, Datenbasis, Empfänger und Reaktion vorab definieren; 2 Sigma nur bei geeigneter Basis.",
+    "formulaOrRule": "Schwellenwert, Datenbasis, Empfänger und Reaktion vorab definieren; 2 Sigma nur bei geeigneter Basis.",
+    "practicalExample": "Synthetische Demo: KPI Anomalie im abgegrenzten Lifecycle-Szenario; Schwellenwert, Datenbasis, Empfänger und Reaktion vorab definieren; 2 Sigma nur bei geeigneter Basis.",
+    "keyTakeaway": "Schwellenwert, Datenbasis, Empfänger und Reaktion vorab definieren; 2 Sigma nur bei geeigneter Basis.",
+    "searchTags": [
+      "Andon",
+      "Störungssignal",
+      "Abweichungswarnung",
+      "Andon-System",
+      "Andon System Definition"
+    ],
+    "thesaurus": [
+      "Störungssignal",
+      "Abweichungswarnung",
+      "Andon-System"
+    ],
+    "sources": [
+      {
+        "title": "Lean Enterprise Institute – Lean Lexicon",
+        "url": "https://www.lean.org/lexicon-terms/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-jidoka",
+    "term": "Jidoka",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Automatisierung mit Erkennung und kontrolliertem Stopp eines fehlerhaften Prozesspfads.",
+    "detailedExplanation": "Automatisierung mit Erkennung und kontrolliertem Stopp eines fehlerhaften Prozesspfads. Betroffenen Datenpfad isolieren, unabhängige Arbeit fortführen.",
+    "formulaOrRule": "Betroffenen Datenpfad isolieren, unabhängige Arbeit fortführen.",
+    "practicalExample": "Synthetische Demo: Datenanomalie im abgegrenzten Lifecycle-Szenario; Betroffenen Datenpfad isolieren, unabhängige Arbeit fortführen.",
+    "keyTakeaway": "Betroffenen Datenpfad isolieren, unabhängige Arbeit fortführen.",
+    "searchTags": [
+      "Jidoka",
+      "Autonomation",
+      "Automatisierung mit Fehlerstopp",
+      "Qualität am Prozess",
+      "Jidoka Lean Prinzip"
+    ],
+    "thesaurus": [
+      "Autonomation",
+      "Automatisierung mit Fehlerstopp",
+      "Qualität am Prozess"
+    ],
+    "sources": [
+      {
+        "title": "Lean Enterprise Institute – Lean Lexicon",
+        "url": "https://www.lean.org/lexicon-terms/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-business-analysis",
+    "term": "Business Analysis",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Ermittlung von Geschäftsbedürfnissen und Beschreibung wertstiftender Lösungen; nicht mit Business Analytics gleichsetzen.",
+    "detailedExplanation": "Ermittlung von Geschäftsbedürfnissen und Beschreibung wertstiftender Lösungen; nicht mit Business Analytics gleichsetzen. Business Need, Stakeholder, Nutzen und Anforderungen vor Umsetzung klären.",
+    "formulaOrRule": "Business Need, Stakeholder, Nutzen und Anforderungen vor Umsetzung klären.",
+    "practicalExample": "Synthetische Demo: neue Idee im abgegrenzten Lifecycle-Szenario; Business Need, Stakeholder, Nutzen und Anforderungen vor Umsetzung klären.",
+    "keyTakeaway": "Business Need, Stakeholder, Nutzen und Anforderungen vor Umsetzung klären.",
+    "searchTags": [
+      "Business Analysis",
+      "Geschäftsbedarfsanalyse",
+      "betriebsfachliche Analyse",
+      "Business-Analyse",
+      "Business Analysis BABOK 2026"
+    ],
+    "thesaurus": [
+      "Geschäftsbedarfsanalyse",
+      "betriebsfachliche Analyse",
+      "Business-Analyse"
+    ],
+    "sources": [
+      {
+        "title": "IIBA Business Analysis Standard",
+        "url": "https://www.iiba.org/knowledgehub/business-analysis-standard/4-tasks-and-knowledge-areas/introducing-business-analysis-tasks/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-requirements-elicitation",
+    "term": "Requirements Elicitation",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Systematische Erhebung und Bestätigung von Anforderungen, etwa durch Interviews und Beobachtung.",
+    "detailedExplanation": "Systematische Erhebung und Bestätigung von Anforderungen, etwa durch Interviews und Beobachtung. Vorhandene Evidence nutzen; nur entscheidende Lücken gezielt klären.",
+    "formulaOrRule": "Vorhandene Evidence nutzen; nur entscheidende Lücken gezielt klären.",
+    "practicalExample": "Synthetische Demo: unklare Anforderungen im abgegrenzten Lifecycle-Szenario; Vorhandene Evidence nutzen; nur entscheidende Lücken gezielt klären.",
+    "keyTakeaway": "Vorhandene Evidence nutzen; nur entscheidende Lücken gezielt klären.",
+    "searchTags": [
+      "Requirements Elicitation",
+      "Anforderungserhebung",
+      "Anforderungsermittlung",
+      "Requirements-Erhebung",
+      "Requirements Elicitation Techniken"
+    ],
+    "thesaurus": [
+      "Anforderungserhebung",
+      "Anforderungsermittlung",
+      "Requirements-Erhebung"
+    ],
+    "sources": [
+      {
+        "title": "IIBA glossary",
+        "url": "https://production.iiba.org/career-resources/a-business-analysis-professionals-foundation-for-success/babok/glossary/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-requirements-verification-validation",
+    "term": "Requirements Verification vs. Validation",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Verifikation prüft Qualität und Konsistenz der Anforderungen; Validierung prüft, ob sie tatsächlichen Bedarf und Wert adressieren.",
+    "detailedExplanation": "Verifikation prüft Qualität und Konsistenz der Anforderungen; Validierung prüft, ob sie tatsächlichen Bedarf und Wert adressieren. Beide Prüfungen anhand expliziter Kriterien unterscheiden.",
+    "formulaOrRule": "Beide Prüfungen anhand expliziter Kriterien unterscheiden.",
+    "practicalExample": "Synthetische Demo: Anforderung und UAT im abgegrenzten Lifecycle-Szenario; Beide Prüfungen anhand expliziter Kriterien unterscheiden.",
+    "keyTakeaway": "Beide Prüfungen anhand expliziter Kriterien unterscheiden.",
+    "searchTags": [
+      "Requirements Verification vs. Validation",
+      "Anforderungsverifikation und -validierung",
+      "VeriVali",
+      "Anforderungsprüfung",
+      "Verification Validation Unterschied"
+    ],
+    "thesaurus": [
+      "Anforderungsverifikation und -validierung",
+      "VeriVali",
+      "Anforderungsprüfung"
+    ],
+    "sources": [
+      {
+        "title": "IIBA glossary",
+        "url": "https://production.iiba.org/career-resources/a-business-analysis-professionals-foundation-for-success/babok/glossary/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-stakeholder-analysis",
+    "term": "Stakeholder Analysis",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Identifikation relevanter Betroffener und Bewertung ihrer Bedürfnisse, ihres Einflusses und ihrer Beteiligung.",
+    "detailedExplanation": "Identifikation relevanter Betroffener und Bewertung ihrer Bedürfnisse, ihres Einflusses und ihrer Beteiligung. Tatsächliche Beteiligte erfassen, keine künstlichen Stakeholder erfinden.",
+    "formulaOrRule": "Tatsächliche Beteiligte erfassen, keine künstlichen Stakeholder erfinden.",
+    "practicalExample": "Synthetische Demo: Business Need im abgegrenzten Lifecycle-Szenario; Tatsächliche Beteiligte erfassen, keine künstlichen Stakeholder erfinden.",
+    "keyTakeaway": "Tatsächliche Beteiligte erfassen, keine künstlichen Stakeholder erfinden.",
+    "searchTags": [
+      "Stakeholder Analysis",
+      "Stakeholderanalyse",
+      "Interessengruppenanalyse",
+      "Betroffenenanalyse",
+      "Stakeholder Analysis BA"
+    ],
+    "thesaurus": [
+      "Stakeholderanalyse",
+      "Interessengruppenanalyse",
+      "Betroffenenanalyse"
+    ],
+    "sources": [
+      {
+        "title": "IIBA glossary",
+        "url": "https://production.iiba.org/career-resources/a-business-analysis-professionals-foundation-for-success/babok/glossary/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-raci",
+    "term": "RACI Matrix",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Zuordnung von Responsible, Accountable, Consulted und Informed.",
+    "detailedExplanation": "Zuordnung von Responsible, Accountable, Consulted und Informed. Verantwortlichkeit aus vorhandenen Rollen ermitteln; unklare kritische Entscheidung eskalieren.",
+    "formulaOrRule": "Verantwortlichkeit aus vorhandenen Rollen ermitteln; unklare kritische Entscheidung eskalieren.",
+    "practicalExample": "Synthetische Demo: Verantwortlichkeit ungeklärt im abgegrenzten Lifecycle-Szenario; Verantwortlichkeit aus vorhandenen Rollen ermitteln; unklare kritische Entscheidung eskalieren.",
+    "keyTakeaway": "Verantwortlichkeit aus vorhandenen Rollen ermitteln; unklare kritische Entscheidung eskalieren.",
+    "searchTags": [
+      "RACI Matrix",
+      "RACI",
+      "Verantwortlichkeitsmatrix",
+      "Rollenmatrix",
+      "RACI Matrix Vorlage"
+    ],
+    "thesaurus": [
+      "RACI",
+      "Verantwortlichkeitsmatrix",
+      "Rollenmatrix"
+    ],
+    "sources": [
+      {
+        "title": "IIBA Business Analysis Standard",
+        "url": "https://www.iiba.org/knowledgehub/business-analysis-standard/4-tasks-and-knowledge-areas/introducing-business-analysis-tasks/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-sipoc",
+    "term": "SIPOC",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "High-Level-Modell von Lieferanten, Eingaben, Prozess, Ausgaben und Kunden.",
+    "detailedExplanation": "High-Level-Modell von Lieferanten, Eingaben, Prozess, Ausgaben und Kunden. Prozessgrenzen und Schnittstellen vor Detaildesign beschreiben.",
+    "formulaOrRule": "Prozessgrenzen und Schnittstellen vor Detaildesign beschreiben.",
+    "practicalExample": "Synthetische Demo: neuer Prozess im abgegrenzten Lifecycle-Szenario; Prozessgrenzen und Schnittstellen vor Detaildesign beschreiben.",
+    "keyTakeaway": "Prozessgrenzen und Schnittstellen vor Detaildesign beschreiben.",
+    "searchTags": [
+      "SIPOC",
+      "Suppliers Inputs Process Outputs Customers",
+      "SIPOC-Diagramm",
+      "Prozessrahmen",
+      "SIPOC Vorlage Prozessanalyse"
+    ],
+    "thesaurus": [
+      "Suppliers Inputs Process Outputs Customers",
+      "SIPOC-Diagramm",
+      "Prozessrahmen"
+    ],
+    "sources": [
+      {
+        "title": "ASQ DMAIC",
+        "url": "https://asq.org/quality-resources/dmaic"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-scope-model",
+    "term": "Scope Model",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Dokumentierte Abgrenzung von enthaltenen und ausgeschlossenen Leistungen.",
+    "detailedExplanation": "Dokumentierte Abgrenzung von enthaltenen und ausgeschlossenen Leistungen. Scope-Erweiterung separat bewerten, bestehende Autorisierung respektieren.",
+    "formulaOrRule": "Scope-Erweiterung separat bewerten, bestehende Autorisierung respektieren.",
+    "practicalExample": "Synthetische Demo: Scope Änderung im abgegrenzten Lifecycle-Szenario; Scope-Erweiterung separat bewerten, bestehende Autorisierung respektieren.",
+    "keyTakeaway": "Scope-Erweiterung separat bewerten, bestehende Autorisierung respektieren.",
+    "searchTags": [
+      "Scope Model",
+      "Scope-Modell",
+      "Projektabgrenzung",
+      "Leistungsabgrenzung",
+      "Scope Model Projektabgrenzung"
+    ],
+    "thesaurus": [
+      "Scope-Modell",
+      "Projektabgrenzung",
+      "Leistungsabgrenzung"
+    ],
+    "sources": [
+      {
+        "title": "IIBA glossary",
+        "url": "https://production.iiba.org/career-resources/a-business-analysis-professionals-foundation-for-success/babok/glossary/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-solution-lifecycle",
+    "term": "Solution Life Cycle",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Lebenszyklus einer fachlichen oder technischen Lösung von Entstehung bis Stilllegung, einschließlich interner Prozesse.",
+    "detailedExplanation": "Lebenszyklus einer fachlichen oder technischen Lösung von Entstehung bis Stilllegung, einschließlich interner Prozesse. Phasenspezifischen Nutzen, Kosten und Risiken bewerten.",
+    "formulaOrRule": "Phasenspezifischen Nutzen, Kosten und Risiken bewerten.",
+    "practicalExample": "Synthetische Demo: interne oder externe Lösung im abgegrenzten Lifecycle-Szenario; Phasenspezifischen Nutzen, Kosten und Risiken bewerten.",
+    "keyTakeaway": "Phasenspezifischen Nutzen, Kosten und Risiken bewerten.",
+    "searchTags": [
+      "Solution Life Cycle",
+      "Lösungslebenszyklus",
+      "Solution Lifecycle",
+      "Lebenszyklus einer Lösung",
+      "Solution Lifecycle B2B"
+    ],
+    "thesaurus": [
+      "Lösungslebenszyklus",
+      "Solution Lifecycle",
+      "Lebenszyklus einer Lösung"
+    ],
+    "sources": [
+      {
+        "title": "IIBA Business Analysis Standard",
+        "url": "https://www.iiba.org/knowledgehub/business-analysis-standard/4-tasks-and-knowledge-areas/introducing-business-analysis-tasks/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-residual-risk",
+    "term": "Residual Risk",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Nach Risikobehandlung verbleibendes Risiko.",
+    "detailedExplanation": "Nach Risikobehandlung verbleibendes Risiko. Auswirkung, Wahrscheinlichkeit und Toleranz dokumentieren; kritische Grenzüberschreitungen eskalieren.",
+    "formulaOrRule": "Auswirkung, Wahrscheinlichkeit und Toleranz dokumentieren; kritische Grenzüberschreitungen eskalieren.",
+    "practicalExample": "Synthetische Demo: Risikobehandlung im abgegrenzten Lifecycle-Szenario; Auswirkung, Wahrscheinlichkeit und Toleranz dokumentieren; kritische Grenzüberschreitungen eskalieren.",
+    "keyTakeaway": "Auswirkung, Wahrscheinlichkeit und Toleranz dokumentieren; kritische Grenzüberschreitungen eskalieren.",
+    "searchTags": [
+      "Residual Risk",
+      "Restrisiko",
+      "Residualrisiko",
+      "verbleibendes Risiko",
+      "Residualrisiko Definition"
+    ],
+    "thesaurus": [
+      "Restrisiko",
+      "Residualrisiko",
+      "verbleibendes Risiko"
+    ],
+    "sources": [
+      {
+        "title": "IIBA glossary",
+        "url": "https://production.iiba.org/career-resources/a-business-analysis-professionals-foundation-for-success/babok/glossary/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-statement-of-work",
+    "term": "Statement of Work (SOW)",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Dokument mit Leistungsumfang, Ergebnissen, Fristen und Abnahmekriterien; rechtliche Bindung hängt von vertraglicher Einbeziehung ab.",
+    "detailedExplanation": "Dokument mit Leistungsumfang, Ergebnissen, Fristen und Abnahmekriterien; rechtliche Bindung hängt von vertraglicher Einbeziehung ab. Entwurf aus validierten Anforderungen; keine Vertragsannahme durch Agent.",
+    "formulaOrRule": "Entwurf aus validierten Anforderungen; keine Vertragsannahme durch Agent.",
+    "practicalExample": "Synthetische Demo: B2B Angebot im abgegrenzten Lifecycle-Szenario; Entwurf aus validierten Anforderungen; keine Vertragsannahme durch Agent.",
+    "keyTakeaway": "Entwurf aus validierten Anforderungen; keine Vertragsannahme durch Agent.",
+    "searchTags": [
+      "Statement of Work (SOW)",
+      "SOW",
+      "Leistungsbeschreibung",
+      "Leistungsumfangsdokument",
+      "Statement of Work Vorlage"
+    ],
+    "thesaurus": [
+      "SOW",
+      "Leistungsbeschreibung",
+      "Leistungsumfangsdokument"
+    ],
+    "sources": [
+      {
+        "title": "IIBA Business Analysis Standard",
+        "url": "https://www.iiba.org/knowledgehub/business-analysis-standard/4-tasks-and-knowledge-areas/introducing-business-analysis-tasks/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-etl",
+    "term": "ETL (Extract Transform Load)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Daten werden extrahiert, transformiert und in ein Zielsystem geladen.",
+    "detailedExplanation": "Daten werden extrahiert, transformiert und in ein Zielsystem geladen. Quelle, Schema, Rechte, Fehlerbehandlung und Readback dokumentieren.",
+    "formulaOrRule": "Quelle, Schema, Rechte, Fehlerbehandlung und Readback dokumentieren.",
+    "practicalExample": "Synthetische Demo: Datenquelle im abgegrenzten Lifecycle-Szenario; Quelle, Schema, Rechte, Fehlerbehandlung und Readback dokumentieren.",
+    "keyTakeaway": "Quelle, Schema, Rechte, Fehlerbehandlung und Readback dokumentieren.",
+    "searchTags": [
+      "ETL (Extract Transform Load)",
+      "ETL",
+      "Datenintegration",
+      "Extraktion Transformation Laden",
+      "ETL vs ELT 2026"
+    ],
+    "thesaurus": [
+      "ETL",
+      "Datenintegration",
+      "Extraktion Transformation Laden"
+    ],
+    "sources": [
+      {
+        "title": "IBM ETL",
+        "url": "https://www.ibm.com/think/topics/etl"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-data-warehouse",
+    "term": "Data Warehouse (DWH)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Konsolidierter, analytisch ausgerichteter Datenspeicher; nicht zwingend denormalisiert.",
+    "detailedExplanation": "Konsolidierter, analytisch ausgerichteter Datenspeicher; nicht zwingend denormalisiert. Vorhandene autorisierte Datenhaltung nutzen; keinen neuen Dienst voraussetzen.",
+    "formulaOrRule": "Vorhandene autorisierte Datenhaltung nutzen; keinen neuen Dienst voraussetzen.",
+    "practicalExample": "Synthetische Demo: Forecast Kohorten im abgegrenzten Lifecycle-Szenario; Vorhandene autorisierte Datenhaltung nutzen; keinen neuen Dienst voraussetzen.",
+    "keyTakeaway": "Vorhandene autorisierte Datenhaltung nutzen; keinen neuen Dienst voraussetzen.",
+    "searchTags": [
+      "Data Warehouse (DWH)",
+      "DWH",
+      "analytisches Datenlager",
+      "Unternehmensdatenlager",
+      "DWH Architektur B2B"
+    ],
+    "thesaurus": [
+      "DWH",
+      "analytisches Datenlager",
+      "Unternehmensdatenlager"
+    ],
+    "sources": [
+      {
+        "title": "IBM Data Warehouse",
+        "url": "https://www.ibm.com/think/topics/data-warehouse"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-data-mart",
+    "term": "Data Mart",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Fachlich abgegrenzter analytischer Datenbestand.",
+    "detailedExplanation": "Fachlich abgegrenzter analytischer Datenbestand. Für RevOps-Simulation bevorzugt isolierte temporäre Views ohne Produktionsmutation.",
+    "formulaOrRule": "Für RevOps-Simulation bevorzugt isolierte temporäre Views ohne Produktionsmutation.",
+    "practicalExample": "Synthetische Demo: RevOps Simulation im abgegrenzten Lifecycle-Szenario; Für RevOps-Simulation bevorzugt isolierte temporäre Views ohne Produktionsmutation.",
+    "keyTakeaway": "Für RevOps-Simulation bevorzugt isolierte temporäre Views ohne Produktionsmutation.",
+    "searchTags": [
+      "Data Mart",
+      "fachbezogenes Datenlager",
+      "Bereichsdatenmart",
+      "Data-Mart",
+      "Data Mart vs Data Warehouse"
+    ],
+    "thesaurus": [
+      "fachbezogenes Datenlager",
+      "Bereichsdatenmart",
+      "Data-Mart"
+    ],
+    "sources": [
+      {
+        "title": "IBM Data Mart",
+        "url": "https://www.ibm.com/think/topics/data-mart"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-olap",
+    "term": "OLAP",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Interaktive mehrdimensionale Analyse aggregierter Daten.",
+    "detailedExplanation": "Interaktive mehrdimensionale Analyse aggregierter Daten. Dimensionen, Aggregationsregeln und zulässige Drill-Downs definieren.",
+    "formulaOrRule": "Dimensionen, Aggregationsregeln und zulässige Drill-Downs definieren.",
+    "practicalExample": "Synthetische Demo: analytische Abfrage im abgegrenzten Lifecycle-Szenario; Dimensionen, Aggregationsregeln und zulässige Drill-Downs definieren.",
+    "keyTakeaway": "Dimensionen, Aggregationsregeln und zulässige Drill-Downs definieren.",
+    "searchTags": [
+      "OLAP",
+      "Online Analytical Processing",
+      "multidimensionale Analyse",
+      "analytische Online-Verarbeitung",
+      "OLAP Definition B2B"
+    ],
+    "thesaurus": [
+      "Online Analytical Processing",
+      "multidimensionale Analyse",
+      "analytische Online-Verarbeitung"
+    ],
+    "sources": [
+      {
+        "title": "IBM OLAP",
+        "url": "https://www.ibm.com/think/topics/olap"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-bi-dashboard",
+    "term": "Dashboard",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Visuelle Übersicht fachlich definierter Kennzahlen und Zustände.",
+    "detailedExplanation": "Visuelle Übersicht fachlich definierter Kennzahlen und Zustände. Mobil möglichst höchstens fünf Kern-KPIs je Ansicht; keine Live-Behauptung ohne Readback.",
+    "formulaOrRule": "Mobil möglichst höchstens fünf Kern-KPIs je Ansicht; keine Live-Behauptung ohne Readback.",
+    "practicalExample": "Synthetische Demo: KPI Visualisierung im abgegrenzten Lifecycle-Szenario; Mobil möglichst höchstens fünf Kern-KPIs je Ansicht; keine Live-Behauptung ohne Readback.",
+    "keyTakeaway": "Mobil möglichst höchstens fünf Kern-KPIs je Ansicht; keine Live-Behauptung ohne Readback.",
+    "searchTags": [
+      "Dashboard",
+      "Kennzahlenübersicht",
+      "BI-Dashboard",
+      "Steuerungsübersicht",
+      "BI Dashboard Design Regeln"
+    ],
+    "thesaurus": [
+      "Kennzahlenübersicht",
+      "BI-Dashboard",
+      "Steuerungsübersicht"
+    ],
+    "sources": [
+      {
+        "title": "IBM Data Warehouse",
+        "url": "https://www.ibm.com/think/topics/data-warehouse"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-kpi",
+    "term": "Key Performance Indicator (KPI)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Kennzahl zur Bewertung des Fortschritts gegenüber einem definierten Ziel.",
+    "detailedExplanation": "Kennzahl zur Bewertung des Fortschritts gegenüber einem definierten Ziel. Formel, Einheit, Frequenz, Owner, Zielwert und Datenquelle dokumentieren.",
+    "formulaOrRule": "Formel, Einheit, Frequenz, Owner, Zielwert und Datenquelle dokumentieren.",
+    "practicalExample": "Synthetische Demo: Kennzahl definieren im abgegrenzten Lifecycle-Szenario; Formel, Einheit, Frequenz, Owner, Zielwert und Datenquelle dokumentieren.",
+    "keyTakeaway": "Formel, Einheit, Frequenz, Owner, Zielwert und Datenquelle dokumentieren.",
+    "searchTags": [
+      "Key Performance Indicator (KPI)",
+      "KPI",
+      "Leistungskennzahl",
+      "Schlüsselkennzahl",
+      "KPI Definition Vorlage"
+    ],
+    "thesaurus": [
+      "KPI",
+      "Leistungskennzahl",
+      "Schlüsselkennzahl"
+    ],
+    "sources": [
+      {
+        "title": "IBM Data Warehouse",
+        "url": "https://www.ibm.com/think/topics/data-warehouse"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-leading-lagging",
+    "term": "Leading vs. Lagging Indicators",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Leading Indicators geben Hinweise auf künftige Entwicklung; Lagging Indicators messen realisierte Ergebnisse.",
+    "detailedExplanation": "Leading Indicators geben Hinweise auf künftige Entwicklung; Lagging Indicators messen realisierte Ergebnisse. Relevante Früh- und Ergebnisindikatoren kombinieren; keine Scheinkausalität.",
+    "formulaOrRule": "Relevante Früh- und Ergebnisindikatoren kombinieren; keine Scheinkausalität.",
+    "practicalExample": "Synthetische Demo: KPI Auswahl im abgegrenzten Lifecycle-Szenario; Relevante Früh- und Ergebnisindikatoren kombinieren; keine Scheinkausalität.",
+    "keyTakeaway": "Relevante Früh- und Ergebnisindikatoren kombinieren; keine Scheinkausalität.",
+    "searchTags": [
+      "Leading vs. Lagging Indicators",
+      "Früh- und Spätindikatoren",
+      "vorlaufende und nachlaufende Kennzahlen",
+      "Leading/Lagging KPIs",
+      "Leading Lagging Indicators Vertrieb"
+    ],
+    "thesaurus": [
+      "Früh- und Spätindikatoren",
+      "vorlaufende und nachlaufende Kennzahlen",
+      "Leading/Lagging KPIs"
+    ],
+    "sources": [
+      {
+        "title": "IBM Data Warehouse",
+        "url": "https://www.ibm.com/think/topics/data-warehouse"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-drill-down",
+    "term": "Drill-Down",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Navigation von aggregierten Kennzahlen zu granulareren Ebenen.",
+    "detailedExplanation": "Navigation von aggregierten Kennzahlen zu granulareren Ebenen. Tenant- und Datenschutzgrenzen auch bei Detailansichten erhalten.",
+    "formulaOrRule": "Tenant- und Datenschutzgrenzen auch bei Detailansichten erhalten.",
+    "practicalExample": "Synthetische Demo: Dashboard Detail im abgegrenzten Lifecycle-Szenario; Tenant- und Datenschutzgrenzen auch bei Detailansichten erhalten.",
+    "keyTakeaway": "Tenant- und Datenschutzgrenzen auch bei Detailansichten erhalten.",
+    "searchTags": [
+      "Drill-Down",
+      "Detailnavigation",
+      "Hierarchievertiefung",
+      "Drilldown",
+      "Drill Down BI"
+    ],
+    "thesaurus": [
+      "Detailnavigation",
+      "Hierarchievertiefung",
+      "Drilldown"
+    ],
+    "sources": [
+      {
+        "title": "IBM OLAP",
+        "url": "https://www.ibm.com/think/topics/olap"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-data-mining",
+    "term": "Data Mining",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Methodische Entdeckung von Mustern und Zusammenhängen in Daten.",
+    "detailedExplanation": "Methodische Entdeckung von Mustern und Zusammenhängen in Daten. Ausreichende Datenqualität, Umfang und zeitliche Validierung statt starrer sechs Monate.",
+    "formulaOrRule": "Ausreichende Datenqualität, Umfang und zeitliche Validierung statt starrer sechs Monate.",
+    "practicalExample": "Synthetische Demo: Historie vorhanden im abgegrenzten Lifecycle-Szenario; Ausreichende Datenqualität, Umfang und zeitliche Validierung statt starrer sechs Monate.",
+    "keyTakeaway": "Ausreichende Datenqualität, Umfang und zeitliche Validierung statt starrer sechs Monate.",
+    "searchTags": [
+      "Data Mining",
+      "Musterentdeckung",
+      "Datenmusteranalyse",
+      "Wissensgewinnung aus Daten",
+      "Data Mining B2B 2026"
+    ],
+    "thesaurus": [
+      "Musterentdeckung",
+      "Datenmusteranalyse",
+      "Wissensgewinnung aus Daten"
+    ],
+    "sources": [
+      {
+        "title": "IBM Data Warehouse",
+        "url": "https://www.ibm.com/think/topics/data-warehouse"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-win-rate",
+    "term": "Win Rate",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Anteil gewonnener an abgeschlossenen Opportunities derselben Kohorte.",
+    "detailedExplanation": "Anteil gewonnener an abgeschlossenen Opportunities derselben Kohorte. Won / (Won + Lost); offene Deals ausschließen, Nenner 0 nicht definiert.",
+    "formulaOrRule": "Won / (Won + Lost); offene Deals ausschließen, Nenner 0 nicht definiert.",
+    "practicalExample": "Synthetische Demo: abgeschlossene Deals im abgegrenzten Lifecycle-Szenario; Won / (Won + Lost); offene Deals ausschließen, Nenner 0 nicht definiert.",
+    "keyTakeaway": "Won / (Won + Lost); offene Deals ausschließen, Nenner 0 nicht definiert.",
+    "searchTags": [
+      "Win Rate",
+      "Gewinnquote",
+      "Abschlussquote gewonnener Deals",
+      "Opportunity-Erfolgsquote",
+      "Win Rate nach Stage"
+    ],
+    "thesaurus": [
+      "Gewinnquote",
+      "Abschlussquote gewonnener Deals",
+      "Opportunity-Erfolgsquote"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce Sales Pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-sales-velocity",
+    "term": "Sales Velocity",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Erwarteter Umsatz pro Zeiteinheit aus qualifizierten Opportunities.",
+    "detailedExplanation": "Erwarteter Umsatz pro Zeiteinheit aus qualifizierten Opportunities. Anzahl × mittlerer Dealwert × Win Rate / mittlere Zyklusdauer; Dauer positiv.",
+    "formulaOrRule": "Anzahl × mittlerer Dealwert × Win Rate / mittlere Zyklusdauer; Dauer positiv.",
+    "practicalExample": "Synthetische Demo: Opportunity Daten im abgegrenzten Lifecycle-Szenario; Anzahl × mittlerer Dealwert × Win Rate / mittlere Zyklusdauer; Dauer positiv.",
+    "keyTakeaway": "Anzahl × mittlerer Dealwert × Win Rate / mittlere Zyklusdauer; Dauer positiv.",
+    "searchTags": [
+      "Sales Velocity",
+      "Vertriebsgeschwindigkeit",
+      "Pipeline Velocity",
+      "Umsatzgeschwindigkeit",
+      "Sales Velocity Formel"
+    ],
+    "thesaurus": [
+      "Vertriebsgeschwindigkeit",
+      "Pipeline Velocity",
+      "Umsatzgeschwindigkeit"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce Sales Pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-pipeline-coverage",
+    "term": "Pipeline Coverage Ratio",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Verhältnis offenen Pipeline-Werts zum verbleibenden Umsatzziel im gleichen Zeitraum.",
+    "detailedExplanation": "Verhältnis offenen Pipeline-Werts zum verbleibenden Umsatzziel im gleichen Zeitraum. Pipelinewert / positives Ziel; 3x–4x ist eine zu prüfende Planungsannahme.",
+    "formulaOrRule": "Pipelinewert / positives Ziel; 3x–4x ist eine zu prüfende Planungsannahme.",
+    "practicalExample": "Synthetische Demo: Umsatzziel im abgegrenzten Lifecycle-Szenario; Pipelinewert / positives Ziel; 3x–4x ist eine zu prüfende Planungsannahme.",
+    "keyTakeaway": "Pipelinewert / positives Ziel; 3x–4x ist eine zu prüfende Planungsannahme.",
+    "searchTags": [
+      "Pipeline Coverage Ratio",
+      "Pipeline-Abdeckung",
+      "Umsatzzielabdeckung",
+      "Coverage Ratio",
+      "Pipeline Coverage Ratio B2B"
+    ],
+    "thesaurus": [
+      "Pipeline-Abdeckung",
+      "Umsatzzielabdeckung",
+      "Coverage Ratio"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce Sales Pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-nrr",
+    "term": "Net Revenue Retention (NRR)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Umsatzbindung einer bestehenden Kundenkohorte einschließlich Expansion, Kontraktion und Churn.",
+    "detailedExplanation": "Umsatzbindung einer bestehenden Kundenkohorte einschließlich Expansion, Kontraktion und Churn. (Startumsatz + Expansion − Kontraktion − Churn) / Startumsatz; Neukunden ausschließen.",
+    "formulaOrRule": "(Startumsatz + Expansion − Kontraktion − Churn) / Startumsatz; Neukunden ausschließen.",
+    "practicalExample": "Synthetische Demo: Bestandskundenkohorte im abgegrenzten Lifecycle-Szenario; (Startumsatz + Expansion − Kontraktion − Churn) / Startumsatz; Neukunden ausschließen.",
+    "keyTakeaway": "(Startumsatz + Expansion − Kontraktion − Churn) / Startumsatz; Neukunden ausschließen.",
+    "searchTags": [
+      "Net Revenue Retention (NRR)",
+      "NRR",
+      "Nettoumsatzbindung",
+      "Netto-Umsatzretention",
+      "NRR SaaS Berechnung"
+    ],
+    "thesaurus": [
+      "NRR",
+      "Nettoumsatzbindung",
+      "Netto-Umsatzretention"
+    ],
+    "sources": [
+      {
+        "title": "Stripe Net Revenue Retention",
+        "url": "https://stripe.com/resources/more/net-revenue-retention"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-magic-number",
+    "term": "SaaS Magic Number",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Kennzahl zur Effizienz von Sales- und Marketingausgaben anhand der Veränderung wiederkehrender Umsätze.",
+    "detailedExplanation": "Kennzahl zur Effizienz von Sales- und Marketingausgaben anhand der Veränderung wiederkehrender Umsätze. 4 × (MRR-basierter Quartalsumsatz aktuell − vorher) / S&M Vorquartal, oder annualisierte ARR-Differenz / S&M; nicht doppelt annualisieren.",
+    "formulaOrRule": "4 × (MRR-basierter Quartalsumsatz aktuell − vorher) / S&M Vorquartal, oder annualisierte ARR-Differenz / S&M; nicht doppelt annualisieren.",
+    "practicalExample": "Synthetische Demo: Quartalsdaten im abgegrenzten Lifecycle-Szenario; 4 × (MRR-basierter Quartalsumsatz aktuell − vorher) / S&M Vorquartal, oder annualisierte ARR-Differenz / S&M; nicht doppelt annualisieren.",
+    "keyTakeaway": "4 × (MRR-basierter Quartalsumsatz aktuell − vorher) / S&M Vorquartal, oder annualisierte ARR-Differenz / S&M; nicht doppelt annualisieren.",
+    "searchTags": [
+      "SaaS Magic Number",
+      "Magic Number",
+      "SaaS-Vertriebseffizienz",
+      "Revenue Efficiency Ratio",
+      "Magic Number SaaS"
+    ],
+    "thesaurus": [
+      "Magic Number",
+      "SaaS-Vertriebseffizienz",
+      "Revenue Efficiency Ratio"
+    ],
+    "sources": [
+      {
+        "title": "Stripe SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-cac-payback",
+    "term": "CAC Payback Period",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Zeitraum bis der Deckungsbeitrag eines Kunden die Akquisitionskosten deckt.",
+    "detailedExplanation": "Zeitraum bis der Deckungsbeitrag eines Kunden die Akquisitionskosten deckt. CAC / monatlicher positiver Kunden-Deckungsbeitrag; <12 Monate nur Hypothese.",
+    "formulaOrRule": "CAC / monatlicher positiver Kunden-Deckungsbeitrag; <12 Monate nur Hypothese.",
+    "practicalExample": "Synthetische Demo: Preis und Kosten im abgegrenzten Lifecycle-Szenario; CAC / monatlicher positiver Kunden-Deckungsbeitrag; <12 Monate nur Hypothese.",
+    "keyTakeaway": "CAC / monatlicher positiver Kunden-Deckungsbeitrag; <12 Monate nur Hypothese.",
+    "searchTags": [
+      "CAC Payback Period",
+      "CAC-Amortisationsdauer",
+      "Akquisitionskosten-Amortisation",
+      "Payback-Monate",
+      "CAC Payback SaaS"
+    ],
+    "thesaurus": [
+      "CAC-Amortisationsdauer",
+      "Akquisitionskosten-Amortisation",
+      "Payback-Monate"
+    ],
+    "sources": [
+      {
+        "title": "Stripe SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-hyperpersonalization",
+    "term": "Hyperpersonalisierung",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Datenbasierte individualisierte Kundenansprache; KI kann dabei unterstützen.",
+    "detailedExplanation": "Datenbasierte individualisierte Kundenansprache; KI kann dabei unterstützen. Nur zulässige Daten, Einwilligung soweit erforderlich und keine unerlaubten Profile.",
+    "formulaOrRule": "Nur zulässige Daten, Einwilligung soweit erforderlich und keine unerlaubten Profile.",
+    "practicalExample": "Synthetische Demo: zulässiges Segment im abgegrenzten Lifecycle-Szenario; Nur zulässige Daten, Einwilligung soweit erforderlich und keine unerlaubten Profile.",
+    "keyTakeaway": "Nur zulässige Daten, Einwilligung soweit erforderlich und keine unerlaubten Profile.",
+    "searchTags": [
+      "Hyperpersonalisierung",
+      "Hyperpersonalization",
+      "kontextspezifische Personalisierung",
+      "individuelle Ansprache",
+      "Hyperpersonalisierung B2B"
+    ],
+    "thesaurus": [
+      "Hyperpersonalization",
+      "kontextspezifische Personalisierung",
+      "individuelle Ansprache"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce Sales Pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-revenue-assurance",
+    "term": "Revenue Assurance",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Abgleich von vertraglich geschuldeten, gelieferten, abgerechneten und bezahlten Leistungen.",
+    "detailedExplanation": "Abgleich von vertraglich geschuldeten, gelieferten, abgerechneten und bezahlten Leistungen. Abweichung und Ursache bezogen auf gleiche Periode und Währung erfassen.",
+    "formulaOrRule": "Abweichung und Ursache bezogen auf gleiche Periode und Währung erfassen.",
+    "practicalExample": "Synthetische Demo: Billed vs Delivered im abgegrenzten Lifecycle-Szenario; Abweichung und Ursache bezogen auf gleiche Periode und Währung erfassen.",
+    "keyTakeaway": "Abweichung und Ursache bezogen auf gleiche Periode und Währung erfassen.",
+    "searchTags": [
+      "Revenue Assurance",
+      "Erlössicherung",
+      "Umsatzsicherung",
+      "Revenue-Control",
+      "Revenue Assurance B2B"
+    ],
+    "thesaurus": [
+      "Erlössicherung",
+      "Umsatzsicherung",
+      "Revenue-Control"
+    ],
+    "sources": [
+      {
+        "title": "Stripe SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-revenue-leakage",
+    "term": "Revenue Leakage",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Nicht realisierter vertraglich zustehender Erlös, etwa wegen fehlender Abrechnung.",
+    "detailedExplanation": "Nicht realisierter vertraglich zustehender Erlös, etwa wegen fehlender Abrechnung. Vertrags-, Liefer-, Rechnungs- und Zahlungsstatus separat prüfen.",
+    "formulaOrRule": "Vertrags-, Liefer-, Rechnungs- und Zahlungsstatus separat prüfen.",
+    "practicalExample": "Synthetische Demo: Abweichung Abrechnung im abgegrenzten Lifecycle-Szenario; Vertrags-, Liefer-, Rechnungs- und Zahlungsstatus separat prüfen.",
+    "keyTakeaway": "Vertrags-, Liefer-, Rechnungs- und Zahlungsstatus separat prüfen.",
+    "searchTags": [
+      "Revenue Leakage",
+      "Umsatzverlust",
+      "Erlösleckage",
+      "Abrechnungslücke",
+      "Revenue Leakage Detection"
+    ],
+    "thesaurus": [
+      "Umsatzverlust",
+      "Erlösleckage",
+      "Abrechnungslücke"
+    ],
+    "sources": [
+      {
+        "title": "Stripe SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-pricing-strategy",
+    "term": "Pricing Strategy",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Systematische Festlegung von Preisen und Preismodellen anhand Nutzen, Kosten, Nachfrage und Wettbewerb.",
+    "detailedExplanation": "Systematische Festlegung von Preisen und Preismodellen anhand Nutzen, Kosten, Nachfrage und Wettbewerb. Preisannahmen und tatsächlich freigegebene Preise trennen.",
+    "formulaOrRule": "Preisannahmen und tatsächlich freigegebene Preise trennen.",
+    "practicalExample": "Synthetische Demo: Produktkandidat im abgegrenzten Lifecycle-Szenario; Preisannahmen und tatsächlich freigegebene Preise trennen.",
+    "keyTakeaway": "Preisannahmen und tatsächlich freigegebene Preise trennen.",
+    "searchTags": [
+      "Pricing Strategy",
+      "Preisstrategie",
+      "Preismodellstrategie",
+      "Preispositionierung",
+      "Pricing Strategy B2B"
+    ],
+    "thesaurus": [
+      "Preisstrategie",
+      "Preismodellstrategie",
+      "Preispositionierung"
+    ],
+    "sources": [
+      {
+        "title": "Stripe SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-uat",
+    "term": "User Acceptance Testing (UAT)",
+    "category": "DELIVERY_GOVERNANCE",
+    "categoryLabel": "Delivery & Governance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Prüfung einer Lösung aus Sicht ihrer vorgesehenen Nutzer anhand definierter Akzeptanzkriterien.",
+    "detailedExplanation": "Prüfung einer Lösung aus Sicht ihrer vorgesehenen Nutzer anhand definierter Akzeptanzkriterien. Synthetische Tests und tatsächliche Nutzerabnahme getrennt ausweisen.",
+    "formulaOrRule": "Synthetische Tests und tatsächliche Nutzerabnahme getrennt ausweisen.",
+    "practicalExample": "Synthetische Demo: Abnahme im abgegrenzten Lifecycle-Szenario; Synthetische Tests und tatsächliche Nutzerabnahme getrennt ausweisen.",
+    "keyTakeaway": "Synthetische Tests und tatsächliche Nutzerabnahme getrennt ausweisen.",
+    "searchTags": [
+      "User Acceptance Testing (UAT)",
+      "UAT",
+      "Benutzerabnahmetest",
+      "fachlicher Abnahmetest",
+      "UAT Akzeptanztest"
+    ],
+    "thesaurus": [
+      "UAT",
+      "Benutzerabnahmetest",
+      "fachlicher Abnahmetest"
+    ],
+    "sources": [
+      {
+        "title": "IIBA glossary",
+        "url": "https://production.iiba.org/career-resources/a-business-analysis-professionals-foundation-for-success/babok/glossary/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-arr",
+    "term": "Annual Recurring Revenue (ARR)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Auf Jahresbasis normalisierter wiederkehrender Umsatz aktiver Verträge.",
+    "detailedExplanation": "Auf Jahresbasis normalisierter wiederkehrender Umsatz aktiver Verträge. MRR × 12 nur bei konsistenter Normalisierung; Einmalumsatz ausschließen.",
+    "formulaOrRule": "MRR × 12 nur bei konsistenter Normalisierung; Einmalumsatz ausschließen.",
+    "practicalExample": "Synthetische Demo: Abonnements im abgegrenzten Lifecycle-Szenario; MRR × 12 nur bei konsistenter Normalisierung; Einmalumsatz ausschließen.",
+    "keyTakeaway": "MRR × 12 nur bei konsistenter Normalisierung; Einmalumsatz ausschließen.",
+    "searchTags": [
+      "Annual Recurring Revenue (ARR)",
+      "ARR",
+      "jährlich wiederkehrender Umsatz",
+      "annualisierter Abonnementumsatz",
+      "ARR SaaS Berechnung"
+    ],
+    "thesaurus": [
+      "ARR",
+      "jährlich wiederkehrender Umsatz",
+      "annualisierter Abonnementumsatz"
+    ],
+    "sources": [
+      {
+        "title": "Stripe SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-gross-margin",
+    "term": "Gross Margin",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Anteil des Nettoerlöses nach direkt zurechenbaren Leistungskosten.",
+    "detailedExplanation": "Anteil des Nettoerlöses nach direkt zurechenbaren Leistungskosten. (Nettoerlös − Leistungskosten) / Nettoerlös bei positivem Erlös.",
+    "formulaOrRule": "(Nettoerlös − Leistungskosten) / Nettoerlös bei positivem Erlös.",
+    "practicalExample": "Synthetische Demo: Kostenbasis im abgegrenzten Lifecycle-Szenario; (Nettoerlös − Leistungskosten) / Nettoerlös bei positivem Erlös.",
+    "keyTakeaway": "(Nettoerlös − Leistungskosten) / Nettoerlös bei positivem Erlös.",
+    "searchTags": [
+      "Gross Margin",
+      "Bruttomarge",
+      "Rohertragsmarge",
+      "Bruttogewinnmarge",
+      "Gross Margin SaaS"
+    ],
+    "thesaurus": [
+      "Bruttomarge",
+      "Rohertragsmarge",
+      "Bruttogewinnmarge"
+    ],
+    "sources": [
+      {
+        "title": "Stripe SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-unit-economics",
+    "term": "Unit Economics",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Wirtschaftliche Betrachtung pro definierter Einheit, etwa Kunde oder Bestellung.",
+    "detailedExplanation": "Wirtschaftliche Betrachtung pro definierter Einheit, etwa Kunde oder Bestellung. Erlöse, variable Kosten und Akquisition ohne Doppelzählung vergleichen.",
+    "formulaOrRule": "Erlöse, variable Kosten und Akquisition ohne Doppelzählung vergleichen.",
+    "practicalExample": "Synthetische Demo: Business Case im abgegrenzten Lifecycle-Szenario; Erlöse, variable Kosten und Akquisition ohne Doppelzählung vergleichen.",
+    "keyTakeaway": "Erlöse, variable Kosten und Akquisition ohne Doppelzählung vergleichen.",
+    "searchTags": [
+      "Unit Economics",
+      "Stückökonomie",
+      "Einheitenwirtschaftlichkeit",
+      "Wirtschaftlichkeit pro Einheit",
+      "Unit Economics B2B"
+    ],
+    "thesaurus": [
+      "Stückökonomie",
+      "Einheitenwirtschaftlichkeit",
+      "Wirtschaftlichkeit pro Einheit"
+    ],
+    "sources": [
+      {
+        "title": "Stripe SaaS metrics",
+        "url": "https://stripe.com/resources/more/essential-saas-metrics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-opportunity",
+    "term": "Opportunity",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Konkrete potenzielle Verkaufschance mit dokumentiertem Status.",
+    "detailedExplanation": "Konkrete potenzielle Verkaufschance mit dokumentiertem Status. Nicht als Abschluss oder Umsatz zählen.",
+    "formulaOrRule": "Nicht als Abschluss oder Umsatz zählen.",
+    "practicalExample": "Synthetische Demo: Vertriebspipeline im abgegrenzten Lifecycle-Szenario; Nicht als Abschluss oder Umsatz zählen.",
+    "keyTakeaway": "Nicht als Abschluss oder Umsatz zählen.",
+    "searchTags": [
+      "Opportunity",
+      "Verkaufschance",
+      "qualifizierte Verkaufschance",
+      "Deal-Kandidat",
+      "Opportunity Sales B2B"
+    ],
+    "thesaurus": [
+      "Verkaufschance",
+      "qualifizierte Verkaufschance",
+      "Deal-Kandidat"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce Sales Pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-sales-cycle",
+    "term": "Sales Cycle",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Zeitspanne zwischen definiertem Start einer Verkaufschance und Abschluss.",
+    "detailedExplanation": "Zeitspanne zwischen definiertem Start einer Verkaufschance und Abschluss. Einheitliche Start-/Endereignisse und Kohorten definieren.",
+    "formulaOrRule": "Einheitliche Start-/Endereignisse und Kohorten definieren.",
+    "practicalExample": "Synthetische Demo: Verkaufsdauer im abgegrenzten Lifecycle-Szenario; Einheitliche Start-/Endereignisse und Kohorten definieren.",
+    "keyTakeaway": "Einheitliche Start-/Endereignisse und Kohorten definieren.",
+    "searchTags": [
+      "Sales Cycle",
+      "Verkaufszyklus",
+      "Vertriebszyklus",
+      "Abschlussdauer",
+      "Sales Cycle B2B"
+    ],
+    "thesaurus": [
+      "Verkaufszyklus",
+      "Vertriebszyklus",
+      "Abschlussdauer"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce Sales Pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "growth-forecast",
+    "term": "Sales Forecast",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Schätzung künftiger Verkaufsresultate mit Annahmen und Unsicherheit.",
+    "detailedExplanation": "Schätzung künftiger Verkaufsresultate mit Annahmen und Unsicherheit. Modellprognose ergänzt menschlichen Forecast, überschreibt ihn nicht ungeprüft.",
+    "formulaOrRule": "Modellprognose ergänzt menschlichen Forecast, überschreibt ihn nicht ungeprüft.",
+    "practicalExample": "Synthetische Demo: Opportunity Prognose im abgegrenzten Lifecycle-Szenario; Modellprognose ergänzt menschlichen Forecast, überschreibt ihn nicht ungeprüft.",
+    "keyTakeaway": "Modellprognose ergänzt menschlichen Forecast, überschreibt ihn nicht ungeprüft.",
+    "searchTags": [
+      "Sales Forecast",
+      "Vertriebsprognose",
+      "Umsatzforecast",
+      "Absatzprognose",
+      "Sales Forecast B2B"
+    ],
+    "thesaurus": [
+      "Vertriebsprognose",
+      "Umsatzforecast",
+      "Absatzprognose"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce Sales Pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
   }
 ]

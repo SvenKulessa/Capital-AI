@@ -156,3 +156,30 @@ export function reconcileXConversionCandidates(raw:unknown) {
     providerAuthentication:'NOT_PROVEN',publicPublishAllowed:false,costActivationAllowed:false,
     providerCalls:0,automaticChanges:false});
 }
+
+/** Offline funnel candidate evaluation. No provider authentication, rights or publication. */
+const stageCount = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable();
+const stageEvidence = z.object({
+  stage: z.enum(['TOFU','MOFU','BOFU','PURCHASE','FULFILLMENT','RETENTION']),
+  population: z.string().min(1).max(120),
+  source: z.enum(['GA4','GSC','CRM','STRIPE_RECEIPT','LICENSE_RECEIPT','SUPPORT_COHORT']),
+  evidenceRef: z.string().min(1).max(200).nullable(),
+  start: z.string().datetime(), end: z.string().datetime(),
+  eligible: stageCount, converted: stageCount,
+  consent: z.enum(['RECORDED','NOT_REQUIRED','NOT_PROVEN']),
+  attributionModel: z.string().min(1).max(120),
+}).strict();
+
+export function evaluateFunnelConversionCandidate(raw: unknown) {
+  const s = stageEvidence.parse(raw);
+  if (Date.parse(s.start) >= Date.parse(s.end)) throw Error('CONVERSION_WINDOW_INVALID');
+  if (s.eligible !== null && s.converted !== null && s.converted > s.eligible) throw Error('CONVERSION_COUNTS_INVALID');
+  if (s.stage === 'PURCHASE' && s.source !== 'STRIPE_RECEIPT') throw Error('PURCHASE_RECEIPT_REQUIRED');
+  if (s.stage === 'FULFILLMENT' && s.source !== 'LICENSE_RECEIPT') throw Error('LICENSE_RECEIPT_REQUIRED');
+  const calculable = s.eligible !== null && s.eligible > 0 && s.converted !== null &&
+    s.evidenceRef !== null && s.consent !== 'NOT_PROVEN';
+  return {schema:'CAPITAL_AI_FUNNEL_CONVERSION_CANDIDATE@1',stage:s.stage,
+    candidateRate:calculable ? s.converted! / s.eligible! : null,
+    status:calculable ? 'SOURCE_RECORDED_NOT_AUTHENTICATED' : 'NOT_PROVEN',
+    verifiedRate:null,providerAuthentication:'NOT_PROVEN',publicPublishAllowed:false,providerCalls:0};
+}

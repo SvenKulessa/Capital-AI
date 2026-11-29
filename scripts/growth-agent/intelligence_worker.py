@@ -20,7 +20,12 @@ def main():
         raise SystemExit("LEGACY_NATS_ENV_NOT_ADMITTED")
     if os.environ.get("CAI_CONTROLLER_ENABLED", "false") != "false":
         raise SystemExit("CONTROLLER_ISOLATION_NOT_PROVEN")
-    # Existing worker enforces actual mount, owner, mode and provider credential denial.
+    # Check the intended missing-mount boundary before importing or executing the worker.
+    if os.environ.get("CAPITAL_AI_OFFLINE_WORKER_ENABLED") != "true":
+        raise SystemExit("OFFLINE_WORKER_DISABLED")
+    if not os.path.ismount("/var/lib/capital-ai-agent"):
+        raise SystemExit("persistent worker mount not proven")
+    # Existing worker independently enforces actual mount, owner, mode and provider credential denial.
     os.execv(sys.executable, [sys.executable, OFFLINE, "--serve"])
 
 
