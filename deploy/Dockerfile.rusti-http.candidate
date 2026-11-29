@@ -1,0 +1,13 @@
+# Candidate only: intentionally fails until reviewed Cargo.lock is committed.
+FROM rust:1.100.0-alpine3.23@sha256:9577a4edf61be25721f5fa4006ad463b83ea52c0a17c6e6b673c72c794aee738 AS build
+WORKDIR /workspace
+COPY services/provider-bridge-rs/http-candidate/Cargo.toml services/provider-bridge-rs/http-candidate/Cargo.lock ./
+COPY services/provider-bridge-rs/http-candidate/src ./src
+RUN cargo test --locked && cargo build --release --locked
+FROM scratch
+COPY --from=build /workspace/Cargo.toml /workspace/Cargo.lock /usr/share/capital-ai/
+COPY --from=build --chown=65532:65532 /workspace/target/release/capital-ai-rusti-http /usr/local/bin/capital-ai-rusti-http
+ENV RUSTI_HTTP_MODE=offline
+USER 65532:65532
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/local/bin/capital-ai-rusti-http"]

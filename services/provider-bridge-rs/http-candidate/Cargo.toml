@@ -1,0 +1,24 @@
+[package]
+name = "capital-ai-rusti-http"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+license = "MIT"
+
+[dependencies]
+axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+tokio = { version = "=1.53.2", features = ["macros", "rt-multi-thread", "net", "signal"] }
+rusqlite = { version = "=0.43.0", features = ["bundled"] }
+serde_json = "=1.0.151"
+sha2 = "=0.10.9"
+subtle = "=2.6.1"
+
+[dev-dependencies]
+tower = { version = "=0.5.2", features = ["util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
