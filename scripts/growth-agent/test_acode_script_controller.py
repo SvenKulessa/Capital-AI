@@ -4,7 +4,6 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
 
 import acode_script_runner as r
 import acode_script_controller as c
@@ -12,14 +11,14 @@ import acode_script_controller as c
 @unittest.skipUnless(shutil.which("openssl")=="/usr/bin/openssl","system OpenSSL unavailable")
 class ControllerRoundtripTests(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory()
+        # Use a process-owned private fixture below the existing home, not shared /tmp.
+        self.tmp=tempfile.TemporaryDirectory(prefix="cai-controller-test-",dir=Path.home())
         self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name)
         self.controller=self.root/"controller"; self.controller.mkdir(mode=0o700)
         self.device=self.root/"device"; self.device.mkdir(mode=0o700)
-        # Temporary fixture isolation only, not a test of production ancestor ownership.
-        self.patcher=patch.object(r,"secure_root")
-        self.patcher.start(); self.addCleanup(self.patcher.stop)
+        r.secure_root(self.controller)
+        r.secure_root(self.device)
         self.base="a"*40; self.did="device_1234567890"
         self.owner_pub=self.keypair(self.controller,"controller-signing")
         self.device_pub=self.keypair(self.device,"device-signing")
