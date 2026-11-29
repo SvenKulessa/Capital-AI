@@ -327,3 +327,20 @@ test('bare resume CLI outputs context requirement rather than a worker execution
   assert.equal(route.executionStarted, false);
   assert.equal(route.primaryDomain, null);
 });
+
+test('lifecycle routing maps canonical terms and seven phases without granting execution',()=>{
+ const contract=readJson('../contracts/growth/IDEA_TO_REVENUE_LIFECYCLE@1.json');
+ const terms=new Set(readJson('../shared/researched-vocabulary.json').map(t=>t.id));
+ const ids=contract.phases.map(p=>p.id);
+ assert.deepEqual(ids,['P1','P2','P3','P4','P5','P6','P7']);
+ for(const t of contract.terminology){assert.ok(terms.has(t.vocabularyId));assert.ok(t.phases.length&&t.phases.every(p=>ids.includes(p)));assert.ok(t.seo&&t.action&&t.trigger);}
+ for(const p of contract.phases)assert.deepEqual(p.terms,contract.terminology.filter(t=>t.phases.includes(p.id)).map(t=>t.vocabularyId));
+ const plan=selectSkillPlan('Implementiere DMAIC für Sales Velocity', {domain:'GROWTH'});
+ assert.ok(plan.lifecycleRoute.termIds.includes('growth-dmaic'));
+ assert.ok(plan.lifecycleRoute.termIds.includes('growth-sales-velocity'));
+ assert.equal(plan.lifecycleRoute.phase,'P1');
+ assert.equal(plan.lifecycleRoute.executionStarted,false);
+ assert.equal(plan.lifecycleRoute.permissionExpansion,false);
+ assert.equal(plan.lifecycleRoute.commercialActivation,false);
+ assert.equal(selectSkillPlan('Ein unklares Problem',{domain:'PLATFORM'}).lifecycleRoute,undefined);
+});
