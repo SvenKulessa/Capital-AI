@@ -2165,5 +2165,838 @@
       }
     ],
     "reviewedAt": "2026-11-06"
+  },
+  {
+    "id": "revops-sales-funnel",
+    "term": "Sales Funnel",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Phasenmodell vom Erstkontakt bis zum Kauf, das Übergänge und Abbrüche sichtbar macht.",
+    "detailedExplanation": "TOFU umfasst Awareness, MOFU Interest und Consideration, BOFU Decision und Action. Customer Journey und Sales Pipeline sind verwandte, aber eigenständige Konzepte.",
+    "formulaOrRule": "Stufenkonversion = nächste Stufe / vorherige Stufe × 100 %.",
+    "practicalExample": "Synthetisches Beispiel: Von 100 Leads werden 20 zu Kunden; Gesamtkonversion 20 %.",
+    "keyTakeaway": "Optimiert den größten belegten Engpass.",
+    "searchTags": [
+      "Sales Funnel",
+      "Verkaufstrichter",
+      "Conversion Funnel",
+      "Vertriebsfunnel",
+      "Sales Funnel Definition",
+      "B2B Sales Funnel 2026",
+      "Vertriebstrichter Optimierung"
+    ],
+    "thesaurus": [
+      "Verkaufstrichter",
+      "Conversion Funnel",
+      "Vertriebsfunnel"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Sales Funnel",
+        "url": "https://www.salesforce.com/sales/funnel/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-lead-scoring",
+    "term": "Lead Scoring",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Bewertung von Interessenten anhand definierter Eignungs- und Verhaltenskriterien.",
+    "detailedExplanation": "Fit und Engagement getrennt bewerten; Schwellen anhand tatsächlicher Übergänge kalibrieren. Ein Score ist kein Kaufnachweis.",
+    "formulaOrRule": "Score = gewichtete Fit- und Engagement-Merkmale.",
+    "practicalExample": "Synthetisches Beispiel: Ein passendes Unternehmen mit Demoanfrage erhält einen hohen Prüfscore.",
+    "keyTakeaway": "Score erklärt Priorität, ersetzt keine Qualifikation.",
+    "searchTags": [
+      "Lead Scoring",
+      "Lead-Bewertung",
+      "Interessentenbewertung",
+      "Automated Scoring",
+      "Lead Scoring B2B",
+      "KI Lead Scoring 2026"
+    ],
+    "thesaurus": [
+      "Lead-Bewertung",
+      "Interessentenbewertung",
+      "Automated Scoring"
+    ],
+    "sources": [
+      {
+        "title": "HubSpot – Lead scoring",
+        "url": "https://knowledge.hubspot.com/scoring/understand-the-lead-scoring-tool"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-mql",
+    "term": "MQL (Marketing Qualified Lead)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Interessent, der definierte Marketing-Qualifikationskriterien erfüllt.",
+    "detailedExplanation": "Marketing übergibt nur nachvollziehbar qualifizierte Leads an den Vertrieb; der SQL-Status ist eine eigene Entscheidung.",
+    "formulaOrRule": "MQL-Rate = MQL / Leads × 100 %.",
+    "practicalExample": "Synthetisches Beispiel: Ein Lead erfüllt das ICP und zeigt qualifiziertes Interesse.",
+    "keyTakeaway": "MQL ist nicht automatisch verkaufsbereit.",
+    "searchTags": [
+      "MQL (Marketing Qualified Lead)",
+      "Marketing Qualified Lead",
+      "marketingqualifizierter Lead",
+      "Marketing-Lead mit Qualifikation",
+      "MQL SQL Unterschied",
+      "Marketing Qualified Lead"
+    ],
+    "thesaurus": [
+      "Marketing Qualified Lead",
+      "marketingqualifizierter Lead",
+      "Marketing-Lead mit Qualifikation"
+    ],
+    "sources": [
+      {
+        "title": "HubSpot – Lifecycle stages",
+        "url": "https://knowledge.hubspot.com/records/use-lifecycle-stages"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-sql",
+    "term": "SQL (Sales Qualified Lead)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Interessent, dessen Verkaufsrelevanz durch den Vertrieb anhand festgelegter Kriterien bestätigt wurde.",
+    "detailedExplanation": "Prüfe Bedarf, Passung und nächsten vereinbarten Schritt; SQL ist keine Datenbankabfragesprache in diesem Kontext.",
+    "formulaOrRule": "MQL-zu-SQL-Rate = SQL / MQL × 100 %.",
+    "practicalExample": "Synthetisches Beispiel: Nach einem qualifizierenden Gespräch wird der Lead als SQL akzeptiert.",
+    "keyTakeaway": "Statuswechsel benötigt nachprüfbare Kriterien.",
+    "searchTags": [
+      "SQL (Sales Qualified Lead)",
+      "Sales Qualified Lead",
+      "vertriebsqualifizierter Lead",
+      "vom Vertrieb qualifizierter Interessent",
+      "MQL SQL Unterschied",
+      "Sales Qualified Lead"
+    ],
+    "thesaurus": [
+      "Sales Qualified Lead",
+      "vertriebsqualifizierter Lead",
+      "vom Vertrieb qualifizierter Interessent"
+    ],
+    "sources": [
+      {
+        "title": "HubSpot – Lifecycle stages",
+        "url": "https://knowledge.hubspot.com/records/use-lifecycle-stages"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-revops",
+    "term": "RevOps (Revenue Operations)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Koordination von Marketing, Vertrieb, Customer Success und Finance entlang des Umsatzlebenszyklus.",
+    "detailedExplanation": "Gemeinsame Daten, Verantwortlichkeiten und Kennzahlen verbinden Akquise, Vertragsabschluss, Betreuung und Erneuerung.",
+    "formulaOrRule": "Gemeinsame KPI-Definitionen + Evidence + Prozessverantwortung.",
+    "practicalExample": "Synthetisches Beispiel: Marketing und Vertrieb verwenden dieselbe Lead-Qualifikation.",
+    "keyTakeaway": "RevOps reduziert Übergabeverluste.",
+    "searchTags": [
+      "RevOps (Revenue Operations)",
+      "Revenue Operations",
+      "Umsatzoperationen",
+      "Umsatzprozesssteuerung",
+      "RevOps Einführung",
+      "Revenue Operations B2B 2026"
+    ],
+    "thesaurus": [
+      "Revenue Operations",
+      "Umsatzoperationen",
+      "Umsatzprozesssteuerung"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Revenue Operations",
+        "url": "https://www.salesforce.com/eu/sales/revenue-lifecycle-management/what-is-revenue-operations/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-cac",
+    "term": "CAC (Customer Acquisition Cost)",
+    "category": "FINTECH",
+    "categoryLabel": "FinTech & Finanzinfrastruktur",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Zurechenbare Marketing- und Vertriebskosten je neu gewonnenem Kunden.",
+    "detailedExplanation": "Zeitraum, Kohorte und Kostengrenze definieren. Onboarding getrennt ausweisen oder ausdrücklich in einer erweiterten Kennzahl erfassen.",
+    "formulaOrRule": "CAC = Akquisekosten / Neukunden; bei null Neukunden nicht definiert.",
+    "practicalExample": "Synthetisches Beispiel: 600 EUR Akquisekosten / 10 Neukunden = 60 EUR.",
+    "keyTakeaway": "CAC benötigt konsistente Attribution.",
+    "searchTags": [
+      "CAC (Customer Acquisition Cost)",
+      "Customer Acquisition Cost",
+      "Akquisekosten",
+      "Kosten pro Neukunde",
+      "CAC Kosten Akquise",
+      "CAC LTV Ratio"
+    ],
+    "thesaurus": [
+      "Customer Acquisition Cost",
+      "Akquisekosten",
+      "Kosten pro Neukunde"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – CAC in SaaS",
+        "url": "https://stripe.com/resources/more/cac-in-saas"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-ltv-clv",
+    "term": "LTV / CLV (Customer Lifetime Value)",
+    "category": "FINTECH",
+    "categoryLabel": "FinTech & Finanzinfrastruktur",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Erwarteter wirtschaftlicher Wert eines Kunden über die Kundenbeziehung.",
+    "detailedExplanation": "Umsatz-LTV und margenbereinigten LTV getrennt kennzeichnen; Frequenz und Lebensdauer müssen dieselbe Zeiteinheit verwenden.",
+    "formulaOrRule": "Umsatz-LTV = AOV × Kaufhäufigkeit × Lebensdauer; Bruttogewinn-LTV = Umsatz-LTV × Bruttomarge.",
+    "practicalExample": "Synthetisches Beispiel: 20 EUR monatlich × 24 Monate × 0,8 = 384 EUR Bruttogewinn-LTV.",
+    "keyTakeaway": "Erwartungswert ist kein bereits realisierter Umsatz.",
+    "searchTags": [
+      "LTV / CLV (Customer Lifetime Value)",
+      "Customer Lifetime Value",
+      "Lifetime Value",
+      "Kundenlebenszeitwert",
+      "LTV CLV Ratio B2B",
+      "Customer Lifetime Value SaaS"
+    ],
+    "thesaurus": [
+      "Customer Lifetime Value",
+      "Lifetime Value",
+      "Kundenlebenszeitwert"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – Customer lifetime value",
+        "url": "https://stripe.com/resources/more/customer-lifetime-value"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-ltv-cac-ratio",
+    "term": "LTV:CAC Ratio",
+    "category": "FINTECH",
+    "categoryLabel": "FinTech & Finanzinfrastruktur",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Verhältnis des erwarteten Kundenwerts zu den Akquisekosten.",
+    "detailedExplanation": "Für Wirtschaftlichkeit möglichst margenbereinigten LTV verwenden. 3:1 ist eine kontextabhängige Orientierung, keine Freigabegrenze; 5:1 kann Unterinvestition anzeigen.",
+    "formulaOrRule": "Ratio = Bruttogewinn-LTV / CAC.",
+    "practicalExample": "Synthetisches Beispiel: 384 EUR / 96 EUR = 4:1.",
+    "keyTakeaway": "Marge, Payback und Datenqualität ergänzen die Ratio.",
+    "searchTags": [
+      "LTV:CAC Ratio",
+      "LTV CAC Ratio",
+      "Kundenwert-Akquisekosten-Verhältnis",
+      "Akquise-Effizienz",
+      "LTV CAC Ratio",
+      "Wirtschaftlichkeit Neukunde"
+    ],
+    "thesaurus": [
+      "LTV CAC Ratio",
+      "Kundenwert-Akquisekosten-Verhältnis",
+      "Akquise-Effizienz"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – CAC in SaaS",
+        "url": "https://stripe.com/resources/more/cac-in-saas"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-buyer-persona",
+    "term": "Buyer Persona",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Forschungsbasiertes Profil einer typischen kaufentscheidenden oder mitentscheidenden Person.",
+    "detailedExplanation": "Beschreibt Rolle, Aufgaben, Bedürfnisse und Entscheidungskriterien; das ICP beschreibt insbesondere passende Organisationen.",
+    "formulaOrRule": "Persona aus Interviews und belegten Beobachtungen ableiten.",
+    "practicalExample": "Synthetisches Beispiel: IT-Leitung benötigt nachvollziehbare Sicherheits- und Betriebsnachweise.",
+    "keyTakeaway": "Keine unbelegten Personenattribute erfinden.",
+    "searchTags": [
+      "Buyer Persona",
+      "Käuferpersona",
+      "Zielpersonenprofil",
+      "Käufertyp",
+      "Buyer Persona B2B",
+      "Zielpersonenprofil"
+    ],
+    "thesaurus": [
+      "Käuferpersona",
+      "Zielpersonenprofil",
+      "Käufertyp"
+    ],
+    "sources": [
+      {
+        "title": "HubSpot – Ideal Customer Profile",
+        "url": "https://www.hubspot.com/make-my-persona/ideal-customer-profile-template"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-icp",
+    "term": "ICP (Ideal Customer Profile)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Profil der Organisationen oder Kunden, die besonders gut zu einem Angebot passen.",
+    "detailedExplanation": "Kriterien können Branche, Größe, Anwendungsfall und Bedarf umfassen; von Buyer Persona unterscheiden.",
+    "formulaOrRule": "ICP-Fit anhand definierter Kriterien dokumentieren.",
+    "practicalExample": "Synthetisches Beispiel: Ein B2B-Angebot richtet sich an Organisationen mit passendem MDM-Bedarf.",
+    "keyTakeaway": "Passung und erreichbare Nachfrage separat validieren.",
+    "searchTags": [
+      "ICP (Ideal Customer Profile)",
+      "Ideal Customer Profile",
+      "Idealkundenprofil",
+      "Zielkundenprofil",
+      "ICP Zielgruppe",
+      "Ideal Customer Profile B2B"
+    ],
+    "thesaurus": [
+      "Ideal Customer Profile",
+      "Idealkundenprofil",
+      "Zielkundenprofil"
+    ],
+    "sources": [
+      {
+        "title": "HubSpot – Ideal Customer Profile",
+        "url": "https://www.hubspot.com/make-my-persona/ideal-customer-profile-template"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-sales-pipeline",
+    "term": "Pipeline / Sales Pipeline",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Bestand offener Verkaufschancen mit Stadium, erwartetem Wert und Abschlusswahrscheinlichkeit.",
+    "detailedExplanation": "Im Gegensatz zum Funnel bildet die Pipeline einzelne Opportunities und nächste Schritte ab.",
+    "formulaOrRule": "Gewichtete Pipeline = Summe aus Dealwert × Abschlusswahrscheinlichkeit.",
+    "practicalExample": "Synthetisches Beispiel: Eine Chance über 1000 EUR mit 30 % ergibt 300 EUR gewichteten Wert.",
+    "keyTakeaway": "Gewichteter Wert ist kein sicherer Umsatz.",
+    "searchTags": [
+      "Pipeline / Sales Pipeline",
+      "Vertriebs-Pipeline",
+      "Opportunity-Pipeline",
+      "Verkaufschancenbestand",
+      "Sales Pipeline Management",
+      "Vertriebspipeline"
+    ],
+    "thesaurus": [
+      "Vertriebs-Pipeline",
+      "Opportunity-Pipeline",
+      "Verkaufschancenbestand"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Sales pipeline",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-pipeline-basics/build-a-healthy-sales-pipeline"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-forecast-accuracy",
+    "term": "Forecast Accuracy",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Übereinstimmung einer vorab gespeicherten Prognose mit dem tatsächlichen Ergebnis.",
+    "detailedExplanation": "Prognoseversion, Zeitraum und Ist-Wert festhalten. Fehlermaß definieren; bei null Ist-Umsatz keine relative Prozentabweichung erzwingen.",
+    "formulaOrRule": "WAPE = Summe |Ist − Forecast| / Summe |Ist|; Nenner muss positiv sein.",
+    "practicalExample": "Synthetisches Beispiel: Forecast 1000 EUR, Ist 800 EUR: absolute Abweichung 200 EUR, WAPE 25 %.",
+    "keyTakeaway": "Nur eingefrorene Prognosen fair vergleichen.",
+    "searchTags": [
+      "Forecast Accuracy",
+      "Prognosegenauigkeit",
+      "Forecast-Genauigkeit",
+      "Vorhersagegüte",
+      "Umsatzprognose RevOps",
+      "Forecast Accuracy"
+    ],
+    "thesaurus": [
+      "Prognosegenauigkeit",
+      "Forecast-Genauigkeit",
+      "Vorhersagegüte"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Forecast performance",
+        "url": "https://trailhead.salesforce.com/content/learn/modules/sales-forecasting/track-sales-forecast-performance"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-win-rate",
+    "term": "Win Rate",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Anteil gewonnener an allen abgeschlossenen Verkaufschancen eines definierten Zeitraums.",
+    "detailedExplanation": "Offene Chancen nicht als verloren zählen; Anzahl- und wertbasierte Kennzahlen unterscheiden.",
+    "formulaOrRule": "Win Rate = Won / (Won + Lost) × 100 %.",
+    "practicalExample": "Synthetisches Beispiel: 3 gewonnene und 7 verlorene Chancen ergeben 30 %.",
+    "keyTakeaway": "Win Rate ist nicht jede Funnel-Konversion.",
+    "searchTags": [
+      "Win Rate",
+      "Abschlussquote",
+      "Gewinnquote",
+      "Schließquote",
+      "Win Rate Vertrieb",
+      "Abschlussquote"
+    ],
+    "thesaurus": [
+      "Abschlussquote",
+      "Gewinnquote",
+      "Schließquote"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Stage conversion",
+        "url": "https://help.salesforce.com/s/articleView?id=sales.sales_insights_stage_convert.htm&language=en_US&type=5"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-lead-nurturing",
+    "term": "Nurturing / Lead Nurturing",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Bedarfsgerechte Weiterentwicklung von Interessenten durch relevante Inhalte und Kontakte.",
+    "detailedExplanation": "Kanal, Kontaktgrundlage, Frequenz und Abmeldung beachten; Inhalte erst nach Freigabe versenden.",
+    "formulaOrRule": "Inhalt + Lifecycle-Stadium + zulässiger Kontaktkanal.",
+    "practicalExample": "Synthetisches Beispiel: Ein Interessent erhält nach erlaubter Anmeldung eine passende Produktdemo.",
+    "keyTakeaway": "Relevanz und Einwilligung vor Automatisierung.",
+    "searchTags": [
+      "Nurturing / Lead Nurturing",
+      "Lead-Pflege",
+      "Interessentenentwicklung",
+      "Lead Nurturing",
+      "Lead Nurturing B2B",
+      "Lead-Pflege"
+    ],
+    "thesaurus": [
+      "Lead-Pflege",
+      "Interessentenentwicklung",
+      "Lead Nurturing"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Lead nurturing",
+        "url": "https://www.salesforce.com/eu/sales/engagement-platform/what-is-lead-nurturing/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-hyperpersonalization",
+    "term": "Hyperpersonalisierung",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Sehr fein abgestimmte Inhalte oder Angebote anhand zulässig genutzter Kontextdaten.",
+    "detailedExplanation": "KI kann Varianten erzeugen; sensible Merkmale und unzulässige Profilbildung ausschließen. Wirkung kontrolliert messen.",
+    "formulaOrRule": "Kontext + zulässige Daten + Variantenprüfung.",
+    "practicalExample": "Synthetisches Beispiel: Eine Produktseite zeigt rollenbezogene, fachlich korrekte Inhalte.",
+    "keyTakeaway": "Personalisierung braucht Datenminimierung und Qualität.",
+    "searchTags": [
+      "Hyperpersonalisierung",
+      "Hyper-Personalisierung",
+      "Hyper-personalization",
+      "datenbasierte Individualisierung",
+      "Hyperpersonalisierung Marketing",
+      "KI Personalisierung"
+    ],
+    "thesaurus": [
+      "Hyper-Personalisierung",
+      "Hyper-personalization",
+      "datenbasierte Individualisierung"
+    ],
+    "sources": [
+      {
+        "title": "IBM – Hyperpersonalisierung",
+        "url": "https://www.ibm.com/de-de/think/topics/hyper-personalization"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-churn-rate",
+    "term": "Churn Rate",
+    "category": "FINTECH",
+    "categoryLabel": "FinTech & Finanzinfrastruktur",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Anteil der zu Periodenbeginn vorhandenen Kunden, die in der Periode verloren gehen.",
+    "detailedExplanation": "Kunden-Churn und Umsatz-Churn getrennt messen; Perioden und Kohorten festlegen.",
+    "formulaOrRule": "Customer Churn = verlorene Bestandskunden / Kunden zu Periodenbeginn × 100 %.",
+    "practicalExample": "Synthetisches Beispiel: 5 von 100 Bestandskunden gehen verloren: 5 % Churn.",
+    "keyTakeaway": "Retention ist ein eigener Umsatzhebel.",
+    "searchTags": [
+      "Churn Rate",
+      "Kundenabwanderungsrate",
+      "Kündigungsrate",
+      "Customer Churn",
+      "Churn Rate SaaS",
+      "Kundenabwanderung"
+    ],
+    "thesaurus": [
+      "Kundenabwanderungsrate",
+      "Kündigungsrate",
+      "Customer Churn"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – Churn and retention",
+        "url": "https://stripe.com/gb/resources/more/retention-rate-vs-churn-rate-what-businesses-need-to-know"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-sales-velocity",
+    "term": "Velocity (Sales Velocity)",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Erwarteter Umsatzfluss pro Zeiteinheit aus Anzahl Chancen, Dealwert, Win Rate und Zyklusdauer.",
+    "detailedExplanation": "Nicht mit Sales Cycle Length verwechseln; diese ist nur eine Eingangsgröße.",
+    "formulaOrRule": "Velocity = Chancen × mittlerer Dealwert × Win Rate / mittlere Zyklusdauer.",
+    "practicalExample": "Synthetisches Beispiel: 10 Chancen × 1000 EUR × 0,2 / 20 Tage = 100 EUR/Tag.",
+    "keyTakeaway": "Velocity ist ein Modellwert, keine Zahlung.",
+    "searchTags": [
+      "Velocity (Sales Velocity)",
+      "Sales Velocity",
+      "Vertriebsgeschwindigkeit",
+      "Pipeline-Umsatzgeschwindigkeit",
+      "Velocity Pipeline",
+      "Sales Velocity Formel"
+    ],
+    "thesaurus": [
+      "Sales Velocity",
+      "Vertriebsgeschwindigkeit",
+      "Pipeline-Umsatzgeschwindigkeit"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Sales velocity",
+        "url": "https://www.salesforce.com/blog/sales/sales-velocity/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-customer-success",
+    "term": "Customer Success / CS",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Proaktive Unterstützung von Kunden beim Erreichen ihrer gewünschten Ergebnisse mit dem Produkt.",
+    "detailedExplanation": "Onboarding, Adoption, Nutzenerreichung und Verlängerung gehören zum Lebenszyklus; Support allein genügt nicht.",
+    "formulaOrRule": "Adoption + messbarer Kundennutzen + Betreuung.",
+    "practicalExample": "Synthetisches Beispiel: Ein Kunde erreicht nach einer Einführung seinen vereinbarten Nutzungsmeilenstein.",
+    "keyTakeaway": "Kundenerfolg stützt Retention und Produktpflege.",
+    "searchTags": [
+      "Customer Success / CS",
+      "Customer Success Management",
+      "Kundenerfolgsmanagement",
+      "Kundenerfolg",
+      "Customer Success B2B",
+      "Customer Success Management"
+    ],
+    "thesaurus": [
+      "Customer Success Management",
+      "Kundenerfolgsmanagement",
+      "Kundenerfolg"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Customer Success",
+        "url": "https://www.salesforce.com/eu/small-business/what-is-customer-success/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-revenue-planning",
+    "term": "Revenue Planning",
+    "category": "FINTECH",
+    "categoryLabel": "FinTech & Finanzinfrastruktur",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Planung zukünftiger Umsatzziele, Ressourcen und Maßnahmen.",
+    "detailedExplanation": "Forecast beschreibt erwartete Ergebnisse; Planning beschreibt Ziele und Maßnahmen unter Szenarien.",
+    "formulaOrRule": "Plan = Ziel + Annahmen + Ressourcen + Zeitachse.",
+    "practicalExample": "Synthetisches Beispiel: Ein Quartalsplan enthält Akquise-, Retention- und Umsatzannahmen.",
+    "keyTakeaway": "Plan und Forecast nicht gleichsetzen.",
+    "searchTags": [
+      "Revenue Planning",
+      "Umsatzplanung",
+      "Erlösplanung",
+      "Revenue Plan",
+      "Revenue Planning",
+      "Umsatzplanung B2B"
+    ],
+    "thesaurus": [
+      "Umsatzplanung",
+      "Erlösplanung",
+      "Revenue Plan"
+    ],
+    "sources": [
+      {
+        "title": "Salesforce – Revenue forecasting",
+        "url": "https://www.salesforce.com/eu/sales/analytics/sales-forecasting-guide/"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-pricing-strategy",
+    "term": "Pricing Strategy",
+    "category": "FINTECH",
+    "categoryLabel": "FinTech & Finanzinfrastruktur",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Festlegung von Preisen, Angebotsstruktur und Abrechnung anhand Kundennutzen, Kosten und Markt.",
+    "detailedExplanation": "Value-based Pricing, Abonnement, Freemium und Nutzungsabrechnung getrennt prüfen; keine Preisaktivierung ohne Freigabe.",
+    "formulaOrRule": "Deckungsbeitrag = Nettoerlös − variable Kosten.",
+    "practicalExample": "Synthetisches Beispiel: Zwei Preisvarianten werden zunächst mit synthetischen Annahmen verglichen.",
+    "keyTakeaway": "Preisentscheidung benötigt Nutzen- und Margennachweise.",
+    "searchTags": [
+      "Pricing Strategy",
+      "Preisstrategie",
+      "Preisgestaltung",
+      "Preismodellstrategie",
+      "Pricing Strategy B2B",
+      "SaaS Preismodelle"
+    ],
+    "thesaurus": [
+      "Preisstrategie",
+      "Preisgestaltung",
+      "Preismodellstrategie"
+    ],
+    "sources": [
+      {
+        "title": "Stripe – Pricing strategy",
+        "url": "https://stripe.com/resources/more/usage-based-pricing-strategy-for-saas"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-kpi",
+    "term": "KPI (Key Performance Indicator)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Messbare Kennzahl, die den Fortschritt zu einem wichtigen Ziel ausdrückt.",
+    "detailedExplanation": "Jeder KPI benötigt Definition, Einheit, Quelle, Zeitfenster und Verantwortlichkeit.",
+    "formulaOrRule": "KPI = Messwert + Ziel + Kontext.",
+    "practicalExample": "Synthetisches Beispiel: Lead-Konversion wird monatlich mit einem definierten Ziel verglichen.",
+    "keyTakeaway": "Nicht jede Messgröße ist ein KPI.",
+    "searchTags": [
+      "KPI (Key Performance Indicator)",
+      "Key Performance Indicator",
+      "Schlüsselkennzahl",
+      "Leistungsindikator",
+      "KPI Definition",
+      "RevOps Kennzahlen"
+    ],
+    "thesaurus": [
+      "Key Performance Indicator",
+      "Schlüsselkennzahl",
+      "Leistungsindikator"
+    ],
+    "sources": [
+      {
+        "title": "IBM – KPI",
+        "url": "https://www.ibm.com/docs/en/business-monitor/8.5.7?topic=models-kpis"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-business-intelligence",
+    "term": "Business Intelligence (BI)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Prozesse und Werkzeuge zur konsistenten Bereitstellung und Auswertung geschäftlicher Daten.",
+    "detailedExplanation": "Datenintegration, Modelle, Kennzahlen und Berichte schaffen eine gemeinsame Entscheidungsbasis.",
+    "formulaOrRule": "Datenquelle → geprüftes Modell → KPI → Dashboard.",
+    "practicalExample": "Synthetisches Beispiel: Ein Dashboard verbindet zulässige Checkout- und Lead-Aggregate.",
+    "keyTakeaway": "Keine Vermischung von Ist-Daten und Simulation.",
+    "searchTags": [
+      "Business Intelligence (BI)",
+      "BI",
+      "Geschäftsdatenanalyse",
+      "Business-Intelligence-System",
+      "Business Intelligence Dashboard",
+      "BI RevOps"
+    ],
+    "thesaurus": [
+      "BI",
+      "Geschäftsdatenanalyse",
+      "Business-Intelligence-System"
+    ],
+    "sources": [
+      {
+        "title": "IBM – Business Intelligence",
+        "url": "https://www.ibm.com/de-de/think/topics/business-intelligence"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-business-analytics",
+    "term": "Business Analytics (BA)",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Methodische Analyse geschäftlicher Daten zur Erklärung, Prognose und Verbesserung von Entscheidungen.",
+    "detailedExplanation": "Deskriptive, diagnostische, prädiktive und präskriptive Verfahren mit Unsicherheitsangabe unterscheiden.",
+    "formulaOrRule": "Fragestellung → Datenprüfung → Modell → Validierung → Entscheidung.",
+    "practicalExample": "Synthetisches Beispiel: Eine Kohortenanalyse untersucht Abwanderung nach Produktversion.",
+    "keyTakeaway": "Korrelation ist kein Kausalnachweis.",
+    "searchTags": [
+      "Business Analytics (BA)",
+      "BA",
+      "Geschäftsanalytik",
+      "Business-Analyse",
+      "Business Analytics",
+      "BA Revenue Analytics"
+    ],
+    "thesaurus": [
+      "BA",
+      "Geschäftsanalytik",
+      "Business-Analyse"
+    ],
+    "sources": [
+      {
+        "title": "IBM – Business Analytics",
+        "url": "https://www.ibm.com/de-de/think/topics/business-analytics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-lead-generation",
+    "term": "Lead Generation",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Gewinnung potenzieller Kundenkontakte mit klar definiertem Interesse.",
+    "detailedExplanation": "Reichweite, Formularabgabe und qualifizierter Kontakt getrennt zählen; Kontaktgrundlage beachten.",
+    "formulaOrRule": "Lead-Konversion = eindeutige Leads / relevante Besuche × 100 %.",
+    "practicalExample": "Synthetisches Beispiel: Eine erlaubte Demoanfrage wird als generate_lead erfasst.",
+    "keyTakeaway": "Besuche sind keine Leads.",
+    "searchTags": [
+      "Lead Generation",
+      "Lead-Generierung",
+      "Interessentengewinnung",
+      "Leadgewinnung",
+      "Lead Generierung B2B",
+      "Landing Page Lead Generation"
+    ],
+    "thesaurus": [
+      "Lead-Generierung",
+      "Interessentengewinnung",
+      "Leadgewinnung"
+    ],
+    "sources": [
+      {
+        "title": "Google – GA4 events",
+        "url": "https://support.google.com/analytics/answer/9267735?hl=de"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-data-storytelling",
+    "term": "Data Storytelling",
+    "category": "DATA_EVIDENCE",
+    "categoryLabel": "Daten & Evidence",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Vermittlung analytischer Erkenntnisse durch nachvollziehbare Daten, Kontext und Visualisierung.",
+    "detailedExplanation": "Zeitachsen, Heatmaps und Matrizen benötigen korrekte Einheiten, Quellen und Grenzen.",
+    "formulaOrRule": "Fragestellung → Evidenz → Darstellung → Handlung.",
+    "practicalExample": "Synthetisches Beispiel: Ein Forecast-Dashboard erklärt die größte Abweichung und den nächsten Test.",
+    "keyTakeaway": "Grafik darf Unsicherheit nicht verschleiern.",
+    "searchTags": [
+      "Data Storytelling",
+      "datengestützte Erzählung",
+      "Datenstory",
+      "analytische Ergebnisvermittlung",
+      "Data Storytelling BI",
+      "Analytics Visualisierung"
+    ],
+    "thesaurus": [
+      "datengestützte Erzählung",
+      "Datenstory",
+      "analytische Ergebnisvermittlung"
+    ],
+    "sources": [
+      {
+        "title": "IBM – Business Analytics",
+        "url": "https://www.ibm.com/de-de/think/topics/business-analytics"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "revops-seo-search-intent",
+    "term": "SEO Search Intent",
+    "category": "PRODUCT_UX",
+    "categoryLabel": "Produkt & UX",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Ziel, das eine Person mit einer Suchanfrage verfolgt.",
+    "detailedExplanation": "Informative, vergleichende und transaktionale Inhalte an echte Bedürfnisse ausrichten; keine Keyword-Massenflächen.",
+    "formulaOrRule": "Suchintention → passende kanonische Seite → relevanter Inhalt.",
+    "practicalExample": "Synthetisches Beispiel: Eine Definition verlinkt auf ein sachlich passendes Produktangebot.",
+    "keyTakeaway": "Meta-Keywords sind kein Google-Rankinghebel.",
+    "searchTags": [
+      "SEO Search Intent",
+      "Suchintention",
+      "Suchabsicht",
+      "User Intent",
+      "SEO Suchintention",
+      "Search Intent B2B"
+    ],
+    "thesaurus": [
+      "Suchintention",
+      "Suchabsicht",
+      "User Intent"
+    ],
+    "sources": [
+      {
+        "title": "Google – SEO starter guide",
+        "url": "https://developers.google.com/search/docs/fundamentals/seo-starter-guide"
+      }
+    ],
+    "reviewedAt": "2026-11-29"
   }
 ]
