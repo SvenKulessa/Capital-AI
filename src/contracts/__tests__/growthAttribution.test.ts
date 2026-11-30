@@ -115,3 +115,15 @@ test('conversion join rejects consent, cross-subject, duplicate, trial, refund a
     {...f,payments:[f.payments[0],f.payments[0]]},{...f,payments:[{...f.payments[0],email:'synthetic@example.invalid'}]}
   ])assert.throws(()=>reconcileXConversionCandidates(raw));
 });
+
+test('funnel candidate measures comparable bounded counts without promoting imported evidence',async()=>{
+ const {evaluateFunnelConversionCandidate}=await import('../growthAttribution.ts');
+ const input={stage:'BOFU',population:'checkout cohort',source:'GA4',evidenceRef:'synthetic:receipt',start:'2026-11-01T00:00:00Z',end:'2026-11-02T00:00:00Z',eligible:100,converted:10,consent:'RECORDED',attributionModel:'closed funnel'};
+ const candidate=evaluateFunnelConversionCandidate(input);
+ assert.equal(candidate.candidateRate,0.1);assert.equal(candidate.verifiedRate,null);
+ assert.equal(candidate.publicPublishAllowed,false);
+ assert.equal(evaluateFunnelConversionCandidate({...input,converted:0}).candidateRate,0);
+ for(const patch of [{eligible:0,converted:0},{eligible:null},{converted:null},{consent:'NOT_PROVEN'},{evidenceRef:null}])assert.equal(evaluateFunnelConversionCandidate({...input,...patch}).candidateRate,null);
+ for(const patch of [{converted:101},{converted:-1},{stage:'PURCHASE'},{stage:'FULFILLMENT'},{end:input.start}])assert.throws(()=>evaluateFunnelConversionCandidate({...input,...patch}));
+ assert.equal(evaluateFunnelConversionCandidate({...input,stage:'PURCHASE',source:'STRIPE_RECEIPT'}).verifiedRate,null);
+});

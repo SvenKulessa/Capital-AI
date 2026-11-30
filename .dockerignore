@@ -626,3 +626,5 @@
 !scripts/growth/viral-content-engine.test.mjs
 !scripts/growth/viral-template-cache.mjs
 !scripts/growth/viral-template-cache.test.mjs
+!scripts/growth/adaptive-product-lifecycle.mjs
+!scripts/growth/adaptive-product-lifecycle.test.mjs
