@@ -358,5 +358,37 @@ class HygieneLifecycleTests(unittest.TestCase):
                 observer("final", task)
 
 
+
+class PolicyDecisionReceiptTests(unittest.TestCase):
+    def test_persistent_receipt_replay_and_scope(self):
+        import sqlite3
+        import uuid
+        receipt = dict(schema="CAPITAL_AI_OWNER_DECISION_RECEIPT@1", requestId=str(uuid.uuid4()),
+                       repository="SvenKulessa/Capital-AI", taskId="policy-test", pr=1049,
+                       head=SHA_HEAD, main=SHA_MAIN, sourceDigest="d"*64,
+                       issuedAt=100, expiresAt=200, decisions=[{"id":"SSR_INITIAL_TIME","option":"CHECK_HYDRATION"}],
+                       authority="DOCUMENTATION_ONLY", executionAllowed=False)
+        context = {k:receipt[k] for k in ("repository","taskId","pr","head","main","sourceDigest")}
+        context.update(owner_authenticated=True, allowed_options={"SSR_INITIAL_TIME":["CHECK_HYDRATION","DEFER"]})
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory)/"test.sqlite3")
+            for expected in ("RECORDED_DOCUMENTATION","DUPLICATE_DOCUMENTATION"):
+                with sqlite3.connect(path) as conn:
+                    result = loop.record_policy_decision(conn,receipt,context=context,task_id="policy-test",now=150)
+                    self.assertEqual(result["status"],expected)
+                    self.assertIs(result["executionAllowed"],False)
+            with sqlite3.connect(path) as conn:
+                for bad, ctx, now in [
+                    (dict(receipt,executionAllowed=True),context,150),
+                    (receipt,dict(context,owner_authenticated=False),150),
+                    (receipt,dict(context,head=SHA_MERGE),150),
+                    (receipt,context,201),
+                    (dict(receipt,decisions=[{"id":"SSR_INITIAL_TIME","option":"MERGE"}]),context,150),
+                    (dict(receipt,decisions=[{"id":"SSR_INITIAL_TIME","option":"DEFER"}]),context,150),
+                ]:
+                    with self.assertRaises(ValueError):
+                        loop.record_policy_decision(conn,bad,context=ctx,task_id="policy-test",now=now)
+                self.assertEqual(conn.execute("SELECT count(*) FROM policy_decision_receipts").fetchone()[0],1)
+
 if __name__ == "__main__":
     unittest.main()

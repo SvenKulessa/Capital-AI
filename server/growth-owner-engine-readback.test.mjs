@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {buildOwnerEngineSnapshot,projectOwnerEngineSnapshot} from '../scripts/growth/owner-engine-snapshot.mjs';
 import {buildGrowthIntelligenceDraftBundle} from '../scripts/growth/growth-intelligence-drafts.mjs';
 import {createGrowthEngineReadback,validateEngineSnapshot} from './growth-owner-engine-readback.mjs';
-import {buildPolicyReview,validatePolicyReview,projectPolicyReview,POLICY_REVIEW_SOURCES} from '../packages/eif-product/policy-review.mjs';
+import {buildPolicyReview,validatePolicyReview,projectPolicyReview,POLICY_REVIEW_SOURCES,simulateSelectiveOwners,projectLivePolicyEvidence,collectLivePolicyEvidence} from '../packages/eif-product/policy-review.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 test('actual fixed repository sources and Content Engine draft are digest bound, no publication or graph runtime claim',()=>{
  const actual=buildOwnerEngineSnapshot();
@@ -178,4 +178,41 @@ test('policy review is bounded, source-bound and advisory; no automatic authorit
  const synthetic=Object.fromEntries(Object.keys(POLICY_REVIEW_SOURCES).map(k=>[k,Buffer.from('unknown')]));
  assert.ok(buildPolicyReview(synthetic).findings.every(f=>f.status==='NOT_PROVEN'));
  assert.throws(()=>buildPolicyReview({}));
+});
+
+test('selective CODEOWNERS simulation is advisory and cannot self-approve',()=>{
+ const base={paths:['AGENTS.md','src/main.tsx','server/security/a.mjs'],author:'Owner'};
+ assert.equal(simulateSelectiveOwners({...base,reviewers:[{login:'OWNER',eligible:true}]}).status,'SELF_BLOCKADE_RISK');
+ assert.equal(simulateSelectiveOwners({...base,reviewers:[{login:'Other',eligible:true}]}).status,'INDEPENDENT_REVIEW_REQUIRED');
+ assert.deepEqual(simulateSelectiveOwners(base).matched,['AGENTS.md','server/security/a.mjs']);
+ assert.equal(simulateSelectiveOwners({...base,paths:['src/main.tsx']}).activationAllowed,false);
+ assert.throws(()=>simulateSelectiveOwners({...base,paths:['../secret']}));
+});
+test('live policy projection never confuses security CodeQL with quality or drift with success',()=>{
+ const expected={pr:1049,head:'a'.repeat(40),main:'b'.repeat(40)},repo={full_name:'SvenKulessa/Capital-AI'};
+ const pr={number:1049,head:{sha:expected.head,repo},base:{sha:expected.main,ref:'main',repo}};
+ const main={object:{sha:expected.main}};
+ const ruleset={id:24259174,enforcement:'active',target:'branch',conditions:{ref_name:{include:['~DEFAULT_BRANCH'],exclude:[]}},rules:[{type:'code_quality',parameters:{severity:'warnings'}}]};
+ const q={id:1,head_sha:expected.head,name:'CodeQL - Code Quality / Analyze',status:'completed',conclusion:'success',app:{slug:'github-code-quality',owner:{login:'github'}}};
+ const input={expected,pr,main,ruleset,checks:[q],complete:true};
+ assert.equal(projectLivePolicyEvidence(input).quality,'NATIVE_CHECK_SUCCESS');
+ assert.equal(projectLivePolicyEvidence(input).qualityRuleEvaluation,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence({...input,checks:[{...q,name:'CodeQL'}]}).quality,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence({...input,checks:[{...q,app:{slug:'untrusted'}}]}).quality,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence({...input,checks:[q,q]}).quality,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence({...input,complete:false}).status,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence({...input,main:{object:{sha:'c'.repeat(40)}}}).status,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence(input).executionAllowed,false);
+});
+test('live policy transport is bounded GET-only and denied access stays unproven',async()=>{
+ let calls=0;
+ const result=await collectLivePolicyEvidence({expected:{pr:1049,head:'a'.repeat(40),main:'b'.repeat(40)},token:'fixture',fetchImpl:async(url,opts)=>{calls++;assert.ok(url.startsWith('https://api.github.com/repos/SvenKulessa/Capital-AI/'));assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');return {ok:false};}});
+ assert.equal(result.status,'NOT_PROVEN');assert.ok(calls<=3);
+});
+test('deterministic source is not a live hydration or policy authority claim',()=>{
+ const report=buildOwnerEngineSnapshot().policyReview;
+ assert.equal(report.findings.find(f=>f.id==='SSR_INITIAL_TIME').status,'SOURCE_SIGNAL');
+ assert.equal(report.runtime,'NOT_PROVEN');
+ assert.throws(()=>validatePolicyReview({...report,executionAllowed:true}));
+ assert.throws(()=>validatePolicyReview({...report,runtime:'VERIFIED'}));
 });

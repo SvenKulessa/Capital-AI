@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { OpenAiProviderStatus } from './OpenAiProviderStatus';
 import { PolicyConflictAdvisor } from './PolicyConflictAdvisor';
 import { InteractiveArticleScene } from '../features/home/InteractiveArticleScene';
@@ -18,8 +18,11 @@ type ArchiveItem = { id: string; version: number; at: string };
 const colors = { VERIFIED: 'text-emerald-300', BLOCKED: 'text-rose-300', NOT_PROVEN: 'text-amber-200' };
 type View = 'matrix' | 'edit' | 'compare' | 'handoff';
 
+const INITIAL_SNAPSHOT_AT='1970-01-01T00:00:00.000Z';
+const snapshotLabel=(at:string)=>at===INITIAL_SNAPSHOT_AT?'Initialer Arbeitsstand (Zeit noch nicht erfasst)':at.replace('T',' ').replace('Z',' UTC');
 export function GrowthOwnerControlCenter() {
-  const [history, setHistory] = useState(() => appendSnapshot([], initialRows(), new Date().toISOString()));
+  const [history, setHistory] = useState(() => appendSnapshot([], initialRows(), INITIAL_SNAPSHOT_AT));
+  useEffect(()=>{const at=new Date().toISOString();setHistory(old=>old.length===1&&old[0].at===INITIAL_SNAPSHOT_AT?[{...old[0],at}]:old);},[]);
   const [marketplace,setMarketplace]=useState<MarketplaceCatalog|null>(null);
   const [marketMode,setMarketMode]=useState('ALL');
   const [marketChannel,setMarketChannel]=useState('');
@@ -211,7 +214,7 @@ export function GrowthOwnerControlCenter() {
     <header>
       <p className="text-xs font-bold tracking-widest text-indigo-300">CAPITAL-AI / OWNER / GROWTH</p>
       <h2 className="mt-2 text-xl font-black">Growth Intelligence Control Center</h2>
-      <p className="mt-2 text-sm text-slate-300">SOLO2 · Arbeitsstand v{current.version} · {new Date(current.at).toLocaleString('de-DE')}</p>
+      <p className="mt-2 text-sm text-slate-300">SOLO2 · Arbeitsstand v{current.version} · {snapshotLabel(current.at)}</p>
       <p className="mt-2 text-xs text-slate-400">Arbeitsstand in der aktuellen Sitzung; JSON-Export und freigegebenes verschlüsseltes Owner-Archiv zur Wiederverwendung. Bis zu 30 Versionen (4 MB Historie). Keine Tokens, Kundendaten oder Secrets eingeben. Dokumentierte Freigaben erteilen keine Berechtigungen.</p>
     </header>
     <OpenAiProviderStatus />
@@ -274,7 +277,7 @@ export function GrowthOwnerControlCenter() {
         }}/>
       </div>
       {archiveReady&&archiveItems.map(item=><div key={item.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 p-2">
-        <span className="min-w-0 flex-1 text-xs">v{item.version} · {new Date(item.at).toLocaleString('de-DE')} · {item.id.slice(0,12)}</span>
+        <span className="min-w-0 flex-1 text-xs">v{item.version} · {snapshotLabel(item.at)} · {item.id.slice(0,12)}</span>
         <button type="button" className={button} disabled={pending} onClick={()=>void archiveRequest('load',item.id)}>Laden</button>
         <a className={button} href={archivePath+'/backup/'+item.id} download={item.id+'.caige'}>Backup</a>
       </div>)}
@@ -306,7 +309,7 @@ export function GrowthOwnerControlCenter() {
       <button type="button" disabled={pending} className={button} onClick={saveDraft}>Neue Version speichern</button>
     </div>}
     {view === 'compare' && <div className="space-y-3">
-      <label className="block text-xs">Vergleichsbasis<select className={control} value={before.version} onChange={e => setBaseline(Number(e.target.value))}>{history.map(s => <option key={s.version} value={s.version}>v{s.version} · {new Date(s.at).toLocaleString('de-DE')}</option>)}</select></label>
+      <label className="block text-xs">Vergleichsbasis<select className={control} value={before.version} onChange={e => setBaseline(Number(e.target.value))}>{history.map(s => <option key={s.version} value={s.version}>v{s.version} · {snapshotLabel(s.at)}</option>)}</select></label>
       {[...new Set([...before.rows.map(r => r.id), ...rows.map(r => r.id)])].map(id => {
         const a = before.rows.find(r => r.id === id); const b = rows.find(r => r.id === id);
         if (JSON.stringify(a) === JSON.stringify(b)) return null;

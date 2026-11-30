@@ -342,7 +342,68 @@ def execute(actions, authority: Authority, task_id: str, *, hygiene_observer=Non
 
 
 
-def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *, hygiene_observer=None) -> LoopState:
+
+def record_policy_decision(conn, receipt, *, context, task_id, now):
+    """Trusted host only: document a decision in the private checkpoint DB.
+    No authorization, graph instruction, or automatic resume is derived from it.
+    The caller must independently authenticate the owner and current source binding.
+    """
+    import hashlib
+    import json
+    import uuid
+
+    keys = {"schema", "requestId", "repository", "taskId", "pr", "head", "main",
+            "sourceDigest", "issuedAt", "expiresAt", "decisions", "authority", "executionAllowed"}
+    if not isinstance(context, dict) or context.get("owner_authenticated") is not True:
+        raise ValueError("trusted owner context required")
+    if not isinstance(receipt, dict) or set(receipt) != keys:
+        raise ValueError("invalid decision receipt")
+    if (receipt["schema"] != "CAPITAL_AI_OWNER_DECISION_RECEIPT@1"
+            or receipt["repository"] != "SvenKulessa/Capital-AI"
+            or receipt["taskId"] != task_id or receipt["authority"] != "DOCUMENTATION_ONLY"
+            or receipt["executionAllowed"] is not False
+            or not _sha(receipt["head"]) or not _sha(receipt["main"])
+            or not isinstance(receipt["sourceDigest"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", receipt["sourceDigest"])
+            or type(receipt["pr"]) is not int or receipt["pr"] < 1
+            or any(receipt[k] != context.get(k) for k in ("repository", "taskId", "pr", "head", "main", "sourceDigest"))):
+        raise ValueError("decision binding mismatch")
+    if not isinstance(receipt["requestId"], str) or str(uuid.UUID(receipt["requestId"])) != receipt["requestId"]:
+        raise ValueError("invalid request id")
+    issued, expiry = receipt["issuedAt"], receipt["expiresAt"]
+    if any(type(v) is not int for v in (issued, expiry, now)) or not issued <= now <= expiry or not 0 < expiry-issued <= 300:
+        raise ValueError("stale decision")
+    allowed = context.get("allowed_options")
+    decisions = receipt["decisions"]
+    if not isinstance(allowed, dict) or not isinstance(decisions, list) or not 1 <= len(decisions) <= 16:
+        raise ValueError("invalid decision scope")
+    seen = set()
+    for row in decisions:
+        if not isinstance(row, dict) or set(row) != {"id", "option"}:
+            raise ValueError("invalid decision")
+        key, option = row["id"], row["option"]
+        if (not isinstance(key, str) or not re.fullmatch(r"[A-Z0-9_]{1,64}", key)
+                or not isinstance(option, str) or not re.fullmatch(r"[A-Z0-9_]{1,64}", option)
+                or key in seen or not isinstance(allowed.get(key), (list, tuple)) or option not in allowed[key]):
+            raise ValueError("unauthorized decision option")
+        seen.add(key)
+    raw = json.dumps(receipt, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    digest = hashlib.sha256(raw.encode("ascii")).hexdigest()
+    # Existing durable graph path owns the process lock. SQLite uniqueness also
+    # serializes direct trusted callers; mismatched replays fail closed.
+    with conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS policy_decision_receipts (request_id TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, payload TEXT NOT NULL)")
+        row = conn.execute("SELECT digest FROM policy_decision_receipts WHERE request_id=?", (receipt["requestId"],)).fetchone()
+        if row is not None:
+            if row[0] != digest:
+                raise ValueError("conflicting decision replay")
+            return {"status": "DUPLICATE_DOCUMENTATION", "digest": digest, "executionAllowed": False}
+        conn.execute("INSERT INTO policy_decision_receipts VALUES (?, ?, ?)", (receipt["requestId"], digest, raw))
+    return {"status": "RECORDED_DOCUMENTATION", "digest": digest, "executionAllowed": False}
+
+
+def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *, hygiene_observer=None,
+                    policy_receipt=None, policy_context=None) -> LoopState:
     """Single-writer SQLite-backed LangGraph checkpoint and crash-safe continuation.
 
     A completed thread is returned without repeating actions; a pending checkpoint
@@ -381,6 +442,9 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
             os.close(fd)
         conn = sqlite3.connect(path, check_same_thread=False, timeout=5.0)
         try:
+            if policy_receipt is not None:
+                import time
+                record_policy_decision(conn, policy_receipt, context=policy_context, task_id=task_id, now=int(time.time()))
             saver = SqliteSaver(conn)
             graph = build_graph(actions, authority, checkpointer=saver, hygiene_observer=hygiene_observer)
             config = {"configurable": {"thread_id": task_id}, "recursion_limit": 24}

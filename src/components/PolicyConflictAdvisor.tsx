@@ -29,7 +29,7 @@ export function PolicyConflictAdvisor(){
  }
  return <section aria-label="EIF / GIE Richtlinienprüfer" className="space-y-3 rounded-xl border border-violet-400/40 p-3">
   <h3 className="font-bold text-violet-200">EIF / GIE · Richtlinienprüfer</h3>
-  <p className="text-sm">Beratung aus Build-Quellen, keine Freigabe. Mehrere Konflikte auswählen, je Konflikt eine Entscheidung. Bestehende HOLDs bleiben erhalten.</p>
+  <p className="text-sm">Beratung aus Build-Quellen; Live-Policy und native PR-Quality sind separat nachzuweisen. Keine Freigabe. Mehrere Konflikte auswählen, je Konflikt eine Entscheidung. Bestehende HOLDs bleiben erhalten.</p>
   <button type="button" disabled={pending} className="min-h-11 rounded-lg border border-cyan-400/40 px-3" onClick={()=>void read()}>Richtlinien-Readback</button>
   <p role="status" className="text-sm">{message}</p>
   {report&&<>
