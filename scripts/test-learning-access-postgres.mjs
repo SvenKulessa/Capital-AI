@@ -45,4 +45,33 @@ for(const signature of ['capital_ai_get_vocabulary_access(uuid)','capital_ai_get
  for(const role of ['anon','authenticated']) check((await query('select has_function_privilege($1,$2,\'execute\') as value',[role,signature]))[0].value,false);
  check((await query('select has_function_privilege(\'service_role\',$1,\'execute\') as value',[signature]))[0].value,true);
 }
+// Apply the staged candidate only to this isolated in-memory database.
+await db.exec(readFileSync('supabase/migration-candidates/20261130050000_learning_entitlement_revocation.sql','utf8'));
+const grant=async(i,s,p)=>(await query('select public.capital_ai_grant_vocabulary_entitlement($1,$2,null,$3) as value',[ids[i],s,p]))[0].value;
+const revoke=async(i,s,p,reason='refunded')=>(await query('select public.capital_ai_revoke_learning_entitlement($1,$2,$3,$4) as value',[ids[i],s,p,reason]))[0].value;
+check((await state(1)).quantProEntitled,true); // historical purchase retained
+check((await grant(0,'cs_lifecycle_a','pi_lifecycle_a')).granted,true);
+check((await grant(0,'cs_lifecycle_b','pi_lifecycle_b')).granted,true);
+check((await revoke(0,'cs_lifecycle_a','pi_lifecycle_a')).revoked,true);
+check((await state(0)).quantProEntitled,true); // independent surviving purchase
+check((await grant(0,'cs_lifecycle_a','pi_lifecycle_a')).granted,false);
+check((await revoke(0,'cs_lifecycle_b','pi_lifecycle_b','disputed')).revoked,true);
+check((await state(0)).quantProEntitled,false);
+check((await revoke(0,'cs_lifecycle_b','pi_lifecycle_b','disputed')).revoked,true);
+check((await state(0)).quizUsed,true);
+check((await revoke(7,'cs_early_reversal','pi_early_reversal')).revoked,true);
+check((await grant(7,'cs_early_reversal','pi_early_reversal')).revoked,true);
+check((await state(7)).quantProEntitled,false);
+await assert.rejects(()=>grant(1,'cs_early_reversal','pi_early_reversal'));assertions++;
+await assert.rejects(()=>grant(1,'cs_other_purchase','pi_early_reversal'));assertions++;
+await assert.rejects(()=>revoke(1,'cs_early_reversal','pi_early_reversal'));assertions++;
+check((await grant(1,'cs_fixture_paid_1','pi_historical')).granted,true);
+check((await revoke(1,'cs_fixture_paid_1','pi_historical')).revoked,true);
+check((await state(1)).quantProEntitled,false);
+check((await state(5)).quantProEntitled,true); // owner independent
+for(const role of ['anon','authenticated']){
+ check((await query("select has_function_privilege($1,'public.capital_ai_revoke_learning_entitlement(uuid,text,text,text)','execute') as value",[role]))[0].value,false);
+ check((await query("select has_table_privilege($1,'private.learning_purchase_ledger','select') as value",[role]))[0].value,false);
+}
+check((await query("select has_function_privilege('service_role','public.capital_ai_revoke_learning_entitlement(uuid,text,text,text)','execute') as value"))[0].value,true);
 await db.close();console.log(`LEARNING_POSTGRES_PASS: ${assertions} isolated assertions`);
