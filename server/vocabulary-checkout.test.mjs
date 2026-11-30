@@ -616,3 +616,47 @@ test('live and test fixture receipts grant only their configured 25 EUR or legac
     assert.equal(Boolean(res.payload.purchase), fixture.approved && fixture.live && !legacy);
   }
 });
+
+
+test('production Learning fulfillment requires complete persistent catalog identity but preserves Legacy', async () => {
+  const userId = '11111111-1111-4111-8111-111111111111';
+  for (const fixture of [
+    { production:true, price:'', product:'', blocked:true },
+    { production:true, price:'price_test_learning_fixture', product:'', blocked:true },
+    { production:true, price:'', product:'prod_test_learning_fixture', blocked:true },
+    { production:true, price:'price_test_learning_fixture', product:'prod_test_learning_fixture', blocked:false },
+    { production:false, price:'', product:'', blocked:false },
+    { production:true, price:'', product:'', legacy:true, blocked:false },
+  ]) {
+    const sku = fixture.legacy ? 'market-vocabulary' : 'learning-portal';
+    const amount = fixture.legacy ? 1900 : 2500;
+    let grants = 0, lineReads = 0;
+    const handler = createVocabularyCheckout({
+      env: { ...env, NODE_ENV: fixture.production ? 'production' : 'test',
+        STRIPE_LEARNING_PORTAL_PRICE_ID: fixture.price, STRIPE_LEARNING_PORTAL_PRODUCT_ID: fixture.product },
+      auth: auth(userId),
+      fetchImpl: async url => {
+        const path = new URL(url).pathname;
+        if (path.endsWith('/line_items')) { lineReads++; return Response.json(checkoutLineItems({sku})); }
+        if (path.includes('/checkout/sessions/')) return Response.json({
+          id:'cs_test_catalog_guard', status:'complete', mode:'payment', livemode:false,
+          metadata:{sku,user_id:userId}, client_reference_id:userId,
+          payment_status:'paid', amount_subtotal:amount, amount_total:amount, currency:'eur',
+        });
+        if (path.endsWith('/capital_ai_grant_vocabulary_entitlement')) {
+          grants++; return Response.json({quantProEntitled:true});
+        }
+        if (path.endsWith('/capital_ai_get_vocabulary_access'))
+          return Response.json({quantProEntitled:grants > 0});
+        throw Error('unexpected provider route');
+      },
+    });
+    const res = response();
+    await handler.handle(request(), res, new URL('https://capital-ai.online/api/billing/vocabulary/entitlement?session_id=cs_test_catalog_guard'), json);
+    assert.equal(res.status, fixture.blocked ? 503 : 200);
+    assert.equal(grants, fixture.blocked ? 0 : 1);
+    assert.equal(lineReads, fixture.blocked ? 0 : 1);
+    if (fixture.blocked) assert.equal(res.payload.error, 'vocabulary_entitlement_unavailable');
+    else assert.equal(res.payload.entitled, true);
+  }
+});

@@ -200,6 +200,12 @@ export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch,
 
     if (!valid) return null;
 
+    // A valid production Learning purchase must bind both persistent catalog IDs.
+    // Throw for retryable configuration failure; historical Legacy stays independent.
+    if (env.NODE_ENV === 'production' && learningPaid && (!priceId || !learningProductId)) {
+      throw new Error('LEARNING_PRICE_NOT_CONFIGURED');
+    }
+
     // Checkout session metadata and totals do not prove the purchased Stripe Price.
     // The provider's own line-item readback also rejects duplicates and extra SKUs.
     const lineItems = await stripe(`/checkout/sessions/${encodeURIComponent(sessionId)}/line_items?limit=2`);
