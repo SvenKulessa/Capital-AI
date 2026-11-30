@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {buildOwnerEngineSnapshot,projectOwnerEngineSnapshot} from '../scripts/growth/owner-engine-snapshot.mjs';
 import {buildGrowthIntelligenceDraftBundle} from '../scripts/growth/growth-intelligence-drafts.mjs';
 import {createGrowthEngineReadback,validateEngineSnapshot} from './growth-owner-engine-readback.mjs';
+import {buildPolicyReview,validatePolicyReview,projectPolicyReview,POLICY_REVIEW_SOURCES} from '../packages/eif-product/policy-review.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 test('actual fixed repository sources and Content Engine draft are digest bound, no publication or graph runtime claim',()=>{
  const actual=buildOwnerEngineSnapshot();
@@ -38,7 +39,7 @@ test('owner only GET; denied calls never read artifacts, invalid artifacts stay 
  assert.equal((await call(api(false))).status,404);
  assert.equal((await call(api(true),'POST')).status,405);
  assert.equal(reads,0);
- assert.deepEqual((await call(api(true))).data,actual);
+ assert.deepEqual((await call(api(true))).data,{...actual,policyReview:projectPolicyReview(actual.policyReview)});
  assert.equal(reads,1);
  assert.equal((await call(createGrowthEngineReadback({authorized:async()=>true,load:async()=>Buffer.from('{}')}))).status,503);
 });
@@ -165,3 +166,16 @@ test('distribution metadata fails closed even with recomputed digest',async()=>{
 test('directory additions remain private, with human-only SaaSHub and one Microsoft entry',()=>{const actual=buildOwnerEngineSnapshot(),c=validateEngineSnapshot(actual).marketplace;assert.equal(c.rows.length,29);assert.equal(c.schema,'CAPITAL_AI_MARKETPLACE_CATALOG@2');assert.equal(c.rows.find(r=>r.id==='saasHub').distributionMode,'DISCOVERY_ONLY');assert.equal(c.rows.filter(r=>r.id==='microsoftMarketplace').length,1);assert.equal(c.rows.find(r=>r.id==='saasHub').automation,'HUMAN_ONLY_SUBMISSION_REQUIRED');assert.ok(c.rows.some(r=>r.id==='g2'));assert.ok(c.rows.some(r=>r.id==='capterra'));assert.equal(c.publicationAllowed,false);assert.equal(c.providerCalls,0);});
 
 test('human-only directory cannot be promoted by a recomputed digest',async()=>{const {createHash}=await import('node:crypto');const actual=buildOwnerEngineSnapshot(),source=actual.marketplace;const rows=source.rows.map(r=>r.id==='saasHub'?{...r,automation:'API_SUBMISSION_DOCUMENTED'}:r);const catalogSha256=createHash('sha256').update(JSON.stringify({sourceSha256:source.sourceSha256,rows})).digest('hex');assert.throws(()=>validateEngineSnapshot({...actual,marketplace:{...source,rows,catalogSha256}}));});
+
+test('policy review is bounded, source-bound and advisory; no automatic authority',()=>{
+ const actual=buildOwnerEngineSnapshot().policyReview;
+ assert.deepEqual(validatePolicyReview(actual),actual);
+ assert.equal(actual.executionAllowed,false);
+ assert.equal(actual.findings.find(f=>f.id==='QUALITY_SCOPE').status,'POTENTIAL_CONFLICT');
+ assert.throws(()=>validatePolicyReview({...actual,permissionExpansion:true}));
+ assert.throws(()=>validatePolicyReview({...actual,sourceDigest:'0'.repeat(64)}));
+ assert.throws(()=>validatePolicyReview({...actual,findings:[...actual.findings,{id:'FAKE',status:'PASS'}]}));
+ const synthetic=Object.fromEntries(Object.keys(POLICY_REVIEW_SOURCES).map(k=>[k,Buffer.from('unknown')]));
+ assert.ok(buildPolicyReview(synthetic).findings.every(f=>f.status==='NOT_PROVEN'));
+ assert.throws(()=>buildPolicyReview({}));
+});

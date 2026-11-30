@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { OpenAiProviderStatus } from './OpenAiProviderStatus';
+import { PolicyConflictAdvisor } from './PolicyConflictAdvisor';
 import { InteractiveArticleScene } from '../features/home/InteractiveArticleScene';
 import { growthVisualScene } from '../shared/growthVisualScenes';
 import { archiveLifecycleWorkspace, appendSnapshot, applyOwnerEdit, addMissingPublicSurfaceRows, publicSurfaceResearchTask, billingRecoveryResearchTask, domains, exportWorkspace, importWorkspace, initialRows, makeRow, projectGa4, projectXCampaignGa4, projectGsc, projectGraphHandoff, statuses, parseMarketplaceCatalog, marketplaceDraftRow, type MarketplaceCatalog, type GrowthRow } from './growthOwnerWorkspaceModel';
@@ -214,6 +215,7 @@ export function GrowthOwnerControlCenter() {
       <p className="mt-2 text-xs text-slate-400">Arbeitsstand in der aktuellen Sitzung; JSON-Export und freigegebenes verschlüsseltes Owner-Archiv zur Wiederverwendung. Bis zu 30 Versionen (4 MB Historie). Keine Tokens, Kundendaten oder Secrets eingeben. Dokumentierte Freigaben erteilen keine Berechtigungen.</p>
     </header>
     <OpenAiProviderStatus />
+    <PolicyConflictAdvisor />
     <section aria-label="Marketplace-Vertrieb" className="space-y-3 rounded-xl border border-amber-300/40 p-3">
       <h3 className="font-bold text-amber-200">Marketplace-Vertrieb</h3>
       <p className="text-sm text-slate-300">Privater Katalog · nur Entwürfe. Konten, Rechte, Kosten und Freigaben sind separat nachzuweisen.</p>

@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {validatePolicyReview,projectPolicyReview} from '../packages/eif-product/policy-review.mjs';
 const PATH='/api/profile/growth-intelligence/engine-readback';
 const artifact=new URL('../evidence/growth-owner-engine-snapshot.json',import.meta.url);
 const sha=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
@@ -31,7 +32,9 @@ export function validateEngineSnapshot(v){
   if(marketplace&&(!p||marketplace.sourceSha256!==p.sourceSha256))throw Error('MARKETPLACE_SOURCE_MISMATCH');
   const visual=v.visualIntelligence;
   if(visual!==undefined&&(visual?.state!=='DRAFT_ONLY'||visual.actualMediaAssets!==0||visual.publicPublishAllowed!==false||visual.toolRadar!=='SCHEDULED_SOURCE_ONLY'||!Array.isArray(visual.sceneIds)||visual.sceneIds.length>100||new Set(visual.sceneIds).size!==visual.sceneIds.length||visual.sceneIds.some(id=>typeof id!=='string'||!/^CAP-GROW-[0-9]{3}$/.test(id))))throw Error('INVALID_VISUAL_SNAPSHOT');
+  const policyReview=v.policyReview===undefined?undefined:validatePolicyReview(v.policyReview);
   return {schema:v.schema,scope:v.scope,private:true,readOnly:true,publicPublishAllowed:false,
+    ...(policyReview===undefined?{}:{policyReview}),
     ...(marketplace===undefined?{}:{marketplace}),
     ...(visual===undefined?{}:{visualIntelligence:{state:'DRAFT_ONLY',sceneIds:visual.sceneIds,actualMediaAssets:0,publicPublishAllowed:false,toolRadar:'SCHEDULED_SOURCE_ONLY'}}),
     ...(p===undefined?{}:{productChannels:{state:p.state,products:p.products,mapped:p.mapped,researchQueue:p.researchQueue,sourceSha256:p.sourceSha256,liveMetrics:null}}),
@@ -47,7 +50,7 @@ export function createGrowthEngineReadback({authorized,load=()=>readFile(artifac
     if(!allowed){json(res,404,{error:'not_found'});return true;}
     if(req.method!=='GET'){res.setHeader('Allow','GET');json(res,405,{error:'method_not_allowed'});return true;}
     if(url.search){json(res,400,{error:'unexpected_query'});return true;}
-    try{const raw=await load();if(!Buffer.isBuffer(raw)||raw.length>32768)throw Error('INVALID_ARTIFACT');json(res,200,validateEngineSnapshot(JSON.parse(raw)));}
+    try{const raw=await load();if(!Buffer.isBuffer(raw)||raw.length>32768)throw Error('INVALID_ARTIFACT');const snapshot=validateEngineSnapshot(JSON.parse(raw));json(res,200,{...snapshot,...(snapshot.policyReview?{policyReview:projectPolicyReview(snapshot.policyReview)}:{})});}
     catch{json(res,503,{status:'NOT_PROVEN',reason:'ENGINE_SNAPSHOT_UNAVAILABLE'});}
     return true;
   }};
