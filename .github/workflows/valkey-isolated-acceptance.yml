@@ -1,0 +1,39 @@
+name: Valkey isolated acceptance
+on:
+  pull_request:
+    paths:
+      - 'infra/valkey/**'
+      - '.github/workflows/valkey-isolated-acceptance.yml'
+permissions:
+  contents: read
+concurrency:
+  group: valkey-acceptance-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  acceptance:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Static syntax
+        run: sh -n infra/valkey/acceptance.sh
+      - name: Resolve official image and run acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tool in syft trivy; do
+            command -v "$tool" >/dev/null || { echo "::error::Missing verified scanner: $tool"; exit 1; }
+          done
+          tag=valkey/valkey:8.1.12-alpine
+          docker pull "$tag"
+          export VALKEY_IMAGE
+          VALKEY_IMAGE=$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')
+          case "$VALKEY_IMAGE" in
+            valkey/valkey@sha256:*) ;;
+            *) echo "::error::Unexpected image identity"; exit 1;;
+          esac
+          sh infra/valkey/acceptance.sh
+          cat evidence/valkey-receipt.txt >> "$GITHUB_STEP_SUMMARY"
