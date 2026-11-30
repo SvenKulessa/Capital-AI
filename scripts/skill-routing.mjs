@@ -95,10 +95,33 @@ function selectSpecialists(task, { domain, registry } = {}) {
   };
 }
 
+
+// Non-authorizing lifecycle routing: canonical terms and phase IDs, not tool commands.
+function selectLifecycleRoute(task, {domain} = {}) {
+  if(typeof task!=='string'||task.length>8192) throw new TypeError('task must be a string of at most 8192 characters');
+  const contract=JSON.parse(readFileSync(new URL('../contracts/growth/IDEA_TO_REVENUE_LIFECYCLE@1.json',import.meta.url),'utf8'));
+  const catalog=JSON.parse(readFileSync(new URL('../shared/researched-vocabulary.json',import.meta.url),'utf8'));
+  const terms=new Map(catalog.map(t=>[t.id,t]));
+  const phaseIds=contract.phases.map(p=>p.id);
+  if(contract.authority!=='AGENTS.md'||contract.permissionExpansion!==false||contract.publicPublishAllowed!==false||contract.liveSalesAllowed!==false||phaseIds.join(',')!=='P1,P2,P3,P4,P5,P6,P7'||
+    contract.terminology.some(t=>!terms.has(t.vocabularyId)||!t.phases.length||t.phases.some(p=>!phaseIds.includes(p)))) throw new TypeError('invalid lifecycle contract');
+  const padded=' '+normalizeSkillText(task)+' ';
+  const matched=contract.terminology.filter(t=>{
+    const term=terms.get(t.vocabularyId);
+    return [term.term,t.seo,...term.thesaurus].some(v=>{
+      const n=normalizeSkillText(v);return n.length>=3&&n!=='sql'&&n!=='raci'&&padded.includes(' '+n+' ');
+    });
+  });
+  const change=/\b(?:implementiere|entwickle|neue idee|neues produkt|monetarisierung|monetarisieren|product lifecycle|produktlebenszyklus|revenue assurance)\b/.test(padded);
+  if(!change&&!matched.length)return null;
+  return {schema:contract.schema,status:'ASSESSMENT_REQUIRED',phase:'P1',domain:domain??null,phaseIds,termIds:matched.map(t=>t.vocabularyId),phaseHints:phaseIds.filter(p=>matched.some(t=>t.phases.includes(p))),skill:'revenue-engineering',executionStarted:false,permissionExpansion:false,commercialActivation:false};
+}
+
 // Advisory plan only: no agent spawning, tool calls or permission changes.
 function selectSkillPlan(task, { domain, relatedDomains = [], registry = defaultRegistry, asOf } = {}) {
   const specialists = selectSpecialists(task, { domain, registry });
   const resumeRoute = selectResumeRoute(task, { domain });
+  const lifecycleRoute = selectLifecycleRoute(task, { domain });
   if (!domain) throw new RangeError('primary domain required for a skill plan');
   const routing = registry.taskSkillRouting;
   if (routing?.version !== 'CAPITAL_AI_TASK_SKILL_ROUTING@1' || !routing.signals ||
@@ -136,6 +159,7 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
   return {
     ...specialists,
     ...(resumeRoute ? { resumeRoute } : {}),
+    ...(lifecycleRoute ? { lifecycleRoute } : {}),
     ...(sourceReviews ? { sourceReviews } : {}),
     status: extra.length || specialists.skills.length || advisoryDomains.length > 1 ? 'MATCHED' : 'REVIEW_REQUIRED',
     advisoryDomains,
@@ -148,7 +172,7 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
   };
 }
 
-export { normalizeSkillText, selectSpecialists, selectSkillPlan, selectResumeRoute };
+export { normalizeSkillText, selectSpecialists, selectSkillPlan, selectResumeRoute, selectLifecycleRoute };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
