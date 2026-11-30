@@ -18,6 +18,7 @@ const profile=await mkdtemp(join(tmpdir(),'capital-owner-visual-'));
 const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
 const failures=[];
 const checks=[];
+const policyAttempts=[];
 let preview,chrome,ws,sequence=0,mode='owner';
 const pending=new Map();
 const fakeSha='b'.repeat(40);
@@ -123,12 +124,15 @@ async function growthInteractionFixture(){
   assert.equal(decision.executionAllowed,false);assert.equal(decision.merge,'HOLD');assert.equal(decision.driveWrite,false);
   await growthClick('Nur als Receipt dokumentieren');
   await awaitPage(policyRoot+".textContent.includes('Receipt nicht nachgewiesen')");
+  await growthClick('Nur als Receipt dokumentieren');
+  await awaitPage(policyRoot+".textContent.includes('Receipt nicht nachgewiesen')");
+  assert.equal(policyAttempts.length,2);assert.equal(policyAttempts[0].requestId,decision.requestId);assert.deepEqual(policyAttempts[0],policyAttempts[1]);
   await evaluate(policyRoot+".querySelector('input[type=checkbox]').click()");
   await awaitPage("!"+policyRoot+".querySelector('textarea')");
   await growthClick('Richtlinien-Readback');
   await awaitPage(policyRoot+".querySelectorAll('fieldset').length===2");
   assert.equal(await evaluate(policyRoot+".querySelectorAll('input[type=checkbox]:checked').length"),0);
-  checks.push({scenario:'policy-multiselect-and-receipt-fail-closed',viewport:390,mode:'ISOLATED_FIXTURE_NOT_PRODUCTION',multiSelect:true,independentOption:true,reset:true,receiptUnavailable:true,authority:false});
+  checks.push({scenario:'policy-multiselect-and-receipt-fail-closed',viewport:390,mode:'ISOLATED_FIXTURE_NOT_PRODUCTION',multiSelect:true,independentOption:true,reset:true,receiptUnavailable:true,timeoutRetrySameId:true,authority:false});
   await growthClick('Engine-Readback prüfen');
   await awaitPage(`${growthRoot}.textContent.includes('Build-Artefakte gelesen')`);
   const report=JSON.stringify({contractVersion:'CAPITAL_AI_GROWTH_GRAPH_HANDOFF@1',engine:'langgraph',quality:'PASS_WITH_GAPS',
@@ -449,6 +453,8 @@ async function run() {
           content:{state:'DRAFT_ONLY',drafts:7,sourceSha256:'c'.repeat(64),bundleSha256:'d'.repeat(64)},
           langgraph:{state:'SOURCE_ONLY_RUNTIME_NOT_PROVEN',sourceSha256:'e'.repeat(64)},policyReview:{schema:'CAPITAL_AI_POLICY_CONFLICT_ADVISOR@1',authority:'ADVISORY_ONLY',runtime:'NOT_PROVEN',executionAllowed:false,permissionExpansion:false,sourceDigest:'f'.repeat(64),findings:['SSR_INITIAL_TIME','QUALITY_SCOPE'].map(id=>({id,domain:'TRUST',priority:'P1',status:'POTENTIAL_CONFLICT',text:'Synthetic fixture',path:'AGENTS.md',digest:'a'.repeat(64),reference:'https://react.dev/reference/react-dom/client/hydrateRoot',recommendation:'CHECK_HYDRATION',options:['CHECK_HYDRATION','DEFER']}))}};
       }else if(path==='/api/profile/growth-intelligence/policy-decision'&&mode==='owner'){
+        try{policyAttempts.push(JSON.parse(msg.params.request.postData));}catch{failures.push('policy fixture body missing');}
+        if(policyAttempts.length===1){void send('Fetch.failRequest',{requestId,errorReason:'TimedOut'}).catch(()=>failures.push('policy timeout fixture failed'));return;}
         status=503;data={status:'NOT_PROVEN',reason:'OWNER_TRANSPORT_NOT_CONFIGURED'};
       }else if(path==='/api/profile/growth-intelligence/evidence-history'&&mode==='owner'){
         status=503;data={status:'BLOCKED',reason:'ARCHIVE_ACTIVATION_OR_RECOVERY_NOT_VERIFIED'};

@@ -400,5 +400,51 @@ class PolicyResumeReadbackTests(unittest.TestCase):
         self.assertIsNone(loop.correlate_resume_policy(ctx,None))
 
 
+class PolicyRecoveryTests(unittest.TestCase):
+    def test_lost_response_retry_across_connections_and_host_lock(self):
+        import sqlite3
+        import uuid
+        receipt = dict(schema="CAPITAL_AI_OWNER_DECISION_RECEIPT@1",requestId=str(uuid.uuid4()),
+                       repository="SvenKulessa/Capital-AI",taskId="policy-test",pr=1049,
+                       head=SHA_HEAD,main=SHA_MAIN,sourceDigest="d"*64,issuedAt=100,expiresAt=400,
+                       decisions=[{"id":"SSR_INITIAL_TIME","option":"CHECK_HYDRATION"}],
+                       authority="DOCUMENTATION_ONLY",executionAllowed=False)
+        ctx = {k:receipt[k] for k in ("repository","taskId","pr","head","main","sourceDigest")}
+        ctx.update(owner_authenticated=True,allowed_options={"SSR_INITIAL_TIME":["CHECK_HYDRATION","DEFER"]})
+        with tempfile.TemporaryDirectory() as d:
+            path = str(Path(d)/"state.sqlite3")
+            fd=os.open(path,os.O_CREAT|os.O_RDWR,0o600);os.close(fd)
+            original=loop.record_policy_on_host(path,receipt,context=ctx,now=101)
+            retry=dict(receipt,issuedAt=500,expiresAt=800)
+            recovered=loop.record_policy_on_host(path,retry,context=ctx,now=501)
+            self.assertEqual(recovered["status"],"DUPLICATE_DOCUMENTATION")
+            self.assertEqual(recovered["digest"],original["digest"])
+            self.assertEqual(recovered["receipt"],receipt)
+            with self.assertRaises(ValueError):
+                loop.record_policy_on_host(path,dict(retry,decisions=[{"id":"SSR_INITIAL_TIME","option":"DEFER"}]),context=ctx,now=501)
+            with self.assertRaises(ValueError):
+                loop.record_policy_on_host(path,retry,context=dict(ctx,owner_authenticated=False),now=501)
+            with sqlite3.connect(path) as conn:
+                self.assertEqual(conn.execute("SELECT count(*) FROM policy_decision_receipts").fetchone()[0],1)
+
+    def test_resume_evidence_history_deduplicates_and_preserves_drift(self):
+        import sqlite3
+        ctx=dict(repository="SvenKulessa/Capital-AI",pr=1049,head=SHA_HEAD,main=SHA_MAIN)
+        result=dict(ctx,status="SOURCE_CORRELATED",authority="ADVISORY_ONLY",executionAllowed=False,rulesDigest="d"*64,quality="NOT_PROVEN")
+        with tempfile.TemporaryDirectory() as d:
+            path=str(Path(d)/"state.sqlite3")
+            with sqlite3.connect(path) as conn:
+                a=loop.persist_resume_policy(conn,"task",result)
+            with sqlite3.connect(path) as conn:
+                b=loop.persist_resume_policy(conn,"task",result)
+                self.assertEqual(a["digest"],b["digest"])
+                self.assertEqual(b["status"],"DUPLICATE_DOCUMENTATION")
+                self.assertIsNone(loop.persist_resume_policy(conn,"task",{"status":"NOT_PROVEN","executionAllowed":False}))
+                loop.persist_resume_policy(conn,"task",dict(result,rulesDigest="e"*64))
+                with self.assertRaises(ValueError):
+                    loop.persist_resume_policy(conn,"task",dict(result,executionAllowed=True))
+                self.assertEqual(conn.execute("SELECT count(*) FROM policy_resume_history").fetchone()[0],2)
+
+
 if __name__ == "__main__":
     unittest.main()

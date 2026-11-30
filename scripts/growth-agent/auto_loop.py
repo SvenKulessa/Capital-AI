@@ -393,13 +393,19 @@ def record_policy_decision(conn, receipt, *, context, task_id, now):
     # serializes direct trusted callers; mismatched replays fail closed.
     with conn:
         conn.execute("CREATE TABLE IF NOT EXISTS policy_decision_receipts (request_id TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, payload TEXT NOT NULL)")
-        row = conn.execute("SELECT digest FROM policy_decision_receipts WHERE request_id=?", (receipt["requestId"],)).fetchone()
+        row = conn.execute("SELECT digest, payload FROM policy_decision_receipts WHERE request_id=?", (receipt["requestId"],)).fetchone()
         if row is not None:
-            if row[0] != digest:
+            original = json.loads(row[1])
+            intent = lambda v: {k: value for k, value in v.items() if k not in ("issuedAt", "expiresAt")}
+            if (not isinstance(original, dict) or set(original) != keys
+                    or hashlib.sha256(row[1].encode("ascii")).hexdigest() != row[0]
+                    or intent(original) != intent(receipt)
+                    or type(original["issuedAt"]) is not int or type(original["expiresAt"]) is not int
+                    or original["issuedAt"] > now or not 0 < original["expiresAt"]-original["issuedAt"] <= 300):
                 raise ValueError("conflicting decision replay")
-            return {"status": "DUPLICATE_DOCUMENTATION", "digest": digest, "executionAllowed": False}
+            return {"status": "DUPLICATE_DOCUMENTATION", "digest": row[0], "receipt": original, "executionAllowed": False}
         conn.execute("INSERT INTO policy_decision_receipts VALUES (?, ?, ?)", (receipt["requestId"], digest, raw))
-    return {"status": "RECORDED_DOCUMENTATION", "digest": digest, "executionAllowed": False}
+    return {"status": "RECORDED_DOCUMENTATION", "digest": digest, "receipt": receipt, "executionAllowed": False}
 
 
 def correlate_resume_policy(context, reader):
@@ -427,6 +433,69 @@ def correlate_resume_policy(context, reader):
                     quality=quality, executionAllowed=False, authority="ADVISORY_ONLY")
     except Exception:
         return unknown
+
+
+def record_policy_on_host(db_path, receipt, *, context, now):
+    """Explicit local host candidate, same lock as durable graph; never runs graph."""
+    import fcntl
+    import sqlite3
+    import stat
+    from pathlib import Path
+    if not isinstance(context, dict) or context.get("owner_authenticated") is not True:
+        raise ValueError("trusted owner context required")
+    path = Path(db_path)
+    if not path.is_absolute() or path.suffix != ".sqlite3" or not path.is_file():
+        raise ValueError("existing private checkpoint required")
+    parent = path.parent.resolve(strict=True)
+    st = parent.stat()
+    if not stat.S_ISDIR(st.st_mode) or st.st_mode & 0o077 or st.st_uid != os.getuid():
+        raise ValueError("private checkpoint directory required")
+    if path.is_symlink() or path.with_name(path.name+".lock").is_symlink():
+        raise ValueError("checkpoint symlinks forbidden")
+    flags = os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+    lockfd = os.open(str(path)+".lock", flags|os.O_CREAT, 0o600)
+    try:
+        lockstat = os.fstat(lockfd)
+        if not stat.S_ISREG(lockstat.st_mode) or lockstat.st_mode & 0o077 or lockstat.st_uid != os.getuid() or lockstat.st_nlink != 1:
+            raise ValueError("invalid private lock")
+        fcntl.flock(lockfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fd = os.open(path, flags)
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_mode & 0o077 or st.st_uid != os.getuid() or st.st_nlink != 1:
+                raise ValueError("invalid private checkpoint")
+            conn = sqlite3.connect(path, timeout=5.0)
+            try:
+                return record_policy_decision(conn, receipt, context=context, task_id=context.get("taskId"), now=now)
+            finally:
+                conn.close()
+        finally:
+            os.close(fd)
+    finally:
+        os.close(lockfd)
+
+
+def persist_resume_policy(conn, task_id, evidence):
+    """Deduplicate advisory observations by task and canonical evidence."""
+    import hashlib
+    import json
+    if not isinstance(evidence, dict) or evidence.get("status") != "SOURCE_CORRELATED":
+        return None
+    if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
+        raise ValueError("invalid task")
+    if correlate_resume_policy(evidence, lambda _: evidence) != evidence:
+        raise ValueError("invalid advisory evidence")
+    raw = json.dumps(evidence, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    digest = hashlib.sha256(raw.encode("ascii")).hexdigest()
+    with conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS policy_resume_history (task_id TEXT NOT NULL, digest TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(task_id,digest))")
+        row = conn.execute("SELECT payload FROM policy_resume_history WHERE task_id=? AND digest=?", (task_id,digest)).fetchone()
+        if row is not None:
+            if row[0] != raw:
+                raise ValueError("resume evidence integrity mismatch")
+            return {"status":"DUPLICATE_DOCUMENTATION","digest":digest,"executionAllowed":False}
+        conn.execute("INSERT INTO policy_resume_history VALUES (?, ?, ?)",(task_id,digest,raw))
+    return {"status":"RECORDED_DOCUMENTATION","digest":digest,"executionAllowed":False}
 
 
 def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *, hygiene_observer=None,
@@ -482,9 +551,10 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
                     return snapshot.values
                 # Advisory live readback only from a trusted host callback. Never changes Authority.
                 advisory = correlate_resume_policy(policy_context, policy_readback)
+                saved = persist_resume_policy(conn, task_id, advisory)
                 state = graph.invoke(None, config)
                 if advisory is not None:
-                    state = dict(state, policy_resume_evidence=advisory)
+                    state = dict(state, policy_resume_evidence=advisory, policy_resume_receipt=saved)
                 return state
             return graph.invoke({"task_id": task_id, "attempts": 0, "history": []}, config)
         finally:

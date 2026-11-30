@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {buildOwnerEngineSnapshot,projectOwnerEngineSnapshot} from '../scripts/growth/owner-engine-snapshot.mjs';
 import {buildGrowthIntelligenceDraftBundle} from '../scripts/growth/growth-intelligence-drafts.mjs';
-import {createGrowthEngineReadback,validateEngineSnapshot} from './growth-owner-engine-readback.mjs';
+import {createGrowthEngineReadback,validateEngineSnapshot,issuePolicyDecision,createPolicyHostCandidate} from './growth-owner-engine-readback.mjs';
 import {buildPolicyReview,validatePolicyReview,projectPolicyReview,POLICY_REVIEW_SOURCES,simulateSelectiveOwners,projectLivePolicyEvidence,collectLivePolicyEvidence,resumePolicyReadback} from '../packages/eif-product/policy-review.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 test('actual fixed repository sources and Content Engine draft are digest bound, no publication or graph runtime claim',()=>{
@@ -247,4 +247,33 @@ test('resume readback rejects drift and does not grant authority',async()=>{
  assert.equal((await resumePolicyReadback(expected,async()=>result)).status,'SOURCE_CORRELATED');
  assert.equal((await resumePolicyReadback(expected,async()=>({...result,head:'d'.repeat(40)}))).status,'NOT_PROVEN');
  assert.equal((await resumePolicyReadback(expected,async()=>({...result,executionAllowed:true}))).status,'NOT_PROVEN');
+});
+
+test('receipt timeout recovery uses original durable timestamp and rejects changed intent',async()=>{
+ const report=projectPolicyReview(buildOwnerEngineSnapshot().policyReview),finding=report.findings[0];
+ const binding={repository:'SvenKulessa/Capital-AI',taskId:'fixture:policy',pr:1049,head:'a'.repeat(40),main:'b'.repeat(40),sourceDigest:report.sourceDigest};
+ const draft={requestId:'00000000-0000-4000-8000-000000000001',sourceDigest:report.sourceDigest,decisions:[{id:finding.id,option:finding.recommendation}]};
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ let saved;
+ const record=async receipt=>{if(!saved){saved=receipt;throw Error('RESPONSE_TIMEOUT_AFTER_COMMIT');}return {status:'DUPLICATE_DOCUMENTATION',receipt:saved,digest:createHash('sha256').update(canonical(saved)).digest('hex'),executionAllowed:false};};
+ await assert.rejects(issuePolicyDecision({draft,report,binding,record,now:100}));
+ const recovered=await issuePolicyDecision({draft,report,binding,record,now:500});
+ assert.equal(recovered.status,'DUPLICATE_DOCUMENTATION');assert.equal(recovered.digest,createHash('sha256').update(canonical(saved)).digest('hex'));
+ await assert.rejects(issuePolicyDecision({draft:{...draft,decisions:[{id:finding.id,option:finding.options.find(x=>x!==finding.recommendation)}]},report,binding,record,now:500}));
+ await assert.rejects(issuePolicyDecision({draft,report,binding:{...binding,head:'d'.repeat(40)},record,now:500}));
+});
+test('explicit host candidate rechecks live scope and has no implicit activation',async()=>{
+ const binding={repository:'SvenKulessa/Capital-AI',taskId:'fixture:policy',pr:1049,head:'a'.repeat(40),main:'b'.repeat(40),sourceDigest:'c'.repeat(64),rulesDigest:'d'.repeat(64)};
+ const {rulesDigest,...fixed}=binding;
+ let current=binding.head,rules=rulesDigest,writes=0;
+ const host=createPolicyHostCandidate({binding,readLive:async()=>({...binding,head:current,status:'SOURCE_CORRELATED',rulesDigest:rules,authority:'ADVISORY_ONLY',executionAllowed:false}),persist:async()=>{writes++;return {}; }});
+ assert.deepEqual(await host.resolvePolicyBinding({sourceDigest:binding.sourceDigest}),fixed);
+ const receipt={...fixed,authority:'DOCUMENTATION_ONLY',executionAllowed:false},context={...fixed,owner_authenticated:true};
+ current='e'.repeat(40);
+ await assert.rejects(host.recordPolicyReceipt(receipt,context));assert.equal(writes,0);
+ current=binding.head;rules='f'.repeat(64);
+ await assert.rejects(host.recordPolicyReceipt(receipt,context));assert.equal(writes,0);
+ rules=rulesDigest;
+ await assert.rejects(host.recordPolicyReceipt(receipt,{...context,owner_authenticated:false}));
+ await host.recordPolicyReceipt(receipt,context);assert.equal(writes,1);
 });

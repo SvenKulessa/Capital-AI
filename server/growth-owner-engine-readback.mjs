@@ -58,10 +58,37 @@ export async function issuePolicyDecision({draft,report,binding,record,now}){
  });
  const receipt={schema:'CAPITAL_AI_OWNER_DECISION_RECEIPT@1',requestId:draft.requestId,repository:binding.repository,taskId:binding.taskId,pr:binding.pr,head:binding.head,main:binding.main,sourceDigest:report.sourceDigest,issuedAt:now,expiresAt:now+300,decisions,authority:'DOCUMENTATION_ONLY',executionAllowed:false};
  const context={owner_authenticated:true,repository:binding.repository,taskId:binding.taskId,pr:binding.pr,head:binding.head,main:binding.main,sourceDigest:report.sourceDigest,allowed_options:Object.fromEntries(report.findings.map(f=>[f.id,f.options]))};
- const expectedDigest=createHash('sha256').update(canonical(receipt)).digest('hex');
  const result=await record(receipt,context);
- if(!result||!['RECORDED_DOCUMENTATION','DUPLICATE_DOCUMENTATION'].includes(result.status)||result.digest!==expectedDigest||result.executionAllowed!==false)throw Error('RECEIPT_NOT_PROVEN');
+ if(!result||!['RECORDED_DOCUMENTATION','DUPLICATE_DOCUMENTATION'].includes(result.status)||result.executionAllowed!==false)throw Error('RECEIPT_NOT_PROVEN');
+ const durable=result.receipt??receipt;
+ const intent=v=>{const {issuedAt,expiresAt,...rest}=v;return canonical(rest);};
+ if(!receiptExact(durable,Object.keys(receipt))||intent(durable)!==intent(receipt)||
+ !Number.isSafeInteger(durable.issuedAt)||!Number.isSafeInteger(durable.expiresAt)||durable.issuedAt>now||
+ durable.expiresAt-durable.issuedAt!==300||
+ (result.status==='RECORDED_DOCUMENTATION'&&canonical(durable)!==canonical(receipt))||
+ (result.status==='DUPLICATE_DOCUMENTATION'&&!result.receipt)||
+ result.digest!==createHash('sha256').update(canonical(durable)).digest('hex'))throw Error('RECEIPT_NOT_PROVEN');
  return {schema:receipt.schema,requestId:receipt.requestId,status:result.status,digest:result.digest,sourceDigest:receipt.sourceDigest,head:receipt.head,main:receipt.main,authority:'DOCUMENTATION_ONLY',executionAllowed:false};
+}
+// Explicit host composition candidate; no automatic registration or transport.
+export function createPolicyHostCandidate({binding,readLive,persist}={}){
+ if(!binding||binding.repository!=='SvenKulessa/Capital-AI'||!Number.isSafeInteger(binding.pr)||binding.pr<1||
+ !receiptSha(binding.head)||!receiptSha(binding.main)||!sha(binding.sourceDigest)||!sha(binding.rulesDigest)||typeof binding.taskId!=='string'||
+ !/^[a-zA-Z0-9._:-]{1,96}$/.test(binding.taskId)||typeof readLive!=='function'||typeof persist!=='function')throw Error('INVALID_HOST_CONFIG');
+ const fixed=Object.freeze({repository:binding.repository,pr:binding.pr,head:binding.head,main:binding.main,sourceDigest:binding.sourceDigest,taskId:binding.taskId});
+ const rulesDigest=binding.rulesDigest;
+ async function verify(){
+  const v=await readLive({pr:fixed.pr,head:fixed.head,main:fixed.main});
+  if(v?.status!=='SOURCE_CORRELATED'||v.authority!=='ADVISORY_ONLY'||v.executionAllowed!==false||v.repository!==fixed.repository||v.pr!==fixed.pr||v.head!==fixed.head||v.main!==fixed.main||v.rulesDigest!==rulesDigest)throw Error('LIVE_BINDING_NOT_PROVEN');
+ }
+ return {
+  async resolvePolicyBinding({sourceDigest}){if(sourceDigest!==fixed.sourceDigest)throw Error('SOURCE_DRIFT');await verify();return {...fixed};},
+  async recordPolicyReceipt(receipt,context){
+   if(context?.owner_authenticated!==true||Object.keys(fixed).some(k=>receipt?.[k]!==fixed[k]||context?.[k]!==fixed[k])||receipt.authority!=='DOCUMENTATION_ONLY'||receipt.executionAllowed!==false)throw Error('HOST_SCOPE_MISMATCH');
+   await verify();
+   return persist(receipt,context);
+  }
+ };
 }
 export function createGrowthEngineReadback({authorized,load=()=>readFile(artifact),sameOrigin,resolvePolicyBinding,recordPolicyReceipt,clock=Date.now}={}){
   return {async handle(req,res,url,json){

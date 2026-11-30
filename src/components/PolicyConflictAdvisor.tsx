@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 type Finding={id:string;domain:string;priority:string;status:string;text:string;path:string;digest:string;recommendation:string;reference:string;options:string[]};
 type Report={sourceDigest:string;findings:Finding[]};
 const hash=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
@@ -20,6 +20,7 @@ export function PolicyConflictAdvisor(){
  const [proposal,setProposal]=useState('');
  const [receiptPending,setReceiptPending]=useState(false);
  const [receiptMessage,setReceiptMessage]=useState('');
+ const inFlight=useRef(false);
  async function read(){
   if(pending||receiptPending)return;setPending(true);setReport(null);setSelected({});setProposal('');setMessage('');setReceiptMessage('');
   try{
@@ -30,18 +31,17 @@ export function PolicyConflictAdvisor(){
   finally{setPending(false);}
  }
  async function submitReceipt(){
-  if(receiptPending||!report||!proposal)return;
-  setReceiptPending(true);setReceiptMessage('');
+  if(inFlight.current||receiptPending||!report||!proposal)return;
+  inFlight.current=true;setReceiptPending(true);setReceiptMessage('');
   try{
-   const decisions=JSON.parse(proposal).decisions;
-   const requestId=crypto.randomUUID();
+   const {decisions,requestId}=JSON.parse(proposal);
    const response=await fetch('/api/profile/growth-intelligence/policy-decision',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId,sourceDigest:report.sourceDigest,decisions}),signal:AbortSignal.timeout(12000)});
    if(!response.ok)throw Error('RECEIPT_UNAVAILABLE');
    const data=await response.json();
    if(data.schema!=='CAPITAL_AI_OWNER_DECISION_RECEIPT@1'||data.requestId!==requestId||data.sourceDigest!==report.sourceDigest||!hash(data.digest)||!['RECORDED_DOCUMENTATION','DUPLICATE_DOCUMENTATION'].includes(data.status)||data.authority!=='DOCUMENTATION_ONLY'||data.executionAllowed!==false)throw Error('INVALID_RECEIPT');
    setReceiptMessage('Dokumentarischer Receipt bestätigt: '+data.digest);
-  }catch{setReceiptMessage('Receipt nicht nachgewiesen. Keine Ausführungsfreigabe.');}
-  finally{setReceiptPending(false);}
+  }catch{setReceiptMessage('Receipt nicht nachgewiesen. Erneut senden verwendet dieselbe Request-ID dieses Entwurfs. Keine Ausführungsfreigabe.');}
+  finally{inFlight.current=false;setReceiptPending(false);}
  }
  return <section aria-label="EIF / GIE Richtlinienprüfer" className="space-y-3 rounded-xl border border-violet-400/40 p-3">
   <h3 className="font-bold text-violet-200">EIF / GIE · Richtlinienprüfer</h3>
@@ -61,7 +61,7 @@ export function PolicyConflictAdvisor(){
      {Object.hasOwn(selected,f.id)&&<label className="block text-sm">Option<select disabled={receiptPending} className="min-h-11 w-full rounded bg-slate-900 p-2 text-white" value={selected[f.id]} onChange={e=>{const option=e.target.value;setProposal('');setReceiptMessage('');setSelected(old=>({...old,[f.id]:option}));}}>{f.options.map(o=><option key={o}>{o}</option>)}</select></label>}
    </fieldset>)}
    </div>
-   <button type="button" className="min-h-11 rounded-lg border border-violet-400/40 px-3 disabled:opacity-50" disabled={receiptPending||!Object.keys(selected).length} onClick={()=>setProposal(JSON.stringify({schema:'CAPITAL_AI_OWNER_DECISION_DRAFT@1',authority:'DOCUMENTATION_ONLY',sourceDigest:report.sourceDigest,decisions:report.findings.filter(f=>Object.hasOwn(selected,f.id)).map(f=>({id:f.id,option:selected[f.id]})),executionAllowed:false,merge:'HOLD',deploy:'HOLD',publication:'HOLD',rights:'HOLD',commercial:'HOLD',driveWrite:false,additionalBudgetEur:0},null,2))}>Entscheidungsentwurf erzeugen</button>
+   <button type="button" className="min-h-11 rounded-lg border border-violet-400/40 px-3 disabled:opacity-50" disabled={receiptPending||!Object.keys(selected).length} onClick={()=>{if(!proposal)setProposal(JSON.stringify({schema:'CAPITAL_AI_OWNER_DECISION_DRAFT@1',requestId:crypto.randomUUID(),authority:'DOCUMENTATION_ONLY',sourceDigest:report.sourceDigest,decisions:report.findings.filter(f=>Object.hasOwn(selected,f.id)).map(f=>({id:f.id,option:selected[f.id]})),executionAllowed:false,merge:'HOLD',deploy:'HOLD',publication:'HOLD',rights:'HOLD',commercial:'HOLD',driveWrite:false,additionalBudgetEur:0},null,2));}}>Entscheidungsentwurf erzeugen</button>
    {proposal&&<><label className="block">Kopierbarer Entwurf (keine Autorisierung)<textarea readOnly className="mt-1 min-h-40 w-full rounded bg-slate-900 p-2 text-xs" value={proposal}/></label><button type="button" disabled={receiptPending} className="min-h-11 rounded-lg border border-violet-400/40 px-3" onClick={()=>void submitReceipt()}>Nur als Receipt dokumentieren</button></>}
    <p role="status" className="break-all text-sm">{receiptMessage}</p>
   </>}
