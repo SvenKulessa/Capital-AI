@@ -1,0 +1,56 @@
+{
+  "schema": "CAPITAL_AI_ADAPTIVE_PRODUCT_LIFECYCLE@1",
+  "extends": "CAPITAL_AI_IDEA_TO_REVENUE_LIFECYCLE@1",
+  "mode": "ADVISORY_NON_AUTHORIZING",
+  "phases": [
+    "OPPORTUNITY_DISCOVERY",
+    "MARKET_BRAND_INTELLIGENCE",
+    "BUSINESS_CASE",
+    "PRODUCT_ARCHITECTURE",
+    "MVP_DEVELOPMENT",
+    "EVIDENCE_COMMERCIAL_READINESS",
+    "LAUNCH_REVENUE_EVOLUTION"
+  ],
+  "trademark": {
+    "registers": [
+      "DPMA",
+      "EUIPO",
+      "WIPO"
+    ],
+    "niceClasses": [
+      9,
+      35,
+      41,
+      42
+    ],
+    "additionalClasses": "PRODUCT_SPECIFIC",
+    "legalClearance": false
+  },
+  "methods": [
+    "TAM/SAM/SOM",
+    "SWOT",
+    "PESTEL",
+    "PORTER",
+    "JTBD",
+    "TCO",
+    "ROI",
+    "NPV",
+    "CAC",
+    "LTV",
+    "BREAK_EVEN",
+    "CONTRIBUTION_MARGIN",
+    "SCENARIOS"
+  ],
+  "cadence": {
+    "marketDays": 1,
+    "economicsDays": 7,
+    "lifecycleDays": 30,
+    "eventDriven": true
+  },
+  "permissions": {
+    "publication": false,
+    "spend": false,
+    "deployment": false,
+    "billing": false
+  }
+}
