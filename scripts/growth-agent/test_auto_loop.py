@@ -390,5 +390,15 @@ class PolicyDecisionReceiptTests(unittest.TestCase):
                         loop.record_policy_decision(conn,bad,context=ctx,task_id="policy-test",now=now)
                 self.assertEqual(conn.execute("SELECT count(*) FROM policy_decision_receipts").fetchone()[0],1)
 
+class PolicyResumeReadbackTests(unittest.TestCase):
+    def test_readback_is_advisory_and_drift_fails_closed(self):
+        ctx = dict(repository="SvenKulessa/Capital-AI",pr=1049,head=SHA_HEAD,main=SHA_MAIN)
+        result = dict(ctx,status="SOURCE_CORRELATED",authority="ADVISORY_ONLY",executionAllowed=False,rulesDigest="d"*64,quality="NOT_PROVEN")
+        self.assertEqual(loop.correlate_resume_policy(ctx,lambda _:result)["status"],"SOURCE_CORRELATED")
+        self.assertEqual(loop.correlate_resume_policy(ctx,lambda _:dict(result,head=SHA_MERGE))["status"],"NOT_PROVEN")
+        self.assertEqual(loop.correlate_resume_policy(ctx,lambda _:dict(result,executionAllowed=True))["status"],"NOT_PROVEN")
+        self.assertIsNone(loop.correlate_resume_policy(ctx,None))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -402,8 +402,35 @@ def record_policy_decision(conn, receipt, *, context, task_id, now):
     return {"status": "RECORDED_DOCUMENTATION", "digest": digest, "executionAllowed": False}
 
 
+def correlate_resume_policy(context, reader):
+    """Optional trusted host readback; project only bounded advisory fields."""
+    if not callable(reader):
+        return None
+    unknown = {"status": "NOT_PROVEN", "executionAllowed": False}
+    if (not isinstance(context, dict) or context.get("repository") != "SvenKulessa/Capital-AI"
+            or type(context.get("pr")) is not int or context["pr"] < 1
+            or not _sha(context.get("head")) or not _sha(context.get("main"))):
+        return unknown
+    expected = {k: context[k] for k in ("repository", "pr", "head", "main")}
+    try:
+        result = reader(dict(expected))
+        if (not isinstance(result, dict) or result.get("status") != "SOURCE_CORRELATED"
+                or result.get("authority") != "ADVISORY_ONLY" or result.get("executionAllowed") is not False
+                or any(result.get(k) != v for k,v in expected.items())
+                or not isinstance(result.get("rulesDigest"), str)
+                or not re.fullmatch(r"[0-9a-f]{64}", result["rulesDigest"])):
+            return unknown
+        quality = result.get("quality")
+        if quality not in ("NATIVE_CHECK_SUCCESS", "NATIVE_CHECK_FAILURE", "NOT_PROVEN"):
+            return unknown
+        return dict(expected, status="SOURCE_CORRELATED", rulesDigest=result["rulesDigest"],
+                    quality=quality, executionAllowed=False, authority="ADVISORY_ONLY")
+    except Exception:
+        return unknown
+
+
 def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *, hygiene_observer=None,
-                    policy_receipt=None, policy_context=None) -> LoopState:
+                    policy_receipt=None, policy_context=None, policy_readback=None) -> LoopState:
     """Single-writer SQLite-backed LangGraph checkpoint and crash-safe continuation.
 
     A completed thread is returned without repeating actions; a pending checkpoint
@@ -453,8 +480,12 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
                 # No automatic restart after a completed/blocked task.
                 if not snapshot.next:
                     return snapshot.values
-                # Resume pending checkpoint. Do not restart from START.
-                return graph.invoke(None, config)
+                # Advisory live readback only from a trusted host callback. Never changes Authority.
+                advisory = correlate_resume_policy(policy_context, policy_readback)
+                state = graph.invoke(None, config)
+                if advisory is not None:
+                    state = dict(state, policy_resume_evidence=advisory)
+                return state
             return graph.invoke({"task_id": task_id, "attempts": 0, "history": []}, config)
         finally:
             conn.close()

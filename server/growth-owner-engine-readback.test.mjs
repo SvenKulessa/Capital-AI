@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {buildOwnerEngineSnapshot,projectOwnerEngineSnapshot} from '../scripts/growth/owner-engine-snapshot.mjs';
 import {buildGrowthIntelligenceDraftBundle} from '../scripts/growth/growth-intelligence-drafts.mjs';
 import {createGrowthEngineReadback,validateEngineSnapshot} from './growth-owner-engine-readback.mjs';
-import {buildPolicyReview,validatePolicyReview,projectPolicyReview,POLICY_REVIEW_SOURCES,simulateSelectiveOwners,projectLivePolicyEvidence,collectLivePolicyEvidence} from '../packages/eif-product/policy-review.mjs';
+import {buildPolicyReview,validatePolicyReview,projectPolicyReview,POLICY_REVIEW_SOURCES,simulateSelectiveOwners,projectLivePolicyEvidence,collectLivePolicyEvidence,resumePolicyReadback} from '../packages/eif-product/policy-review.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 test('actual fixed repository sources and Content Engine draft are digest bound, no publication or graph runtime claim',()=>{
  const actual=buildOwnerEngineSnapshot();
@@ -215,4 +215,36 @@ test('deterministic source is not a live hydration or policy authority claim',()
  assert.equal(report.runtime,'NOT_PROVEN');
  assert.throws(()=>validatePolicyReview({...report,executionAllowed:true}));
  assert.throws(()=>validatePolicyReview({...report,runtime:'VERIFIED'}));
+});
+
+test('owner receipt endpoint denies unauthorized, wrong origin, disabled host and tampered options',async()=>{
+ const snapshot=buildOwnerEngineSnapshot(),report=projectPolicyReview(snapshot.policyReview),finding=report.findings[0];
+ const binding={repository:'SvenKulessa/Capital-AI',taskId:'fixture:policy',pr:1049,head:'a'.repeat(40),main:'b'.repeat(40),sourceDigest:report.sourceDigest};
+ const draft={requestId:'00000000-0000-4000-8000-000000000001',sourceDigest:report.sourceDigest,decisions:[{id:finding.id,option:finding.recommendation}]};
+ const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+ let writes=0;
+ const record=async(receipt,context)=>{writes++;assert.equal(context.owner_authenticated,true);assert.equal(receipt.head,binding.head);assert.equal(receipt.executionAllowed,false);return {status:'RECORDED_DOCUMENTATION',digest:createHash('sha256').update(canonical(receipt)).digest('hex'),executionAllowed:false};};
+ const defaults={authorized:async()=>true,sameOrigin:()=>true,load:async()=>Buffer.from(JSON.stringify(snapshot)),resolvePolicyBinding:async()=>binding,recordPolicyReceipt:record,clock:()=>100000};
+ async function call(overrides={},payload=draft){
+  const api=createGrowthEngineReadback({...defaults,...overrides});
+  const req={method:'POST',headers:{'content-type':'application/json'},async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify(payload));}};
+  const res={setHeader(){}};
+  await api.handle(req,res,new URL('https://capital-ai.online/api/profile/growth-intelligence/policy-decision'),(r,status,data)=>{r.status=status;r.data=data;});return res;
+ }
+ assert.equal((await call({authorized:async()=>false})).status,404);
+ assert.equal((await call({sameOrigin:()=>false})).status,403);
+ assert.equal((await call({recordPolicyReceipt:undefined})).status,503);
+ assert.equal((await call({}, {...draft,executionAllowed:true})).status,422);
+ assert.equal((await call({}, {...draft,decisions:[{id:finding.id,option:'MERGE'}]})).status,422);
+ assert.equal((await call({}, {...draft,sourceDigest:'0'.repeat(64)})).status,422);
+ assert.equal(writes,0);
+ const ok=await call();assert.equal(ok.status,200);assert.equal(ok.data.executionAllowed,false);assert.equal(writes,1);
+ assert.equal((await call({recordPolicyReceipt:async()=>({status:'RECORDED_DOCUMENTATION',digest:'c'.repeat(64),executionAllowed:false})})).status,422);
+});
+test('resume readback rejects drift and does not grant authority',async()=>{
+ const expected={pr:1049,head:'a'.repeat(40),main:'b'.repeat(40)};
+ const result={status:'SOURCE_CORRELATED',repository:'SvenKulessa/Capital-AI',...expected,rulesDigest:'c'.repeat(64),executionAllowed:false,authority:'ADVISORY_ONLY',quality:'NOT_PROVEN'};
+ assert.equal((await resumePolicyReadback(expected,async()=>result)).status,'SOURCE_CORRELATED');
+ assert.equal((await resumePolicyReadback(expected,async()=>({...result,head:'d'.repeat(40)}))).status,'NOT_PROVEN');
+ assert.equal((await resumePolicyReadback(expected,async()=>({...result,executionAllowed:true}))).status,'NOT_PROVEN');
 });

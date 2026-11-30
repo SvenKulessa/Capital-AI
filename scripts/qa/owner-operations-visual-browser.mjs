@@ -107,6 +107,28 @@ async function growthInteractionFixture(){
   const filter=await evaluate(`(() => {const root=${growthRoot};const s=[...root.querySelectorAll('select')].find(e=>[...e.options].some(o=>o.value==='MARKET'));if(!s)return false;s.value='MARKET';s.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
   assert.equal(filter,true);await awaitPage(`${growthRoot}.querySelectorAll('article').length===1 && ${growthRoot}.textContent.includes('Marktnews-Pipeline')`);
   await evaluate(`(() => {const s=[...${growthRoot}.querySelectorAll('select')].find(e=>[...e.options].some(o=>o.value==='MARKET'));s.value='ALL';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  await growthClick('Richtlinien-Readback');
+  const policyRoot= growthRoot+'.querySelector(\'section[aria-label="EIF / GIE Richtlinienprüfer"]\')';
+  await awaitPage(policyRoot+".querySelectorAll('fieldset').length===2");
+  assert.equal(await evaluate(policyRoot+".querySelectorAll('input[type=checkbox]:checked').length"),0);
+  assert.equal(await evaluate("[..."+policyRoot+".querySelectorAll('button')].find(b=>b.textContent.trim()==='Entscheidungsentwurf erzeugen').disabled"),true);
+  await evaluate("Array.from("+policyRoot+".querySelectorAll('input[type=checkbox]')).forEach(c=>c.click())");
+  await awaitPage(policyRoot+".querySelectorAll('select').length===2");
+  await evaluate("(()=>{const s="+policyRoot+".querySelector('select');s.value='DEFER';s.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await awaitPage(policyRoot+".querySelector('select').value==='DEFER'");
+  await growthClick('Entscheidungsentwurf erzeugen');
+  await awaitPage("Boolean("+policyRoot+".querySelector('textarea'))");
+  const decision=JSON.parse(await evaluate(policyRoot+".querySelector('textarea').value"));
+  assert.equal(decision.decisions.length,2);assert.equal(decision.decisions[0].option,'DEFER');
+  assert.equal(decision.executionAllowed,false);assert.equal(decision.merge,'HOLD');assert.equal(decision.driveWrite,false);
+  await growthClick('Nur als Receipt dokumentieren');
+  await awaitPage(policyRoot+".textContent.includes('Receipt nicht nachgewiesen')");
+  await evaluate(policyRoot+".querySelector('input[type=checkbox]').click()");
+  await awaitPage("!"+policyRoot+".querySelector('textarea')");
+  await growthClick('Richtlinien-Readback');
+  await awaitPage(policyRoot+".querySelectorAll('fieldset').length===2");
+  assert.equal(await evaluate(policyRoot+".querySelectorAll('input[type=checkbox]:checked').length"),0);
+  checks.push({scenario:'policy-multiselect-and-receipt-fail-closed',viewport:390,mode:'ISOLATED_FIXTURE_NOT_PRODUCTION',multiSelect:true,independentOption:true,reset:true,receiptUnavailable:true,authority:false});
   await growthClick('Engine-Readback prüfen');
   await awaitPage(`${growthRoot}.textContent.includes('Build-Artefakte gelesen')`);
   const report=JSON.stringify({contractVersion:'CAPITAL_AI_GROWTH_GRAPH_HANDOFF@1',engine:'langgraph',quality:'PASS_WITH_GAPS',
@@ -425,7 +447,9 @@ async function run() {
         status=200;data={schema:'CAPITAL_AI_OWNER_ENGINE_SNAPSHOT@1',scope:'BUILD_ARTIFACT_ONLY',private:true,readOnly:true,publicPublishAllowed:false,
           market:{state:'SOURCE_SNAPSHOT_ONLY',date:'2026-11-24',homepage:3,overview:0,archive:0,editionSha256:'a'.repeat(64),indexSha256:'b'.repeat(64)},
           content:{state:'DRAFT_ONLY',drafts:7,sourceSha256:'c'.repeat(64),bundleSha256:'d'.repeat(64)},
-          langgraph:{state:'SOURCE_ONLY_RUNTIME_NOT_PROVEN',sourceSha256:'e'.repeat(64)}};
+          langgraph:{state:'SOURCE_ONLY_RUNTIME_NOT_PROVEN',sourceSha256:'e'.repeat(64)},policyReview:{schema:'CAPITAL_AI_POLICY_CONFLICT_ADVISOR@1',authority:'ADVISORY_ONLY',runtime:'NOT_PROVEN',executionAllowed:false,permissionExpansion:false,sourceDigest:'f'.repeat(64),findings:['SSR_INITIAL_TIME','QUALITY_SCOPE'].map(id=>({id,domain:'TRUST',priority:'P1',status:'POTENTIAL_CONFLICT',text:'Synthetic fixture',path:'AGENTS.md',digest:'a'.repeat(64),reference:'https://react.dev/reference/react-dom/client/hydrateRoot',recommendation:'CHECK_HYDRATION',options:['CHECK_HYDRATION','DEFER']}))}};
+      }else if(path==='/api/profile/growth-intelligence/policy-decision'&&mode==='owner'){
+        status=503;data={status:'NOT_PROVEN',reason:'OWNER_TRANSPORT_NOT_CONFIGURED'};
       }else if(path==='/api/profile/growth-intelligence/evidence-history'&&mode==='owner'){
         status=503;data={status:'BLOCKED',reason:'ARCHIVE_ACTIVATION_OR_RECOVERY_NOT_VERIFIED'};
       }

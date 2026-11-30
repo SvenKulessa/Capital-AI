@@ -1,5 +1,7 @@
 // Advisory source review only. Never an authorization or CI gate.
 import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 export const POLICY_REVIEW_SOURCES=Object.freeze({
  policy:'AGENTS.md',
@@ -96,4 +98,17 @@ export async function collectLivePolicyEvidence({expected,token,fetchImpl=global
   if(prAfter.head?.sha!==pr.head?.sha||prAfter.base?.sha!==pr.base?.sha||mainAfter.object?.sha!==main.object?.sha||JSON.stringify(rulesAfter)!==JSON.stringify(ruleset))return fail();
   return projectLivePolicyEvidence({expected,pr,main,ruleset,checks,complete:true});
  }catch{return fail();}
+}
+
+export async function resumePolicyReadback(expected,read=collectLivePolicyEvidence,token){
+ try{const result=await read({expected,token});if(result?.status!=='SOURCE_CORRELATED'||result.head!==expected.head||result.main!==expected.main||result.pr!==expected.pr||result.repository!==REPO||result.executionAllowed!==false||result.authority!=='ADVISORY_ONLY'||!digest(result.rulesDigest)||!['NATIVE_CHECK_SUCCESS','NATIVE_CHECK_FAILURE','NOT_PROVEN'].includes(result.quality))return projectLivePolicyEvidence();return {schema:'CAPITAL_AI_PR_POLICY_EVIDENCE@1',status:result.status,repository:REPO,pr:result.pr,head:result.head,main:result.main,ruleset:24259174,rulesDigest:result.rulesDigest,quality:result.quality,qualityRuleEvaluation:'NOT_PROVEN',qualityCheckId:Number.isSafeInteger(result.qualityCheckId)?result.qualityCheckId:null,authority:'ADVISORY_ONLY',executionAllowed:false};}catch{return projectLivePolicyEvidence();}
+}
+// Explicit owner-host CLI, uses existing gh authentication only; never prints credentials.
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ const [pr,head,main]=process.argv.slice(2);const expected={pr:Number(pr),head,main};
+ let result=projectLivePolicyEvidence();
+ if(/^\d+$/.test(pr??'')&&Number.isSafeInteger(expected.pr)&&expected.pr>0&&gitSha(head)&&gitSha(main)){
+  try{const token=execFileSync('gh',['auth','token','--hostname','github.com'],{encoding:'utf8',timeout:5000,stdio:['ignore','pipe','ignore'],maxBuffer:4096}).trim();result=await resumePolicyReadback(expected,collectLivePolicyEvidence,token);}catch{}
+ }
+ process.stdout.write(JSON.stringify(result)+'\n');if(result.status!=='SOURCE_CORRELATED'||result.quality!=='NATIVE_CHECK_SUCCESS')process.exitCode=2;
 }
