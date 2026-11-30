@@ -618,6 +618,7 @@
 !server/growth-gsc-readback.mjs
 !server/growth-owner-engine-readback.test.mjs
 !scripts/growth/owner-engine-snapshot.mjs
+!scripts/github-analysis-policy.mjs
 !scripts/growth-agent/
 !scripts/growth-agent/auto_loop.py
 !scripts/growth/viral-product-drafts.mjs

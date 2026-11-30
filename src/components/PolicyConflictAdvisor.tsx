@@ -1,13 +1,13 @@
 import {useState} from 'react';
-type Finding={id:string;domain:string;priority:string;status:string;text:string;path:string;digest:string;recommendation:string;options:string[]};
+type Finding={id:string;domain:string;priority:string;status:string;text:string;path:string;digest:string;recommendation:string;reference:string;options:string[]};
 type Report={sourceDigest:string;findings:Finding[]};
 const hash=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 function parse(value:unknown):Report {
  const v=value as {schema?:unknown;authority?:unknown;runtime?:unknown;executionAllowed?:unknown;permissionExpansion?:unknown;sourceDigest?:unknown;findings?:unknown}|null;
  if(!v||v.schema!=='CAPITAL_AI_POLICY_CONFLICT_ADVISOR@1'||v.authority!=='ADVISORY_ONLY'||v.runtime!=='NOT_PROVEN'||v.executionAllowed!==false||v.permissionExpansion!==false||!hash(v.sourceDigest)||!Array.isArray(v.findings)||v.findings.length>6)throw Error('INVALID_REVIEW');
  const findings:Finding[]=v.findings.map((f:Finding)=>{
-  if(!f||![f.id,f.domain,f.priority,f.status,f.text,f.path,f.recommendation].every(x=>typeof x==='string'&&x.length>0&&x.length<=500)||!hash(f.digest)||!Array.isArray(f.options)||f.options.length<1||f.options.length>5||!f.options.every(x=>typeof x==='string'&&/^[A-Z_]{1,64}$/.test(x))||!f.options.includes(f.recommendation)||!['SOURCE_SIGNAL','POTENTIAL_CONFLICT','NOT_PROVEN'].includes(f.status))throw Error('INVALID_FINDING');
-  return {id:f.id,domain:f.domain,priority:f.priority,status:f.status,text:f.text,path:f.path,digest:f.digest,recommendation:f.recommendation,options:[...f.options]};
+  if(!f||![f.id,f.domain,f.priority,f.status,f.text,f.path,f.recommendation,f.reference].every(x=>typeof x==='string'&&x.length>0&&x.length<=500)||!hash(f.digest)||!Array.isArray(f.options)||f.options.length<1||f.options.length>5||!f.options.every(x=>typeof x==='string'&&/^[A-Z_]{1,64}$/.test(x))||!f.options.includes(f.recommendation)||!['SOURCE_SIGNAL','POTENTIAL_CONFLICT','NOT_PROVEN'].includes(f.status))throw Error('INVALID_FINDING');
+  return {id:f.id,domain:f.domain,priority:f.priority,status:f.status,text:f.text,path:f.path,digest:f.digest,recommendation:f.recommendation,reference:f.reference,options:[...f.options]};
  });
  if(new Set(findings.map(f=>f.id)).size!==findings.length)throw Error('DUPLICATE_FINDING');
  return {sourceDigest:v.sourceDigest,findings};
@@ -39,9 +39,10 @@ export function PolicyConflictAdvisor(){
      <legend className="px-1 font-semibold">{f.id}</legend>
      <p className={f.status==='POTENTIAL_CONFLICT'?'text-amber-200':'text-cyan-200'}>{f.priority} · {f.domain} · {f.status}</p>
      <p className="text-sm">{f.text}</p><p className="break-all text-xs">{f.path} · {f.digest}</p>
+     <p className="break-all text-xs">Best Practice: {f.reference}</p>
      <p className="text-sm text-emerald-200">Empfehlung: {f.recommendation}</p>
-     <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={Object.hasOwn(selected,f.id)} onChange={e=>{setProposal('');setSelected(old=>{const next={...old};if(e.target.checked)next[f.id]=f.recommendation;else delete next[f.id];return next;});}}/> In Entscheidungsentwurf aufnehmen</label>
-     {Object.hasOwn(selected,f.id)&&<label className="block text-sm">Option<select className="min-h-11 w-full rounded bg-slate-900 p-2 text-white" value={selected[f.id]} onChange={e=>{setProposal('');setSelected(old=>({...old,[f.id]:e.target.value}));}}>{f.options.map(o=><option key={o}>{o}</option>)}</select></label>}
+     <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={Object.hasOwn(selected,f.id)} onChange={e=>{const checked=e.target.checked;setProposal('');setSelected(old=>{const next={...old};if(checked)next[f.id]=f.recommendation;else delete next[f.id];return next;});}}/> In Entscheidungsentwurf aufnehmen</label>
+     {Object.hasOwn(selected,f.id)&&<label className="block text-sm">Option<select className="min-h-11 w-full rounded bg-slate-900 p-2 text-white" value={selected[f.id]} onChange={e=>{const option=e.target.value;setProposal('');setSelected(old=>({...old,[f.id]:option}));}}>{f.options.map(o=><option key={o}>{o}</option>)}</select></label>}
    </fieldset>)}
    </div>
    <button type="button" className="min-h-11 rounded-lg border border-violet-400/40 px-3 disabled:opacity-50" disabled={!Object.keys(selected).length} onClick={()=>setProposal(JSON.stringify({schema:'CAPITAL_AI_OWNER_DECISION_DRAFT@1',authority:'DOCUMENTATION_ONLY',sourceDigest:report.sourceDigest,decisions:report.findings.filter(f=>Object.hasOwn(selected,f.id)).map(f=>({id:f.id,option:selected[f.id]})),executionAllowed:false,merge:'HOLD',deploy:'HOLD',publication:'HOLD',rights:'HOLD',commercial:'HOLD',driveWrite:false,additionalBudgetEur:0},null,2))}>Entscheidungsentwurf erzeugen</button>
