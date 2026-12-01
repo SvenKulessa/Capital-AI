@@ -98,6 +98,7 @@ jobs:
         env:
           PGDATABASE: learning_lifecycle_ci
           CAPITAL_AI_LEARNING_PG17_CI: '1'
+          CAPITAL_AI_LEARNING_PG17_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           createdb --maintenance-db=agent_pilot_ci learning_lifecycle_ci
           node scripts/test-learning-access-postgres.mjs

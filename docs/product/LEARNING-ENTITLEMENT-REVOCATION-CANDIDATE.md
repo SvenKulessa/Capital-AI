@@ -60,3 +60,6 @@ separate-cluster restore; replay a late grant against a restored tombstone
 and verify no re-grant. Provider TEST events, actual historical reconciliation,
 production backup/restore and migration authorization remain NOT_PROVEN.
 Keep migration, reversal flag and publishing holds unchanged.
+
+## Isolated recovery fixture extension
+The existing native PG17 Learning CI step now exercises a logical dump and restore into a fresh synthetic database in the same disposable cluster. It compares ledger, projection, ACLs and RLS and checks restored late-grant denial, surviving purchases and owner rights. This is a test implementation, not evidence of a passing run. Roles are shared in this cluster; cross-cluster role recreation, production backup/restore and actual provider reconciliation remain NOT_PROVEN until separately demonstrated.

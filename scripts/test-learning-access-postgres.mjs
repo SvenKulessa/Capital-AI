@@ -6,11 +6,12 @@ import {spawn} from 'node:child_process';
 // Optional native mode reuses the already provisioned PostgreSQL 17 CI service.
 // It accepts only the disposable local synthetic DB and never a provider URL.
 const native=process.env.CAPITAL_AI_LEARNING_PG17_CI==='1';
-function nativeCommand(sql) {
+function nativeCommand(sql, database='learning_lifecycle_ci') {
+  assert.ok(['learning_lifecycle_ci','learning_recovery_ci'].includes(database));
   return new Promise((resolve,reject)=>{
     const child=spawn('psql',['-X','-qAt','-v','ON_ERROR_STOP=1'],{
       env:{PATH:process.env.PATH,PGHOST:'127.0.0.1',PGPORT:'5432',
-        PGDATABASE:'learning_lifecycle_ci',PGUSER:'postgres',
+        PGDATABASE:database,PGUSER:'postgres',
         PGPASSWORD:process.env.PGPASSWORD,PGCONNECT_TIMEOUT:'5',
         PGOPTIONS:'-c statement_timeout=15000 -c lock_timeout=10000 -c standard_conforming_strings=on'},
       stdio:['pipe','pipe','pipe']});
@@ -153,5 +154,73 @@ if(native){
   check((await state(7)).quantProEntitled,false);
   check((await grant(7,session,intent)).granted,false);
   console.log('LEARNING_PG17_CONCURRENT_LOCK_OBSERVED=true');
+
+  // Reuse the pinned PG17 CI service's own matching dump/restore clients.
+  // Never connect to a provider or a production database; roles are shared
+  // within this disposable cluster. A separate-cluster restore is still open.
+  const container=process.env.CAPITAL_AI_LEARNING_PG17_CONTAINER;
+  assert.match(container??'',/^[a-f0-9]{64}$/,'Expected existing CI service container ID');
+  function pgFixtureTool(tool,args,input='') {
+    assert.ok(['pg_dump','psql'].includes(tool));
+    return new Promise((resolve,reject)=>{
+      const child=spawn('docker',['exec','--user','postgres','-i',container,tool,
+        '--host=/var/run/postgresql','--username=postgres','--no-password',...args],{
+        env:{PATH:process.env.PATH},stdio:['pipe','pipe','pipe']});
+      let output='',size=0,overflow=false;
+      const timer=setTimeout(()=>child.kill('SIGKILL'),30000);
+      child.stdout.setEncoding('utf8').on('data',chunk=>{
+        size+=Buffer.byteLength(chunk);
+        if(size>2*1024*1024){overflow=true;child.kill('SIGKILL');return;}
+        output+=chunk;
+      });
+      // Do not emit SQL dump contents or restore error text.
+      child.stderr.resume();
+      child.on('error',error=>{clearTimeout(timer);reject(error);});
+      child.on('close',code=>{
+        clearTimeout(timer);
+        if(code!==0||overflow)reject(new Error('isolated '+tool+' failed: '+String(code)));
+        else resolve(output);
+      });
+      child.stdin.on('error',()=>{});
+      child.stdin.end(input);
+    });
+  }
+  check((await grant(0,'cs_recovery_survivor','pi_recovery_survivor')).granted,true);
+  check((await state(0)).quantProEntitled,true);
+  const target='learning_recovery_ci';
+  check(await nativeCommand("select count(*) from pg_database where datname='learning_recovery_ci';"),'0');
+  const snapshotSql=`select jsonb_build_object(
+    'ledger',(select jsonb_agg(to_jsonb(p) order by p.session_id) from private.learning_purchase_ledger p),
+    'projection',(select jsonb_agg(to_jsonb(v) order by v.user_id) from private.vocabulary_access v),
+    'acl',(select jsonb_agg(jsonb_build_array(role,
+      has_table_privilege(role,'private.learning_purchase_ledger','select'),
+      has_function_privilege(role,'public.capital_ai_grant_vocabulary_entitlement(uuid,text,text,text)','execute'),
+      has_function_privilege(role,'public.capital_ai_revoke_learning_entitlement(uuid,text,text,text)','execute')) order by role)
+      from (values ('anon'),('authenticated'),('service_role')) as roles(role)),
+    'rls',(select relrowsecurity from pg_class where oid='private.learning_purchase_ledger'::regclass)
+  );`;
+  const sourceSnapshot=JSON.parse(await nativeCommand(snapshotSql));
+  await nativeCommand('create database learning_recovery_ci template template0;');
+  try{
+    check(await nativeCommand("select current_database() || ':' || (current_setting('server_version_num')::int/10000);",target),target+':17');
+    check(await nativeCommand("select count(*) from pg_namespace where nspname in ('auth','private');",target),'0');
+    const dump=await pgFixtureTool('pg_dump',['--format=plain','--dbname=learning_lifecycle_ci']);
+    assert.ok(dump.length>0&&dump.includes('learning_purchase_ledger'),'Missing fixture dump');assertions++;
+    await pgFixtureTool('psql',['-X','-q','-v','ON_ERROR_STOP=1','--single-transaction','--dbname='+target,'--file=-'],dump);
+    check(JSON.parse(await nativeCommand(snapshotSql,target)),sourceSnapshot);
+    await assert.rejects(nativeCommand("set role authenticated; select count(*) from private.learning_purchase_ledger;",target),/permission denied/i);assertions++;
+    await assert.rejects(nativeCommand("set role anon; select public.capital_ai_revoke_learning_entitlement('"+ids[7]+"','cs_native_denied','pi_native_denied','refunded');",target),/permission denied/i);assertions++;
+    const late=JSON.parse(await nativeCommand("set role service_role; select public.capital_ai_grant_vocabulary_entitlement('"+ids[7]+"','cs_early_reversal',null,'pi_early_reversal');",target));
+    check(late.revoked,true);check(late.granted,false);
+    const restoredState=async i=>JSON.parse(await nativeCommand("set role service_role; select public.capital_ai_get_vocabulary_access('"+ids[i]+"');",target));
+    check((await restoredState(7)).quantProEntitled,false);
+    check((await restoredState(0)).quantProEntitled,true);
+    check((await restoredState(5)).quantProEntitled,true);
+    check(JSON.parse(await nativeCommand(snapshotSql,target)),sourceSnapshot);
+  }finally{
+    await nativeCommand('drop database learning_recovery_ci with (force);');
+  }
+  check(await nativeCommand("select count(*) from pg_database where datname='learning_recovery_ci';"),'0');
+  console.log('LEARNING_PG17_RESTORE_SAME_CLUSTER_PASS=true');
 }
 await db.close();console.log((native?'LEARNING_PG17_PASS: ':'LEARNING_POSTGRES_PASS: ')+assertions+' isolated assertions');
