@@ -42,20 +42,31 @@ jobs:
           cargo install cargo-audit --version 0.22.2 --locked
           cargo install cargo-deny --version 0.20.2 --locked
 
-      - name: Resolve observed legacy security lock candidate
+      - name: Verify reviewed legacy security lock
         run: |
           set -euo pipefail
           mkdir -p provider-bridge-evidence
           manifest=services/provider-bridge-rs/Cargo.toml
           lock=services/provider-bridge-rs/Cargo.lock
-          # Repair only the demonstrated graph; do not ignore any advisory.
-          # First review run can resolve an uncommitted lock, but final acceptance rejects drift.
-          if grep -Fq 'name = "curve25519-dalek"' "$lock" || ! cargo metadata --locked --format-version 1 --manifest-path "$manifest" >/dev/null; then
-            cargo update --manifest-path "$manifest" -p rustls-webpki --precise 0.103.16
-            cargo update --manifest-path "$manifest" -p url --precise 2.5.9
-          fi
+          git ls-files --error-unmatch "$lock"
+          cargo metadata --locked --format-version 1 --manifest-path "$manifest" > "$RUNNER_TEMP/rusti-metadata.json"
           cargo tree --locked --manifest-path "$manifest" | tee provider-bridge-evidence/cargo-tree.txt
-          ! grep -Eq '(^|[[:space:]])(nkeys|curve25519-dalek|tokio-websockets|webpki-roots) v' provider-bridge-evidence/cargo-tree.txt
+          python3 - "$lock" "$RUNNER_TEMP/rusti-metadata.json" <<'PYTHON'
+          import json, sys, tomllib
+          with open(sys.argv[1], 'rb') as f:
+              packages = tomllib.load(f)['package']
+          with open(sys.argv[2], encoding='utf-8') as f:
+              metadata = json.load(f)
+          ids = {node['id'] for node in metadata['resolve']['nodes']}
+          forbidden = {'nkeys', 'curve25519-dalek', 'tokio-websockets'}
+          active = {p['name'] for p in metadata['packages'] if p['id'] in ids}
+          if active & forbidden:
+              raise SystemExit('UNEXPECTED_ACTIVE_DEPENDENCIES: ' + ', '.join(sorted(active & forbidden)))
+          if any(p['name'] == 'webpki-roots' and p['version'] == '1.0.9' for p in packages):
+              raise SystemExit('RUSTSEC-2026-0381: vulnerable locked root store')
+          # cargo audit and cargo deny below remain authoritative for all locked packages.
+          PYTHON
+          git diff --exit-code -- "$lock"
           cp "$lock" provider-bridge-evidence/Cargo.lock
           sha256sum provider-bridge-evidence/Cargo.lock | tee provider-bridge-evidence/candidate-lock.sha256
           echo RUSTI_LEGACY_LOCK_BEGIN
