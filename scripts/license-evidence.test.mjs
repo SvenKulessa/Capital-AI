@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { bundleLicenseEvidence, lockInventory } from './license-evidence.mjs';
 
 function fixture(t, license = 'MIT', version = '1.0.0', name = 'example') {
@@ -146,4 +147,44 @@ test('installed Nodemailer artifact matches reviewed lock identity and upstream 
   assert.deepEqual(license, retained);
   assert.equal(Object.keys(installed.dependencies || {}).length, 0);
   assert.equal(reviewed.deployEligible, false);
+});
+
+test('victory-vendor review is bound to package, version, URL, integrity and compound SPDX expression', t => {
+  const name = 'victory-vendor';
+  const f = fixture(t, 'MIT AND ISC AND BSD-3-Clause', '38.1.1', name);
+  const lockPath = join(f.root, 'package-lock.json');
+  const path = 'node_modules/' + name;
+  const current = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url))).packages[path];
+  assert.equal(current.version, '38.1.1');
+  const write = (entry, key = path) => writeFileSync(lockPath, JSON.stringify({ lockfileVersion: 3, packages: { '': {}, [key]: entry } }));
+  write(current);
+  assert.equal(lockInventory(f.root).packages[0].metadataStatus, 'VERSION_BOUNDED_VENDOR_NOTICE_REQUIRED');
+  assert.equal(lockInventory(f.root).deployEligible, false);
+  for (const changed of [{ version: '38.1.2' }, { integrity: 'sha512-changed' }, { resolved: 'https://example.invalid/victory.tgz' }, { license: 'AGPL-3.0-only' }]) {
+    write({ ...current, ...changed });
+    assert.equal(lockInventory(f.root).packages[0].metadataStatus, 'UNREVIEWED');
+  }
+  write(current, 'node_modules/another-package');
+  assert.equal(lockInventory(f.root).packages[0].metadataStatus, 'UNREVIEWED');
+  write(current);
+  assert.throws(() => bundleLicenseEvidence(f.root, [f.id]), /ENOENT|Invalid victory-vendor/);
+  mkdirSync(join(f.dir, 'lib-vendor'));
+  assert.throws(() => bundleLicenseEvidence(f.root, [f.id]), /embedded library set/);
+});
+
+test('installed victory-vendor archive retains all reviewed original notices', {
+  skip: process.env.CAPITAL_AI_REQUIRE_INSTALLED_LICENSE_EVIDENCE !== 'true' &&
+    !existsSync(new URL('../node_modules/victory-vendor/package.json', import.meta.url))
+    ? 'Source-only stage: installed artifact required in Docker'
+    : false,
+}, () => {
+  const root = new URL('../', import.meta.url);
+  const directory = new URL('node_modules/victory-vendor/', root);
+  const f = bundleLicenseEvidence(fileURLToPath(root), [fileURLToPath(new URL('es/d3-array.js', directory))]);
+  const p = f.inventory.packages.find(p => p.name === 'victory-vendor');
+  assert.equal(p.version, '38.1.1');
+  assert.equal(p.declaredLicense, 'MIT AND ISC AND BSD-3-Clause');
+  assert.equal(p.licenseFiles.filter(n => /^lib-vendor\/[^/]+\/LICENSE$/.test(n.path)).length, 13);
+  assert.ok(p.licenseFiles.some(n => n.path === 'LICENSE.txt'));
+  assert.equal(f.inventory.deployEligible, false);
 });
