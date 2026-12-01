@@ -4,3 +4,59 @@ The candidate lives outside supabase/migrations intentionally. Existing grant si
 Before rollout: run existing isolated PGlite test and concurrent two-connection PostgreSQL tests; verify existing historical payment IDs and reconcile any missing IDs and old provider events. Candidate backfill only covers currently recorded purchases, not lost historical secondary purchases. Check service-only ACLs, restore rehearsal and actual provider TEST events. Keep flag off until approved migration and provider subscription verified. Pause grant traffic during deployment transition or otherwise prove compatibility and replay. No claim of atomicity across Stripe and PostgreSQL; only database transactions are serialized.
 Rollback before activation: revert branch. After activation: disable new admissions only with owner incident procedure; preserve ledger/tombstones and never restore revoked access by simply dropping them. Recovery must retain revocation evidence. Signed runtime and commercial activation independent.
 Test: CAPITAL_AI_PGLITE_MODULE=/absolute/path/to/existing/pglite/dist/index.js node scripts/test-learning-access-postgres.mjs. No production DB.
+
+## Historical reconciliation acceptance (candidate, read-only)
+
+Reuse PG17 workflow 46677764734 / job 142750285005 at PR head
+`c9e665aec17b941b6aa22bf246ae644fdce7a4e2` for isolated grant/revoke and
+concurrency evidence. The following inventory is a separate read-only
+preflight for the legacy table, not a reconstruction of payment history.
+Execute only through an existing authorized readback identity with SELECT
+access, in the intended environment; never grant new access or export row IDs.
+
+```sql
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SET LOCAL statement_timeout = '15s';
+WITH recorded AS (
+  SELECT stripe_checkout_session_id AS session_id,
+         stripe_payment_intent_id AS intent_id
+  FROM private.vocabulary_access
+  WHERE entitled_at IS NOT NULL
+), duplicate_intents AS (
+  SELECT intent_id FROM recorded
+  WHERE intent_id IS NOT NULL AND trim(intent_id) <> ''
+  GROUP BY intent_id HAVING count(*) > 1
+), duplicate_sessions AS (
+  SELECT session_id FROM recorded
+  WHERE session_id IS NOT NULL AND trim(session_id) <> ''
+  GROUP BY session_id HAVING count(*) > 1
+)
+SELECT count(*) AS recorded_entitlements,
+       count(*) FILTER (WHERE session_id IS NULL OR trim(session_id) = '') AS missing_session,
+       count(*) FILTER (WHERE intent_id IS NULL OR trim(intent_id) = '') AS missing_intent,
+       count(*) FILTER (WHERE session_id IN (SELECT session_id FROM duplicate_sessions)) AS conflicting_session_rows,
+       count(*) FILTER (WHERE intent_id IN (SELECT intent_id FROM duplicate_intents)) AS conflicting_intent_rows
+FROM recorded;
+ROLLBACK;
+```
+
+A zero anomaly count is not payment-history completeness. Reconcile against
+all verified historical Checkout sessions for the explicit Learning catalog
+and account/mode, including pagination, PaymentIntent/charge identity,
+refunds and disputes, and the existing user binding. Use a fixed cutoff and
+reconcile changes since the cutoff before activation. Do not equate emails,
+amounts alone, test-mode purchases or analytics events with payment identity.
+Unknown ownership, incomplete pages, missing or conflicting identities,
+unsupported legacy SKUs, and ambiguous provider results remain NOT_PROVEN.
+Retain only aggregate counts, scope, timestamp and protected evidence refs in
+chat; do not emit customer or payment identifiers. Do not grant/revoke from
+this inventory or replay historical events automatically.
+
+For recovery reuse the existing isolated PG17 backup-reader contract
+(run 46110816443 / job 140873735835) as a fixture baseline only. A dedicated
+Learning fixture must show the restored ledger, terminal tombstones,
+independent purchases, ACLs and projection are identical before and after a
+separate-cluster restore; replay a late grant against a restored tombstone
+and verify no re-grant. Provider TEST events, actual historical reconciliation,
+production backup/restore and migration authorization remain NOT_PROVEN.
+Keep migration, reversal flag and publishing holds unchanged.
