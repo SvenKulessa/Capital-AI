@@ -142,3 +142,24 @@ def review_summary(value):
         return blocked
     return {"status":value["status"],"uniqueEvents":value["uniqueEvents"],"healthNotProven":value["healthNotProven"],
             "patterns":patterns,"verifiedSolutions":0,"automaticWrites":False,"providerCalls":0}
+
+
+SCRIPT_RECEIPT_SCHEMA = "CAPITAL_AI_ACODE_SCRIPT_RECEIPT@1"
+def script_receipt_task(event):
+    """Untrusted local observation -> bounded offline research only."""
+    keys={"schema","job_id","job_digest","repository","base_sha","operation","status","exit_code","source_authentication","runtime_attestation","permission_expansion"}
+    if (type(event) is not dict or set(event)!=keys or event["schema"]!=SCRIPT_RECEIPT_SCHEMA
+            or event["repository"]!="SvenKulessa/Capital-AI"
+            or not isinstance(event["job_id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,64}",event["job_id"])
+            or not isinstance(event["job_digest"],str) or not re.fullmatch(r"[a-f0-9]{64}",event["job_digest"])
+            or not isinstance(event["base_sha"],str) or not re.fullmatch(r"[a-f0-9]{40}",event["base_sha"])
+            or event["operation"] not in ("RELEASE_GUARD","RELEASE_CHECK")
+            or type(event["exit_code"]) is not int
+            or (event["status"],event["exit_code"]) not in (("VERIFIED",0),("NOT_PROVEN",2),("BLOCKED",3))
+            or event["source_authentication"]!="NOT_PROVEN" or event["runtime_attestation"]!="NOT_PROVEN"
+            or event["permission_expansion"] is not False):
+        raise ValueError("SCRIPT_RECEIPT_INVALID")
+    # Never promote caller-supplied VERIFIED to authenticated evidence.
+    binding=hashlib.sha256(json.dumps(event,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return {"schema":"CAPITAL_AI_OFFLINE_RESEARCH@1","task_id":"acode-runner-"+binding,
+            "domain":"PLATFORM","query":"Review unauthenticated Acode "+event["operation"]+" observation "+event["status"]+" on base "+event["base_sha"]+". Propose the next bounded improvement; no verified completion or execution authority."}
