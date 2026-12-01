@@ -161,10 +161,10 @@ if(native){
   const container=process.env.CAPITAL_AI_LEARNING_PG17_CONTAINER;
   assert.match(container??'',/^[a-f0-9]{64}$/,'Expected existing CI service container ID');
   function pgFixtureTool(tool,args,input='') {
-    assert.ok(['pg_dump','psql'].includes(tool));
+    assert.ok(['pg_dump','psql','sh'].includes(tool));
+    const toolArgs=tool==='sh'?['-s']:['--host=/var/run/postgresql','--username=postgres','--no-password',...args];
     return new Promise((resolve,reject)=>{
-      const child=spawn('docker',['exec','--user','postgres','-i',container,tool,
-        '--host=/var/run/postgresql','--username=postgres','--no-password',...args],{
+      const child=spawn('docker',['exec','--user','postgres','-i',container,tool,...toolArgs],{
         env:{PATH:process.env.PATH},stdio:['pipe','pipe','pipe']});
       let output='',size=0,overflow=false;
       const timer=setTimeout(()=>child.kill('SIGKILL'),30000);
@@ -222,5 +222,56 @@ if(native){
   }
   check(await nativeCommand("select count(*) from pg_database where datname='learning_recovery_ci';"),'0');
   console.log('LEARNING_PG17_RESTORE_SAME_CLUSTER_PASS=true');
+  // Independent physical cluster, same pinned CI image, private Unix socket only.
+  const roleSql="select jsonb_agg(jsonb_build_array(rolname,rolsuper,rolinherit,rolcreaterole,rolcreatedb,rolcanlogin,rolreplication,rolbypassrls) order by rolname) from pg_roles where rolname in ('anon','authenticated','service_role');";
+  const sourceRoles=JSON.parse(await nativeCommand(roleSql));
+  const sourceSystem=await nativeCommand('select system_identifier::text from pg_control_system();');
+  const crossScript=[
+    'set -eu',
+    'umask 077',
+    'test "$(id -u)" != 0',
+    'scratch=$(mktemp -d /tmp/learning-recovery.XXXXXXXX)',
+    'cleanup() { if test -f "$scratch/data/postmaster.pid"; then pg_ctl -D "$scratch/data" -m immediate -w stop >/dev/null 2>&1 || return 1; fi; rm -rf -- "$scratch"; }',
+    'trap cleanup EXIT',
+    'trap "exit 130" INT',
+    'trap "exit 143" TERM',
+    'initdb -D "$scratch/data" -U postgres -A trust --no-locale -E UTF8 >/dev/null',
+    'pg_ctl -D "$scratch/data" -l "$scratch/postgres.log" -o "-h \'\' -k $scratch -p 55432" -w start >/dev/null',
+    'createdb -w -h "$scratch" -p 55432 -U postgres learning_recovery_ci',
+    'target() { psql -X -qAt -w -h "$scratch" -p 55432 -U postgres -d learning_recovery_ci -v ON_ERROR_STOP=1 "$@"; }',
+    'target -c "create role anon nologin; create role authenticated nologin; create role service_role nologin;"',
+    'pg_dump -w --host=/var/run/postgresql --username=postgres --format=plain --dbname=learning_lifecycle_ci > "$scratch/fixture.sql"',
+    'target --single-transaction --file="$scratch/fixture.sql" >/dev/null',
+    "target <<'LEARNING_SQL'",
+    'select system_identifier::text from pg_control_system();',
+    roleSql,
+    snapshotSql,
+    'LEARNING_SQL',
+    'if target -c "set role authenticated; select count(*) from private.learning_purchase_ledger;" > "$scratch/denied" 2>&1; then exit 1; fi',
+    'grep -qi "permission denied" "$scratch/denied"',
+    "if target -c \"set role anon; select public.capital_ai_revoke_learning_entitlement('"+ids[7]+"','cs_native_denied','pi_native_denied','refunded');\" > \"$scratch/denied\" 2>&1; then exit 1; fi",
+    'grep -qi "permission denied" "$scratch/denied"',
+    'printf "%s\\n" ACL_DENIED',
+    "target <<'LEARNING_REPLAY'",
+    "set role service_role; select public.capital_ai_grant_vocabulary_entitlement('"+ids[7]+"','cs_early_reversal',null,'pi_early_reversal');",
+    ...[7,0,5].map(i=>"select public.capital_ai_get_vocabulary_access('"+ids[i]+"');"),
+    'reset role;',
+    snapshotSql,
+    'LEARNING_REPLAY',
+  ].join('\n')+'\n';
+  const cross=(await pgFixtureTool('sh',[],crossScript)).trim().split('\n');
+  check(cross.length,9);
+  assert.match(cross[0],/^\d+$/);assert.notEqual(cross[0],sourceSystem);assertions+=2;
+  check(JSON.parse(cross[1]),sourceRoles);
+  check(JSON.parse(cross[2]),sourceSnapshot);
+  check(cross[3],'ACL_DENIED');
+  const crossLate=JSON.parse(cross[4]);
+  check(crossLate.revoked,true);check(crossLate.granted,false);
+  check(JSON.parse(cross[5]).quantProEntitled,false);
+  check(JSON.parse(cross[6]).quantProEntitled,true);
+  check(JSON.parse(cross[7]).quantProEntitled,true);
+  check(JSON.parse(cross[8]),sourceSnapshot);
+  check(JSON.parse(await nativeCommand(snapshotSql)),sourceSnapshot);
+  console.log('LEARNING_PG17_RESTORE_SEPARATE_CLUSTER_PASS=true');
 }
 await db.close();console.log((native?'LEARNING_PG17_PASS: ':'LEARNING_POSTGRES_PASS: ')+assertions+' isolated assertions');

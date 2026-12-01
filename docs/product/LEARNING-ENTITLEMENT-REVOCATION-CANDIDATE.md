@@ -63,3 +63,6 @@ Keep migration, reversal flag and publishing holds unchanged.
 
 ## Isolated recovery fixture extension
 The existing native PG17 Learning CI step now exercises a logical dump and restore into a fresh synthetic database in the same disposable cluster. It compares ledger, projection, ACLs and RLS and checks restored late-grant denial, surviving purchases and owner rights. This is a test implementation, not evidence of a passing run. Roles are shared in this cluster; cross-cluster role recreation, production backup/restore and actual provider reconciliation remain NOT_PROVEN until separately demonstrated.
+
+## Separate-cluster fixture extension
+The same pinned CI service also starts a second PG17 cluster as the unprivileged postgres OS user with a private temporary directory and Unix socket, no TCP listener. It recreates the three fixture roles, verifies distinct cluster system identifiers, restores a logical dump and checks role attributes, RLS/ACL denial, terminal replay, surviving purchases, owner access and unchanged source state. The new implementation requires successful exact-head CI before promotion. It does not prove a provider or production restore.
