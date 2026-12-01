@@ -45,6 +45,27 @@ class ControllerRoundtripTests(unittest.TestCase):
         self.assertEqual(calls,["RELEASE_GUARD"])
         with self.assertRaises(ValueError): r.execute_once(self.device,j,operation=lambda _:self.fail("replay"))
         with self.assertRaises(ValueError): c.accept(self.controller,self.base,j["job_id"],signed,now=104)
+    def test_chat_guard_private_grant_reference_no_dispatch(self):
+        principal="authenticated_fixture_01"
+        grants={"schema":"CAPITAL_AI_ACODE_CHAT_GRANTS@1","repository":r.REPO,
+                "base_sha":self.base,"authorization_id":"owner_grant_fixture","expires_at":1000,
+                "principals":[{"principal_id":principal,"agent_id":"ZERO_BACKLOG_D",
+                               "operations":["RELEASE_GUARD"]}]}
+        request={"repository":r.REPO,"base_sha":self.base,"task_id":"audit_1036",
+                 "operation":"RELEASE_GUARD","script_sha256":r.V3_PIN}
+        with self.assertRaises(OSError):
+            c.prepare_chat_guard(self.controller,principal,request,current_main=self.base,now=100)
+        r.write_new(self.controller/"chat-grants.json",grants)
+        result=c.prepare_chat_guard(self.controller,principal,request,current_main=self.base,now=100)
+        self.assertEqual(result["agent_id"],"ZERO_BACKLOG_D")
+        self.assertFalse(result["dispatch_allowed"])
+        self.assertEqual(list(self.controller.glob("issued-*.json")),[])
+        with self.assertRaises(ValueError):
+            c.prepare_chat_guard(self.controller,principal,{**request,"operation":"RELEASE_CHECK"},current_main=self.base,now=100)
+        (self.controller/"chat-grants.json").chmod(0o644)
+        with self.assertRaises(ValueError):
+            c.prepare_chat_guard(self.controller,principal,request,current_main=self.base,now=100)
+
     def test_invalid_job_and_return(self):
         with self.assertRaises(ValueError): c.issue(self.controller,"b"*40,"RELEASE_GUARD",now=100)
         with self.assertRaises(ValueError): c.issue(self.controller,self.base,"SHELL",now=100)

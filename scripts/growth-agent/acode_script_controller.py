@@ -66,6 +66,18 @@ def accept(root, expected_base, job_id, envelope, *, now=None):
     r.write_new(root/("accepted-"+job_id+".json"),result)
     return {"result":result,"next":r.next_candidate(result["receipt"]),"transport":"OWNER_OPERATED","runtime_attestation":"NOT_PROVEN","score_promotion_allowed":False}
 
+def prepare_chat_guard(root, authenticated_principal_id, request, *, current_main, now=None):
+    """Inactive admission adapter. Caller must independently authenticate the
+    principal and read Main. Never expose this as an unauthenticated tool.
+    No job signing, dispatch or worker activation from this entrypoint.
+    """
+    from acode_chat_admission import authorize_guard
+    r.secure_root(root)
+    policy=r.decode(r.read_file(root/"chat-grants.json"))
+    return authorize_guard(policy,authenticated_principal_id,request,
+                           current_main=current_main,script_pin=r.V3_PIN,
+                           now=int(time.time()) if now is None else now)
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--base-sha",required=True)

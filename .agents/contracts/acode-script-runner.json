@@ -72,5 +72,32 @@
     "permissionRelaxation": false,
     "keyExport": false,
     "deviceAndControllerHostSeparation": true
+  },
+  "chatAdmission": {
+    "schema": "CAPITAL_AI_ACODE_CHAT_ADMISSION@1",
+    "status": "INACTIVE_ADMISSION_REFERENCE",
+    "grantsSchema": "CAPITAL_AI_ACODE_CHAT_GRANTS@1",
+    "controllerEntrypoint": "prepare_chat_guard",
+    "privateGrants": "OWNER_PRIVATE_CONTROLLER_ROOT/chat-grants.json",
+    "trustedPrincipalRequired": true,
+    "independentMainReadbackRequired": true,
+    "roles": [
+      "ZERO_BACKLOG_A",
+      "ZERO_BACKLOG_B",
+      "ZERO_BACKLOG_C",
+      "ZERO_BACKLOG_D"
+    ],
+    "candidateOperations": [
+      "RELEASE_GUARD"
+    ],
+    "maxAdmissionSeconds": 300,
+    "dispatchAllowed": false,
+    "remoteWriteAllowed": false,
+    "remoteMergeAllowed": false,
+    "authentication": "NOT_PROVEN",
+    "transport": "NOT_PROVEN",
+    "deviceEnrollment": "NOT_PROVEN",
+    "permissionExpansion": false,
+    "revocation": "REVALIDATE_PRIVATE_GRANTS_BEFORE_ANY_FUTURE_DISPATCH"
   }
 }

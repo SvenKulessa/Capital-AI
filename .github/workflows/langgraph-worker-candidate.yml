@@ -28,6 +28,8 @@ on:
       - 'scripts/growth-agent/test_acode_script_runner.py'
       - 'scripts/growth-agent/acode_script_controller.py'
       - 'scripts/growth-agent/test_acode_script_controller.py'
+      - 'scripts/growth-agent/acode_chat_admission.py'
+      - 'scripts/growth-agent/test_acode_script_chat_admission.py'
       - 'scripts/growth-agent/acode_failure_event.py'
       - '.agents/contracts/acode-script-runner.json'
       - 'scripts/growth-agent/continuous_pr_supervisor.py'
