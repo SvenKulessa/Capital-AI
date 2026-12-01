@@ -32,6 +32,7 @@ const report = {
   sourceSha: process.env.GITHUB_SHA ?? null,
   status: 'NOT_PROVEN', viewports: [], actualScreenReader: 'NOT_PROVEN',
   humanImageReview: 'NOT_PROVEN', publicationApproval: false,
+  brandOs: { account: 'NOT_PROVEN_AUTHENTICATED_BROWSER', serverRenderedMarkers: {}, captures: [] },
 };
 async function until(predicate, label) {
   for (let n = 0; n < 250; n++) {
@@ -53,6 +54,31 @@ async function evaluate(expression) {
   const r = await command('Runtime.evaluate', { expression, returnByValue:true, awaitPromise:true });
   if (r.exceptionDetails) throw Error('EVALUATION_FAILED');
   return r.result.value;
+}
+// Capture the entire measured target region rather than a scrolled viewport fragment.
+async function captureRegion(name, selector, viewport, includeHeading=false) {
+  const expr = '(' + ((sel, heading) => {
+    const target = document.querySelector(sel);
+    if (!target) return null;
+    const rect = target.getBoundingClientRect();
+    const h = heading ? document.querySelector('#blueprint-offer-heading')?.getBoundingClientRect() : null;
+    const top = Math.min(rect.top, h?.top ?? rect.top);
+    const left = Math.min(rect.left, h?.left ?? rect.left);
+    const right = Math.max(rect.right, h?.right ?? rect.right);
+    return {x:Math.floor(left+scrollX),y:Math.floor(top+scrollY),
+      width:Math.ceil(right-left)+1,height:Math.ceil(rect.bottom-top)+1,scale:1};
+  }).toString() + ')(' + JSON.stringify(selector) + ',' + includeHeading + ')';
+  const clip = await evaluate(expr);
+  assert.ok(clip && clip.x >= 0 && clip.y >= 0 && clip.width > 0 && clip.height > 0 &&
+    clip.width <= viewport.width + 2 && clip.height <= 4096, 'Unbounded or missing capture region '+name);
+  const shot = await command('Page.captureScreenshot', {format:'png',fromSurface:true,captureBeyondViewport:true,clip});
+  const bytes = Buffer.from(shot.data,'base64');
+  assert.ok(bytes.length > 1000 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
+  assert.equal(bytes.readUInt32BE(16),clip.width);
+  assert.equal(bytes.readUInt32BE(20),clip.height);
+  const file = name+'-'+viewport.width+'.png';
+  await writeFile(join(output,file),bytes);
+  report.brandOs.captures.push({name,viewport,file,clip,sha256:createHash('sha256').update(bytes).digest('hex')});
 }
 const inspect = [
   '(() => {',
@@ -164,6 +190,60 @@ try {
     evidence.chartTextOverlap = atlasTextOverlap;
     evidence.chartScreenshotSha256 = createHash('sha256').update(chartBytes).digest('hex');
     evidence.status = 'DOM_LAYOUT_PASS';
+    // New Brand OS section, not the pre-existing Universe profile below it.
+    const brandSelector = 'section[aria-labelledby="brand-os-preview"]';
+    await until(() => evaluate('!!document.querySelector('+JSON.stringify(brandSelector)+')'), 'BRAND_OS_'+viewport.width);
+    await evaluate('document.querySelector('+JSON.stringify(brandSelector)+').scrollIntoView({block:"start"})');
+    await pause(120);
+    const brand = await evaluate(String.raw`(() => {
+      const root=document.querySelector('section[aria-labelledby="brand-os-preview"]');
+      const cards=[...root.querySelectorAll('article[data-brand-kit]')];
+      const rect=root.getBoundingClientRect();
+      return {kits:cards.map(c=>c.dataset.brandKit),
+        headings:cards.map(c=>c.querySelector('h3')?.textContent),
+        descriptions:cards.map(c=>c.querySelector('p')?.textContent),
+        rings:cards.map(c=>[...c.querySelectorAll('svg circle[fill]:not([fill="none"])')].map(n=>n.getAttribute('fill'))),
+        strips:cards.map(c=>[...c.querySelectorAll('span[style]')].map(n=>getComputedStyle(n).backgroundColor)),
+        decorative:cards.every(c=>c.querySelector('svg')?.getAttribute('aria-hidden')==='true'),
+        fits:cards.every(c=>{const b=c.getBoundingClientRect();return b.left>=rect.left-1&&b.right<=rect.right+1&&b.width>0;}),
+        overflow:Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth)};
+    })()`);
+    assert.deepEqual(brand.kits,['WEB_BRAND_KIT','AGENTRUNNER_GAME_KIT','THIRD_PARTY_APP_KIT','EXTERNAL_PRODUCT_GENERATION_KIT','IDENTITY_PROFILE_KIT']);
+    assert.deepEqual(brand.headings,brand.kits);
+    assert.ok(brand.descriptions.every(s=>s?.includes('DRAFT_ONLY')));
+    assert.equal(brand.decorative,true);
+    assert.equal(brand.fits,true);
+    assert.ok(brand.overflow<=2);
+    for(const ring of brand.rings)assert.deepEqual(ring,families.map(n=>tokens.color.universe[n].$value));
+    for(const strip of brand.strips)assert.deepEqual(strip,expected);
+    evidence.brandOs=brand;
+    await captureRegion('brand-os-full',brandSelector,viewport);
+    // Inspect the public blueprint route without creating a checkout.
+    await command('Page.navigate',{url:origin+'/blueprints'});
+    const spectrumSelector='[data-brand-kit="EXTERNAL_PRODUCT_GENERATION_KIT"]';
+    await until(() => evaluate('document.readyState==="complete" && !!document.querySelector("#blueprint-offer-heading") && !!document.querySelector('+JSON.stringify(spectrumSelector)+')'), 'BLUEPRINT_BRAND_'+viewport.width);
+    await until(() => evaluate('!document.querySelector("[aria-labelledby=cookie-consent-v3-title]")'), 'BLUEPRINT_CONSENT_'+viewport.width);
+    await evaluate('document.querySelector("#blueprint-offer-heading").scrollIntoView({block:"start"})');
+    await pause(120);
+    const blueprint=await evaluate(String.raw`(() => {
+      const strip=document.querySelector('[data-brand-kit="EXTERNAL_PRODUCT_GENERATION_KIT"]');
+      const r=strip.getBoundingClientRect();
+      return {colors:[...strip.querySelectorAll('span[style]')].map(n=>getComputedStyle(n).backgroundColor),
+        decorative:strip.getAttribute('aria-hidden')==='true',left:r.left,right:r.right,
+        overflow:Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth)};
+    })()`);
+    assert.deepEqual(blueprint.colors,expected);
+    assert.equal(blueprint.decorative,true);
+    assert.ok(blueprint.left>=-1&&blueprint.right<=viewport.width+1&&blueprint.overflow<=2);
+    evidence.blueprintBrand=blueprint;
+    await captureRegion('blueprint-spectrum',spectrumSelector,viewport,true);
+  }
+  // A raw HTML marker is separate evidence, not proof of hydration or full SSR.
+  for(const [path,marker] of [[route,'id="brand-os-preview"'],['/blueprints','id="blueprint-offer-heading"']]){
+    const response=await fetch(origin+path,{redirect:'error',signal:AbortSignal.timeout(7000)});
+    const html=await response.text();
+    report.brandOs.serverRenderedMarkers[path]={http:response.status,markerPresent:response.ok&&html.includes(marker),
+      status:response.ok&&html.includes(marker)?'RAW_HTML_MARKER_PRESENT':'NOT_PROVEN'};
   }
   report.status = 'TARGETED_PASS';
 } catch (error) {
