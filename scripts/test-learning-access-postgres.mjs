@@ -127,8 +127,60 @@ if(native){
   check(await nativeCommand(readOnly),'3|0|3|0|0|0|0');
   console.log('LEARNING_PG17_LEGACY_INVENTORY_FIXTURES_PASS=true');
 }
-// Apply the staged candidate only to this isolated in-memory database.
-await db.exec(readFileSync('supabase/migration-candidates/20261130050000_learning_entitlement_revocation.sql','utf8'));
+const stagedMigration=readFileSync('supabase/migration-candidates/20261130050000_learning_entitlement_revocation.sql','utf8');
+if(native){
+  // Characterize the unsafe legacy-to-ledger boundary, not just concurrent
+  // calls to the new RPC. All rows and locks here belong to the CI fixture.
+  const cutoverUser='00000000-0000-4000-8000-000000000099';
+  const cutoverSession='cs_cutover_late_fixture',cutoverIntent='pi_cutover_late_fixture';
+  const marker='-- Keep existing access RPCs, quiz state and independent owner/trial rights intact.';
+  check(stagedMigration.split(marker).length,2);
+  const backfill=stagedMigration.split(marker)[0];
+  const lateGrant="set role service_role; select public.capital_ai_grant_vocabulary_entitlement('"+cutoverUser+"','"+cutoverSession+"',null,'"+cutoverIntent+"');";
+  const lateProjection="select count(*) from private.vocabulary_access where user_id='"+cutoverUser+"' and stripe_checkout_session_id='"+cutoverSession+"';";
+  const lateLedger="select count(*) from private.learning_purchase_ledger where session_id='"+cutoverSession+"' and user_id='"+cutoverUser+"';";
+  check(await nativeCommand("select count(*) from auth.users where id='"+cutoverUser+"';"),'0');
+  await nativeCommand("insert into auth.users(id) values('"+cutoverUser+"');");
+  try{
+    // Use a separate fixture advisory lock as an observation barrier after the
+    // real backfill statement. No production locking policy is changed here.
+    const race=Promise.allSettled([nativeCommand('begin isolation level read committed; '+backfill+
+      ' select pg_advisory_xact_lock(1279607118,2); select pg_sleep(3); '+lateProjection+lateLedger+' rollback;')]);
+    let barrier=false;
+    for(let i=0;i<60&&!barrier;i++){
+      barrier=(await nativeCommand("select exists(select 1 from pg_locks where locktype='advisory' and classid=1279607118 and objid=2 and objsubid=2 and granted);"))==='t';
+      if(!barrier)await new Promise(r=>setTimeout(r,40));
+    }
+    let legacyResult;
+    try{
+      check(barrier,true);
+      legacyResult=JSON.parse(await nativeCommand(lateGrant));
+      check(legacyResult.quantProEntitled,true);
+    }finally{
+      const [result]=await race;
+      assert.equal(result.status,'fulfilled',result.status==='rejected'?String(result.reason):'');
+      assertions++;
+      // The late committed legacy row is visible but the earlier ledger copy
+      // is missing it. Reproduce the gap; never claim an activation PASS.
+      check(result.value.split('\n').slice(-2),['1','0']);
+    }
+    check(await nativeCommand(lateProjection),'1');
+    check(await nativeCommand("select to_regclass('private.learning_purchase_ledger') is null;"),'t');
+    // Contrast with a quiescent synthetic rerun after the late grant completed.
+    // This does not establish a real ingress pause, drain, or production cutover.
+    const quiescent=await nativeCommand('begin; '+stagedMigration+' '+lateLedger+' rollback;');
+    check(quiescent.split('\n').slice(-1),['1']);
+    check(await nativeCommand("select to_regclass('private.learning_purchase_ledger') is null;"),'t');
+    console.log('LEARNING_PG17_LEGACY_CUTOVER_GAP_REPRODUCED=true');
+    console.log('LEARNING_PG17_QUIESCENT_BACKFILL_FIXTURE_PASS=true');
+  }finally{
+    await nativeCommand("begin; delete from private.vocabulary_access where user_id='"+cutoverUser+"'; delete from auth.users where id='"+cutoverUser+"'; commit;");
+  }
+  check(await nativeCommand("select count(*) from auth.users where id='"+cutoverUser+"';"),'0');
+}
+// Apply the staged candidate only to this isolated fixture. Native mode uses
+// one explicit transaction, not psql statement-by-statement autocommit.
+await db.exec(native?'begin; '+stagedMigration+' commit;':stagedMigration);
 const grant=async(i,s,p)=>(await query('select public.capital_ai_grant_vocabulary_entitlement($1,$2,null,$3) as value',[ids[i],s,p]))[0].value;
 const revoke=async(i,s,p,reason='refunded')=>(await query('select public.capital_ai_revoke_learning_entitlement($1,$2,$3,$4) as value',[ids[i],s,p,reason]))[0].value;
 check((await state(1)).quantProEntitled,true); // historical purchase retained
