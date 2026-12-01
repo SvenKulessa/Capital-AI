@@ -103,6 +103,30 @@ for(const signature of ['capital_ai_get_vocabulary_access(uuid)','capital_ai_get
  for(const role of ['anon','authenticated']) check((await query('select has_function_privilege($1,$2,\'execute\') as value',[role,signature]))[0].value,false);
  check((await query('select has_function_privilege(\'service_role\',$1,\'execute\') as value',[signature]))[0].value,true);
 }
+if(native){
+  // Execute the exact documented inventory in the disposable pre-migration DB.
+  const contract=readFileSync('docs/product/LEARNING-ENTITLEMENT-REVOCATION-CANDIDATE.md','utf8');
+  const blocks=[...contract.matchAll(/```sql\n(BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;[\s\S]*?\nROLLBACK;)\n```/g)];
+  check(blocks.length,1);
+  const inventory=blocks[0][1];
+  const select=inventory.slice(inventory.indexOf('WITH recorded AS'),inventory.lastIndexOf('ROLLBACK;'));
+  assert.ok(select.startsWith('WITH recorded AS'));
+  const readOnly=inventory.replace("SET LOCAL statement_timeout = '15s';","SET LOCAL statement_timeout = '15s'; SET LOCAL ROLE service_role;");
+  check(await nativeCommand(readOnly),'3|0|3|0|0|0|0');
+  await assert.rejects(nativeCommand('begin read only; update private.vocabulary_access set updated_at=now() where false; rollback;'),/read-only transaction/i);assertions++;
+  const fixture=async sql=>nativeCommand('begin; '+sql+'; '+select+' rollback;');
+  const first="update private.vocabulary_access set stripe_payment_intent_id='pi_fixture_duplicate' where user_id in ('"+ids[1]+"','"+ids[4]+"');";
+  check(await fixture(first+" update private.vocabulary_access set stripe_checkout_session_id='',stripe_payment_intent_id='bad_intent' where user_id='"+ids[6]+"'"),'3|1|0|0|2|0|1');
+  check(await fixture(first+" update private.vocabulary_access set stripe_checkout_session_id='invalid_session',stripe_payment_intent_id='pi_fixture_distinct' where user_id='"+ids[6]+"'"),'3|0|0|0|2|1|0');
+  // A clean aggregate still cannot establish historical completeness: the legacy
+  // one-row-per-user projection can silently retain only the first checkout.
+  const hiddenPurchase="begin; update private.vocabulary_access set stripe_payment_intent_id='pi_fixture_'||replace(user_id::text,'-','') where entitled_at is not null; "+
+    "do $ begin perform public.capital_ai_grant_vocabulary_entitlement('"+ids[1]+"','cs_fixture_second_unrecorded',null,'pi_fixture_second_unrecorded'); end $; "+
+    select+" select count(*) from private.vocabulary_access where stripe_checkout_session_id='cs_fixture_second_unrecorded'; rollback;";
+  check(await nativeCommand(hiddenPurchase),'3|0|0|0|0|0|0\n0');
+  check(await nativeCommand(readOnly),'3|0|3|0|0|0|0');
+  console.log('LEARNING_PG17_LEGACY_INVENTORY_FIXTURES_PASS=true');
+}
 // Apply the staged candidate only to this isolated in-memory database.
 await db.exec(readFileSync('supabase/migration-candidates/20261130050000_learning_entitlement_revocation.sql','utf8'));
 const grant=async(i,s,p)=>(await query('select public.capital_ai_grant_vocabulary_entitlement($1,$2,null,$3) as value',[ids[i],s,p]))[0].value;
