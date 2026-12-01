@@ -65,12 +65,22 @@ async function captureRegion(name, selector, viewport, includeHeading=false) {
     const top = Math.min(rect.top, h?.top ?? rect.top);
     const left = Math.min(rect.left, h?.left ?? rect.left);
     const right = Math.max(rect.right, h?.right ?? rect.right);
-    return {x:Math.floor(left+scrollX),y:Math.floor(top+scrollY),
-      width:Math.ceil(right-left)+1,height:Math.ceil(rect.bottom-top)+1,scale:1};
+    const x=Math.floor(left+scrollX),y=Math.floor(top+scrollY);
+    const buddy=document.querySelector('[data-hero-buddy="agent"] > button')?.getBoundingClientRect();
+    const overlaps=!!buddy&&[...target.querySelectorAll('h2,h3,p,svg')].some(el=>{
+      const b=el.getBoundingClientRect();
+      return b.left<buddy.right&&b.right>buddy.left&&b.top<buddy.bottom&&b.bottom>buddy.top;
+    });
+    return {clip:{x,y,width:Math.ceil(right+scrollX)-x,height:Math.ceil(rect.bottom+scrollY)-y,scale:1},
+      overlayIntersectsContent:overlaps,viewportWidth:document.documentElement.clientWidth};
   }).toString() + ')(' + JSON.stringify(selector) + ',' + includeHeading + ')';
-  const clip = await evaluate(expr);
-  assert.ok(clip && clip.x >= 0 && clip.y >= 0 && clip.width > 0 && clip.height > 0 &&
-    clip.width <= viewport.width + 2 && clip.height <= 4096, 'Unbounded or missing capture region '+name);
+  const measured=await evaluate(expr);
+  const clip=measured?.clip;
+  const layout=await command('Page.getLayoutMetrics');
+  const content=layout.cssContentSize;
+  assert.ok(clip && content && clip.x >= 0 && clip.y >= 0 && clip.width > 0 && clip.height > 0 &&
+    clip.x+clip.width<=content.width+1 && clip.y+clip.height<=content.height+1 &&
+    clip.width <= measured.viewportWidth+1 && clip.height <= 4096, 'Unbounded or missing capture region '+name);
   const shot = await command('Page.captureScreenshot', {format:'png',fromSurface:true,captureBeyondViewport:true,clip});
   const bytes = Buffer.from(shot.data,'base64');
   assert.ok(bytes.length > 1000 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
@@ -78,7 +88,62 @@ async function captureRegion(name, selector, viewport, includeHeading=false) {
   assert.equal(bytes.readUInt32BE(20),clip.height);
   const file = name+'-'+viewport.width+'.png';
   await writeFile(join(output,file),bytes);
-  report.brandOs.captures.push({name,viewport,file,clip,sha256:createHash('sha256').update(bytes).digest('hex')});
+  report.brandOs.captures.push({name,viewport,file,clip,overlayIntersectsContent:measured.overlayIntersectsContent,
+    sha256:createHash('sha256').update(bytes).digest('hex')});
+  // Independent ordinary viewport shots retain the real fixed controls and
+  // provide review evidence even if the CDP beyond-viewport compositor clips.
+  for(const block of (name==='brand-os-full'?['start','end']:['start'])){
+    await evaluate('document.querySelector('+JSON.stringify(selector)+').scrollIntoView({block:'+JSON.stringify(block)+'})');
+    await pause(150);
+    const normal=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+    const raw=Buffer.from(normal.data,'base64');
+    assert.ok(raw.length>1000&&raw.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
+    assert.equal(raw.readUInt32BE(16),viewport.width);
+    assert.equal(raw.readUInt32BE(20),viewport.height);
+    const viewFile=name+'-viewport-'+block+'-'+viewport.width+'.png';
+    await writeFile(join(output,viewFile),raw);
+    report.brandOs.captures.push({name:name+'-viewport-'+block,viewport,file:viewFile,
+      sha256:createHash('sha256').update(raw).digest('hex')});
+  }
+}
+async function rawMarker(path,marker){
+  let url=new URL(path,origin);
+  const redirects=[];
+  try{
+    for(let i=0;i<4;i++){
+      const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(7000),headers:{accept:'text/html'}});
+      if(response.status>=300&&response.status<400){
+        const location=response.headers.get('location');
+        await response.body?.cancel();
+        if(!location)return {http:response.status,redirects,status:'NOT_PROVEN_REDIRECT_WITHOUT_LOCATION'};
+        const next=new URL(location,url);
+        redirects.push({http:response.status,sameOrigin:next.origin===origin});
+        if(next.origin!==origin||next.username||next.password)return {http:response.status,redirects,status:'NOT_PROVEN_EXTERNAL_REDIRECT'};
+        url=next;
+        continue;
+      }
+      if(!response.ok||!response.headers.get('content-type')?.includes('text/html')){
+        await response.body?.cancel();
+        return {http:response.status,redirects,status:'NOT_PROVEN_NON_HTML_OR_HTTP'};
+      }
+      const reader=response.body.getReader();
+      let size=0;const chunks=[];
+      try{
+        while(true){
+          const {done,value}=await reader.read();
+          if(done)break;
+          size+=value.byteLength;
+          if(size>4*1024*1024){await reader.cancel();return {http:response.status,redirects,status:'NOT_PROVEN_BODY_LIMIT'};}
+          chunks.push(Buffer.from(value));
+        }
+      }finally{reader.releaseLock();}
+      const markerPresent=Buffer.concat(chunks).toString('utf8').includes(marker);
+      return {http:response.status,redirects,markerPresent,status:markerPresent?'RAW_HTML_MARKER_PRESENT':'NOT_PROVEN_MARKER_ABSENT'};
+    }
+    return {redirects,status:'NOT_PROVEN_REDIRECT_LIMIT'};
+  }catch(error){
+    return {redirects,status:'NOT_PROVEN_TRANSPORT',errorCode:String(error?.cause?.code??error?.name??'UNKNOWN').slice(0,80)};
+  }
 }
 const inspect = [
   '(() => {',
@@ -240,12 +305,12 @@ try {
   }
   // A raw HTML marker is separate evidence, not proof of hydration or full SSR.
   for(const [path,marker] of [[route,'id="brand-os-preview"'],['/blueprints','id="blueprint-offer-heading"']]){
-    const response=await fetch(origin+path,{redirect:'error',signal:AbortSignal.timeout(7000)});
-    const html=await response.text();
-    report.brandOs.serverRenderedMarkers[path]={http:response.status,markerPresent:response.ok&&html.includes(marker),
-      status:response.ok&&html.includes(marker)?'RAW_HTML_MARKER_PRESENT':'NOT_PROVEN'};
+    report.brandOs.serverRenderedMarkers[path]=await rawMarker(path,marker);
   }
-  report.status = 'TARGETED_PASS';
+  // Raw SSR and personal image review are separate acceptance gates. A
+  // transport failure must remain visible, not erase successful DOM evidence.
+  report.brandOs.ssrStatus=Object.values(report.brandOs.serverRenderedMarkers).every(r=>r.status==='RAW_HTML_MARKER_PRESENT')?'RAW_MARKERS_PRESENT':'NOT_PROVEN';
+  report.status=report.brandOs.ssrStatus==='RAW_MARKERS_PRESENT'?'TARGETED_PASS':'TARGETED_DOM_PASS_SSR_NOT_PROVEN';
 } catch (error) {
   report.status = 'FAILED'; report.error = String(error?.message || error); process.exitCode = 1;
 } finally {
