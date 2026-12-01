@@ -49,19 +49,30 @@ jobs:
           manifest=services/provider-bridge-rs/Cargo.toml
           lock=services/provider-bridge-rs/Cargo.lock
           git ls-files --error-unmatch "$lock"
+          # Metadata includes optional resolution nodes; inspect the actual build
+          # graph for both the CI host and the Alpine/musl image.
           cargo metadata --locked --format-version 1 --manifest-path "$manifest" > "$RUNNER_TEMP/rusti-metadata.json"
-          cargo tree --locked --manifest-path "$manifest" | tee provider-bridge-evidence/cargo-tree.txt
-          python3 - "$lock" "$RUNNER_TEMP/rusti-metadata.json" <<'PYTHON'
-          import json, sys, tomllib
+          for target in x86_64-unknown-linux-gnu x86_64-unknown-linux-musl; do
+            cargo tree --locked --manifest-path "$manifest" --target "$target" --edges normal,build,dev --prefix none --format '{p}' | tee "provider-bridge-evidence/cargo-tree-$target.txt"
+          done
+          python3 - "$lock" "$RUNNER_TEMP/rusti-metadata.json" provider-bridge-evidence/cargo-tree-x86_64-unknown-linux-gnu.txt provider-bridge-evidence/cargo-tree-x86_64-unknown-linux-musl.txt <<'PYTHON'
+          import json, re, sys, tomllib
           with open(sys.argv[1], 'rb') as f:
               packages = tomllib.load(f)['package']
           with open(sys.argv[2], encoding='utf-8') as f:
               metadata = json.load(f)
-          ids = {node['id'] for node in metadata['resolve']['nodes']}
           forbidden = {'nkeys', 'curve25519-dalek', 'tokio-websockets'}
-          active = {p['name'] for p in metadata['packages'] if p['id'] in ids}
-          if active & forbidden:
-              raise SystemExit('UNEXPECTED_ACTIVE_DEPENDENCIES: ' + ', '.join(sorted(active & forbidden)))
+          for path in sys.argv[3:]:
+              with open(path, encoding='utf-8') as f:
+                  names = {m.group(1) for line in f if (m := re.match(r'^([A-Za-z0-9_-]+) v[0-9]', line))}
+              if not {'capital-ai-provider-bridge', 'async-nats', 'tokio'} <= names:
+                  raise SystemExit('INCOMPLETE_TARGET_GRAPH: ' + path)
+              if names & forbidden:
+                  raise SystemExit('UNEXPECTED_ACTIVE_DEPENDENCIES: ' + ', '.join(sorted(names & forbidden)))
+          nodes = {node['id']: set(node['features']) for node in metadata['resolve']['nodes']}
+          nats = [p for p in metadata['packages'] if p['name'] == 'async-nats']
+          if len(nats) != 1 or nats[0]['id'] not in nodes or nodes[nats[0]['id']] & {'default', 'nkeys', 'websockets'}:
+              raise SystemExit('UNEXPECTED_NATS_FEATURES')
           if any(p['name'] == 'webpki-roots' and p['version'] == '1.0.9' for p in packages):
               raise SystemExit('RUSTSEC-2026-0381: vulnerable locked root store')
           # cargo audit and cargo deny below remain authoritative for all locked packages.
