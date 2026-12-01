@@ -196,13 +196,14 @@ test('Learning reversal is default-off, provider-bound, retryable and partial-re
    metadata:{sku:'learning-portal',user_id:userId},currency:'eur',amount_total:2500,payment_intent:'pi_revoke_fixture'};
  const baseCharge={id:'ch_revoke_fixture',livemode:false,payment_intent:'pi_revoke_fixture',currency:'eur',paid:true,captured:true,amount:2500,refunded:true,amount_refunded:2500};
  for(const fixture of [
-   {enabled:false,status:503,calls:0},{status:200,calls:1},{partial:true,status:200,calls:0},
+   {enabled:false,status:200,calls:0},{enabled:false,dispute:true,status:200,calls:0},{status:200,calls:1},{partial:true,status:200,calls:0},
    {dispute:true,status:200,calls:1},{foreign:true,status:200,calls:0},
    {mismatch:true,status:503,calls:0},{unconfirmed:true,status:503,calls:1},
    {wrongMode:true,status:503,calls:0},
  ]){
    let calls=0;
    const handler=createVocabularyCheckout({env:{...env,CAPITAL_AI_LEARNING_REVOCATION_ENABLED:fixture.enabled===false?'false':'true'},auth,fetchImpl:async(url,options)=>{
+     assert.notEqual(fixture.enabled,false,'disabled reversal must not call any provider');
      const parsed=new URL(url);
      if(parsed.pathname.includes('/charges/'))return Response.json({...baseCharge,...(fixture.partial?{refunded:false,amount_refunded:100}:{}),...(fixture.dispute?{refunded:false,amount_refunded:0}:{}),...(fixture.mismatch?{id:'ch_other'}:{})});
      if(parsed.pathname.endsWith('/line_items'))return Response.json(learningPurchasedItem());
@@ -216,5 +217,17 @@ test('Learning reversal is default-off, provider-bound, retryable and partial-re
    const signature=createHmac('sha256',env.STRIPE_LEARNING_WEBHOOK_SECRET).update(`${timestamp}.${body}`).digest('hex');
    const response=res();await handler.handle(request(body,{'stripe-signature':`t=${timestamp},v1=${signature}`}),response,endpoint('/api/billing/learning/webhook'),json);
    assert.equal(response.status,fixture.status);assert.equal(calls,fixture.calls);
+   if(fixture.enabled===false)assert.deepEqual(response.payload,{received:true,ignored:true});
+ }
+});
+
+test('unset Learning reversal flag preserves ignored signed reversal events without provider access',async()=>{
+ const handler=createVocabularyCheckout({env,auth,fetchImpl:async()=>{throw Error('disabled reversal provider access');}});
+ for(const type of ['charge.refunded','charge.dispute.created']){
+  const body=JSON.stringify({type,livemode:false,data:{object:{id:'ch_test_fixture',charge:'ch_test_fixture'}}});
+  const timestamp=Math.floor(Date.now()/1000);
+  const signature=createHmac('sha256',env.STRIPE_LEARNING_WEBHOOK_SECRET).update(`${timestamp}.${body}`).digest('hex');
+  const response=res();await handler.handle(request(body,{'stripe-signature':`t=${timestamp},v1=${signature}`}),response,endpoint('/api/billing/learning/webhook'),json);
+  assert.equal(response.status,200);assert.deepEqual(response.payload,{received:true,ignored:true});
  }
 });

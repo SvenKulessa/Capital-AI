@@ -299,7 +299,8 @@ export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch,
         let raw,event;
         try {raw=await readBody(req,65536);if(!verifyLearningWebhookSignature(raw,req.headers['stripe-signature'],webhookSecret)) return json(res,400,{error:'invalid_webhook_signature'}),true;event=JSON.parse(raw);}
         catch {return json(res,400,{error:'invalid_webhook_payload'}),true;}
-        if (['charge.refunded','charge.dispute.created'].includes(event?.type)) {
+        // Disabled candidate retains the pre-existing ignored-event response.
+        if (revocationEnabled && ['charge.refunded','charge.dispute.created'].includes(event?.type)) {
           try { await revokeFromEvent(event); json(res,200,{received:true}); }
           catch { json(res,503,{error:'learning_revocation_unavailable'}); }
           return true;
