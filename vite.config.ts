@@ -187,9 +187,6 @@ export default defineConfig(() => {
               // Isolate the Learning Hub video feature from the near-budget portal chunk.
               // Keep the 500 kB limit and emitted import-cycle guard unchanged.
               { name: 'learning-videos', test: /[/\\]src[/\\]features[/\\]learning[/\\]Learning(?:Videos|ComingSoonGraphic)\.tsx$/ },
-              // Keep the public vocabulary projection separate from the Learning portal UI.
-              // Its inputs are data-only; the existing metadata group is a one-way dependency.
-              { name: 'learning-vocabulary-data', test: /[/\\]src[/\\]data[/\\](?:vocabularyData|repositoryVocabularyData)\.ts$/ },
               { name: 'vocabulary-metadata', test: /[/\\]shared[/\\]vocabulary-metadata\.mjs$/ },
               { name: 'i18n-landing-copy', test: /[/\\]src[/\\]i18n[/\\]landingSectionCopy\.ts$/ },
               { name: 'i18n-messages', test: /[/\\]src[/\\]i18n[/\\]messages\.ts$/ },
