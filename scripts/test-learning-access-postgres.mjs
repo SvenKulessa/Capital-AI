@@ -2,13 +2,70 @@
 // CAPITAL_AI_PGLITE_MODULE to its absolute dist/index.js path. No production DB.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-if(!process.env.CAPITAL_AI_PGLITE_MODULE) throw new Error('CAPITAL_AI_PGLITE_MODULE is required');
-const {PGlite}=await import(process.env.CAPITAL_AI_PGLITE_MODULE);
-const db=new PGlite();let assertions=0;
+import {spawn} from 'node:child_process';
+// Optional native mode reuses the already provisioned PostgreSQL 17 CI service.
+// It accepts only the disposable local synthetic DB and never a provider URL.
+const native=process.env.CAPITAL_AI_LEARNING_PG17_CI==='1';
+function nativeCommand(sql) {
+  return new Promise((resolve,reject)=>{
+    const child=spawn('psql',['-X','-qAt','-v','ON_ERROR_STOP=1'],{
+      env:{PATH:process.env.PATH,PGHOST:'127.0.0.1',PGPORT:'5432',
+        PGDATABASE:'learning_lifecycle_ci',PGUSER:'postgres',
+        PGPASSWORD:process.env.PGPASSWORD,PGCONNECT_TIMEOUT:'5',
+        PGOPTIONS:'-c statement_timeout=15000 -c lock_timeout=10000 -c standard_conforming_strings=on'},
+      stdio:['pipe','pipe','pipe']});
+    let stdout='',stderr='';
+    const timer=setTimeout(()=>child.kill('SIGKILL'),25000);
+    child.stdout.setEncoding('utf8').on('data',s=>{stdout+=s;});
+    child.stderr.setEncoding('utf8').on('data',s=>{stderr+=s;});
+    child.on('error',e=>{clearTimeout(timer);reject(e);});
+    child.on('close',code=>{clearTimeout(timer);code===0?resolve(stdout.trim()):
+      reject(new Error('isolated psql failed: '+String(code)+' '+stderr.slice(0,600)));});
+    child.stdin.on('error',()=>{});
+    child.stdin.end(sql+'\n');
+  });
+}
+function bindFixtures(sql,params) {
+  return sql.replace(/\$(\d+)/g,(_,n)=>{
+    const i=Number(n)-1;
+    assert.ok(i>=0&&i<params.length,'Missing fixture parameter');
+    const v=params[i];
+    if(v===null)return 'null';
+    assert.ok(typeof v==='string'||(typeof v==='number'&&Number.isFinite(v)));
+    return "'"+String(v).replaceAll("'","''")+"'";
+  });
+}
+let db;
+if(native){
+  assert.equal(process.env.GITHUB_ACTIONS,'true');
+  assert.equal(process.env.CI,'true');
+  assert.equal(process.env.PGHOST,'localhost');
+  assert.equal(process.env.PGPORT,'5432');
+  assert.equal(process.env.PGUSER,'postgres');
+  assert.equal(process.env.PGDATABASE,'learning_lifecycle_ci');
+  assert.ok(process.env.PGPASSWORD==='ci-synthetic-only','Requires disposable CI credentials');
+  assert.equal(await nativeCommand("select current_database() || ':' || (current_setting('server_version_num')::int/10000);"),'learning_lifecycle_ci:17');
+  assert.equal(await nativeCommand("select count(*) from pg_roles where rolname in ('anon','authenticated','service_role');"),'3');
+  assert.equal(await nativeCommand("select count(*) from pg_namespace where nspname in ('auth','private');"),'0');
+  db={
+    exec:nativeCommand,
+    async query(sql,params=[]){
+      const bound=bindFixtures(sql,params);
+      if(!/^\s*select\b/i.test(bound)){await nativeCommand(bound+';');return {rows:[]};}
+      return {rows:JSON.parse(await nativeCommand("select coalesce(json_agg(t),'[]'::json) from ("+bound+") t;"))};
+    },
+    async close(){}
+  };
+}else{
+  if(!process.env.CAPITAL_AI_PGLITE_MODULE)throw new Error('CAPITAL_AI_PGLITE_MODULE is required');
+  const {PGlite}=await import(process.env.CAPITAL_AI_PGLITE_MODULE);
+  db=new PGlite();
+}
+let assertions=0;
 const check=(actual,expected)=>{assert.deepEqual(actual,expected);assertions++;};
 const query=async(sql,params=[])=> (await db.query(sql,params)).rows;
 await db.exec(`create schema auth; create schema private;
-create role anon;create role authenticated;create role service_role bypassrls;
+${native?'':'create role anon;create role authenticated;create role service_role bypassrls;'}
 create table auth.users(id uuid primary key);
 create table public.profiles(id uuid primary key,iam_role text);
 create table public.subscriptions(user_id uuid primary key,tier text,status text,current_period_end timestamptz);`);
@@ -74,4 +131,27 @@ for(const role of ['anon','authenticated']){
  check((await query("select has_table_privilege($1,'private.learning_purchase_ledger','select') as value",[role]))[0].value,false);
 }
 check((await query("select has_function_privilege('service_role','public.capital_ai_revoke_learning_entitlement(uuid,text,text,text)','execute') as value"))[0].value,true);
-await db.close();console.log(`LEARNING_POSTGRES_PASS: ${assertions} isolated assertions`);
+if(native){
+  // Exercise actual role-denial paths and two independent PostgreSQL clients.
+  await assert.rejects(nativeCommand("set role anon; select public.capital_ai_revoke_learning_entitlement('"+ids[7]+"','cs_native_denied','pi_native_denied','refunded');"),/permission denied/i);assertions++;
+  await assert.rejects(nativeCommand("set role authenticated; select count(*) from private.learning_purchase_ledger;"),/permission denied/i);assertions++;
+  check(await nativeCommand("select has_table_privilege('service_role','private.learning_purchase_ledger','select');"),'f');
+  const user=ids[7],session='cs_native_race',intent='pi_native_race';
+  const sqlGrant="begin; set local role service_role; select public.capital_ai_grant_vocabulary_entitlement('"+user+"','"+session+"',null,'"+intent+"'); select pg_sleep(1.5); commit;";
+  const sqlRevoke="begin; set local role service_role; select public.capital_ai_revoke_learning_entitlement('"+user+"','"+session+"','"+intent+"','refunded'); select pg_sleep(1.5); commit;";
+  const both=Promise.allSettled([nativeCommand(sqlGrant),nativeCommand(sqlRevoke)]);
+  let waited=false;
+  for(let i=0;i<30&&!waited;i++){
+    waited=(await nativeCommand("select exists(select 1 from pg_locks where locktype='advisory' and classid=1279607118 and objid=1 and objsubid=2 and not granted);"))==='t';
+    if(!waited)await new Promise(r=>setTimeout(r,40));
+  }
+  const results=await both;
+  for(const result of results)assert.equal(result.status,'fulfilled',result.status==='rejected'?String(result.reason):'');
+  assertions+=2;
+  check(waited,true);
+  check(await nativeCommand("select count(*) from private.learning_purchase_ledger where session_id='"+session+"' and revoked_at is not null;"),'1');
+  check((await state(7)).quantProEntitled,false);
+  check((await grant(7,session,intent)).granted,false);
+  console.log('LEARNING_PG17_CONCURRENT_LOCK_OBSERVED=true');
+}
+await db.close();console.log((native?'LEARNING_PG17_PASS: ':'LEARNING_POSTGRES_PASS: ')+assertions+' isolated assertions');
