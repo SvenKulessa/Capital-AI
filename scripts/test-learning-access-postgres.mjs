@@ -121,7 +121,7 @@ if(native){
   // A clean aggregate still cannot establish historical completeness: the legacy
   // one-row-per-user projection can silently retain only the first checkout.
   const hiddenPurchase="begin; update private.vocabulary_access set stripe_payment_intent_id='pi_fixture_'||replace(user_id::text,'-','') where entitled_at is not null; "+
-    "do $ begin perform public.capital_ai_grant_vocabulary_entitlement('"+ids[1]+"','cs_fixture_second_unrecorded',null,'pi_fixture_second_unrecorded'); end $; "+
+    "do $fixture$ begin perform public.capital_ai_grant_vocabulary_entitlement('"+ids[1]+"','cs_fixture_second_unrecorded',null,'pi_fixture_second_unrecorded'); end $fixture$; "+
     select+" select count(*) from private.vocabulary_access where stripe_checkout_session_id='cs_fixture_second_unrecorded'; rollback;";
   check(await nativeCommand(hiddenPurchase),'3|0|0|0|0|0|0\n0');
   check(await nativeCommand(readOnly),'3|0|3|0|0|0|0');

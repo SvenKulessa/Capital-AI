@@ -36,68 +36,8 @@ SELECT count(*) AS recorded_entitlements,
        count(*) FILTER (WHERE intent_id IS NULL OR trim(intent_id) = '') AS missing_intent,
        count(*) FILTER (WHERE session_id IN (SELECT session_id FROM duplicate_sessions)) AS conflicting_session_rows,
        count(*) FILTER (WHERE intent_id IN (SELECT intent_id FROM duplicate_intents)) AS conflicting_intent_rows,
-       count(*) FILTER (WHERE session_id IS NOT NULL AND trim(session_id) <> '' AND session_id !~ '^cs_[A-Za-z0-9_]{1,250}
-ROLLBACK;
-```
-
-A zero anomaly count is not payment-history completeness. Reconcile against
-all verified historical Checkout sessions for the explicit Learning catalog
-and account/mode, including pagination, PaymentIntent/charge identity,
-refunds and disputes, and the existing user binding. Use a fixed cutoff and
-reconcile changes since the cutoff before activation. Do not equate emails,
-amounts alone, test-mode purchases or analytics events with payment identity.
-Unknown ownership, incomplete pages, missing or conflicting identities,
-unsupported legacy SKUs, and ambiguous provider results remain NOT_PROVEN.
-Retain only aggregate counts, scope, timestamp and protected evidence refs in
-chat; do not emit customer or payment identifiers. Do not grant/revoke from
-this inventory or replay historical events automatically.
-
-For recovery reuse the existing isolated PG17 backup-reader contract
-(run 46110816443 / job 140873735835) as a fixture baseline only. A dedicated
-Learning fixture must show the restored ledger, terminal tombstones,
-independent purchases, ACLs and projection are identical before and after a
-separate-cluster restore; replay a late grant against a restored tombstone
-and verify no re-grant. Provider TEST events, actual historical reconciliation,
-production backup/restore and migration authorization remain NOT_PROVEN.
-Keep migration, reversal flag and publishing holds unchanged.
-
-## Isolated recovery fixture extension
-The existing native PG17 Learning CI step now exercises a logical dump and restore into a fresh synthetic database in the same disposable cluster. It compares ledger, projection, ACLs and RLS and checks restored late-grant denial, surviving purchases and owner rights. This is a test implementation, not evidence of a passing run. Roles are shared in this cluster; cross-cluster role recreation, production backup/restore and actual provider reconciliation remain NOT_PROVEN until separately demonstrated.
-
-## Separate-cluster fixture extension
-The same pinned CI service also starts a second PG17 cluster as the unprivileged postgres OS user with a private temporary directory and Unix socket, no TCP listener. It recreates the three fixture roles, verifies distinct cluster system identifiers, restores a logical dump and checks role attributes, RLS/ACL denial, terminal replay, surviving purchases, owner access and unchanged source state. The new implementation requires successful exact-head CI before promotion. It does not prove a provider or production restore.
-) AS invalid_session,
-       count(*) FILTER (WHERE intent_id IS NOT NULL AND trim(intent_id) <> '' AND intent_id !~ '^pi_[A-Za-z0-9_]{1,250}
-ROLLBACK;
-```
-
-A zero anomaly count is not payment-history completeness. Reconcile against
-all verified historical Checkout sessions for the explicit Learning catalog
-and account/mode, including pagination, PaymentIntent/charge identity,
-refunds and disputes, and the existing user binding. Use a fixed cutoff and
-reconcile changes since the cutoff before activation. Do not equate emails,
-amounts alone, test-mode purchases or analytics events with payment identity.
-Unknown ownership, incomplete pages, missing or conflicting identities,
-unsupported legacy SKUs, and ambiguous provider results remain NOT_PROVEN.
-Retain only aggregate counts, scope, timestamp and protected evidence refs in
-chat; do not emit customer or payment identifiers. Do not grant/revoke from
-this inventory or replay historical events automatically.
-
-For recovery reuse the existing isolated PG17 backup-reader contract
-(run 46110816443 / job 140873735835) as a fixture baseline only. A dedicated
-Learning fixture must show the restored ledger, terminal tombstones,
-independent purchases, ACLs and projection are identical before and after a
-separate-cluster restore; replay a late grant against a restored tombstone
-and verify no re-grant. Provider TEST events, actual historical reconciliation,
-production backup/restore and migration authorization remain NOT_PROVEN.
-Keep migration, reversal flag and publishing holds unchanged.
-
-## Isolated recovery fixture extension
-The existing native PG17 Learning CI step now exercises a logical dump and restore into a fresh synthetic database in the same disposable cluster. It compares ledger, projection, ACLs and RLS and checks restored late-grant denial, surviving purchases and owner rights. This is a test implementation, not evidence of a passing run. Roles are shared in this cluster; cross-cluster role recreation, production backup/restore and actual provider reconciliation remain NOT_PROVEN until separately demonstrated.
-
-## Separate-cluster fixture extension
-The same pinned CI service also starts a second PG17 cluster as the unprivileged postgres OS user with a private temporary directory and Unix socket, no TCP listener. It recreates the three fixture roles, verifies distinct cluster system identifiers, restores a logical dump and checks role attributes, RLS/ACL denial, terminal replay, surviving purchases, owner access and unchanged source state. The new implementation requires successful exact-head CI before promotion. It does not prove a provider or production restore.
-) AS invalid_intent
+       count(*) FILTER (WHERE session_id IS NOT NULL AND trim(session_id) <> '' AND session_id !~ '^cs_[A-Za-z0-9_]{1,250}$') AS invalid_session,
+       count(*) FILTER (WHERE intent_id IS NOT NULL AND trim(intent_id) <> '' AND intent_id !~ '^pi_[A-Za-z0-9_]{1,250}$') AS invalid_intent
 FROM recorded;
 ROLLBACK;
 ```
