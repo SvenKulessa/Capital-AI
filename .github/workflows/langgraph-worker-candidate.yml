@@ -7,6 +7,9 @@ on:
       - 'deploy/Dockerfile.langgraph-worker.dockerignore'
       - 'scripts/growth-agent/agent_platform.py'
       - 'scripts/growth-agent/auto_loop.py'
+      - 'scripts/growth-agent/provider_adapters.py'
+      - 'scripts/growth-agent/healthz_receipt.py'
+      - 'scripts/growth-agent/test_provider_adapters.py'
       - 'scripts/growth-agent/test_auto_loop.py'
       - 'scripts/growth-agent/test_domain_task_contract.py'
       - 'scripts/growth-agent/domain_profile_binding.py'
@@ -21,6 +24,12 @@ on:
       - 'scripts/growth-agent/product_opportunity_graph.py'
       - 'scripts/growth-agent/test_product_opportunity_graph.py'
       - 'scripts/growth-agent/worker_service.py'
+      - 'scripts/growth-agent/acode_script_runner.py'
+      - 'scripts/growth-agent/test_acode_script_runner.py'
+      - 'scripts/growth-agent/acode_script_controller.py'
+      - 'scripts/growth-agent/test_acode_script_controller.py'
+      - 'scripts/growth-agent/acode_failure_event.py'
+      - '.agents/contracts/acode-script-runner.json'
       - 'scripts/growth-agent/continuous_pr_supervisor.py'
       - 'scripts/growth-agent/test_continuous_pr_supervisor.py'
       - 'scripts/growth-agent/trusted_ci_round_adapter.py'
@@ -42,6 +51,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Verify synthetic signed Acode job and receipt roundtrip
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x /usr/bin/openssl
+          test "$(command -v openssl)" = /usr/bin/openssl
+          python3 -B -m unittest discover -s scripts/growth-agent -p 'test_acode_script_*.py' -v
       - name: Resolve immutable BellSoft Python 3.14 glibc build/runtime digests
         id: base
         shell: bash
@@ -118,6 +134,12 @@ jobs:
             --entrypoint python3 "$image" \
             -m unittest discover -s /app/scripts/growth-agent \
             -p test_auto_loop.py -v
+          docker run --rm --network none --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint python3 "$image" \
+            -m unittest discover -s /app/scripts/growth-agent \
+            -p test_provider_adapters.py -v
           docker run --rm --network none --read-only \
             --tmpfs /tmp:rw,noexec,nosuid,size=64m \
             --cap-drop ALL --security-opt no-new-privileges \

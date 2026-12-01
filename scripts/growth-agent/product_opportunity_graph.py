@@ -539,6 +539,30 @@ class ProductChannelReadState(TypedDict, total=False):
 
 
 CHANNEL_RULES = {
+    "acti": "REVIEW_REQUIRED",
+    "chatgptApps": "LISTING_REVIEW_REQUIRED",
+    "gptStore": "REVIEW_REQUIRED",
+    "notionConnections": "LISTING_REVIEW_REQUIRED",
+    "githubReleases": "REVIEW_REQUIRED",
+    "mcpRegistry": "LISTING_REVIEW_REQUIRED",
+    "npmRegistry": "REVIEW_REQUIRED",
+    "pypi": "REVIEW_REQUIRED",
+    "ghcr": "REVIEW_REQUIRED",
+    "vscodeMarketplace": "LISTING_REVIEW_REQUIRED",
+    "rapidApi": "LISTING_REVIEW_REQUIRED",
+    "saasHub": "HUMAN_ONLY_SUBMISSION_REQUIRED", "g2": "LISTING_REVIEW_REQUIRED", "capterra": "LISTING_REVIEW_REQUIRED",
+    "microsoftMarketplace": "LISTING_REVIEW_REQUIRED",
+    "awsMarketplace": "LISTING_REVIEW_REQUIRED",
+    "googleCloudMarketplace": "LISTING_REVIEW_REQUIRED",
+    "notionMarketplace": "LISTING_REVIEW_REQUIRED",
+    "gumroad": "LISTING_REVIEW_REQUIRED",
+    "lemonSqueezy": "LISTING_REVIEW_REQUIRED",
+    "paddle": "LISTING_REVIEW_REQUIRED",
+    "stripeDirect": "REVIEW_REQUIRED",
+    "atlassianMarketplace": "LISTING_REVIEW_REQUIRED",
+    "googlePlay": "LISTING_REVIEW_REQUIRED",
+    "chromeWebStore": "LISTING_REVIEW_REQUIRED",
+    "googleWorkspaceMarketplace": "LISTING_REVIEW_REQUIRED",
     "website": "REVIEW_REQUIRED", "acode": "LISTING_REVIEW_REQUIRED",
     "acodeCommunity": "LOCAL_RULES_REVIEW_REQUIRED", "youtube": "REVIEW_REQUIRED",
     "productHunt": "REVIEW_REQUIRED", "redditShowcase": "LOCAL_RULES_REVIEW_REQUIRED",
@@ -613,6 +637,222 @@ def build_channel_read_graph():
     return build_offline_review_graph(ProductChannelReadState, channel_source_review, channel_domain_review, channel_quality)
 
 
+class VisualReadState(TypedDict, total=False):
+    payload: dict
+    visual_valid: bool
+    metrics: dict
+    findings: Annotated[list[dict], operator.add]
+    report: dict
+
+
+def visual_source_review(state: VisualReadState) -> dict:
+    p = state.get("payload")
+    denied = {"visual_valid": False, "metrics": {}}
+    def sha(v):
+        return isinstance(v, str) and bool(re.fullmatch(r"[a-f0-9]{64}", v))
+    def integer(v, lo, hi):
+        return type(v) is int and lo <= v <= hi
+    keys = {"contractVersion", "sourceDigest", "state", "publicPublishAllowed",
+            "providerCalls", "providerCost", "manualTimeSavedMs", "drafts"}
+    if (not isinstance(p, dict) or set(p) != keys
+        or p["contractVersion"] != "CAPITAL_AI_VISUAL_GRAPH_INPUT@1"
+        or p["sourceDigest"] != "d08aa8e7f831dea7cb15010f46374f8fbdecaee1408619af1a4fb857460c1234"
+        or p["state"] != "DRAFT_ONLY" or p["publicPublishAllowed"] is not False
+        or not all(integer(p[k], 0, 0) for k in ("providerCalls", "providerCost"))
+        or p["manualTimeSavedMs"] is not None or not isinstance(p["drafts"], list)
+        or len(p["drafts"]) != 2):
+        return denied
+    expected = {"CAP-GROW-005": ("X", 1440, 960), "CAP-GROW-007": ("INSTAGRAM", 1080, 1350)}
+    seen = set()
+    totals = dict(assetCount=0, inputBytes=0, selectedBytes=0, elapsedMs=0, repairCycles=0)
+    for d in p["drafts"]:
+        if (not isinstance(d, dict) or set(d) != {"contentId", "channel", "width", "height", "sourceSha256",
+            "manifestSha256", "elapsedMs", "repairCycles", "selectedSha256", "assets"}
+            or not isinstance(d["contentId"], str) or d["contentId"] not in expected or d["contentId"] in seen
+            or (d["channel"], d["width"], d["height"]) != expected[d["contentId"]]
+            or not all(sha(d[k]) for k in ("sourceSha256", "manifestSha256", "selectedSha256"))
+            or not integer(d["elapsedMs"], 0, 3600000) or not integer(d["repairCycles"], 0, 0)
+            or not isinstance(d["assets"], list) or not 3 <= len(d["assets"]) <= 4):
+            return denied
+        seen.add(d["contentId"])
+        assets = {}
+        for a in d["assets"]:
+            if (not isinstance(a, dict) or set(a) != {"sha256", "mimeType", "byteLength"}
+                or not sha(a["sha256"]) or not integer(a["byteLength"], 1, 16777216)
+                or not isinstance(a["mimeType"], str) or a["mimeType"] not in
+                ("image/svg+xml", "image/png", "image/jpeg", "image/webp") or a["mimeType"] in assets):
+                return denied
+            assets[a["mimeType"]] = a
+        if not {"image/svg+xml", "image/png", "image/jpeg"} <= set(assets):
+            return denied
+        png = assets["image/png"]
+        if png["sha256"] != d["sourceSha256"]:
+            return denied
+        selected = next((a for k, a in assets.items() if k in ("image/png", "image/webp")
+                         and a["sha256"] == d["selectedSha256"]), None)
+        if selected is None or selected["byteLength"] > png["byteLength"]:
+            return denied
+        totals["assetCount"] += len(assets)
+        totals["inputBytes"] += png["byteLength"]
+        totals["selectedBytes"] += selected["byteLength"]
+        totals["elapsedMs"] += d["elapsedMs"]
+    return {"visual_valid": True, "metrics": totals}
+
+
+def visual_domain_review(domain: str):
+    def run(state: VisualReadState) -> dict:
+        ok = state.get("visual_valid") is True
+        return {"findings": [finding(domain, "PASS_WITH_GAPS" if ok else "BLOCKED",
+            "Local receipt metadata only; independent bytes, runtime, rights and cost verification required.")]}
+    return run
+
+
+def visual_quality(state: VisualReadState) -> dict:
+    ok = state.get("visual_valid") is True and all(
+        any(f.get("agent") == domain and f.get("status") == "PASS_WITH_GAPS" for f in state.get("findings", []))
+        for domain in ("PRODUCT", "MARKET", "PLATFORM", "TRUST", "GROWTH"))
+    return {"report": {"contractVersion": "CAPITAL_AI_VISUAL_GRAPH_HANDOFF@1", "engine": "langgraph",
+        "quality": "PASS_WITH_GAPS" if ok else "BLOCKED", "metrics": state.get("metrics") if ok else None,
+        "sourceAuthentication": "NOT_PROVEN_BY_GRAPH", "manualTimeSavedMs": None,
+        "publicationAllowed": False, "costActivationAllowed": False, "automaticChanges": False}}
+
+
+def build_visual_read_graph():
+    return build_offline_review_graph(VisualReadState, visual_source_review, visual_domain_review, visual_quality)
+
+
+# On-demand production orchestration of the existing fixed, offline exporter.
+# No commands, paths, rights or retries are accepted from imported RAG data.
+VISUAL_OUTPUT = Path("docs/growth/drafts/growth-intelligence-images-20261121-visual-v1")
+VISUAL_MAX_ATTEMPTS = 2
+
+
+class VisualProductionState(TypedDict, total=False):
+    attempts: list[dict]
+    report: dict
+    status: str
+
+
+def write_visual_receipt(path: Path, payload: dict):
+    import hashlib
+    raw = (json.dumps(payload, sort_keys=True, ensure_ascii=True, allow_nan=False) + "\n").encode()
+    # The parent is a newly created private run directory. Never overwrite evidence.
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return hashlib.sha256(raw).hexdigest()
+
+
+def verified_visual_bytes(directory: Path, payload: dict):
+    import hashlib
+    if not visual_source_review({"payload": payload})["visual_valid"]:
+        raise ValueError("VISUAL_RECEIPT_INVALID")
+    names = {"CAP-GROW-005": "CAP-GROW-005-X", "CAP-GROW-007": "CAP-GROW-007-INSTAGRAM"}
+    suffix = {"image/png": ".png", "image/svg+xml": ".svg", "image/jpeg": ".jpg", "image/webp": ".webp"}
+    def check(path, expected, size=None):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 16777216:
+            raise ValueError("VISUAL_BYTES_INVALID")
+        with path.open("rb") as stream:
+            raw = stream.read(16777217)
+        if len(raw) > 16777216 or (size is not None and len(raw) != size) or hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError("VISUAL_BYTES_INVALID")
+        if path.suffix == ".webp" and (raw[:4] != b"RIFF" or raw[8:12] != b"WEBP"):
+            raise ValueError("VISUAL_BYTES_INVALID")
+    for draft in payload["drafts"]:
+        stem = names[draft["contentId"]]
+        for asset in draft["assets"]:
+            check(directory / (stem + suffix[asset["mimeType"]]), asset["sha256"], asset["byteLength"])
+        check(directory / (stem + "-mediakit.json"), draft["manifestSha256"])
+
+
+def execute_visual_attempt(directory: Path):
+    import shutil
+    import subprocess
+    root = Path(__file__).resolve().parents[2]
+    script = root / "scripts/growth/growth-intelligence-image-drafts.mjs"
+    loader = root / "node_modules/tsx/dist/loader.mjs"
+    node = shutil.which("node")
+    if not node or not loader.is_file():
+        raise FileNotFoundError("VISUAL_LOCAL_DEPENDENCIES")
+    (directory / "docs/growth/drafts").mkdir(parents=True, mode=0o700)
+    # No inherited credentials, NODE_OPTIONS, tracing or external provider settings.
+    env = {"PATH": os.defpath, "HOME": str(directory), "LANGSMITH_TRACING": "false", "LANGCHAIN_TRACING_V2": "false"}
+    subprocess.run([node, "--import", str(loader), str(script), "--write-visual"],
+                   cwd=directory, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                   timeout=60, check=True)
+    output = directory / VISUAL_OUTPUT
+    with (output / "visual-graph-input.json").open("rb") as stream:
+        payload = read_growth_input(stream)
+    verified_visual_bytes(output, payload)
+    return payload
+
+
+def build_visual_production_graph(run_directory: Path, producer=execute_visual_attempt):
+    import subprocess
+    import time
+    from langgraph.graph import START, END, StateGraph
+    def production(state):
+        attempts = list(state.get("attempts", []))
+        number = len(attempts) + 1
+        directory = run_directory / ("attempt-" + str(number))
+        directory.mkdir(mode=0o700)
+        write_visual_receipt(directory / "started.json", {"attempt": number, "status": "STARTED", "publicPublishAllowed": False})
+        start = time.monotonic_ns()
+        report = None
+        reason = "NONE"
+        try:
+            payload = producer(directory)
+            report = build_visual_read_graph().invoke({"payload": payload, "findings": []}, {"recursion_limit": 8})["report"]
+            status = "DRAFT_COMPLETE" if report["quality"] == "PASS_WITH_GAPS" else "FAILED"
+            if status == "FAILED":
+                reason = "TRUST_QUALITY_BLOCKED"
+        except subprocess.TimeoutExpired:
+            status, reason = "RETRYABLE", "EXPORT_TIMEOUT"
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            status, reason = "FAILED", "EXPORT_UNAVAILABLE"
+        except (Exception, SystemExit):
+            status, reason = "FAILED", "EXPORT_OR_REVIEW_INVALID"
+        if status == "RETRYABLE" and number >= VISUAL_MAX_ATTEMPTS:
+            status = "FAILED"
+        receipt = {"attempt": number, "status": status, "reason": reason,
+                   "elapsedMs": (time.monotonic_ns() - start) // 1000000,
+                   "publicationAllowed": False, "providerCalls": 0,
+                   "productionMetrics": "NOT_PROVEN"}
+        digest = write_visual_receipt(directory / "outcome.json", receipt)
+        attempts.append({**receipt, "receiptSha256": digest})
+        return {"attempts": attempts, "report": report or visual_quality({})["report"], "status": status}
+    graph = StateGraph(VisualProductionState)
+    graph.add_node("visual_production", production)
+    graph.add_edge(START, "visual_production")
+    graph.add_conditional_edges("visual_production",
+        lambda state: "retry" if state["status"] == "RETRYABLE" else "done",
+        {"retry": "visual_production", "done": END})
+    return graph.compile()
+
+
+def run_visual_production(parent: Path, producer=execute_visual_attempt):
+    import tempfile
+    if parent.is_symlink() or not parent.is_dir() or parent.stat().st_mode & 0o077:
+        raise ValueError("VISUAL_PRIVATE_PARENT_REQUIRED")
+    run = Path(tempfile.mkdtemp(prefix="visual-run-", dir=parent))
+    result = build_visual_production_graph(run, producer).invoke({"attempts": []}, {"recursion_limit": 8})
+    report = result["report"]
+    report_sha = write_visual_receipt(run / "graph-report.json", report)
+    metrics = report["metrics"]
+    receipt = {"schema": "CAPITAL_AI_VISUAL_PRODUCTION_RECEIPT@1",
+               "status": result["status"], "attempts": result["attempts"],
+               "repairCycles": len(result["attempts"]) - 1,
+               "failedAttempts": sum(a["status"] != "DRAFT_COMPLETE" for a in result["attempts"]),
+               "graphReportSha256": report_sha, "metrics": metrics,
+               "savedBytes": metrics["inputBytes"] - metrics["selectedBytes"] if metrics else None,
+               "manualTimeSavedMs": None, "operatingCost": None,
+               "productionMetrics": "NOT_PROVEN", "publicPublishAllowed": False}
+    write_visual_receipt(run / "run-receipt.json", receipt)
+    return run, receipt
+
+
 def read_growth_input(stream):
     """Bound input before parsing, including stdin or changing local files."""
     raw = stream.read(262145)
@@ -634,7 +874,24 @@ def main():
     inputs.add_argument("--viral-data", type=Path, help="Bounded draft-only reference JSON, or - for stdin")
     inputs.add_argument("--conversion-data", type=Path, help="Bounded candidate JSON, or - for stdin")
     inputs.add_argument("--product-channels", type=Path, help="Bounded draft-only channel JSON, or - for stdin")
+    inputs.add_argument("--visual-data", type=Path, help="Bounded local visual receipt, or - for stdin")
+    inputs.add_argument('--visual-run', type=Path, help='Existing private local directory for bounded visual production')
     args = parser.parse_args()
+    if args.visual_run is not None:
+        run, receipt = run_visual_production(args.visual_run)
+        print(json.dumps({'run': str(run), **receipt}, sort_keys=True))
+        if receipt['status'] != 'DRAFT_COMPLETE':
+            raise SystemExit(1)
+        return
+    if args.visual_data is not None:
+        if args.visual_data == Path("-"):
+            raw = read_growth_input(sys.stdin.buffer)
+        else:
+            with args.visual_data.open("rb") as stream:
+                raw = read_growth_input(stream)
+        result = build_visual_read_graph().invoke({"payload": raw, "findings": []}, {"recursion_limit": 8})
+        print(json.dumps(result["report"], ensure_ascii=False, sort_keys=True))
+        return
     if args.product_channels is not None:
         if args.product_channels == Path("-"):
             raw = read_growth_input(sys.stdin.buffer)

@@ -66,7 +66,18 @@ flowchart LR
 
 **Lernaufgabe (synthetisch):** Zwei Geräte laden dieselbe Notiz mit Revision 5. Nach Speichern auf Gerät A steht die Revision bei 6. Gerät B versucht mit Revision 5 zu schreiben. Erwartet wird eine **Konfliktantwort statt stilles Überschreiben**; weder die LangGraph-Agentensteuerung noch der Kappa-Datenstrom sind dafür eine Alternative zum atomaren Update. Die in PR #548 entwickelte OCC-v2-Runtime bleibt unabhängig von der Glossar-Veröffentlichung zu verifizieren.
 
-**Scope und Betrieb:** Alle 20 Einträge sind öffentliche Fachdefinitionen, keine Freigabe für Live-Providerdaten, externes Publishing, neue Governance-Gates oder die Aktivierung von NATS/Rust-Bridge. Ein Skill-Level-Label ist keine Berechtigungs- oder Abrechnungsentscheidung. SEO-Metadaten und React-Glossar beziehen die Texte aus derselben Datei `shared/architecture-governance-vocabulary.mjs`.
+### Rust-, RAG-, Visual- und Agentenarchitektur — neue Vertiefung
+
+| Themenpfad | Niveau | Begriffe und fachliche Grenze |
+|---|---|---|
+| Android & Rust | Enterprise | Rust-Bridge mit Tokio, PocketDefend Android-Rust-Kern, cargo-ndk und Android-Rust-Integration; JNI/FFI, ABI und Plattform-Lifecycle getrennt prüfen |
+| Persistenz & RAG | Enterprise / Quant | Valkey 8 Persistenz, Valkey Vector Search, Supabase-Valkey-RAG, Supabase-Rust-Integration und Jamba-Mamba-Retriever; Valkey Search setzt 8.1.1+ und das Search-Modul voraus, Jamba 1.5 belegt 256K statt 1 Mio. Tokens |
+| Agenten & APIs | Enterprise | LangGraph Worker mit Rust-Backend, Agent Runner als Rust-Tasks, X API OAuth 2.0, Growth/Visual Intelligence in Rust und Drive/Dropbox-Rust; API-, SDK-, OAuth- und Rechte-Evidence getrennt halten |
+| Async & Datenarchitektur | Enterprise / Quant | Tokio Async-I/O, Linux io_uring und DDIA; Backpressure, Blockiergrenzen, Persistenz und Restore statt pauschaler Performance-Claims |
+| Visual AI & Forschung | Elite / Quant | Hero Buddy mit Grok Imagine, Structured Scene Reasoning, SSR-Paper 2603.00409, Semantic State Reading, Mamba/SSM-Varianten, BenchLM.ai und Grok 4.6/4.20; gleiches Kürzel SSR bezeichnet zwei verschiedene Verfahren |
+| Trust & Delivery | Enterprise | DOM-Zugriff, Multi-Agent Development, PR-Governance, selbstheilende Systeme, Agent-IAM und Supply-Chain-Provenance; Automatisierung erteilt keine Rechte und ersetzt keine Evidence |
+
+**Scope und Betrieb:** Alle Einträge sind öffentliche Fachdefinitionen, keine Freigabe für Live-Providerdaten, Modellinferenz, externes Publishing, neue Governance-Gates oder die Aktivierung von NATS/Rust-Bridge. Ein Skill-Level-Label ist keine Berechtigungs- oder Abrechnungsentscheidung. SEO-Metadaten, React-Glossar und Karteikasten beziehen die Texte aus derselben Datei `shared/architecture-governance-vocabulary.mjs`. Geplante CAPITAL-AI-/PocketDefend-Zielbilder sind ausdrücklich von nachgewiesener Runtime-Wirkung getrennt.
 
 ## Praktische Übungen mit erwarteten Ergebnissen (synthetisch)
 

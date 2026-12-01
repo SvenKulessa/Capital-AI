@@ -1,0 +1,12 @@
+// Offline advisory calculation; source references do not authenticate evidence.
+export function evaluateLifecycle(input = {}) {
+  const {market, economics, previous} = input;
+  const finite = x => typeof x === 'number' && Number.isFinite(x);
+  const valid = economics && ['price','variableCost','fixedCost','cac','ltv'].every(k=>finite(economics[k]) && economics[k]>=0);
+  const margin = valid ? economics.price-economics.variableCost : null;
+  const breakEven = margin>0 ? Math.ceil(economics.fixedCost/margin) : null;
+  const ratio = valid && economics.cac>0 ? economics.ltv/economics.cac : null;
+  const recorded = ['DPMA','EUIPO','WIPO'].every(k=>typeof market?.registers?.[k]?.reference==='string' && market.registers[k].reference.trim().length>0);
+  const classes = Array.isArray(market?.niceClasses) && [9,35,41,42].every(k=>market.niceClasses.includes(k));
+  return {schema:'PRODUCT_LIFECYCLE_RECEIPT@1',evidenceStatus:'NOT_PROVEN',trademarkReferencesRecorded:recorded&&classes,legalClearance:false,contributionMargin:margin,breakEvenUnits:Number.isFinite(breakEven)?breakEven:null,ltvCac:Number.isFinite(ratio)?ratio:null,previousMargin:finite(previous?.contributionMargin)?previous.contributionMargin:null,marginDelta:finite(previous?.contributionMargin)&&finite(margin)&&finite(margin-previous.contributionMargin)?margin-previous.contributionMargin:null,recommendation:'HOLD',automaticChanges:false,publicationAllowed:false};
+}
