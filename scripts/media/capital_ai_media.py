@@ -141,6 +141,14 @@ def load_brand_palette(token_path: Path = DEFAULT_TOKEN_PATH) -> BrandPalette:
     canonical_hues = tuple(_token_value(canonical["color"]["universe"][key]) for key in keys)
     if hues != canonical_hues:
         raise MediaRenderError("UNIVERSE_PALETTE_CANONICAL_MISMATCH")
+    # The seven hues alone do not authenticate the complete render contract.
+    if color != canonical["color"]:
+        raise MediaRenderError("UNIVERSE_PALETTE_CANONICAL_MISMATCH")
+    if (data.get("publishReady") is not False
+            or data.get("universeDesign") != canonical.get("universeDesign")
+            or data.get("schemaVersion") != canonical.get("schemaVersion")
+            or data.get("authority") != canonical.get("authority")):
+        raise MediaRenderError("UNIVERSE_PALETTE_CONTRACT_MISMATCH")
     return BrandPalette(
         background=str(_token_value(color["background"])),
         foreground=str(_token_value(color["foreground"])),

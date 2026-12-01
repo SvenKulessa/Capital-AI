@@ -57,6 +57,33 @@ class UniverseBrandTests(unittest.TestCase):
                 with self.assertRaisesRegex(MediaRenderError, r"UNIVERSE_PALETTE_"):
                     load_brand_palette(token_file)
 
+    def test_alternative_token_file_cannot_change_render_contract(self):
+        original = json.loads(DEFAULT_TOKEN_PATH.read_text(encoding="utf-8"))
+        changes = (
+            (("color", "background", "$value"), "#FFFFFF"),
+            (("color", "foreground", "$value"), "#02050E"),
+            (("color", "brand", "primary", "$value"), "#FFFFFF"),
+            (("color", "print", "textPrimary", "$value"), "#000000"),
+            (("publishReady",), True),
+            (("universeDesign", "publicationAuthority"), "PUBLISH"),
+            (("schemaVersion",), "OTHER"),
+            (("authority", "logo"), "customer.jpg"),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            token_file = Path(tmp) / "tokens.json"
+            token_file.write_text(json.dumps(original), encoding="utf-8")
+            self.assertEqual(load_brand_palette(token_file), load_brand_palette())
+            for path, replacement in changes:
+                with self.subTest(path=path):
+                    changed = copy.deepcopy(original)
+                    node = changed
+                    for key in path[:-1]:
+                        node = node[key]
+                    node[path[-1]] = replacement
+                    token_file.write_text(json.dumps(changed), encoding="utf-8")
+                    with self.assertRaisesRegex(MediaRenderError, r"UNIVERSE_PALETTE_(CANONICAL|CONTRACT)_MISMATCH"):
+                        load_brand_palette(token_file)
+
     def test_corporate_logo_binding_rejects_customer_replacement(self):
         import hashlib
         data = _corporate_logo_bytes()
