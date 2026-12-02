@@ -43,6 +43,10 @@ expect_init_failure NONEMPTY_MOUNT_REQUIRES_REVIEW --user 0:0 -e RUSTI_STORAGE_I
 test "$(sudo stat -c '%u:%g:%a' "$recovery")" = 0:0:755
 test -f "$recovery/sentinel"
 sudo rm "$recovery/sentinel"
+expect_init_failure INIT_AUTH_CONFIG_INVALID --user 0:0 -e RUSTI_STORAGE_INIT=repair-empty-mount-v1 -e PORT=8080 --mount "type=bind,src=$recovery,dst=/var/lib/capital-ai-agent"
+expect_init_failure INIT_AUTH_CONFIG_INVALID --user 0:0 -e RUSTI_STORAGE_INIT=repair-empty-mount-v1 -e RUSTI_HTTP_TOKEN=bad-synthetic-token -e PORT=8080 --mount "type=bind,src=$recovery,dst=/var/lib/capital-ai-agent"
+expect_init_failure INIT_PORT_INVALID --user 0:0 -e RUSTI_STORAGE_INIT=repair-empty-mount-v1 -e RUSTI_HTTP_TOKEN="$token" -e PORT=65536 --mount "type=bind,src=$recovery,dst=/var/lib/capital-ai-agent"
+test "$(sudo stat -c '%u:%g:%a' "$recovery")" = 0:0:755
 docker run -d --name "$name" --user 0:0 --network none --read-only --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges --memory 512m --cpus 0.5 --pids-limit 64 --mount "type=bind,src=$recovery,dst=/var/lib/capital-ai-agent" -e RUSTI_STORAGE_INIT=repair-empty-mount-v1 -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" "$image" >/dev/null
 for attempt in $(seq 1 30); do
   if docker logs "$name" 2>&1 | grep -q '"event":"offline_http_ready"'; then break; fi
