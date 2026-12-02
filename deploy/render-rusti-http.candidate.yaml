@@ -18,6 +18,8 @@ services:
       mountPath: /var/lib/capital-ai-agent
       sizeGB: 5
     envVars:
+      - key: PORT
+        value: "8080"
       - key: RUSTI_HTTP_MODE
         value: offline
       - key: RUSTI_HTTP_TOKEN

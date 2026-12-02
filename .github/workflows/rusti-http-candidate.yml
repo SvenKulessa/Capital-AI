@@ -64,8 +64,10 @@ jobs:
           image="capital-ai-rusti-http:$GITHUB_SHA"
           docker save "$image" -o rusti-http-evidence/image.tar
           chmod a+r rusti-http-evidence/image.tar
+          node scripts/docker-archive-config.mjs rusti-http-evidence/image.tar > rusti-http-evidence/image-id.txt
           docker run --rm -v "$PWD/rusti-http-evidence:/reports:ro" capital-ai-security image --input /reports/image.tar --ignorefile /dev/null --scanners vuln,secret --list-all-pkgs --exit-code 0 --format json > rusti-http-evidence/trivy.json
           node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; const r=JSON.parse(readFileSync("rusti-http-evidence/trivy.json","utf8")); assert.ok(r.Results?.some(x=>x.Type==="cargo"&&x.Target.endsWith("Cargo.lock")&&x.Packages?.length>0));'
+          test "$(jq -er '.Metadata.ImageID' rusti-http-evidence/trivy.json)" = "$(cat rusti-http-evidence/image-id.txt)"
           node scripts/summarize-trivy.mjs rusti-http-evidence/trivy.json --gate
           docker run --rm -v "$PWD/rusti-http-evidence:/reports:ro" capital-ai-security image --input /reports/image.tar --ignorefile /dev/null --scanners vuln --format cyclonedx > rusti-http-evidence/sbom.cdx.json
           rm rusti-http-evidence/image.tar
