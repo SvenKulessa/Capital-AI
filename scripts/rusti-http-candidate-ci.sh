@@ -10,10 +10,28 @@ docker build --build-arg RUSTI_SOURCE_SHA="$GITHUB_SHA" --file deploy/Dockerfile
 test "$(docker image inspect --format '{{.Config.User}}' "$image")" = 10001:10001
 token="$(printf 'ab%.0s' {1..32})"
 # Missing mount, missing auth, and wrong mount ownership fail closed.
-if docker run --rm --network none --read-only -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" "$image"; then exit 1; fi
+expect_startup_failure() {
+  local expected="$1"
+  shift
+  local receipt="rusti-http-evidence/startup-$expected.json"
+  if docker run --rm --network none --read-only "$@" "$image" >"$receipt" 2>&1; then return 1; fi
+  python3 - "$receipt" "$expected" <<'PY'
+import json, sys
+with open(sys.argv[1]) as source: event=json.load(source)
+assert set(event)=={"schema","event","stage","code","providerReady"}
+assert event["schema"]=="CAPITAL_AI_RUSTI_EVENT@1"
+assert event["event"]=="startup_blocked" and event["code"]==sys.argv[2]
+assert event["providerReady"] is False
+assert "ab"*32 not in json.dumps(event)
+PY
+}
+expect_startup_failure PERSISTENT_MOUNT_NOT_PROVEN -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token"
+expect_startup_failure HTTP_MODE_NOT_ADMITTED -e RUSTI_HTTP_MODE=online -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token"
+expect_startup_failure AUTH_CONFIG_INVALID -e PORT=8080 -e RUSTI_HTTP_TOKEN=invalid-synthetic-token
+expect_startup_failure PORT_INVALID -e PORT=0 -e RUSTI_HTTP_TOKEN="$token"
 chmod 0755 "$dir"
-if docker run --rm --network none --read-only --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" -e PORT=8080 "$image"; then exit 1; fi
-if docker run --rm --network none --read-only --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" "$image"; then exit 1; fi
+expect_startup_failure AUTH_CONFIG_MISSING --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" -e PORT=8080
+expect_startup_failure PERSISTENT_MOUNT_PERMISSIONS_DENIED --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token"
 sudo chown 10001:10001 "$dir"
 sudo chmod 0700 "$dir"
 start() {
@@ -30,6 +48,7 @@ start() {
   return 1
 }
 start
+docker logs "$name" 2>&1 | python3 -c 'import json,sys; e=json.load(sys.stdin); assert e["event"]=="offline_http_ready" and e["port"]==8080 and e["persistentStoreReady"] is True'
 python3 - <<'PY' | tee rusti-http-evidence/first-start.json
 import json, os, socket, urllib.request, urllib.error
 port=int(os.environ["RUSTI_TEST_PORT"]); token=os.environ["RUSTI_TEST_TOKEN"]
