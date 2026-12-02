@@ -271,3 +271,23 @@ The positive improvement path consumes a separately generated and reviewed
 candidate commit; no unrestricted self-modifying agent has been enabled.
 Only a host configured with the existing actual verifier and candidate source
 can supply them. No production or commercial approval from a score.
+
+### Authenticated improvement completion and batch readback (2026-12-02)
+
+Use `improvement_auth.ImprovementVerifier` as the completion_verifier for
+the existing `improvement_delivery.make_observer`, or authenticated_observer
+for ledger-only operation, injected via execute_durable's existing observer.
+The host supplies an owner-private receipt reader and distinct existing TRUST
+and QUALITY HMAC verification keys. No key is created or provisioned here.
+CAPITAL_AI_IMPROVEMENT_COMPLETION@1 is separate from the candidate review
+contract. The signed canonical envelope binds scope, task identity, terminal
+status, source SHA, complete benchmark, method/cohort digests and timestamp.
+Maximum age is 300 seconds; re-signing identical evidence is idempotent.
+No raw report, task label or secret is exported to GitHub. pending_batch
+selects exactly three distinct ordered receipt digests for a pending cycle.
+The caller must additionally bind that manifest to the candidate review;
+this manifest is not yet a mandatory field in the delivery review envelope.
+Receipt authentication alone does not establish measurement accuracy or write
+authority. The actual independent reviewer producers and configured host
+remain NOT_PROVEN. Local core and completion-receipt tests: 20/20, synthetic
+keys only. No new scheduler or app rights. Rollback by normal scoped revert.
