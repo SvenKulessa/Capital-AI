@@ -6,6 +6,7 @@ from improvement_delivery import canonical, evaluate, verify_review, rollback_en
 A, B, C = 'a'*40, 'b'*40, 'c'*40
 S, Y = 'd'*64, 'e'*64
 T, Q = b't'*32, b'q'*32
+BATCH = 'f'*64
 PATHS = ['scripts/growth-agent/auto_loop.py', 'docs/architecture/EXECUTION-FIRST-LANGGRAPH.md']
 NOW = 1796176800
 
@@ -13,13 +14,13 @@ NOW = 1796176800
 def envelope(**changes):
     p = dict(schema='CAPITAL_AI_IMPROVEMENT_REVIEW@1', repo='SvenKulessa/Capital-AI', scope=S, cycle=Y,
              base=A, candidate=B, baseline_sha=A, issued=NOW, cycle_day='20261202', mode='improve', rollback_authorized=False, public_source_only=True,
-             baseline={}, benchmark={}, hygiene={}, hard_gates={}, paths=PATHS)
+             baseline={}, benchmark={}, hygiene={}, hard_gates={}, paths=PATHS, batch_digest=BATCH)
     p.update(changes)
     return dict(payload=p, trust_mac=hmac.new(T,b'TRUST\0'+canonical(p),hashlib.sha256).hexdigest(),
                 quality_mac=hmac.new(Q,b'QUALITY\0'+canonical(p),hashlib.sha256).hexdigest())
 
 
-BIND = dict(trust_key=T, quality_key=Q, scope=S, cycle=Y, cycle_day='20261202', now=NOW)
+BIND = dict(trust_key=T, quality_key=Q, scope=S, cycle=Y, cycle_day='20261202', now=NOW, batch_digest=BATCH)
 
 
 def compare(*args, **kwargs):
@@ -55,6 +56,13 @@ class DeliveryTests(unittest.TestCase):
         with self.assertRaises(ValueError): verify_review(envelope(), **{**BIND,'quality_key':T})
     def test_stale(self):
         with self.assertRaises(ValueError): verify_review(envelope(), **{**BIND,'now':NOW+301})
+    def test_signed_batch_cannot_be_substituted(self):
+        for review in (envelope(batch_digest='9'*64), {**envelope(), 'payload':{k:v for k,v in envelope()['payload'].items() if k != 'batch_digest'}}):
+            app = FakeApp()
+            with self.assertRaises(ValueError):
+                handoff(review, api=app, compare=compare, **BIND)
+            self.assertEqual(app.writes, [])
+
     def test_wrong_cycle(self):
         with self.assertRaises(ValueError): verify_review(envelope(), **{**BIND,'cycle':'f'*64})
     def test_governance_path_denied(self):
@@ -153,6 +161,7 @@ class LedgerIntegrationTests(unittest.TestCase):
         from improvement import setup, record_completed, next_pending
         from improvement_handoff import WEIGHTS
         from improvement_delivery import deliver_pending
+        from improvement_auth import pending_batch_digest
         db=sqlite3.connect(':memory:'); setup(db)
         for i in range(3):
             cycle=record_completed(db,scope=S,run_id=str(i),source_sha=A,receipt=hashlib.sha256(str(i).encode()).hexdigest(),state='COMPLETED',evaluated=True)
@@ -160,7 +169,7 @@ class LedgerIntegrationTests(unittest.TestCase):
         def report(n):
             return {'schemaVersion':'SOLO2_CHAT_BENCHMARK@1','coverage':100,'taskClass':'routing',
                     'dimensions':{k:{'status':'VERIFIED','maxScore':w,'score':n*w/100,'evidenceRefs':['synthetic-fixture']} for k,w in WEIGHTS.items()}}
-        reviewed=envelope(cycle=cycle,baseline=report(80),benchmark=report(85),
+        reviewed=envelope(cycle=cycle,batch_digest=pending_batch_digest(db,scope=S,cycle_id=cycle),baseline=report(80),benchmark=report(85),
                           hygiene={'schema':'CAPITAL_AI_HYGIENE_LIFECYCLE@1','readbackMatch':True,'comparable':True,'regression':False},
                           hard_gates=dict.fromkeys(('security','rights','data_integrity','cost','compatibility'),True))
         class App(FakeApp):
@@ -173,6 +182,11 @@ class LedgerIntegrationTests(unittest.TestCase):
                 if method=='PATCH' and path=='/issues/1': self.writes.append((method,path)); self.issue['milestone']=self.rows[0]; return self.issue
                 return super().__call__(method,path,body,missing_ok)
         app=App(); kw=dict(api=app,trust_key=T,quality_key=Q,scope=S,cycle_day='20261202',now=NOW)
+        wrong=envelope(**{**reviewed['payload'],'batch_digest':'9'*64})
+        with self.assertRaises(ValueError):
+            deliver_pending(db,wrong,**kw)
+        self.assertEqual(app.writes,[])
+        self.assertEqual(next_pending(db,S),cycle)
         self.assertEqual(deliver_pending(db,reviewed,**kw),{'status':'DRAFT_PR_CREATED','pr':1,'milestone':2})
         self.assertIsNone(next_pending(db,S)); self.assertEqual(deliver_pending(db,reviewed,**kw)['status'],'NO_PENDING_CYCLE')
         self.assertEqual(len(app.writes),4); db.close()

@@ -94,6 +94,14 @@ def pending_batch(db, *, scope, cycle_id):
             'authority_granted':False}
 
 
+def pending_batch_digest(db, *, scope, cycle_id):
+    """Stable digest of the exact pending three-run manifest, never raw report data."""
+    manifest = pending_batch(db, scope=scope, cycle_id=cycle_id)
+    if manifest is None:
+        raise ValueError('pending batch not found')
+    return hashlib.sha256(canonical(manifest)).hexdigest()
+
+
 def authenticated_observer(*, db, verifier):
     """Inject into existing execute_durable; caller owns the private connection."""
     if not isinstance(verifier, ImprovementVerifier):

@@ -15,7 +15,7 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False).encode()
 
 
-def verify_review(envelope, *, trust_key, quality_key, scope, cycle, cycle_day, now):
+def verify_review(envelope, *, trust_key, quality_key, scope, cycle, cycle_day, now, batch_digest):
     """Role-separated MACs from trusted caller, not from candidate or repository."""
     if (type(envelope) is not dict or set(envelope) != {'payload', 'trust_mac', 'quality_mac'}
             or type(trust_key) is not bytes or type(quality_key) is not bytes
@@ -23,9 +23,11 @@ def verify_review(envelope, *, trust_key, quality_key, scope, cycle, cycle_day, 
         raise ValueError('review authority unavailable')
     p = envelope['payload']
     if (type(p) is not dict or set(p) != {'schema', 'repo', 'scope', 'cycle', 'base', 'candidate', 'baseline_sha', 'issued',
-            'cycle_day', 'mode', 'rollback_authorized', 'public_source_only', 'baseline', 'benchmark', 'hygiene', 'hard_gates', 'paths'}
+            'cycle_day', 'mode', 'rollback_authorized', 'public_source_only', 'baseline', 'benchmark', 'hygiene', 'hard_gates', 'paths', 'batch_digest'}
             or p['schema'] != 'CAPITAL_AI_IMPROVEMENT_REVIEW@1' or p['repo'] != REPO
             or p['scope'] != scope or p['cycle'] != cycle or p['cycle_day'] != cycle_day
+            or not isinstance(batch_digest, str) or not HEX.fullmatch(batch_digest)
+            or p['batch_digest'] != batch_digest
             or type(cycle_day) is not str or not re.fullmatch(r'[0-9]{8}', cycle_day) or not isinstance(scope, str) or not HEX.fullmatch(scope)
             or not isinstance(cycle, str) or not HEX.fullmatch(cycle) or type(p['issued']) is not int
             or not 0 <= now - p['issued'] <= 300 or p['mode'] not in ('improve', 'revert')
@@ -327,11 +329,14 @@ def deliver_pending(db, envelope, *, api, trust_key, quality_key, scope, cycle_d
     """Existing private ledger + comparator + App handoff; acknowledge only after readback."""
     from improvement import next_pending, acknowledge
     from improvement_handoff import compare_reports
+    from improvement_auth import pending_batch_digest
     cycle = next_pending(db, scope)
     if cycle is None:
         return {'status':'NO_PENDING_CYCLE', 'pr':None}
+    digest = pending_batch_digest(db, scope=scope, cycle_id=cycle)
     result = handoff(envelope, api=api, compare=compare_reports, trust_key=trust_key,
-                     quality_key=quality_key, scope=scope, cycle=cycle, cycle_day=cycle_day, now=now)
+                     quality_key=quality_key, scope=scope, cycle=cycle, cycle_day=cycle_day, now=now,
+                     batch_digest=digest)
     if result['status'] in ('DRAFT_PR_CREATED', 'PR_EXISTS'):
         mid = milestone_for_pr(api, cycle=cycle, number=result['pr'])
         if not acknowledge(db, scope, cycle, readback_verified=True):
@@ -347,7 +352,8 @@ def make_observer(db, *, scope, completion_verifier, review_source, api_factory,
     independently evaluated candidate, or None. No candidate is fabricated.
     App credentials are resolved only when a reviewed cycle is actually due.
     """
-    from improvement_handoff import observe_terminal
+    from improvement_handoff import observe_terminal, compare_reports
+    from improvement_auth import pending_batch_digest
     def observer(state):
         event = observe_terminal(state, scope=scope, db=db, verifier=completion_verifier)
         if event['status'] != 'IMPROVEMENT_DUE':
@@ -357,8 +363,12 @@ def make_observer(db, *, scope, completion_verifier, review_source, api_factory,
             return event
         day, envelope = reviewed
         # Verify before resolving credentials; invalid reviews cannot trigger egress.
-        verify_review(envelope, trust_key=trust_key, quality_key=quality_key, scope=scope,
-                      cycle=event['cycle_id'], cycle_day=day, now=int(clock()))
+        digest = pending_batch_digest(db, scope=scope, cycle_id=event['cycle_id'])
+        decision = evaluate(envelope, compare=compare_reports, trust_key=trust_key,
+                            quality_key=quality_key, scope=scope, cycle=event['cycle_id'],
+                            cycle_day=day, now=int(clock()), batch_digest=digest)
+        if decision['plan'] is None:
+            return event
         result = deliver_pending(db, envelope, api=api_factory(), trust_key=trust_key,
                                  quality_key=quality_key, scope=scope, cycle_day=day, now=int(clock()))
         if result['status'] in ('DRAFT_PR_CREATED', 'PR_EXISTS'):

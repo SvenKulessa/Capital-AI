@@ -285,9 +285,16 @@ status, source SHA, complete benchmark, method/cohort digests and timestamp.
 Maximum age is 300 seconds; re-signing identical evidence is idempotent.
 No raw report, task label or secret is exported to GitHub. pending_batch
 selects exactly three distinct ordered receipt digests for a pending cycle.
-The caller must additionally bind that manifest to the candidate review;
-this manifest is not yet a mandatory field in the delivery review envelope.
+The SHA-256 digest of that exact manifest is a mandatory role-MAC-bound
+`batch_digest` field of the candidate review. Delivery recomputes it from
+the pending ledger before any GitHub request; absent or changed batches fail
+closed. The observer also evaluates the signed benchmark/hygiene decision
+before resolving App credentials; HOLD or rejected proposals stay pending.
 Receipt authentication alone does not establish measurement accuracy or write
 authority. The actual independent reviewer producers and configured host
 remain NOT_PROVEN. Local core and completion-receipt tests: 20/20, synthetic
 keys only. No new scheduler or app rights. Rollback by normal scoped revert.
+
+The batch-bound contract change has new negative tests for missing and substituted
+batch digests and zero App writes on mismatch. Full-branch CI and host provisioning
+remain separate evidence; no new signer or scheduler.
