@@ -91,13 +91,25 @@ def process(task: dict, *, state_root: Path, repo_root: Path) -> dict:
     )
     initial = {"task_id": binding.thread_id, "domain": binding.domain,
                "query": binding.query}
-    return execute_durable_graph(
+    result = execute_durable_graph(
         lambda saver: build_research_graph(repo_root, checkpointer=saver,
                                            expected_bundle_sha256=binding.bundle_sha256),
         binding.thread_id,
         str(state_root / "checkpoints" / (binding.thread_id + ".sqlite3")), initial,
         enforce_offline_binding=True,
     )
+    # Completed/restarted snapshots are historical until sources are read back.
+    # Never overwrite the original checkpoint or silently replay stale evidence.
+    if result.get("status") == "RESEARCH_DRAFT":
+        try:
+            matched = research_evidence_handoff(repo_root, result)["status"] == "SOURCE_READBACK_MATCH"
+        except (OSError, UnicodeError, ValueError):
+            matched = False
+        if not matched:
+            return {**result, "status": "NOT_PROVEN", "citations": [],
+                    "source_count": 0, "retrieval_metrics": {},
+                    "recommendation": "Source readback stale; use a new task identity"}
+    return result
 
 
 def _stop(_sig, _frame):
@@ -137,7 +149,8 @@ def main():
             return
         print(json.dumps({"status": result.get("status"), "domain": result.get("domain"),
                           "sources": len(result.get("citations", [])),
-                          "agents": result.get("agent_route", [])}, sort_keys=True))
+                          "agents": result.get("agent_route", []),
+                          "retrieval_metrics": result.get("retrieval_metrics", {})}, sort_keys=True))
         return
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
@@ -153,7 +166,8 @@ def main():
                 if task_hash not in seen:
                     state = process(task, state_root=root, repo_root=repo_root)
                     seen.add(task_hash)
-                    print(json.dumps({"event": "offline_research", "status": state.get("status")}), flush=True)
+                    print(json.dumps({"event": "offline_research", "status": state.get("status"),
+                                      "retrieval_metrics": state.get("retrieval_metrics", {})}), flush=True)
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 print(json.dumps({"event": "invalid_offline_task", "status": "BLOCKED"}), flush=True)
         time.sleep(3)
