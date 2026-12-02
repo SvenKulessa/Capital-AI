@@ -23,7 +23,7 @@ docker pull "$VALKEY_IMAGE"
 cat > "$work/Dockerfile" <<'DOCKERFILE'
 FROM valkey/valkey@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
 USER 0:0
-RUN apk add --no-cache --upgrade --repositories-file /dev/null --repository https://dl-cdn.alpinelinux.org/alpine/v3.24/main openssl=3.5.10-r0 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0
+RUN apk add --no-cache --upgrade --repositories-file /dev/null --repository https://dl-cdn.alpinelinux.org/alpine/v3.24/main openssl=3.5.10-r0 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32
 USER 10001:10001
 DOCKERFILE
 docker build --pull=false --no-cache --tag "$candidate" "$work"
@@ -43,6 +43,9 @@ assert_candidate
 docker run --rm --pull never --network none --memory 256m --cpus .5 --pids-limit 64 --user 10001:10001 --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint sh "$candidate_id" -ec '
   for package in openssl libcrypto3 libssl3; do
     apk info -v "$package" | grep -Fx "$package-3.5.10-r0"
+  done
+  for package in busybox busybox-binsh ssl_client; do
+    apk info -v "$package" | grep -Fx "$package-1.37.0-r32"
   done
 '
 password=$(openssl rand -hex 32)
@@ -81,4 +84,4 @@ ready
 cli set cache:smoke rebuilt | grep -qx OK
 cli get cache:smoke | grep -qx rebuilt
 echo 'Recovery acceptance PASS'
-printf 'base_image=%s\ncandidate_image_id=%s\nopenssl_package_version=3.5.10-r0\nrecovery=PASS\nauth=PASS\n' "$VALKEY_IMAGE" "$candidate_id" > evidence/valkey-receipt.txt
+printf 'base_image=%s\ncandidate_image_id=%s\nopenssl_package_version=3.5.10-r0\nbusybox_package_version=1.37.0-r32\nrecovery=PASS\nauth=PASS\n' "$VALKEY_IMAGE" "$candidate_id" > evidence/valkey-receipt.txt
