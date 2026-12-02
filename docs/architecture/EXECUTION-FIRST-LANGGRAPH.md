@@ -317,3 +317,26 @@ candidate object must be available via an authorized Git transport; that
 live host connection remains NOT_PROVEN. Local isolated Git fixture tests
 (4/4) verify repeatability, unchanged refs/worktree, stale Main, wrong blobs
 and rejected paths. No new resources or scheduler.
+
+### Quant Engine improvement evidence (2026-12-02)
+
+Reuse canonical ScoringEngineService, Finance Point-in-Time admission and
+Solana offline replay from main 40357b4033f25c93a07d5bbaf728f0d2a3f69958.
+`improvement_quant.make_quant_observer` injects the quant specialization into
+the same existing improvement observer and durable graph. Its owner-derived
+scope separates quant completions from other engineering tasks. The signed
+benchmark embeds `CAPITAL_AI_QUANT_IMPROVEMENT_EVIDENCE@1` with exact source SHA,
+fixed method digest, fixture digest and four existing suite output digests.
+Finance validated handoff covers PIT/rights; Finance model evaluation exercises
+the canonical scoring service; Solana risk and offline replay cover synthetic
+research and fail-closed rights/time/sequence behavior. All four must have
+positive pass counts and zero failures/skips. The candidate comparison requires
+matching fixture digest, method and test counts. These are engineering quality
+receipts, not finance scores, investment performance or verified market data.
+No live providers, trading, public scores, extra scheduler or authority. The
+existing quant-research specialist and existing RAG references apply; PR #1057
+and its separate routing HOLDs are unchanged. QuantumOrb/Marvis, seeded Monte
+Carlo and Rust-Bridge extensions are outside this adapter and NOT_PROVEN.
+Actual TypeScript execution, independently signed host receipts and transport
+are still required. Five new local Python tests passed with synthetic evidence;
+30 locally executable tests passed in total, not full repository CI.
