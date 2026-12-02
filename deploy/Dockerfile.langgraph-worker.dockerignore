@@ -12,6 +12,9 @@
 !docs/trust/
 !docs/trust/evidence/
 !docs/trust/evidence/PR1041-20261202.json
+!docs/growth/
+!docs/growth/evidence/
+!docs/growth/evidence/smtp-recovery-20261202.json
 
 # Exactly the repo-owned SOLO2 profile metadata, not arbitrary chat content.
 !.agents/

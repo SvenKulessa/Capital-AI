@@ -9,6 +9,7 @@ import hashlib
 import os
 import re
 import stat
+import time
 from pathlib import Path
 from typing import TypedDict
 
@@ -17,17 +18,19 @@ from domain_profile_binding import load_domain_profiles
 
 DOMAINS = ("PLATFORM", "TRUST", "MARKET", "GROWTH", "PRODUCT")
 # Public, curated, repository-owned references only; no arbitrary path in a task.
-# Exact public-safe owner evidence; new revisions require a reviewed pin.
+# Exact sanitized owner evidence; new revisions require an explicit reviewed pin.
+SMTP_RECOVERY_SOURCE = "docs/growth/evidence/smtp-recovery-20261202.json"
 PR1041_EVIDENCE_SOURCE = "docs/trust/evidence/PR1041-20261202.json"
 PINNED_EVIDENCE_SHA256 = {
     PR1041_EVIDENCE_SOURCE: "0c977a07378c5237689252cc85f5a9fc5d0b640656d977d051eb1204fb76ee55",
+    SMTP_RECOVERY_SOURCE: "ac2ffa6d45bebeaa8c058fa1ec1f49581317fa9dedbec1021456bbed3f8bb83d",
 }
 SOURCES = {
     "PLATFORM": ("docs/architecture/EXECUTION-FIRST-LANGGRAPH.md",
                  "docs/platform/LANGGRAPH-WORKER-READBACK-20261115.md"),
     "TRUST": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md", PR1041_EVIDENCE_SOURCE),
     "MARKET": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"),
-    "GROWTH": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"),
+    "GROWTH": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md", SMTP_RECOVERY_SOURCE),
     "PRODUCT": ("AGENTS.md",),
 }
 MAX_BYTES = 180_000
@@ -47,23 +50,32 @@ class ResearchState(TypedDict, total=False):
     profile_sha256: str
     bundle_sha256: str
     profile_skills: list[str]
+    retrieval_metrics: dict[str, int]
 
 
 def words(s: str) -> set[str]:
     return {x.lower() for x in WORD.findall(s[:1000])}
 
 
-def retrieve(root: Path, *, domain: str, query: str, limit: int = 3) -> list[dict]:
+def retrieve(root: Path, *, domain: str, query: str, limit: int = 3,
+             metrics: dict | None = None) -> list[dict]:
     """Extract grounded snippets, SHA-bind each source and retain line locations."""
     if domain not in DOMAINS or not isinstance(query, str) or not 1 <= len(query) <= 300:
         raise ValueError("unsupported research task")
     if type(limit) is not int or not 1 <= limit <= 3:
         raise ValueError("invalid retrieval bound")
     root = Path(root).resolve(strict=True)
+    started = time.perf_counter_ns()
     terms = words(query)
-    if not terms:
-        return []
+    scanned = 0
+    bytes_read = 0
     ranked = []
+    if not terms:
+        if metrics is not None:
+            metrics.update(sources_scanned=0, bytes_read=0, matched_chunks=0,
+                           duplicate_chunks=0, returned_chunks=0, returned_sources=0,
+                           elapsed_us=(time.perf_counter_ns() - started) // 1000)
+        return []
     for relative in SOURCES[domain]:
         # Reject symlinks in every parent component, not only the final file.
         path = root
@@ -92,18 +104,36 @@ def retrieve(root: Path, *, domain: str, query: str, limit: int = 3) -> list[dic
         if relative in PINNED_EVIDENCE_SHA256 and digest != PINNED_EVIDENCE_SHA256[relative]:
             raise ValueError("pinned evidence digest mismatch")
         content = data.decode("utf-8")
+        scanned += 1
+        bytes_read += len(data)
         lines = content.splitlines()
         for start in range(0, len(lines), 8):
             segment = " ".join(line.strip() for line in lines[start:start + 8])
             matches = terms & words(segment)
             if not matches:
                 continue
-            ranked.append((len(matches), relative, start + 1, {
+            ranked.append((len(matches), relative, start + 1, segment, {
                 "source": relative, "line": start + 1,
                 "source_sha256": digest, "excerpt": segment[:360],
             }))
     ranked.sort(key=lambda item: (-item[0], item[1], item[2]))
-    return [item[3] for item in ranked[:limit]]
+    # Deduplicate exact normalized passages, including copies across sources.
+    # Ranking and tie-breaking are deterministic; no extra retrieval calls.
+    seen = set()
+    unique = []
+    for _, _, _, segment, citation in ranked:
+        if segment in seen:
+            continue
+        seen.add(segment)
+        unique.append(citation)
+    selected = unique[:limit]
+    if metrics is not None:
+        metrics.update(sources_scanned=scanned, bytes_read=bytes_read,
+                       matched_chunks=len(ranked), duplicate_chunks=len(ranked) - len(unique),
+                       returned_chunks=len(selected),
+                       returned_sources=len({c["source"] for c in selected}),
+                       elapsed_us=(time.perf_counter_ns() - started) // 1000)
+    return selected
 
 
 def build_research_graph(repo_root: Path, *, checkpointer=None,
@@ -133,13 +163,14 @@ def build_research_graph(repo_root: Path, *, checkpointer=None,
                 "profile_skills": list(route["skills"])}
 
     def search(state: ResearchState) -> dict:
+        metrics = {}
         try:
-            citations = retrieve(root, domain=state["domain"], query=state["query"])
+            citations = retrieve(root, domain=state["domain"], query=state["query"], metrics=metrics)
         except (OSError, UnicodeError, ValueError):
-            return {"status": "BLOCKED", "citations": [],
+            return {"status": "BLOCKED", "citations": [], "retrieval_metrics": {},
                     "agent_route": state["agent_route"] + ["retriever"]}
         return {"status": "SOURCES_FOUND" if citations else "NOT_PROVEN",
-                "citations": citations,
+                "citations": citations, "retrieval_metrics": metrics,
                 "agent_route": state["agent_route"] + ["retriever"]}
 
     def specialist(domain: str):
