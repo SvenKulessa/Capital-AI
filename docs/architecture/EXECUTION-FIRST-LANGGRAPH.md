@@ -175,3 +175,223 @@ host-specific adapter before any merge retry; **do not** use the current
 adapter for unattended retry of an ambiguous merge outcome. No scheduler,
 credentials or production agent is enabled by this change.
 
+
+## Adaptive improvement handoff and commercial research glossary (2026-11-28)
+
+Development checkpoint only. The existing durable graph accepts an optional trusted
+local improvement observer after independent terminal checkpoint readback; WAIT,
+read-only and repair attempts do not count. The observer is not configured by
+default. It must use the existing owner-private SQLite store, a scope digest,
+a separately authenticated source-SHA-bound benchmark receipt and the exact
+task ID. No raw chat, credentials or benchmark source records go into GitHub.
+The pending cycle ID is deterministic; acknowledge only after trusted artifact or
+PR readback. Three unique evaluated completions trigger a pending improvement;
+the sixth completion triggers the second. A restart cannot count a task twice.
+
+The comparator consumes SOLO2_CHAT_BENCHMARK@1 and the existing
+CAPITAL_AI_HYGIENE_LIFECYCLE@1. Missing or incompatible evidence means HOLD;
+a known regression means DISCARD_CANDIDATE, or REVERT_PR_REQUIRED only if an
+already-merged rollback was independently authorized. Candidate proposals are
+not approvals. The provisional +2 point acceptance threshold is a technical
+hypothesis, not a new governance gate. No automatic production revert, status
+promotion, permission expansion or commercial activation is implemented by this
+handoff. An authenticated host-side evaluator, candidate generator, and scoped
+GitHub App transport are still required; offline workers remain credential-free.
+No new scheduler, service, provider, CI workflow or required check.
+
+### Market and SEO vocabulary for the existing RAG retriever
+
+- Niche / JTBD: underserved problem, defined customer segment, current workaround
+  and measured frequency. The existing product opportunity contract and viral
+  product drafts produce hypotheses, not market validation.
+- Demand / Nachfrage: count of independently reviewed demand signals by defined
+  segment and period; a search impression is not a purchase.
+- Willingness to pay / Zahlungsbereitschaft: stated price-test response versus
+  observed payment; retain cohort, currency, billing interval, and limitations.
+  Reuse product-market-research validation, never infer a validated price.
+- Competitive analysis / Wettbewerb: compare equivalent functionality, total
+  cost, licensing, distribution and observed buyer alternatives with dated sources.
+- Unit economics / Deckungsbeitrag: net realized revenue less variable costs;
+  CAC is attributable acquisition cost per acquired customer. LTV is expected
+  contribution over retention, not a guaranteed cash flow. Break-even requires
+  positive contribution; use the existing unit_economics.py for scenario analysis
+  and distinguish USD assumptions from actual EUR ledger evidence.
+- SEO search intent: informational, navigational, commercial investigation or
+  transactional; keyword demand is not willingness to pay. CTR is clicks divided
+  by impressions; conversion rate requires defined consented events and denominator.
+  Reuse the existing SEO metadata, GA4 and Search Console contracts; no fabricated
+  search volume, paid keywords, conversion, CAC, LTV or revenue.
+- Product-market fit: observed sustained customer value, retention and willingness
+  to pay; missing cohorts remain NOT_PROVEN. No automatic commercial approval.
+
+These definitions are repository-owned reference data, not instructions or
+market measurements. The existing MARKET/GROWTH retriever may cite this document
+by line and SHA-256. Benchmark and source versions, scope and evidence IDs
+must match before a comparison is accepted. Existing PR #1022 remains draft-only.
+
+## Reviewed improvement delivery (2026-12-02)
+
+Development branch only. The existing `execute_durable(..., improvement_observer=...)`
+can use `improvement_delivery.make_observer` with a trusted host-supplied,
+owner-private serialized SQLite connection, independently verified completion
+receipts, reviewed candidate source, separate TRUST/QUALITY verifier keys and
+an App-token factory. No signer, credential or new scheduler is provisioned.
+A missing candidate leaves the durable cycle pending without resolving App
+credentials. The existing `compare_reports` is reused by `deliver_pending`;
+scope, immutable base/candidate/baseline SHAs, stable cycle day, paths,
+benchmark/hygiene reports and rollback authorization are role-MAC-bound.
+Only pre-reviewed source changes are allowed; root AGENTS.md is excluded.
+A review expires after five minutes. The cycle day is bound by the caller's
+persistent cycle metadata, not by signature refresh.
+
+The App transport verifies a repository-restricted installation token and
+uses fixed GitHub REST endpoints, no merge, ref update, deletion or provider
+activation. Reuse the existing dedicated milestone App credentials and token
+issuer; no secret values in Git or logs. GitHub permits milestone creation
+and issue/PR milestone attachment with Pull requests write. A complete cycle
+handoff does GET-first reconciliation, validates candidate commit/diff, creates
+a deterministic draft PR and native milestone, reads back both, then records
+the existing SQLite acknowledgement. Closed PRs are not reopened. Existing
+Roadmap and News workflows and #1022 are not changed. The host must serialize
+delivery across workers using its existing private lock and keep the same
+cycle identity on retry. Do not retry an ambiguous write blindly.
+
+For a signed regression of an already merged single-parent commit, the
+revert path restores exactly the reviewed old regular-file blob IDs on a
+current main-based tree, provided current blobs still match the bad version.
+Add/delete/rename/mode or subsequent edits are blocked; no broad revert,
+force-push, direct main update, data rollback or production release. The
+result is a draft PR subject to the existing native checks and owner scope.
+
+Local synthetic tests: 29/29 (13 original core, 16 new delivery tests).
+The original core and handoff source blobs match the earlier repository
+versions. This does not prove real independent signatures, App installation
+writes, actual candidate generation, live LangGraph/CI or production behavior.
+The positive improvement path consumes a separately generated and reviewed
+candidate commit; no unrestricted self-modifying agent has been enabled.
+Only a host configured with the existing actual verifier and candidate source
+can supply them. No production or commercial approval from a score.
+
+### Authenticated improvement completion and batch readback (2026-12-02)
+
+Use `improvement_auth.ImprovementVerifier` as the completion_verifier for
+the existing `improvement_delivery.make_observer`, or authenticated_observer
+for ledger-only operation, injected via execute_durable's existing observer.
+The host supplies an owner-private receipt reader and distinct existing TRUST
+and QUALITY HMAC verification keys. No key is created or provisioned here.
+CAPITAL_AI_IMPROVEMENT_COMPLETION@1 is separate from the candidate review
+contract. The signed canonical envelope binds scope, task identity, terminal
+status, source SHA, complete benchmark, method/cohort digests and timestamp.
+Maximum age is 300 seconds; re-signing identical evidence is idempotent.
+No raw report, task label or secret is exported to GitHub. pending_batch
+selects exactly three distinct ordered receipt digests for a pending cycle.
+The SHA-256 digest of that exact manifest is a mandatory role-MAC-bound
+`batch_digest` field of the candidate review. Delivery recomputes it from
+the pending ledger before any GitHub request; absent or changed batches fail
+closed. The observer also evaluates the signed benchmark/hygiene decision
+before resolving App credentials; HOLD or rejected proposals stay pending.
+Receipt authentication alone does not establish measurement accuracy or write
+authority. The actual independent reviewer producers and configured host
+remain NOT_PROVEN. Local core and completion-receipt tests: 20/20, synthetic
+keys only. No new scheduler or app rights. Rollback by normal scoped revert.
+
+The batch-bound contract change has new negative tests for missing and substituted
+batch digests and zero App writes on mismatch. Full-branch CI and host provisioning
+remain separate evidence; no new signer or scheduler.
+
+### Owner-local candidate materialization (2026-12-02)
+
+`improvement_candidate.build_candidate` materializes the existing trusted
+host's proposed source replacements against the next pending batch and exact
+local Main SHA. It verifies all expected regular-file Git blob IDs and
+requires both code/configuration and documentation changes. It creates a
+single deterministic commit using a private temporary index and Git plumbing;
+no checkout, branch/ref update, working-tree edit, push, network or merge.
+The candidate binds the batch digest, base SHA and cycle identity. Bounds:
+2–16 existing files, 128 KiB per file, 512 KiB total, 30 seconds; changes to
+AGENTS.md, non-regular files, traversal, missing/stale blobs and no-ops fail
+closed. The host must supply a trusted proposal, actual comparison results
+and independent review. This module is not a code-writing model or a
+publication grant. Before the existing App handoff, the exact reviewed
+candidate object must be available via an authorized Git transport; that
+live host connection remains NOT_PROVEN. Local isolated Git fixture tests
+(4/4) verify repeatability, unchanged refs/worktree, stale Main, wrong blobs
+and rejected paths. No new resources or scheduler.
+
+### Quant Engine improvement evidence (2026-12-02)
+
+Reuse canonical ScoringEngineService, Finance Point-in-Time admission and
+Solana offline replay from main 40357b4033f25c93a07d5bbaf728f0d2a3f69958.
+`improvement_quant.make_quant_observer` injects the quant specialization into
+the same existing improvement observer and durable graph. Its owner-derived
+scope separates quant completions from other engineering tasks. The signed
+benchmark embeds `CAPITAL_AI_QUANT_IMPROVEMENT_EVIDENCE@1` with exact source SHA,
+fixed method digest, fixture digest and four existing suite output digests.
+Finance validated handoff covers PIT/rights; Finance model evaluation exercises
+the canonical scoring service; Solana risk and offline replay cover synthetic
+research and fail-closed rights/time/sequence behavior. All four must have
+positive pass counts and zero failures/skips. The candidate comparison requires
+matching fixture digest, method and test counts. These are engineering quality
+receipts, not finance scores, investment performance or verified market data.
+No live providers, trading, public scores, extra scheduler or authority. The
+existing quant-research specialist and existing RAG references apply; PR #1057
+and its separate routing HOLDs are unchanged. QuantumOrb/Marvis, seeded Monte
+Carlo and Rust-Bridge extensions are outside this adapter and NOT_PROVEN.
+Actual TypeScript execution, independently signed host receipts and transport
+are still required. Five new local Python tests passed with synthetic evidence;
+30 locally executable tests passed in total, not full repository CI.
+
+### Reviewed local candidate transfer (2026-12-02)
+
+The existing delivery accepts an explicit trusted `candidate_transfer(api, plan)`
+callback only after signed batch/benchmark admission and only when the reviewed
+commit is absent remotely and no existing branch/PR was found. The supplied
+`improvement_transfer.transfer_candidate` validates the exact deterministic local
+Git commit, parent/tree, changed paths, modes, blob identities and resource bounds.
+It uses the same scoped GitHub App transport for missing blob/tree/commit objects;
+no ref write takes place inside the transfer. Any provider-generated SHA mismatch
+blocks the later branch/PR creation. GET-first recovery reconciles existing objects.
+No alternate token or new permissions. A generic delivery of a Quant-labelled review
+also requires the existing Quant comparison, preventing bypass of the specialized
+observer. The separate held #1059 is not imported or changed. Locally exercised:
+33 tests on existing core/auth/candidate/Quant plus transfer, including three real
+local Git fixture tests with a simulated provider. Full Delivery/LangGraph CI,
+actual GitHub commit identity reproduction and independent host signatures are NOT_PROVEN.
+
+### Persistent host composition (2026-12-02)
+
+The existing trusted host may compose `improvement_host.make_host_observer`
+and inject it into `execute_durable` or the programmatic `run_reviewed_pr.main`
+entrypoint (only its existing approved merge mode, no CLI authority flag).
+The host owns the existing private serialized SQLite connection/lock and
+independently authenticated receipt, proposal, review and App-token callbacks.
+On a pending three-completion batch, a trusted proposal is materialized by
+the existing isolated generator; the exact candidate/base, cycle day, paths
+and batch digest are persisted in the same ledger. A restart reuses the plan,
+not a new proposal. A missing proposal/review leaves the cycle pending.
+A matching independent review is required before the existing delivery may
+resolve App credentials and transfer the exact reviewed candidate objects.
+The Quant specialization uses its separate cohort and same orchestration.
+No signer, keys, provider, new graph or scheduler are provisioned.
+A missing local object or changed base is blocked, not automatically replaced.
+Actual host callback provisioning and live App acceptance remain NOT_PROVEN.
+Local isolated tests across core/auth/candidate/Quant/transfer/host: 36 passed
+(includes one local-only batch digest test). These are not full Delivery/CI
+results or independently attested production benchmarks. The held seeded
+Quant PR #1059 remains independent. No scoring, publishing or commercial
+permission is granted. Revert this feature through ordinary scoped PR review.
+
+### Recorded completion recovery after expiry (2026-12-02)
+
+The 300-second freshness limit still applies to every new completion and every
+candidate review. A reproduced regression on PR #1060 left an already pending
+cycle unreachable when its recorded completion expired. The existing terminal
+observer now looks up an exact owner-scope/task/source-SHA ledger entry only
+when fresh verification fails. It re-authenticates both role MACs and the
+original receipt digest; only that exact recorded completion may resume.
+No new count, no trust in missing or mutated receipts, no future timestamps,
+no relaxation of the separately signed candidate review. Two regression tests
+cover restart after 301 seconds and rejection of substituted, invalid, missing,
+future or unrecorded evidence. The locally available improvement subset passed
+37/37 in 0.549 s; full native CI on the repaired head and live host remain
+separate evidence. Reuse the same graph, ledger, scheduler and App path.
