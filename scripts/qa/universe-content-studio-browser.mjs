@@ -32,6 +32,7 @@ const report = {
   sourceSha: process.env.GITHUB_SHA ?? null,
   status: 'NOT_PROVEN', viewports: [], actualScreenReader: 'NOT_PROVEN',
   humanImageReview: 'NOT_PROVEN', publicationApproval: false,
+  brandOs: { account: 'NOT_PROVEN_AUTHENTICATED_BROWSER', serverRenderedMarkers: {}, captures: [] },
 };
 async function until(predicate, label) {
   for (let n = 0; n < 250; n++) {
@@ -53,6 +54,96 @@ async function evaluate(expression) {
   const r = await command('Runtime.evaluate', { expression, returnByValue:true, awaitPromise:true });
   if (r.exceptionDetails) throw Error('EVALUATION_FAILED');
   return r.result.value;
+}
+// Capture the entire measured target region rather than a scrolled viewport fragment.
+async function captureRegion(name, selector, viewport, includeHeading=false) {
+  const expr = '(' + ((sel, heading) => {
+    const target = document.querySelector(sel);
+    if (!target) return null;
+    const rect = target.getBoundingClientRect();
+    const h = heading ? document.querySelector('#blueprint-offer-heading')?.getBoundingClientRect() : null;
+    const top = Math.min(rect.top, h?.top ?? rect.top);
+    const left = Math.min(rect.left, h?.left ?? rect.left);
+    const right = Math.max(rect.right, h?.right ?? rect.right);
+    const x=Math.floor(left+scrollX),y=Math.floor(top+scrollY);
+    const buddy=document.querySelector('[data-hero-buddy="agent"] > button')?.getBoundingClientRect();
+    const overlaps=!!buddy&&[...target.querySelectorAll('h2,h3,p,svg')].some(el=>{
+      const b=el.getBoundingClientRect();
+      return b.left<buddy.right&&b.right>buddy.left&&b.top<buddy.bottom&&b.bottom>buddy.top;
+    });
+    return {clip:{x,y,width:Math.ceil(right+scrollX)-x,height:Math.ceil(rect.bottom+scrollY)-y,scale:1},
+      overlayIntersectsContent:overlaps,viewportWidth:document.documentElement.clientWidth};
+  }).toString() + ')(' + JSON.stringify(selector) + ',' + includeHeading + ')';
+  const measured=await evaluate(expr);
+  const clip=measured?.clip;
+  const layout=await command('Page.getLayoutMetrics');
+  const content=layout.cssContentSize;
+  assert.ok(clip && content && clip.x >= 0 && clip.y >= 0 && clip.width > 0 && clip.height > 0 &&
+    clip.x+clip.width<=content.width+1 && clip.y+clip.height<=content.height+1 &&
+    clip.width <= measured.viewportWidth+1 && clip.height <= 4096, 'Unbounded or missing capture region '+name);
+  const shot = await command('Page.captureScreenshot', {format:'png',fromSurface:true,captureBeyondViewport:true,clip});
+  const bytes = Buffer.from(shot.data,'base64');
+  assert.ok(bytes.length > 1000 && bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
+  assert.equal(bytes.readUInt32BE(16),clip.width);
+  assert.equal(bytes.readUInt32BE(20),clip.height);
+  const file = name+'-'+viewport.width+'.png';
+  await writeFile(join(output,file),bytes);
+  report.brandOs.captures.push({name,viewport,file,clip,overlayIntersectsContent:measured.overlayIntersectsContent,
+    sha256:createHash('sha256').update(bytes).digest('hex')});
+  // Independent ordinary viewport shots retain the real fixed controls and
+  // provide review evidence even if the CDP beyond-viewport compositor clips.
+  for(const block of (name==='brand-os-full'?['start','end']:['start'])){
+    await evaluate('document.querySelector('+JSON.stringify(selector)+').scrollIntoView({block:'+JSON.stringify(block)+'})');
+    await pause(150);
+    const normal=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+    const raw=Buffer.from(normal.data,'base64');
+    assert.ok(raw.length>1000&&raw.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
+    assert.equal(raw.readUInt32BE(16),viewport.width);
+    assert.equal(raw.readUInt32BE(20),viewport.height);
+    const viewFile=name+'-viewport-'+block+'-'+viewport.width+'.png';
+    await writeFile(join(output,viewFile),raw);
+    report.brandOs.captures.push({name:name+'-viewport-'+block,viewport,file:viewFile,
+      sha256:createHash('sha256').update(raw).digest('hex')});
+  }
+}
+async function rawMarker(path,marker){
+  let url=new URL(path,origin);
+  const redirects=[];
+  try{
+    for(let i=0;i<4;i++){
+      const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(7000),headers:{accept:'text/html'}});
+      if(response.status>=300&&response.status<400){
+        const location=response.headers.get('location');
+        await response.body?.cancel();
+        if(!location)return {http:response.status,redirects,status:'NOT_PROVEN_REDIRECT_WITHOUT_LOCATION'};
+        const next=new URL(location,url);
+        redirects.push({http:response.status,sameOrigin:next.origin===origin});
+        if(next.origin!==origin||next.username||next.password)return {http:response.status,redirects,status:'NOT_PROVEN_EXTERNAL_REDIRECT'};
+        url=next;
+        continue;
+      }
+      if(!response.ok||!response.headers.get('content-type')?.includes('text/html')){
+        await response.body?.cancel();
+        return {http:response.status,redirects,status:'NOT_PROVEN_NON_HTML_OR_HTTP'};
+      }
+      const reader=response.body.getReader();
+      let size=0;const chunks=[];
+      try{
+        while(true){
+          const {done,value}=await reader.read();
+          if(done)break;
+          size+=value.byteLength;
+          if(size>4*1024*1024){await reader.cancel();return {http:response.status,redirects,status:'NOT_PROVEN_BODY_LIMIT'};}
+          chunks.push(Buffer.from(value));
+        }
+      }finally{reader.releaseLock();}
+      const markerPresent=Buffer.concat(chunks).toString('utf8').includes(marker);
+      return {http:response.status,redirects,markerPresent,status:markerPresent?'RAW_HTML_MARKER_PRESENT':'NOT_PROVEN_MARKER_ABSENT'};
+    }
+    return {redirects,status:'NOT_PROVEN_REDIRECT_LIMIT'};
+  }catch(error){
+    return {redirects,status:'NOT_PROVEN_TRANSPORT',errorCode:String(error?.cause?.code??error?.name??'UNKNOWN').slice(0,80)};
+  }
 }
 const inspect = [
   '(() => {',
@@ -164,8 +255,62 @@ try {
     evidence.chartTextOverlap = atlasTextOverlap;
     evidence.chartScreenshotSha256 = createHash('sha256').update(chartBytes).digest('hex');
     evidence.status = 'DOM_LAYOUT_PASS';
+    // New Brand OS section, not the pre-existing Universe profile below it.
+    const brandSelector = 'section[aria-labelledby="brand-os-preview"]';
+    await until(() => evaluate('!!document.querySelector('+JSON.stringify(brandSelector)+')'), 'BRAND_OS_'+viewport.width);
+    await evaluate('document.querySelector('+JSON.stringify(brandSelector)+').scrollIntoView({block:"start"})');
+    await pause(120);
+    const brand = await evaluate(String.raw`(() => {
+      const root=document.querySelector('section[aria-labelledby="brand-os-preview"]');
+      const cards=[...root.querySelectorAll('article[data-brand-kit]')];
+      const rect=root.getBoundingClientRect();
+      return {kits:cards.map(c=>c.dataset.brandKit),
+        headings:cards.map(c=>c.querySelector('h3')?.textContent),
+        descriptions:cards.map(c=>c.querySelector('p')?.textContent),
+        rings:cards.map(c=>[...c.querySelectorAll('svg circle[fill]:not([fill="none"])')].map(n=>n.getAttribute('fill'))),
+        strips:cards.map(c=>[...c.querySelectorAll('span[style]')].map(n=>getComputedStyle(n).backgroundColor)),
+        decorative:cards.every(c=>c.querySelector('svg')?.getAttribute('aria-hidden')==='true'),
+        fits:cards.every(c=>{const b=c.getBoundingClientRect();return b.left>=rect.left-1&&b.right<=rect.right+1&&b.width>0;}),
+        overflow:Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth)};
+    })()`);
+    assert.deepEqual(brand.kits,['WEB_BRAND_KIT','AGENTRUNNER_GAME_KIT','THIRD_PARTY_APP_KIT','EXTERNAL_PRODUCT_GENERATION_KIT','IDENTITY_PROFILE_KIT']);
+    assert.deepEqual(brand.headings,brand.kits);
+    assert.ok(brand.descriptions.every(s=>s?.includes('DRAFT_ONLY')));
+    assert.equal(brand.decorative,true);
+    assert.equal(brand.fits,true);
+    assert.ok(brand.overflow<=2);
+    for(const ring of brand.rings)assert.deepEqual(ring,families.map(n=>tokens.color.universe[n].$value));
+    for(const strip of brand.strips)assert.deepEqual(strip,expected);
+    evidence.brandOs=brand;
+    await captureRegion('brand-os-full',brandSelector,viewport);
+    // Inspect the public blueprint route without creating a checkout.
+    await command('Page.navigate',{url:origin+'/blueprints'});
+    const spectrumSelector='[data-brand-kit="EXTERNAL_PRODUCT_GENERATION_KIT"]';
+    await until(() => evaluate('document.readyState==="complete" && !!document.querySelector("#blueprint-offer-heading") && !!document.querySelector('+JSON.stringify(spectrumSelector)+')'), 'BLUEPRINT_BRAND_'+viewport.width);
+    await until(() => evaluate('!document.querySelector("[aria-labelledby=cookie-consent-v3-title]")'), 'BLUEPRINT_CONSENT_'+viewport.width);
+    await evaluate('document.querySelector("#blueprint-offer-heading").scrollIntoView({block:"start"})');
+    await pause(120);
+    const blueprint=await evaluate(String.raw`(() => {
+      const strip=document.querySelector('[data-brand-kit="EXTERNAL_PRODUCT_GENERATION_KIT"]');
+      const r=strip.getBoundingClientRect();
+      return {colors:[...strip.querySelectorAll('span[style]')].map(n=>getComputedStyle(n).backgroundColor),
+        decorative:strip.getAttribute('aria-hidden')==='true',left:r.left,right:r.right,
+        overflow:Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth)};
+    })()`);
+    assert.deepEqual(blueprint.colors,expected);
+    assert.equal(blueprint.decorative,true);
+    assert.ok(blueprint.left>=-1&&blueprint.right<=viewport.width+1&&blueprint.overflow<=2);
+    evidence.blueprintBrand=blueprint;
+    await captureRegion('blueprint-spectrum',spectrumSelector,viewport,true);
   }
-  report.status = 'TARGETED_PASS';
+  // A raw HTML marker is separate evidence, not proof of hydration or full SSR.
+  for(const [path,marker] of [[route,'id="brand-os-preview"'],['/blueprints','id="blueprint-offer-heading"']]){
+    report.brandOs.serverRenderedMarkers[path]=await rawMarker(path,marker);
+  }
+  // Raw SSR and personal image review are separate acceptance gates. A
+  // transport failure must remain visible, not erase successful DOM evidence.
+  report.brandOs.ssrStatus=Object.values(report.brandOs.serverRenderedMarkers).every(r=>r.status==='RAW_HTML_MARKER_PRESENT')?'RAW_MARKERS_PRESENT':'NOT_PROVEN';
+  report.status=report.brandOs.ssrStatus==='RAW_MARKERS_PRESENT'?'TARGETED_PASS':'TARGETED_DOM_PASS_SSR_NOT_PROVEN';
 } catch (error) {
   report.status = 'FAILED'; report.error = String(error?.message || error); process.exitCode = 1;
 } finally {

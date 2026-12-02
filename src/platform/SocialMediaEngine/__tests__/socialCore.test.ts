@@ -172,3 +172,10 @@ test('silent Capital-AI tour has twenty seconds and no revoked Kraken promotion'
  assert.match(description,/https:\/\/capital-ai\.online\/learning/);
  assert.match(description,/Keine persönliche Anlageberatung/);
 });
+
+test('Media Studio draft recipes reference the universal brand contract without release authority',()=>{
+ for(const p of [createCapitalAiMediaStudioProject(),createCapitalAiLandingBlueprintVideoProject()]){
+  assert.equal(p.metadata?.universeBrandContract,'CAPITAL_AI_UNIVERSE_BRAND_OS@1');
+  assert.equal(p.renderRecipe.publishReady,false);
+ }
+});

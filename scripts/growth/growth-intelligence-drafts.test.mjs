@@ -296,3 +296,15 @@ test('direct Instagram Meta HTTP 400 errors are isolated and sanitized',async()=
 import './agent-race-distribution.test.mjs';
 
 test('Agent Race uses the existing Growth product projection without publication authority',()=>{const b=buildGrowthIntelligenceDraftBundle();assert.equal(b.productToMarket.products.find(p=>p.id==='agent-race').profile,'agentRace');assert.equal(b.agentRaceDistribution.state,'DRAFT_ONLY');assert.equal(b.agentRaceDistribution.providerCalls,0);assert.equal(b.agentRaceDistribution.liveMetrics,null);});
+
+test('GIE bundle carries all five non-authorizing brand kit projections and provider drafts',()=>{
+ const b=buildGrowthIntelligenceDraftBundle();
+ assert.equal(b.branding.schema,'CAPITAL_AI_UNIVERSE_BRAND_OS@1');
+ assert.equal(new Set(b.branding.targets.map(t=>t.kit)).size,5);
+ assert.equal(b.branding.targets.length,10);
+ assert.equal(b.branding.publicationAllowed,false);
+ assert.equal(b.branding.providerCalls,0);
+ assert.equal(b.mediaAssetsProduced,0);
+ assert.equal(b.branding.providerTemplates.microsoft.iconFilesProduced,false);
+ assert.equal(b.agentRaceDistribution.publicPublishAllowed,false);
+});

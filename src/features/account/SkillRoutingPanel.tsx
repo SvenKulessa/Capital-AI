@@ -1,9 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { ArrowRight, BarChart3, Compass, Network, ShieldCheck, Workflow } from 'lucide-react';
-import { BRAND_COLORS } from '../../../shared/hub-branding.mjs';
+import { BRAND_COLORS, brandIdentityGeometry, brandKitDescriptor } from '../../../shared/hub-branding.mjs';
 import { BrandLogo } from '../../components/BrandLogo';
 import './SkillRoutingPanel.css';
 
+const profileBrand = brandKitDescriptor('profile');
+const identityNodes = brandIdentityGeometry();
 const domainIcons = { PRODUCT: Compass, MARKET: BarChart3, PLATFORM: Workflow, TRUST: ShieldCheck, GROWTH: Network };
 type DomainId = keyof typeof domainIcons;
 const domainPalette = { PRODUCT: 'pink', MARKET: 'blue', PLATFORM: 'violet', TRUST: 'rose', GROWTH: 'green' } as const;
@@ -82,9 +84,8 @@ export function SkillRoutingPanel({ userId }: { userId: string }) {
         <img src="/branding/universe/hero-universe-orbit.svg" className="skill-route__atom"
           aria-hidden="true" alt="" width="112" height="112" decoding="async" />
       </header>
-      <div className="skill-route__spectrum" aria-hidden="true">
-        {Object.entries(BRAND_COLORS).map(([name, color]) =>
-          <span key={name} style={{ backgroundColor: color }} />)}
+      <div className="skill-route__spectrum" aria-hidden="true" data-brand-kit={profileBrand.kit}>
+        {identityNodes.map(p => <span key={p.family} style={{ backgroundColor: p.color }} />)}
       </div>
       {error && <div className="skill-route__message" role="alert">
         <p>{error}</p>

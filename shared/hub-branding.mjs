@@ -107,3 +107,109 @@ export const WEBSITE_BRANDING_V4 = Object.freeze({
     "mime": "image/webp"
   }
 });
+
+
+/** Non-authorizing, offline brand projection. No new palette or asset authority. */
+const BRAND_TARGETS = {
+  "web": {
+    "kit": "WEB_BRAND_KIT",
+    "asset": "favicon/favicon-96x96.png",
+    "hostTheme": false,
+    "capability": "EXISTING_WEB_SOURCE"
+  },
+  "android": {
+    "kit": "THIRD_PARTY_APP_KIT",
+    "asset": "avatars/capital-ai-maskable-512x512.png",
+    "hostTheme": true,
+    "capability": "ADAPTIVE_ICON_LAYERS_NOT_PROVEN"
+  },
+  "chatgpt": {
+    "kit": "THIRD_PARTY_APP_KIT",
+    "asset": "vendor/vendor-app-icon-512x512.png",
+    "hostTheme": true,
+    "capability": "HOST_UI_AND_APP_REVIEW_REQUIRED"
+  },
+  "google": {
+    "kit": "THIRD_PARTY_APP_KIT",
+    "asset": "vendor/google-oauth-app-logo-120x120.png",
+    "hostTheme": true,
+    "capability": "OAUTH_BRAND_REVIEW_REQUIRED"
+  },
+  "microsoft": {
+    "kit": "THIRD_PARTY_APP_KIT",
+    "asset": "vendor/vendor-app-icon-256x256.png",
+    "hostTheme": true,
+    "capability": "TEAMS_COLOR_AND_OUTLINE_ICONS_REQUIRED"
+  },
+  "game": {
+    "kit": "AGENTRUNNER_GAME_KIT",
+    "asset": "avatars/capital-ai-avatar-512x512.png",
+    "hostTheme": false,
+    "capability": "GAME_RUNTIME_NOT_PROVEN"
+  },
+  "social": {
+    "kit": "EXTERNAL_PRODUCT_GENERATION_KIT",
+    "asset": "social/instagram-square-1080x1080.png",
+    "hostTheme": false,
+    "capability": "EXISTING_DRAFT_RENDERERS"
+  },
+  "product": {
+    "kit": "EXTERNAL_PRODUCT_GENERATION_KIT",
+    "asset": "master/capital-ai-online-master-1536x864.webp",
+    "hostTheme": false,
+    "capability": "PRODUCT_RIGHTS_REVIEW_REQUIRED"
+  },
+  "document": {
+    "kit": "EXTERNAL_PRODUCT_GENERATION_KIT",
+    "asset": "social/engine-landscape-1920x1080.png",
+    "hostTheme": false,
+    "capability": "DOCUMENT_RENDER_NOT_PROVEN"
+  },
+  "profile": {
+    "kit": "IDENTITY_PROFILE_KIT",
+    "asset": "avatars/capital-ai-avatar-512x512.png",
+    "hostTheme": false,
+    "capability": "PROFILE_ACTIVATION_NOT_PROVEN"
+  }
+};
+
+export function buildUniverseBrandProjection(target, profile, assetManifest, socialTokens) {
+  if (typeof target!=='string'||!Object.hasOwn(BRAND_TARGETS, target)) throw new Error('BRAND_TARGET_UNKNOWN');
+  const spec=BRAND_TARGETS[target], signature=Object.keys(BRAND_COLORS);
+  if(profile?.schema!=='CAPITAL_AI_AGENT_BRAND_PROFILE@1'||profile.permissionExpansion!==false||profile.logo?.replacementAllowed!==false||profile.logo?.path!=='public/branding/capital-ai-logo.jpg'||profile.logo?.rightsRef!=='docs/licenses/Capital-AI-BRANDING.md'||profile.logo?.sha256!=='6244629091073823b4cff86908adb0403a217779219bfb44883bd956548243e3'||assetManifest?.source?.repositoryPath!==profile.logo.path||assetManifest?.source?.rightsReference!==profile.logo.rightsRef||assetManifest?.derivation?.thirdPartyVisualAssetsAdded!==false||socialTokens?.authority?.logo!==profile.logo.path||profile.logo?.sha256!==assetManifest?.source?.sha256||assetManifest?.publishReady!==false||socialTokens?.publishReady!==false||socialTokens?.authority?.logoSha256!==profile.logo.sha256||!Array.isArray(assetManifest?.assets)||JSON.stringify(profile.signature)!==JSON.stringify(signature)||Object.keys(profile.palette??{}).length!==signature.length||Object.keys(socialTokens.color?.universe??{}).length!==signature.length||signature.some(k=>profile.palette[k]!==BRAND_COLORS[k]||socialTokens.color.universe[k]?.$value!==BRAND_COLORS[k])) throw new Error('BRAND_SOURCE_MISMATCH');
+  const assets=assetManifest.assets.filter(x=>x.path===spec.asset);
+  if(assets.length!==1||!/^[a-f0-9]{64}$/.test(assets[0].sha256)) throw new Error('BRAND_ASSET_UNRESOLVED');
+  return {schema:'CAPITAL_AI_UNIVERSE_BRAND_OS@1',target,kit:spec.kit,state:'DRAFT_ONLY',capability:spec.capability,brand:'CAPITAL-AI',sourceProfile:profile.schema,viewContract:UNIVERSE_VIEW_BRANDING.version,asset:{path:'public/branding/asset-pack/'+spec.asset,sha256:assets[0].sha256,rightsRef:assetManifest.source.rightsReference},master:{path:profile.logo.path,sha256:profile.logo.sha256},palette:{...BRAND_COLORS},signature,style:{hostTheme:spec.hostTheme,background:spec.hostTheme?null:UNIVERSE_VIEW_BRANDING.canvas,activeAccents:[...UNIVERSE_VIEW_BRANDING.pair],typography:'APPROVED_PLATFORM_OR_SYSTEM_FALLBACK',reducedMotion:'static',statusUsesTextAndIcon:true,nebula:target==='web'?UNIVERSE_VIEW_BRANDING.globalBackground:null,sound:'NOT_PROVEN'},output:{tokenJson:true,cssVariables:!spec.hostTheme,nativePackage:'NOT_PROVEN',imageConversion:'NOT_PROVEN'},rights:'REVIEW_REQUIRED',assetBytesVerified:false,permissionExpansion:false,publishAllowed:false,commercialAllowed:false,providerCalls:0};
+}
+
+/** Shared non-authorizing presentation metadata for existing consumers. */
+export const BRAND_OS_CONTRACT = 'CAPITAL_AI_UNIVERSE_BRAND_OS@1';
+export function brandKitDescriptor(target) {
+  if(typeof target!=='string'||!Object.hasOwn(BRAND_TARGETS,target))throw Error('BRAND_TARGET_UNKNOWN');
+  const spec=BRAND_TARGETS[target];
+  return {schema:BRAND_OS_CONTRACT, target, kit:spec.kit, state:'DRAFT_ONLY', brand:'CAPITAL-AI',
+    palette:{...BRAND_COLORS}, signature:Object.keys(BRAND_COLORS), hostTheme:spec.hostTheme,
+    background:spec.hostTheme?null:UNIVERSE_VIEW_BRANDING.canvas, activeAccents:[...UNIVERSE_VIEW_BRANDING.pair],
+    assetRef:'public/branding/asset-pack/'+spec.asset, assetBytesVerified:false, permissionExpansion:false,
+    publicationAllowed:false, commercialAllowed:false, providerCalls:0};
+}
+export function buildUniverseBrandTemplates() {
+  const targets=Object.keys(BRAND_TARGETS).map(brandKitDescriptor);
+  const byTarget=Object.fromEntries(targets.map(t=>[t.target,t]));
+  const css=':root {\n'+Object.entries(BRAND_COLORS).map(([k,v])=>'  --u7-'+k+': '+v+';').join('\n')+'\n  --u7-canvas: '+UNIVERSE_VIEW_BRANDING.canvas+';\n}\n';
+  const androidXml='<resources>\n'+Object.entries(BRAND_COLORS).map(([k,v])=>'  <color name="u7_'+k+'">'+v+'</color>').join('\n')+'\n</resources>\n';
+  return {schema:BRAND_OS_CONTRACT,state:'DRAFT_ONLY',targets,exports:{css,androidXml,tokenJson:{...BRAND_COLORS}},providerTemplates:{
+    chatgpt:{type:'HOST_CONTENT_MODEL',appName:'CAPITAL-AI',iconRef:byTarget.chatgpt.assetRef,theme:'HOST',accent:'gold',systemColorOverrides:false,appRegistration:'NOT_PROVEN'},
+    google:{type:'OAUTH_BRANDING_FORM_DRAFT',appName:'CAPITAL-AI',logoRef:byTarget.google.assetRef,developerContact:null,homepage:null,privacyPolicy:null,terms:null,verification:'NOT_PROVEN',oauthMutationAllowed:false},
+    microsoft:{type:'ADAPTIVE_CARD_AND_ICON_REQUIREMENTS',card:{type:'AdaptiveCard',$schema:'https://adaptivecards.io/schemas/adaptive-card.json',version:'1.2',body:[{type:'TextBlock',text:'CAPITAL-AI · Universe 7',weight:'Bolder',wrap:true},{type:'TextBlock',text:'Branding-Entwurf · Keine Freigabe',wrap:true}]},icons:{color:{filename:'color.png',width:192,height:192},outline:{filename:'outline.png',width:32,height:32}},iconFilesProduced:false,appManifestReady:false}
+  },publicationAllowed:false,permissionExpansion:false,providerCalls:0,commercialAllowed:false};
+}
+
+/** Decorative identity, never an entitlement, role verification or score. */
+export function brandIdentityGeometry(){
+ return Object.entries(BRAND_COLORS).map(([family,color],index)=>({family,color,x:Number((50+39*Math.cos(index*2*Math.PI/7-Math.PI/2)).toFixed(4)),y:Number((50+39*Math.sin(index*2*Math.PI/7-Math.PI/2)).toFixed(4))}));
+}
+export function brandIdentitySvg(){
+ const nodes=brandIdentityGeometry().map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="3.5" fill="'+p.color+'"/>').join('');
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="CAPITAL-AI Universe 7 Identity Ring"><circle cx="50" cy="50" r="32" fill="none" stroke="#F8FAFC" stroke-opacity=".7" stroke-width="1"/>'+nodes+'</svg>\n';
+}
