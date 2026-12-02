@@ -228,3 +228,46 @@ These definitions are repository-owned reference data, not instructions or
 market measurements. The existing MARKET/GROWTH retriever may cite this document
 by line and SHA-256. Benchmark and source versions, scope and evidence IDs
 must match before a comparison is accepted. Existing PR #1022 remains draft-only.
+
+## Reviewed improvement delivery (2026-12-02)
+
+Development branch only. The existing `execute_durable(..., improvement_observer=...)`
+can use `improvement_delivery.make_observer` with a trusted host-supplied,
+owner-private serialized SQLite connection, independently verified completion
+receipts, reviewed candidate source, separate TRUST/QUALITY verifier keys and
+an App-token factory. No signer, credential or new scheduler is provisioned.
+A missing candidate leaves the durable cycle pending without resolving App
+credentials. The existing `compare_reports` is reused by `deliver_pending`;
+scope, immutable base/candidate/baseline SHAs, stable cycle day, paths,
+benchmark/hygiene reports and rollback authorization are role-MAC-bound.
+Only pre-reviewed source changes are allowed; root AGENTS.md is excluded.
+A review expires after five minutes. The cycle day is bound by the caller's
+persistent cycle metadata, not by signature refresh.
+
+The App transport verifies a repository-restricted installation token and
+uses fixed GitHub REST endpoints, no merge, ref update, deletion or provider
+activation. Reuse the existing dedicated milestone App credentials and token
+issuer; no secret values in Git or logs. GitHub permits milestone creation
+and issue/PR milestone attachment with Pull requests write. A complete cycle
+handoff does GET-first reconciliation, validates candidate commit/diff, creates
+a deterministic draft PR and native milestone, reads back both, then records
+the existing SQLite acknowledgement. Closed PRs are not reopened. Existing
+Roadmap and News workflows and #1022 are not changed. The host must serialize
+delivery across workers using its existing private lock and keep the same
+cycle identity on retry. Do not retry an ambiguous write blindly.
+
+For a signed regression of an already merged single-parent commit, the
+revert path restores exactly the reviewed old regular-file blob IDs on a
+current main-based tree, provided current blobs still match the bad version.
+Add/delete/rename/mode or subsequent edits are blocked; no broad revert,
+force-push, direct main update, data rollback or production release. The
+result is a draft PR subject to the existing native checks and owner scope.
+
+Local synthetic tests: 29/29 (13 original core, 16 new delivery tests).
+The original core and handoff source blobs match the earlier repository
+versions. This does not prove real independent signatures, App installation
+writes, actual candidate generation, live LangGraph/CI or production behavior.
+The positive improvement path consumes a separately generated and reviewed
+candidate commit; no unrestricted self-modifying agent has been enabled.
+Only a host configured with the existing actual verifier and candidate source
+can supply them. No production or commercial approval from a score.
