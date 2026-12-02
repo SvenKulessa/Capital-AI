@@ -91,13 +91,24 @@ def process(task: dict, *, state_root: Path, repo_root: Path) -> dict:
     )
     initial = {"task_id": binding.thread_id, "domain": binding.domain,
                "query": binding.query}
-    return execute_durable_graph(
+    result = execute_durable_graph(
         lambda saver: build_research_graph(repo_root, checkpointer=saver,
                                            expected_bundle_sha256=binding.bundle_sha256),
         binding.thread_id,
         str(state_root / "checkpoints" / (binding.thread_id + ".sqlite3")), initial,
         enforce_offline_binding=True,
     )
+    # Completed snapshots must not be presented as current evidence after source drift.
+    if result.get("status") == "RESEARCH_DRAFT":
+        try:
+            matched = research_evidence_handoff(repo_root, result)["status"] == "SOURCE_READBACK_MATCH"
+        except (OSError, UnicodeError, ValueError):
+            matched = False
+        if not matched:
+            return {**result, "status": "NOT_PROVEN", "citations": [],
+                    "source_count": 0,
+                    "recommendation": "Source readback stale; use a new task identity"}
+    return result
 
 
 def _stop(_sig, _frame):

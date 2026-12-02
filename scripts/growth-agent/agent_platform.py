@@ -17,10 +17,15 @@ from domain_profile_binding import load_domain_profiles
 
 DOMAINS = ("PLATFORM", "TRUST", "MARKET", "GROWTH", "PRODUCT")
 # Public, curated, repository-owned references only; no arbitrary path in a task.
+# Exact public-safe owner evidence; new revisions require a reviewed pin.
+PR1041_EVIDENCE_SOURCE = "docs/trust/evidence/PR1041-20261202.json"
+PINNED_EVIDENCE_SHA256 = {
+    PR1041_EVIDENCE_SOURCE: "0c977a07378c5237689252cc85f5a9fc5d0b640656d977d051eb1204fb76ee55",
+}
 SOURCES = {
     "PLATFORM": ("docs/architecture/EXECUTION-FIRST-LANGGRAPH.md",
                  "docs/platform/LANGGRAPH-WORKER-READBACK-20261115.md"),
-    "TRUST": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"),
+    "TRUST": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md", PR1041_EVIDENCE_SOURCE),
     "MARKET": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"),
     "GROWTH": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"),
     "PRODUCT": ("AGENTS.md",),
@@ -71,19 +76,22 @@ def retrieve(root: Path, *, domain: str, query: str, limit: int = 3) -> list[dic
         info = path.lstat()
         if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES:
             raise ValueError("invalid curated source")
-        handle = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        handle = os.open(path, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0))
         try:
             opened = os.fstat(handle)
             if (not stat.S_ISREG(opened.st_mode) or opened.st_size > MAX_BYTES
-                    or opened.st_ino != info.st_ino or opened.st_dev != info.st_dev):
+                    or opened.st_ino != info.st_ino or opened.st_dev != info.st_dev
+                    or opened.st_size != info.st_size):
                 raise ValueError("invalid source")
             data = os.read(handle, MAX_BYTES + 1)
         finally:
             os.close(handle)
-        if len(data) > MAX_BYTES:
-            raise ValueError("oversized curated source")
-        content = data.decode("utf-8")
+        if len(data) > MAX_BYTES or len(data) != info.st_size:
+            raise ValueError("curated source size mismatch")
         digest = hashlib.sha256(data).hexdigest()
+        if relative in PINNED_EVIDENCE_SHA256 and digest != PINNED_EVIDENCE_SHA256[relative]:
+            raise ValueError("pinned evidence digest mismatch")
+        content = data.decode("utf-8")
         lines = content.splitlines()
         for start in range(0, len(lines), 8):
             segment = " ".join(line.strip() for line in lines[start:start + 8])
@@ -183,7 +191,10 @@ def research_evidence_handoff(root: Path, state: ResearchState) -> dict:
         raise ValueError("stale research profile")
     def keys(citations):
         return [(c["source"], c["line"], c["source_sha256"]) for c in citations]
-    current = retrieve(root, domain=domain, query=state["query"])
+    try:
+        current = retrieve(root, domain=domain, query=state["query"])
+    except (OSError, UnicodeError, ValueError):
+        current = []
     previous = state.get("citations", [])
     match = state.get("status") == "RESEARCH_DRAFT" and bool(current) and keys(current) == keys(previous)
     return {"contractVersion": "CAPITAL_AI_RESEARCH_EVIDENCE_HANDOFF@1",

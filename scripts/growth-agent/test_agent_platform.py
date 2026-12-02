@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import sqlite3
 from pathlib import Path
 import subprocess
 import sys
@@ -11,7 +12,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from agent_platform import DOMAINS, build_research_graph, retrieve, research_evidence_handoff
+from agent_platform import (DOMAINS, PR1041_EVIDENCE_SOURCE, PINNED_EVIDENCE_SHA256,
+                            build_research_graph, retrieve, research_evidence_handoff)
 from domain_profile_binding import PROFILES, SOURCES, load_domain_profiles
 from offline_scope import scoped_thread_id
 from worker_service import check_root, load_task, process
@@ -31,7 +33,7 @@ def fixture(root: Path):
     # The source-authenticated runtime now requires the five real public
     # repository profiles. Preserve their exact metadata in synthetic fixtures.
     repo = Path(__file__).resolve().parents[2]
-    for relative in SOURCES:
+    for relative in (*SOURCES, PR1041_EVIDENCE_SOURCE):
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((repo / relative).read_bytes())
@@ -46,6 +48,63 @@ def state_dirs(root: Path):
 
 
 class PlatformResearchTests(unittest.TestCase):
+    def test_trust_pr1041_pinned_source_checkpoint_reopen_and_tamper(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo = base / "repo"
+            repo.mkdir()
+            fixture(repo)
+            root = base / "state"
+            state_dirs(root)
+            task = {"schema": "CAPITAL_AI_OFFLINE_RESEARCH@1",
+                    "task_id": "rusti-pr1041-evidence-83e5cbf0",
+                    "domain": "TRUST",
+                    "query": "RUSTI_APK_10_OF_10_BYTES_MATCH_RESIDUAL_HOLD"}
+            expected = PINNED_EVIDENCE_SHA256[PR1041_EVIDENCE_SOURCE]
+            findings = retrieve(repo, domain="TRUST", query=task["query"])
+            self.assertTrue(any(c["source"] == PR1041_EVIDENCE_SOURCE
+                                and c["source_sha256"] == expected for c in findings))
+            self.assertFalse(any(c["source"] == PR1041_EVIDENCE_SOURCE
+                                 for c in retrieve(repo, domain="PLATFORM", query=task["query"])))
+            source = '''
+import json, sys
+from pathlib import Path
+from worker_service import process
+from agent_platform import research_evidence_handoff
+repo, root = Path(sys.argv[1]), Path(sys.argv[2])
+task = json.loads(sys.argv[3])
+result = process(task, state_root=root, repo_root=repo)
+print(json.dumps(research_evidence_handoff(repo, result), sort_keys=True))
+'''
+            env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, (
+                str(Path(__file__).parent), os.environ.get("PYTHONPATH", "")))))
+            def invoke():
+                call = subprocess.run([sys.executable, "-c", source, str(repo), str(root),
+                                       json.dumps(task)], env=env, capture_output=True,
+                                      text=True, check=True, timeout=30)
+                return json.loads(call.stdout)
+            first = invoke()
+            self.assertEqual(first["status"], "SOURCE_READBACK_MATCH")
+            self.assertIn(expected, first["citationDigests"])
+            self.assertFalse(first["authorityGranted"])
+            dbs = list((root / "checkpoints").glob("*.sqlite3"))
+            self.assertEqual(len(dbs), 1)
+            db = dbs[0]
+            self.assertEqual(db.stem, first["threadId"])
+            def count():
+                with sqlite3.connect(db.as_uri() + "?mode=ro", uri=True) as conn:
+                    return conn.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0]
+            before = count()
+            self.assertGreater(before, 0)
+            self.assertEqual(invoke(), first)
+            self.assertEqual(count(), before)
+            evidence = repo / PR1041_EVIDENCE_SOURCE
+            evidence.write_bytes(evidence.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "pinned evidence digest mismatch"):
+                retrieve(repo, domain="TRUST", query=task["query"])
+            self.assertEqual(invoke()["status"], "NOT_PROVEN")
+            self.assertEqual(count(), before)
+
     def test_retrieval_citations_source_hash_and_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -9,6 +9,9 @@
 !docs/architecture/EXECUTION-FIRST-LANGGRAPH.md
 !docs/platform/
 !docs/platform/LANGGRAPH-WORKER-READBACK-20261115.md
+!docs/trust/
+!docs/trust/evidence/
+!docs/trust/evidence/PR1041-20261202.json
 
 # Exactly the repo-owned SOLO2 profile metadata, not arbitrary chat content.
 !.agents/

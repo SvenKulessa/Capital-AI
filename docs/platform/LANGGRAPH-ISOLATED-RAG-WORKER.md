@@ -218,3 +218,16 @@ Kein Provider-Token, Deployment oder Merge ist für diesen Ablauf nötig.
 Rollback vor Aktivierung: Feature-Branch/Commit zurücknehmen.
 Bei einer späteren Live-Aktivierung Checkpoints vor dem Stoppen sichern;
 eine Datenträgerlöschung ist kein sicherer Rollback.
+
+
+## TRUST evidence retrieval candidate (2026-12-02)
+
+The existing TRUST retriever admits exactly `docs/trust/evidence/PR1041-20261202.json` with SHA-256 `0c977a07378c5237689252cc85f5a9fc5d0b640656d977d051eb1204fb76ee55` (11,881 bytes; source commit `83e5cbf0cfb25786e3c7626fac45e661b72e4f7e`, Git blob `c7d7bfe216c54258fee3f7514d60b37441a1fc68`). It is a sanitized reference index, not independent proof of all historical claims. No raw private evidence is copied. Missing or changed bytes fail closed; stale completed research is returned as NOT_PROVEN without rewriting historical checkpoints. The existing offline worker and SqliteSaver are reused. The production worker remains default-OFF. No new service, storage, provider, credentials, scheduler, build or deployment is authorized.
+
+Owner-local task (existing private inbox only):
+
+```json
+{"schema":"CAPITAL_AI_OFFLINE_RESEARCH@1","task_id":"rusti-pr1041-evidence-83e5cbf0","domain":"TRUST","query":"RUSTI_APK_10_OF_10_BYTES_MATCH_RESIDUAL_HOLD"}
+```
+
+Use the existing worker with `--single <private inbox task path> --evidence-handoff` on the existing authorized checkpoint host. Repeat in a separate process and verify identical thread ID, citation digest, SOURCE_READBACK_MATCH, authorityGranted=false and unchanged checkpoint row count. Never substitute a synthetic test store for owner-store evidence. The test in test_agent_platform.py uses a temporary test store and verifies restart replay and source tamper rejection. CI and real owner-store readback remain NOT_PROVEN until actually executed. The existing GROWTH SMTP candidate touches the same shared retriever/worker files; reconcile these changes in the existing integration path before any merge, not via a second runtime. All activation and publication HOLDs remain in force.
