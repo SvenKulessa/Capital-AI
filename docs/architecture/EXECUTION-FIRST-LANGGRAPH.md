@@ -380,3 +380,18 @@ Local isolated tests across core/auth/candidate/Quant/transfer/host: 36 passed
 results or independently attested production benchmarks. The held seeded
 Quant PR #1059 remains independent. No scoring, publishing or commercial
 permission is granted. Revert this feature through ordinary scoped PR review.
+
+### Recorded completion recovery after expiry (2026-12-02)
+
+The 300-second freshness limit still applies to every new completion and every
+candidate review. A reproduced regression on PR #1060 left an already pending
+cycle unreachable when its recorded completion expired. The existing terminal
+observer now looks up an exact owner-scope/task/source-SHA ledger entry only
+when fresh verification fails. It re-authenticates both role MACs and the
+original receipt digest; only that exact recorded completion may resume.
+No new count, no trust in missing or mutated receipts, no future timestamps,
+no relaxation of the separately signed candidate review. Two regression tests
+cover restart after 301 seconds and rejection of substituted, invalid, missing,
+future or unrecorded evidence. The locally available improvement subset passed
+37/37 in 0.549 s; full native CI on the repaired head and live host remain
+separate evidence. Reuse the same graph, ledger, scheduler and App path.

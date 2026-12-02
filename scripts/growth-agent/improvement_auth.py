@@ -38,6 +38,15 @@ class ImprovementVerifier:
         self.scope, self.keys, self.reader, self.clock = scope, (trust_key, quality_key), receipt_reader, clock
 
     def __call__(self, state):
+        return self._verify(state)
+
+    def verify_recorded(self, state, expected_receipt):
+        """Re-authenticate an exact previously recorded receipt, not a new run."""
+        if not valid(DIGEST, expected_receipt):
+            return None
+        return self._verify(state, recorded_receipt=expected_receipt)
+
+    def _verify(self, state, *, recorded_receipt=None):
         try:
             if type(state) is not dict or not valid(ID, state.get('task_id')):
                 return None
@@ -52,7 +61,8 @@ class ImprovementVerifier:
                     or proof['scope'] != self.scope or proof['task_id'] != state['task_id']
                     or proof['source_sha'] != source or proof['terminal_status'] != status
                     or not valid(DIGEST, proof['cohort_digest']) or not valid(DIGEST, proof['method_digest'])
-                    or type(proof['issued_at']) is not int or not 0 <= self.clock()-proof['issued_at'] <= 300
+                    or type(proof['issued_at']) is not int or self.clock() < proof['issued_at']
+                    or (recorded_receipt is None and self.clock()-proof['issued_at'] > 300)
                     or not verified_benchmark(proof['benchmark'])):
                 return None
             payload = {k: v for k, v in proof.items() if k not in ('trust_mac', 'quality_mac')}
@@ -66,6 +76,8 @@ class ImprovementVerifier:
             # Re-signing identical evidence does not create a conflicting replay.
             payload.pop('issued_at')
             digest = hashlib.sha256(canonical(payload)).hexdigest()
+            if recorded_receipt is not None and not hmac.compare_digest(digest, recorded_receipt):
+                return None
             return dict(scope=self.scope, task_id=state['task_id'], source_sha=source,
                         receipt=digest, evaluated=True)
         except Exception:

@@ -1,4 +1,6 @@
 """Trusted terminal checkpoint handoff; no network, scheduler or merge authority."""
+import sqlite3
+
 from improvement import record_completed, setup, decide, valid, SHA, DIGEST, ID, METRICS
 
 TERMINAL = frozenset(('VERIFIED', 'MERGED', 'TESTED'))
@@ -36,6 +38,20 @@ def observe_terminal(state, *, scope, db, verifier):
         return {'status': 'NOT_PROVEN', 'cycle_id': None}
     try:
         proof = verifier(state.copy())
+        # A stale completion may resume only its exact authenticated ledger entry.
+        # This is not a new completion and does not relax candidate-review expiry.
+        replay = getattr(verifier, 'verify_recorded', None)
+        if proof is None and callable(replay):
+            try:
+                row = db.execute(
+                    'SELECT source_sha,receipt FROM improvement_runs_v1 WHERE scope=? AND run_id=?',
+                    (scope, state['task_id'])).fetchone()
+            except sqlite3.Error:
+                row = None
+            if row is not None and row[0] == source and valid(DIGEST, row[1]):
+                proof = replay(state.copy(), row[1])
+                if type(proof) is not dict or proof.get('receipt') != row[1]:
+                    proof = None
     except Exception:
         return {'status': 'NOT_PROVEN', 'cycle_id': None}
     if (type(proof) is not dict or set(proof) != {'scope', 'task_id', 'source_sha', 'receipt', 'evaluated'}

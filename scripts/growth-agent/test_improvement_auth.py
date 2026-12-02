@@ -76,6 +76,48 @@ class AuthTests(unittest.TestCase):
                 self.assertEqual(result['status'],'IMPROVEMENT_DUE' if i==3 else 'RECORDED')
                 self.assertEqual(result,observe(state))
 
+    def test_expired_recorded_completion_resumes_same_batch_after_restart(self):
+        import tempfile
+        from pathlib import Path
+        clock = [NOW]
+        verifier = ImprovementVerifier(scope=SCOPE, trust_key=TRUST, quality_key=QUALITY,
+                                       receipt_reader=signed, clock=lambda: clock[0])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'ledger.sqlite3'
+            with sqlite3.connect(path) as db:
+                observe = authenticated_observer(db=db, verifier=verifier)
+                for i in range(3):
+                    state = dict(status='MERGED', merge_sha=SHA, task_id=f'task-{i}')
+                    result = observe(state)
+                self.assertEqual(result['status'], 'IMPROVEMENT_DUE')
+            db.close()
+            clock[0] += 301
+            with sqlite3.connect(path) as db:
+                observe = authenticated_observer(db=db, verifier=verifier)
+                self.assertEqual(observe(state), result)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM improvement_runs_v1').fetchone()[0], 3)
+                self.assertEqual(observe({**state, 'task_id':'unrecorded'})['status'], 'NOT_PROVEN')
+                self.assertEqual(observe({**state, 'merge_sha':'e'*40})['status'], 'NOT_PROVEN')
+                self.assertEqual(observe({**state, 'status':'WAIT'})['status'], 'NOT_PROVEN')
+            db.close()
+
+    def test_expired_replay_requires_original_signed_receipt(self):
+        clock = [NOW]
+        receipts = [signed('task-1')]
+        verifier = ImprovementVerifier(scope=SCOPE, trust_key=TRUST, quality_key=QUALITY,
+                                       receipt_reader=lambda _: receipts[0], clock=lambda: clock[0])
+        state = dict(status='MERGED', merge_sha=SHA, task_id='task-1')
+        with sqlite3.connect(':memory:') as db:
+            observe = authenticated_observer(db=db, verifier=verifier)
+            self.assertEqual(observe(state)['status'], 'RECORDED')
+            clock[0] += 301
+            for receipt in ({**signed('task-1'), 'quality_mac':'0'*64},
+                            signed('task-1', cohort_digest='e'*64),
+                            signed('task-1', issued_at=clock[0]+1), None):
+                receipts[0] = receipt
+                self.assertEqual(observe(state)['status'], 'NOT_PROVEN')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM improvement_runs_v1').fetchone()[0], 1)
+
     def test_duplicate_batch_receipt_rejected(self):
         with sqlite3.connect(':memory:') as db:
             setup(db)
