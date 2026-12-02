@@ -92,6 +92,14 @@ test('T04 TS block sample matches Rust golden vector',()=>{
 test('T05 TS Type-7 quantile matches Rust vectors',()=>{
   assert.equal(quantile([2,4,8,12],0.5),6);
   assert.equal(quantile([2,4,8,12],0.25),3.5);
+  const result=run(sample());
+  assert.equal(result.state,'RESEARCH_ONLY');
+  const terminal=[0.3876347573379667,0.5979386544909945];
+  const drawdown=[0.126,0.14348000000000005];
+  for(let i=0;i<2;i++){
+    assert.ok(Math.abs(result.terminalReturnQuantiles![i].value-terminal[i])<1e-12);
+    assert.ok(Math.abs(result.maximumDrawdownQuantiles![i].value-drawdown[i])<1e-12);
+  }
 });
 test('T06 seed zero rejected',()=>{
   blocked({...sample(),seed:0});assert.throws(()=>quantXorShift32(0));
