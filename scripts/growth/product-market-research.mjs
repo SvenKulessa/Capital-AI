@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {validateMarketplaceCatalog} from '../../server/growth-owner-engine-readback.mjs';
+import {validateMarketplaceCatalog,validateHistoricalMarketplaceCatalog} from '../../server/growth-owner-engine-readback.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const sha=/^[a-f0-9]{64}$/;
 const id=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(v);
@@ -167,7 +167,7 @@ function correlateInventory(catalog,inventory,expectedMainSha){
 export function projectDistributionReview({previousCatalog,currentCatalog,asOf,inventory=null,expectedMainSha=null}){
   if(!date(asOf))throw Error('DISTRIBUTION_AS_OF_INVALID');
   const current=validateMarketplaceCatalog(currentCatalog);
-  const previous=previousCatalog===null?null:validateMarketplaceCatalog(previousCatalog);
+  const previous=previousCatalog===null?null:validateHistoricalMarketplaceCatalog(previousCatalog);
   const old=new Map((previous?.rows??[]).map(row=>[row.id,row]));
   const next=new Map(current.rows.map(row=>[row.id,row]));
   const revisions=[],researchQueue=[];
