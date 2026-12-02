@@ -35,6 +35,36 @@ pub fn quantile(mut data: Vec<f64>, level: f64) -> Option<f64> {
     Some(data[lo] + (data[hi] - data[lo]) * (p - lo as f64))
 }
 
+/** Mirrors TypeScript quantResearch.ts arithmetic; no SHA or external data access. */
+pub fn monte_carlo(returns: &[f64], seed: u32, simulations: usize, horizon: usize,
+                   block: usize, levels: &[f64]) -> Option<(Vec<f64>, Vec<f64>)> {
+    if returns.len() < 2 || returns.iter().any(|v| !v.is_finite() || *v < -1. || *v > 10.) ||
+        simulations == 0 || horizon == 0 || block == 0 || block > returns.len() ||
+        levels.is_empty() || levels.iter().any(|v| !v.is_finite() || *v <= 0. || *v >= 1.) {
+        return None;
+    }
+    let mut rng = XorShift32::new(seed)?;
+    let mut totals = Vec::with_capacity(simulations);
+    let mut drawdowns = Vec::with_capacity(simulations);
+    for _ in 0..simulations {
+        let indices = block_indices(returns.len(), block, horizon, &mut rng)?;
+        let mut wealth: f64 = 1.;
+        let mut peak: f64 = 1.;
+        let mut max_drawdown: f64 = 0.;
+        for index in indices {
+            wealth *= 1. + returns[index];
+            peak = peak.max(wealth);
+            max_drawdown = max_drawdown.max(1. - wealth/peak);
+            if !wealth.is_finite() { return None; }
+        }
+        totals.push(wealth-1.);
+        drawdowns.push(max_drawdown);
+    }
+    let t = levels.iter().map(|l|quantile(totals.clone(),*l)).collect::<Option<Vec<f64>>>()?;
+    let d = levels.iter().map(|l|quantile(drawdowns.clone(),*l)).collect::<Option<Vec<f64>>>()?;
+    Some((t,d))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -54,6 +84,17 @@ mod tests {
     fn type_7_interpolated_quantile() {
         assert_eq!(quantile(vec![2.,4.,8.,12.], 0.5), Some(6.));
         assert_eq!(quantile(vec![2.,4.,8.,12.], 0.25), Some(3.5));
+    }
+    #[test]
+    fn seeded_monte_carlo_parity_golden_metrics() {
+        let returns = [-0.08,-0.05,0.12,0.05,-0.02,0.04,0.01,-0.01];
+        let (terminal,drawdown) = monte_carlo(&returns,42,100,16,3,&[0.5,0.9]).unwrap();
+        let expected_terminal = [0.3876347573379667,0.5979386544909945];
+        let expected_drawdown = [0.126,0.14348000000000005];
+        for i in 0..2 {
+            assert!((terminal[i]-expected_terminal[i]).abs()<1e-12);
+            assert!((drawdown[i]-expected_drawdown[i]).abs()<1e-12);
+        }
     }
     #[test]
     fn invalid_inputs_fail_closed() {
