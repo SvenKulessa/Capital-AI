@@ -41,11 +41,13 @@ assert_candidate
 trivy image --image-src docker --exit-code 1 --severity HIGH,CRITICAL "$candidate"
 assert_candidate
 docker run --rm --pull never --network none --memory 256m --cpus .5 --pids-limit 64 --user 10001:10001 --read-only --cap-drop ALL --security-opt no-new-privileges --entrypoint sh "$candidate_id" -ec '
+  installed=$(apk --network=no --repositories-file /dev/null list --manifest)
+  test -n "$installed"
   for package in openssl libcrypto3 libssl3; do
-    apk info -v "$package" | grep -Fx "$package-3.5.10-r0"
+    printf "%s\n" "$installed" | grep -Fx "$package 3.5.10-r0"
   done
   for package in busybox busybox-binsh ssl_client; do
-    apk info -v "$package" | grep -Fx "$package-1.37.0-r32"
+    printf "%s\n" "$installed" | grep -Fx "$package 1.37.0-r32"
   done
 '
 password=$(openssl rand -hex 32)
