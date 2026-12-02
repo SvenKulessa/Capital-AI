@@ -93,3 +93,46 @@ test('subscription, duplicate, cross-campaign, wrong release, stale readback and
  }
  const v=conversionFixture();v.payments.push({...v.payments[0]});assert.throws(()=>reconcileSmartcopyConversionCandidates(v,scope));
 });
+
+
+import {projectDistributionReview} from './product-market-research.mjs';
+import {projectMarketplaceCatalog,buildProductChannelIntelligence} from './product-channel-intelligence.mjs';
+import {createHash} from 'node:crypto';
+const canonicalCatalog=()=>projectMarketplaceCatalog(buildProductChannelIntelligence());
+const digestCatalog=c=>({...c,catalogSha256:createHash('sha256').update(JSON.stringify({sourceSha256:c.sourceSha256,rows:c.rows})).digest('hex')});
+test('distribution delta: unchanged rows skip repeated review except unknown or due evidence',()=>{
+ const c=canonicalCatalog(),d=projectDistributionReview({previousCatalog:c,currentCatalog:c,asOf:'2026-12-02'});
+ assert.equal(d.metrics.unchanged,c.rows.length);assert.equal(d.revisions.length,0);
+ assert.equal(d.metrics.changed,0);assert.equal(d.metrics.reviewQueue,c.rows.filter(r=>r.reviewedOn===null||r.reviewedOn>'2026-12-02'||r.nextReviewOn<='2026-12-02').length);
+ assert.equal(d.publicPublishAllowed,false);assert.equal(d.campaignSpend,0);
+ assert.equal(d.reviewSha256,projectDistributionReview({previousCatalog:c,currentCatalog:c,asOf:'2026-12-02'}).reviewSha256);
+});
+test('distribution delta: content and review-date changes remain distinct and hash-bound',()=>{
+ const c=canonicalCatalog(),prior=digestCatalog({...c,rows:c.rows.map((r,i)=>i===0?{...r,feeNote:'Historical fee candidate'}:i===1?{...r,reviewedOn:'2026-11-27'}:r)});
+ const d=projectDistributionReview({previousCatalog:prior,currentCatalog:c,asOf:'2026-12-02'});
+ assert.equal(d.metrics.changed,1);assert.equal(d.metrics.reviewOnly,1);assert.equal(d.revisions.length,2);
+ assert.ok(d.researchQueue.some(r=>r.channelId===c.rows[0].id&&r.reasons.includes('CATALOG_CHANGE')));
+ assert.equal(d.previousCatalogSha256,prior.catalogSha256);
+ assert.notEqual(d.revisions[0].previousRowSha256,d.revisions[0].currentRowSha256);
+});
+test('distribution delta: stale, future, no baseline and forged authority are not promoted',()=>{
+ const c=canonicalCatalog();
+ const d=projectDistributionReview({previousCatalog:null,currentCatalog:c,asOf:'2026-12-02'});
+ assert.equal(d.metrics.added,c.rows.length);assert.equal(d.baselineStatus,'NOT_PROVEN_NO_BASELINE');
+ assert.equal(projectDistributionReview({previousCatalog:c,currentCatalog:c,asOf:'2026-12-12'}).metrics.fresh,0);
+ assert.ok(projectDistributionReview({previousCatalog:c,currentCatalog:c,asOf:'2026-11-27'}).researchQueue.some(r=>r.reasons.includes('FUTURE_DATE')));
+ for(const previousCatalog of [{...c,publicationAllowed:true},{...c,catalogSha256:'0'.repeat(64)},digestCatalog({...c,rows:[c.rows[0],...c.rows.slice(0,-1)]})])
+  assert.throws(()=>projectDistributionReview({previousCatalog,currentCatalog:c,asOf:'2026-12-02'}));
+ assert.throws(()=>projectDistributionReview({previousCatalog:c,currentCatalog:c,asOf:'2026-02-30'}));
+});
+test('distribution delta: exact inventory identity and blob references, no SmartClip/Smartcopy conflation',()=>{
+ const c=canonicalCatalog(),main='b'.repeat(40),path='server/vocabulary-checkout.mjs';
+ const entries=[{id:'file:'+path,path,sourceBlobSha:'c'.repeat(40)},{id:'file:server/smartcopy-sandbox-readback.mjs',path:'server/smartcopy-sandbox-readback.mjs',sourceBlobSha:'d'.repeat(40)}];
+ const inventory={schema:'CAPITAL_AI_REPOSITORY_TOOL_CATALOG@1',repository:'SvenKulessa/Capital-AI',branch:'main',sourceSha:main,freshness:'LIVE',entries,total:entries.length};
+ const args={previousCatalog:c,currentCatalog:c,asOf:'2026-12-02',inventory,expectedMainSha:main};
+ const d=projectDistributionReview(args);
+ assert.equal(d.metrics.inventoryPathsRecorded,1);assert.equal(d.products.find(p=>p.productId==='learning-portal').resources.find(r=>r.path===path).sourceBlobSha,'c'.repeat(40));
+ assert.deepEqual(d.products.find(p=>p.productId==='smartclip').resources,[]);
+ assert.ok(d.products.every(p=>p.rights==='NOT_PROVEN'&&p.commercialGate==='HOLD'));
+ for(const bad of [{...inventory,sourceSha:'e'.repeat(40)},{...inventory,freshness:'STALE'},{...inventory,entries:[entries[0],entries[0]],total:2}])assert.throws(()=>projectDistributionReview({...args,inventory:bad}));
+});
