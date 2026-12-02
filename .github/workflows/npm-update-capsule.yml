@@ -119,6 +119,16 @@ jobs:
           npm run build
           git diff --exit-code -- package.json package-lock.json deploy/runtime/package.json deploy/runtime/package-lock.json
 
+      - name: Quant Research Rust-/TypeScript-Parität (offline golden vectors)
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v cargo
+          cargo --version
+          cargo test --locked --offline --manifest-path services/quant-research-rs/Cargo.toml
+          # Companion TS vectors run above through npm test.
+          git diff --exit-code -- services/quant-research-rs/Cargo.toml services/quant-research-rs/Cargo.lock services/quant-research-rs/src/lib.rs
+
       - name: Lizenz- und CVE-Evidence
         if: always()
         shell: bash
