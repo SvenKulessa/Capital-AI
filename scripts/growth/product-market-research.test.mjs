@@ -136,3 +136,12 @@ test('distribution delta: exact inventory identity and blob references, no Smart
  assert.ok(d.products.every(p=>p.rights==='NOT_PROVEN'&&p.commercialGate==='HOLD'));
  for(const bad of [{...inventory,sourceSha:'e'.repeat(40)},{...inventory,freshness:'STALE'},{...inventory,entries:[entries[0],entries[0]],total:2}])assert.throws(()=>projectDistributionReview({...args,inventory:bad}));
 });
+
+test('known pre-directory @2 history is comparable but arbitrary subsets are denied',()=>{
+ const c=canonicalCatalog(),ids=new Set(['saasHub','g2','capterra']);
+ const prior=digestCatalog({...c,rows:c.rows.filter(r=>!ids.has(r.id))});
+ const d=projectDistributionReview({previousCatalog:prior,currentCatalog:c,asOf:'2026-12-02'});
+ assert.equal(d.metrics.added,3);assert.equal(d.metrics.unchanged,c.rows.length-3);
+ assert.throws(()=>projectDistributionReview({previousCatalog:prior,currentCatalog:prior,asOf:'2026-12-02'}));
+ assert.throws(()=>projectDistributionReview({previousCatalog:digestCatalog({...c,rows:c.rows.slice(3)}),currentCatalog:c,asOf:'2026-12-02'}));
+});
