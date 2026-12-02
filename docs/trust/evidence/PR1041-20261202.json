@@ -1,0 +1,321 @@
+{
+  "schema": "CAPITAL_AI_TRUST_EVIDENCE_INDEX@1",
+  "date": "2026-12-02",
+  "checkpoint": "RUSTI_APK_10_OF_10_BYTES_MATCH_RESIDUAL_HOLD",
+  "repository": "SvenKulessa/Capital-AI",
+  "pr": 1041,
+  "subject_main": "d34a7cc081e0f2c988de0d6638068782916c11e4",
+  "pre_merge": {
+    "head": "283e71759c05ef0fe548d428fe63d6962dc1a132",
+    "base": "834faaa85e751a3fb874723d3e54e933db0ec67f",
+    "tested_merge": "0b48b0f3fc2f1f3ad8f222c889a0deb9ac5c7874",
+    "acceptance_comment": 7339881179,
+    "ci_runs": [
+      46839603690,
+      46839603659,
+      46839603657,
+      46839603653
+    ]
+  },
+  "delivery": {
+    "merge": "VERIFIED",
+    "main_ci": 46844277543,
+    "codeql": 46844276608,
+    "main_docker_gate": "PASS",
+    "codeql_languages": "4_OF_4_PASS",
+    "render_deploy": "dep-dc7tpnm7bikc73d6baeg",
+    "render_status": "LIVE",
+    "runtime_source_match": "VERIFIED_UNATTESTED",
+    "healthz": "PASS_PRIOR_EVIDENCE",
+    "scope": "Existing web service only; no separate Rusti/provider activation"
+  },
+  "ci_artifacts": [
+    {
+      "id": 15586631250,
+      "kind": "security ZIP",
+      "sha256": "579d5b6aaadc0a2ebd5610f053f379844ec7d04dc3a90efac0ec706fe1062318",
+      "expires_at": "2026-12-09T08:54:32Z"
+    },
+    {
+      "id": 15586701183,
+      "kind": "dockerbuild ZIP",
+      "sha256": "484f3b8c8751861586cacec2d2ae118a3a3fdba0baaccc5790fd0f5dafafa39b"
+    },
+    {
+      "id": 15586571477,
+      "kind": "dockerbuild ZIP",
+      "sha256": "0b4cd4833facc217b267a8029e84fafa6dc7235f9ac5a593f6a047343f03fa0c"
+    }
+  ],
+  "ci_image_config_digest": "sha256:d97fc4b7c0e5917f249ecede08b7be38ab2552305ae72133ecc2c3f375ffa5eb",
+  "source_evidence": {
+    "recipes": 35,
+    "matched_recipe_pins": 35,
+    "matched_declared_inputs": 237,
+    "total_declared_inputs": 247,
+    "delta_inputs": "111/111",
+    "unmatched_by_recipe": {
+      "brotli": 3,
+      "json-c": 2,
+      "c-ares": 1,
+      "curl": 1,
+      "libpsl": 1,
+      "nghttp2": 1,
+      "pcre2": 1
+    },
+    "missing_archives": 7,
+    "missing_patches": 3,
+    "scope": "Prior source review and targeted archive reconciliation; not exhaustive private archive search",
+    "corresponding_source": "NOT_PROVEN"
+  },
+  "packaging": {
+    "declared_hooks": 15,
+    "verified_hook_blobs": 15,
+    "installed_script_byte_matches": 10,
+    "installed_script_entries": 10,
+    "unique_installed_hashes": 8,
+    "by_package": {
+      "alpine-baselayout": "4/4",
+      "busybox": "3/3",
+      "clamav-daemon": "2/2",
+      "freshclam": "1/1"
+    },
+    "symlink_target_match": "PASS",
+    "execution_binding": "NOT_PROVEN",
+    "installed_script_sha256": [
+      "28ecff91a36f438ca26bc8cc08d857863378aa94eab399a1f413e52501b86f85",
+      "dd30b63bfbe4f7d8085f57840e15b84015b3518d6f282a3e0924f73a61000016",
+      "3f35fa5402d397389f366e8934ba0f800a017a149f4281dc8c22762419e47e10",
+      "13c120a1c714ecafa7fe1fc748406a89dfffc549118ebce324b53d4bbb4ba75f",
+      "3cf0a22d2d6c6ed34be6b77ed3973b7c0b7434525744026c0159f5a76f827f49",
+      "c7840b111dd82669de2074ea3c7e345c063928db2bbff650a81289777b3ff98f",
+      "5556f45cf9c0ddbcae7dd2c2649ddba9827822734371083047c95558f5609601",
+      "558167fafca5532e48d30461a2687a23dd9f82a1d5dbd77807051aac810b8d12"
+    ]
+  },
+  "runtime_notices": {
+    "package_identity_matches": 29,
+    "original_byte_records": 53,
+    "prior_original_byte_records": 50,
+    "delta_original_byte_records": 3,
+    "python_target_groups_with_originals": 9,
+    "python_target_groups": 9,
+    "npm_unique_packages": 20,
+    "npm_license_named_directories": 13,
+    "redis_readme_hash_matches": 6,
+    "redis_readmes_with_full_mit_text": 0,
+    "native_source_archive_hash_matches": 28,
+    "native_original_notice_candidate_matches": 94,
+    "libvips_reference_hash_match": "PASS_REPORTED_HASH",
+    "native_binary_raw_bytes": "NOT_AVAILABLE",
+    "relinking": "NOT_PROVEN",
+    "full_notice_delivery": "NOT_PROVEN"
+  },
+  "graphics": {
+    "website_checksums": 9,
+    "upstream_svg_matches": 5,
+    "license_document_blobs": 2,
+    "planet_asset_hashes": 15,
+    "individual_planet_image_matches": 8,
+    "content_manifest_files": 7,
+    "rights": "REVIEW_REQUIRED",
+    "publication": "HOLD",
+    "commercial": "HOLD"
+  },
+  "billing": {
+    "pre_merge_snapshot": "OWNER_PROVIDED",
+    "included_pipeline_minutes": 500,
+    "used_minutes": 19,
+    "remaining_minutes": 481,
+    "pipeline_cost_at_snapshot_usd": 0,
+    "existing_spend_limit_usd": 5,
+    "owner_b1": "ACCEPTED_EXISTING_CAP",
+    "post_deploy_actual_charge": "NOT_PROVEN"
+  },
+  "oci": {
+    "upstream_npm_provenance": "HISTORICAL_RECEIPT_ONLY",
+    "platform_manifest": "NOT_PROVEN",
+    "runtime_attestation": "NOT_PROVEN",
+    "ci_runtime_binary_equality": "NOT_PROVEN",
+    "digest_classes": "Git SHA, ZIP SHA256 and config digest are distinct; no registry manifest or signature identity inferred"
+  },
+  "persistence": {
+    "prior_pr_comment": "VERIFIED",
+    "this_index": "REQUIRES_COMMIT_READBACK",
+    "langgraph": "NOT_PROVEN"
+  },
+  "holds": {
+    "GHCR_PUBLICATION": "BLOCKED",
+    "REDISTRIBUTION_RIGHTS": "BLOCKED",
+    "PR913": "HOLD",
+    "RUSTI_ACTIVATION": "HOLD",
+    "QUANT_ACTIVATION": "HOLD",
+    "PROVIDER_ACTIVATION": "HOLD",
+    "MANUAL_DEPLOY": "HOLD"
+  },
+  "originals": [
+    {
+      "name": "3086.jpg",
+      "bytes": 34990,
+      "sha256": "cf48a70fc6b89c6dd9b22ab69afe4dfb09fc549b2a11290c4a0fca260a834102",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "3087.jpg",
+      "bytes": 32100,
+      "sha256": "59e9b8cee9fc531114b45a456d28ff69b17b044e0e5aa0c1a9c6103d2a7f329f",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "3088.jpg",
+      "bytes": 28824,
+      "sha256": "5ce1be73573531922438440035ceb40cbe81733600e3242c80d27992b02c4605",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "3089.jpg",
+      "bytes": 35842,
+      "sha256": "420b0471e6d783a00951d3e83b5ac0b66962da933150b4cbca7dbff33f2d58c3",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "3090.jpg",
+      "bytes": 35248,
+      "sha256": "841f01dd81fb4c81330fbb81d155d25245e9f3e2a2f4668ca62a933ea8d13323",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "3091.jpg",
+      "bytes": 36490,
+      "sha256": "5d49c4a223ea3814c7149e3257faeb564a5f74d12ddf535d0bc01700b3f4f596",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "Render invoice PDF (private)",
+      "bytes": 43645,
+      "sha256": "41d6e923a05b83f053c0d60cbd121c36d86cbf3e5b5db068965d182db8d96230",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_PR1041_BILLING_EVIDENCE_20261202.json",
+      "bytes": 2539,
+      "sha256": "8ae940e7be3e70aa4c30afb6d8bef1df8c54980031e1212e8a4458dae4d140fe",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_PR1041_BILLING_EVIDENCE_20261202_v2.json",
+      "bytes": 3817,
+      "sha256": "a04236761f123ad501bc32144e38e99a2b7d67e6f879330fa729491415f86525",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_R1_R6_Residual_Evidence_20261202.json",
+      "bytes": 12032,
+      "sha256": "62fc6f0784028ca9b1e423775a48c1e80838ffcfe1173df3a1cfd5eeacb04154",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Remaining_Evidence_Delta_20261202.json",
+      "bytes": 7599,
+      "sha256": "4eb2a256931333bb1bc85e80617c81db8ed72132aa8a4411bfd75c3addd63c75",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Graphics_Runtime_Evidence_20261202.json",
+      "bytes": 33401,
+      "sha256": "a19f7b745009ee6c6a324b106a6b3b1d0ea8bcbe40f5fa8763fc16491fd4029a",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Image_Source_Notice_Review_20261202.json",
+      "bytes": 58567,
+      "sha256": "212d3821fc4481cd5784b5e378296d8186660c3c2a4f55b8d9eae38d3faa3446",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Native_Notice_Bytes_PRIVATE_20261202.zip",
+      "bytes": 301879,
+      "sha256": "df0588469acad603893643898d05fe97d06cf60ffb01f3a31bb567114ca092f5",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Packaging_35_Recipes_15_Hooks_PRIVATE_20261202.zip",
+      "bytes": 85740,
+      "sha256": "14f461eab82ab9d1339048716cbaa864abfc696ecb56739f6c309220057f7fe4",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Packaging_Runtime_Notice_Map_20261202.json",
+      "bytes": 100257,
+      "sha256": "130dd63c0cf4c960fd9368d2374508bc76abcf5f532c57c08ba74398328df5bb",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Private_Archive_SHA512_Reconciliation_20261202.json",
+      "bytes": 44636,
+      "sha256": "10cdeb4d039f9bd304d9bb8117df9dc96acc7c1ed1d6f243d55389add48247ea",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Render_Delta_20261202.txt",
+      "bytes": 7767,
+      "sha256": "22e86440c4b395bfeff91df4eff16fda6fafe139a5c41a0177046a73b841f7ba",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Render_Readback_20261202.txt",
+      "bytes": 458493,
+      "sha256": "a7c6fce83ff1c4a37bd80c322dccc9f8414d00f84c8bc707e4179830a522b9b9",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "PR1041_Runtime_Acceptance_20261202.json",
+      "bytes": 1998,
+      "sha256": "0606bdef5e47dc7bb04213b2ad2795080291efb8bb47aa8b4bd3ba21538ebb91",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "PR1041_Provider_OCI_Acceptance_20261202.json",
+      "bytes": 3265,
+      "sha256": "732385c055cfa0ab8900c128b914c9cf054ab032166e7ef3cd0ddcf5af7df271",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Runtime_Notice_Byte_Delta_20261202.json",
+      "bytes": 80710,
+      "sha256": "c513f3907e6ab0a20b014ed287d8f5d8ddba87a8a755608a200bf8a962686221",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    },
+    {
+      "name": "RUSTI_Source_Delta_31_Verified_PRIVATE_20261202.zip",
+      "bytes": 60599176,
+      "sha256": "6727b6d7203c934ab186ac800c29f83a81d7a81ae33868e7033f138ad8c77578",
+      "storage": "PRIVATE_ORIGINAL_NOT_COMMITTED",
+      "hash": "RECOMPUTED_2026-12-02"
+    }
+  ],
+  "scope_and_limits": "Public-safe allowlisted projection only. Original invoice, screenshots, archives, raw runtime files, private storage IDs, personal information, internal paths and copyrighted original material are excluded. Prior reports are indexed by actual SHA256 of their file bytes; their substantive historical assertions are reused, not independently re-tested in this upload. No production, commercial or rights release. No claim of complete archival coverage outside this scoped set.",
+  "rollback": "Remove index via reviewed scoped revert if necessary; no change to main or runtime. No source binary redistribution."
+}
