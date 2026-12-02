@@ -24,6 +24,12 @@ on:
       - 'scripts/growth-agent/product_opportunity_graph.py'
       - 'scripts/growth-agent/test_product_opportunity_graph.py'
       - 'scripts/growth-agent/worker_service.py'
+      - 'scripts/growth-agent/acode_script_runner.py'
+      - 'scripts/growth-agent/test_acode_script_runner.py'
+      - 'scripts/growth-agent/acode_script_controller.py'
+      - 'scripts/growth-agent/test_acode_script_controller.py'
+      - 'scripts/growth-agent/acode_failure_event.py'
+      - '.agents/contracts/acode-script-runner.json'
       - 'scripts/growth-agent/continuous_pr_supervisor.py'
       - 'scripts/growth-agent/test_continuous_pr_supervisor.py'
       - 'scripts/growth-agent/trusted_ci_round_adapter.py'
@@ -45,6 +51,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Verify synthetic signed Acode job and receipt roundtrip
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x /usr/bin/openssl
+          test "$(command -v openssl)" = /usr/bin/openssl
+          python3 -B -m unittest discover -s scripts/growth-agent -p 'test_acode_script_*.py' -v
       - name: Resolve immutable BellSoft Python 3.14 glibc build/runtime digests
         id: base
         shell: bash

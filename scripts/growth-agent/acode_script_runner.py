@@ -75,7 +75,8 @@ def secure_root(root):
     owners = host_owner_pairs()
     for p in (root,*root.parents):
         m = p.lstat()
-        require(stat.S_ISDIR(m.st_mode) and (m.st_uid,m.st_gid) in owners and not m.st_mode & 0o022, "ROOT_METADATA")
+        allowed = owners if p == root else owners | {(0,0)}
+        require(stat.S_ISDIR(m.st_mode) and (m.st_uid,m.st_gid) in allowed and not m.st_mode & 0o022, "ROOT_METADATA")
     require(stat.S_IMODE(root.lstat().st_mode) == 0o700, "ROOT_MODE")
 
 def read_file(path, *, private=True, limit=MAX):
