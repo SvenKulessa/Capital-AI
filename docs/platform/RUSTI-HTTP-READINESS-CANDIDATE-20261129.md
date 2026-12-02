@@ -34,7 +34,7 @@ from accepting an instance whose disk has not passed validation.
 | `AUTH_CONFIG_MISSING` / `AUTH_CONFIG_INVALID` | Verify the existing service secret is present and matches the unchanged 64-hex contract through an authorized secret UI; never export its value. |
 | `HTTP_MODE_NOT_ADMITTED` / `PORT_MISSING` / `PORT_INVALID` | Verify non-secret runtime configuration against the Blueprint (`offline`, port `8080`). |
 | `PERSISTENT_MOUNT_NOT_PROVEN` / `PERSISTENT_MOUNT_ANCESTRY_DENIED` | Verify the exact dedicated mount and absence of symlink ancestors. |
-| `PERSISTENT_MOUNT_PERMISSIONS_DENIED` / `PRIVATE_DIRECTORY_NOT_ADMITTED` / `PRIVATE_DATABASE_NOT_ADMITTED` | Read actual ownership, modes and file type first. Mount/private directory must remain UID 10001, mode 0700; DB mode 0600. No automatic chown/chmod, root runtime or guard relaxation. |
+| `PERSISTENT_MOUNT_PERMISSIONS_DENIED` / `PRIVATE_DIRECTORY_NOT_ADMITTED` / `PRIVATE_DATABASE_NOT_ADMITTED` | Read ownership, modes and file type. Mount/private directory must remain UID 10001, mode 0700; DB mode 0600. The bounded maintenance launcher below can initialize a fresh mount; it never recursively changes stored data. |
 | `STORE_PERMISSION_DENIED` / `STORE_PATH_MISSING` / `STORE_OPEN_FAILED` | Obtain a restricted mount/SQLite diagnostic; arbitrary filesystem/SQLite text remains out of application logs. |
 | `PORT_BIND_FAILED` | Verify actual listener configuration; Dashboard discovery port alone does not establish runtime `PORT`. |
 | `BUILD_SOURCE_SHA_NOT_PROVEN` | Check the existing immutable build-source binding. |
@@ -50,3 +50,60 @@ locked dependency/security/isolated restart workflow. This change does not
 provision a resource, change a secret, alter the Blueprint, or trigger a
 manual deployment. Source: Render MCP build/deploy/log readbacks in this
 task; code and tests in the same commit.
+
+## Owner-directed disk maintenance — 2026-12-02
+
+The owner commissioned execution of the mount-rights correction and a future
+Acode / Render API / MCP maintenance path. Observed deploy
+`dep-dc844rbm8hqs73e4hj6g` accepted the corrected token but failed at
+`PERSISTENT_MOUNT_PERMISSIONS_DENIED`. A shell cannot be assumed in the
+scratch image. Build/pre-deploy and one-off jobs cannot access this disk.
+
+The same fixed-path scratch image now starts a small static Rust launcher
+as UID 0 **only before the application starts**. It proves the exact mount
+from `/proc/self/mountinfo`, rejects symlinks and unsafe parent directories,
+opens a no-follow directory descriptor and binds metadata changes to its
+inode. A mount not already owned by UID 10001 (group 0 or 10001) must be
+empty, except for an empty root-owned `lost+found` with mode 0700. This
+supports fresh platform-created disks without guessing their numeric owner.
+Unknown contents under unadmitted ownership and special permission bits stop the
+process. There is no recursive chown, deletion, migration or provider call.
+Mount metadata is initialized to 10001:10001 / 0700 through the descriptor;
+existing admitted application data is untouched. Repeating initialization
+does not touch SQLite or increment its boot counter.
+
+Before exec of the fixed HTTP binary, the single-threaded launcher clears
+supplementary groups, all capability sets including the bounding/ambient
+sets, all real/effective/saved UIDs/GIDs and enables `no_new_privs`.
+The application independently verifies UID/GID 10001, no privileged groups,
+zero capability sets and `no_new_privs` before opening the store or socket.
+Bypassing the launcher to run the HTTP binary as root fails closed. No shell,
+arbitrary command, dynamic mount path or privileged HTTP maintenance API is
+introduced. NATS remains disabled and no NATS configuration is changed.
+
+### Automation surface
+
+| Caller | Existing operation | Observable result |
+| --- | --- | --- |
+| Render MCP | `trigger_deploy` for existing service `srv-dc83ipnlot8c73fc3pag`, workspace `tea-d90o4rj7uimc739i86ug`, retaining cache | The same bounded initializer executes before the server. Poll deploy to terminal state and read `disk_admitted` / `offline_http_ready` logs. |
+| Render API | The existing service's deploy endpoint and deploy/log readbacks, using an existing privately stored API credential | Same initializer; no new service, disk, permission grant or scheduler. API adapter execution is not claimed by unit/CI tests. |
+| Acode | Existing LOCAL_INBOX_ONLY dispatcher / ACOPY around noninteractive, sanitized Render control-plane calls | Reuse the same service and operations. Device authentication, wrapper integrity and actual device readback remain separately required; never capture secret entry. |
+| Offline maintenance command | `/usr/local/bin/rusti-disk-bootstrap --inspect` or `--initialize` in an authorized container context with the same disk | Bounded JSON metadata or idempotent initialization only; neither action starts HTTP. No shell is required. |
+
+Default deployments perform initialization followed by the non-root server;
+no dashboard maintenance-mode switch is needed. A separate service cannot
+share this disk. Do not mount production disks in CI. The existing CI uses
+only a temporary synthetic mount and now proves fresh root-owned-disk
+initialization, refusal of nonempty unadmitted mounts, missing-capability
+rejection, direct-root-server rejection, irreversible privilege drop,
+unchanged DB bytes across initialize-only, restart persistence and the
+existing auth/security checks. Image Config.User=0 describes the launcher,
+not the serving process; process-level proofs replace that insufficient
+metadata-only assertion. No policy or required gate is weakened.
+
+Cost/resource scope: existing one-instance 0.5 CPU / 512 MiB service and 5 GB
+disk only. No added resource or schedule. Existing owner budget remains
+binding; deployment success and actual runtime identity/persistence require
+separate provider readbacks. Source: https://render.com/docs/disks.md and
+the observed deploy/log receipts; libc 0.2.191 was already in Cargo.lock and
+is now a direct pinned dependency without changing its bytes or version.

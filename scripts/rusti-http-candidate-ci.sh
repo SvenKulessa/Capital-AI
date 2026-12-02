@@ -7,14 +7,17 @@ dir="$(mktemp -d)"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true; sudo rm -rf -- "$dir"' EXIT
 mkdir -p rusti-http-evidence
 docker build --build-arg RUSTI_SOURCE_SHA="$GITHUB_SHA" --file deploy/Dockerfile.rusti-http.candidate --tag "$image" .
-test "$(docker image inspect --format '{{.Config.User}}' "$image")" = 10001:10001
+test "$(docker image inspect --format '{{.Config.User}}' "$image")" = 0:0
+test "$(docker image inspect --format '{{index .Config.Entrypoint 0}}' "$image")" = /usr/local/bin/rusti-disk-bootstrap
+bootstrap_caps=(--cap-drop ALL --cap-add CHOWN --cap-add FOWNER --cap-add DAC_OVERRIDE --cap-add SETUID --cap-add SETGID --cap-add SETPCAP)
 token="$(printf 'ab%.0s' {1..32})"
 # Missing mount, missing auth, and wrong mount ownership fail closed.
 expect_startup_failure() {
   local expected="$1"
   shift
   local receipt="rusti-http-evidence/startup-$expected.json"
-  if docker run --rm --network none --read-only "$@" "$image" >"$receipt" 2>&1; then return 1; fi
+  if docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+      --user 10001:10001 --entrypoint /usr/local/bin/capital-ai-rusti-http "$@" "$image" >"$receipt" 2>&1; then return 1; fi
   python3 - "$receipt" "$expected" <<'PY'
 import json, sys
 with open(sys.argv[1]) as source: event=json.load(source)
@@ -29,13 +32,50 @@ expect_startup_failure PERSISTENT_MOUNT_NOT_PROVEN -e PORT=8080 -e RUSTI_HTTP_TO
 expect_startup_failure HTTP_MODE_NOT_ADMITTED -e RUSTI_HTTP_MODE=online -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token"
 expect_startup_failure AUTH_CONFIG_INVALID -e PORT=8080 -e RUSTI_HTTP_TOKEN=invalid-synthetic-token
 expect_startup_failure PORT_INVALID -e PORT=0 -e RUSTI_HTTP_TOKEN="$token"
+expect_startup_failure RUNTIME_IDENTITY_DENIED --user 0:0 -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token"
 chmod 0755 "$dir"
 expect_startup_failure AUTH_CONFIG_MISSING --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" -e PORT=8080
 expect_startup_failure PERSISTENT_MOUNT_PERMISSIONS_DENIED --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token"
-sudo chown 10001:10001 "$dir"
-sudo chmod 0700 "$dir"
+expect_bootstrap_failure() {
+  local expected="$1"
+  local receipt="rusti-http-evidence/bootstrap-$expected.json"
+  if docker run --rm --network none --read-only "${bootstrap_caps[@]}" --security-opt no-new-privileges \
+      --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" "$image" >"$receipt" 2>&1; then return 1; fi
+  python3 - "$receipt" "$expected" <<'PY'
+import json,sys
+with open(sys.argv[1]) as source: e=json.load(source)
+assert e["stage"]=="disk_bootstrap" and e["code"]==sys.argv[2] and e["providerReady"] is False
+PY
+}
+printf preserve | sudo tee "$dir/sentinel" >/dev/null
+sudo chown 12345:12345 "$dir"
+expect_bootstrap_failure NONEMPTY_UNADMITTED_MOUNT_DENIED
+test "$(stat -c '%u:%g:%a' "$dir")" = 12345:12345:755
+sudo chown 0:0 "$dir"
+expect_bootstrap_failure NONEMPTY_UNADMITTED_MOUNT_DENIED
+test "$(stat -c '%u:%g:%a' "$dir")" = 0:0:755
+test "$(cat "$dir/sentinel")" = preserve
+sudo rm "$dir/sentinel"
+sudo chown 12345:12345 "$dir"
+docker run --rm --network none --read-only "${bootstrap_caps[@]}" --security-opt no-new-privileges \
+  --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" "$image" --initialize \
+  2> rusti-http-evidence/fresh-platform-owner.json
+python3 -c 'import json; e=json.load(open("rusti-http-evidence/fresh-platform-owner.json")); assert e["previousUid"]==12345 and e["uid"]==10001 and e["rootlessRuntime"] is True'
+sudo chown 0:0 "$dir"
+sudo chmod 0755 "$dir"
+if docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" "$image" \
+    > rusti-http-evidence/bootstrap-missing-capability.json 2>&1; then exit 1; fi
+python3 -c 'import json; e=json.load(open("rusti-http-evidence/bootstrap-missing-capability.json")); assert e["code"]=="MOUNT_CHOWN_FAILED"'
+test "$(stat -c '%u:%g:%a' "$dir")" = 0:0:755
+docker run --rm --network none --read-only "${bootstrap_caps[@]}" --security-opt no-new-privileges \
+  --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" "$image" --inspect \
+  | python3 -c 'import json,sys; e=json.load(sys.stdin); assert e["uid"]==0 and e["gid"]==0 and e["mode"]=="755"'
+# Preserve the filesystem's empty system directory; initialize only mount metadata.
+sudo mkdir "$dir/lost+found"
+sudo chmod 0700 "$dir/lost+found"
 start() {
-  docker run -d --name "$name" --read-only --cap-drop ALL --security-opt no-new-privileges --memory 512m --cpus 0.5 --pids-limit 64 \
+  docker run -d --name "$name" --read-only "${bootstrap_caps[@]}" --security-opt no-new-privileges --memory 512m --cpus 0.5 --pids-limit 64 \
     --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" -p 127.0.0.1::8080 -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" \
     -e NATS_URL=nats://unreachable.invalid:4222 "$image" >/dev/null
   port="$(docker port "$name" 8080/tcp | awk -F: 'NR==1{print $NF}')"
@@ -48,7 +88,8 @@ start() {
   return 1
 }
 start
-docker logs "$name" 2>&1 | python3 -c 'import json,sys; e=json.load(sys.stdin); assert e["event"]=="offline_http_ready" and e["port"]==8080 and e["persistentStoreReady"] is True'
+docker logs "$name" 2>&1 | python3 -c 'import json,sys; events=[json.loads(line) for line in sys.stdin]; b,e=events; assert b["event"]=="disk_admitted" and b["previousUid"]==0 and b["uid"]==10001 and b["mode"]=="700" and b["capabilities"]=="0" and b["noNewPrivs"] is True; assert e["event"]=="offline_http_ready" and e["port"]==8080 and e["persistentStoreReady"] is True and e["rootlessRuntime"] is True'
+test "$(sudo stat -c '%u:%g:%a' "$dir/lost+found")" = 0:0:700
 python3 - <<'PY' | tee rusti-http-evidence/first-start.json
 import json, os, socket, urllib.request, urllib.error
 port=int(os.environ["RUSTI_TEST_PORT"]); token=os.environ["RUSTI_TEST_TOKEN"]
@@ -69,6 +110,7 @@ assert req("/v1/provider/execute",token)[0]==404
 code, body=req("/v1/status",token)
 assert code==200 and body["bootCount"]==1 and body["providerReady"] is False
 assert body["commercialActivation"] is False
+assert body["rootlessRuntime"] is True
 assert body["buildSourceSha"] == os.environ["GITHUB_SHA"]
 assert body["sourceEvidence"] == "BUILD_ARG_UNATTESTED"
 assert body["signedRuntimeIdentity"] == "NOT_PROVEN"
@@ -89,6 +131,12 @@ test "$(docker inspect --format '{{.State.OOMKilled}}' "$name")" = false
 docker stop --time 5 "$name" >/dev/null
 test "$(docker inspect --format '{{.State.ExitCode}}' "$name")" = 0
 docker rm "$name" >/dev/null
+before_init="$(sudo sha256sum "$dir/rusti-http/readiness.sqlite3" | awk '{print $1}')"
+docker run --rm --network none --read-only "${bootstrap_caps[@]}" --security-opt no-new-privileges \
+  --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" "$image" --initialize \
+  2> rusti-http-evidence/idempotent-initialize.json
+python3 -c 'import json; e=json.load(open("rusti-http-evidence/idempotent-initialize.json")); assert e["event"]=="disk_admitted" and e["previousUid"]==10001 and e["previousMode"]=="700" and e["rootlessRuntime"] is True'
+test "$(sudo sha256sum "$dir/rusti-http/readiness.sqlite3" | awk '{print $1}')" = "$before_init"
 start
 python3 - <<'PY' | tee rusti-http-evidence/restart.json
 import json, os, urllib.request
@@ -96,6 +144,7 @@ port=os.environ["RUSTI_TEST_PORT"]; token=os.environ["RUSTI_TEST_TOKEN"]
 req=urllib.request.Request(f"http://127.0.0.1:{port}/v1/status",headers={"Authorization":"Bearer "+token})
 with urllib.request.urlopen(req,timeout=6) as response: data=json.loads(response.read())
 assert data["bootCount"]==2 and data["providerReady"] is False
+assert data["rootlessRuntime"] is True
 assert data["buildSourceSha"] == os.environ["GITHUB_SHA"]
 print(json.dumps(data,sort_keys=True))
 PY
