@@ -3,9 +3,9 @@ import { readFileSync, readSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildGrowthIntelligenceContentDrafts, xAcquisitionDraftOverview, forecastXAcquisitionBudget, buildXAcquisitionCandidate } from '../../src/contracts/growthIntelligenceContent.ts';
 
-import { buildProductChannelIntelligence } from './product-channel-intelligence.mjs';
+import { buildProductChannelIntelligence, projectMarketplaceCatalog } from './product-channel-intelligence.mjs';
 import { buildRaceDistribution } from './agent-race-distribution.mjs';
-import { buildResearchRound, buildSmartcopyPilot } from './product-market-research.mjs';
+import { buildResearchRound, buildSmartcopyPilot, projectDistributionReview } from './product-market-research.mjs';
 import { planContentCampaign } from '../../src/contracts/contentEngine.ts';
 import { buildDraftContentSocialPackage } from '../../src/contracts/contentSocialPackage.ts';
 import { readViralJsonFile } from './viral-content-engine.mjs';
@@ -101,6 +101,11 @@ export function runProductMarketResearch(input, ledger) {
   return {research,pilot,publicationState:'DRAFT_ONLY',publicPublishAllowed:false};
 }
 
+export function runDistributionReview(input){
+  if(!input||Object.keys(input).sort().join(',')!=='asOf,expectedMainSha,inventory,previousCatalog')throw Error('DISTRIBUTION_REVIEW_INPUT');
+  return projectDistributionReview({...input,currentCatalog:projectMarketplaceCatalog(buildProductChannelIntelligence())});
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args=process.argv.slice(2);
   if(args.length===0) process.stdout.write(JSON.stringify(buildGrowthIntelligenceDraftBundle(), null, 2) + '\n');
@@ -114,6 +119,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       process.stderr.write('X_ACQUISITION_PLANNING_REJECTED\n');
       process.exitCode=1;
     }
+  }
+  else if(args.length===2 && args[0]==='--distribution-review') {
+    try {
+      const start=performance.now();
+      const review=runDistributionReview(readViralJsonFile(args[1],{ledger:true}));
+      process.stdout.write(JSON.stringify({review,telemetry:{localElapsedMs:Math.round((performance.now()-start)*100)/100,providerCalls:0,additionalProviderCostEur:0}})+'\n');
+    }catch{process.stderr.write('DISTRIBUTION_REVIEW_REJECTED\n');process.exitCode=1;}
   }
   else if(args.length===3 && args[0]==='--product-research') {
     try {
