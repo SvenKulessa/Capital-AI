@@ -298,3 +298,22 @@ keys only. No new scheduler or app rights. Rollback by normal scoped revert.
 The batch-bound contract change has new negative tests for missing and substituted
 batch digests and zero App writes on mismatch. Full-branch CI and host provisioning
 remain separate evidence; no new signer or scheduler.
+
+### Owner-local candidate materialization (2026-12-02)
+
+`improvement_candidate.build_candidate` materializes the existing trusted
+host's proposed source replacements against the next pending batch and exact
+local Main SHA. It verifies all expected regular-file Git blob IDs and
+requires both code/configuration and documentation changes. It creates a
+single deterministic commit using a private temporary index and Git plumbing;
+no checkout, branch/ref update, working-tree edit, push, network or merge.
+The candidate binds the batch digest, base SHA and cycle identity. Bounds:
+2–16 existing files, 128 KiB per file, 512 KiB total, 30 seconds; changes to
+AGENTS.md, non-regular files, traversal, missing/stale blobs and no-ops fail
+closed. The host must supply a trusted proposal, actual comparison results
+and independent review. This module is not a code-writing model or a
+publication grant. Before the existing App handoff, the exact reviewed
+candidate object must be available via an authorized Git transport; that
+live host connection remains NOT_PROVEN. Local isolated Git fixture tests
+(4/4) verify repeatability, unchanged refs/worktree, stale Main, wrong blobs
+and rejected paths. No new resources or scheduler.
