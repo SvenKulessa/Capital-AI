@@ -519,3 +519,59 @@ test('invalid command profile cannot shadow canonical commands or expand authori
     {...profile,aliases:{...profile.aliases,'/x':'grant'}}
   ]) assert.throws(() => parseChatCommand('/solo2',candidate), /invalid non-authorizing chat command profile/);
 });
+
+
+test('Quant Engine routes through the existing shared specialist without permission expansion', () => {
+  const profile = readJson('../.agents/app.prompt.json').chatCommandRouting;
+  const cases = [
+  [
+    "/plan Quant Engine · PLAN_ONLY",
+    "plan",
+    true
+  ],
+  [
+    "/resume /verify CAPITAL_AI_QUANT_ENGINE@1.2-CANDIDATE · PLAN_ONLY",
+    "plan",
+    true
+  ],
+  [
+    "/resume /verify Quant Engine · READ_ONLY",
+    "audit",
+    true
+  ],
+  [
+    "/solo2 Backtesting mit Point in Time",
+    "execute",
+    true
+  ],
+  [
+    "/resume /unbekannt Quant Engine",
+    null,
+    true
+  ],
+  [
+    "/plan Produktpipeline",
+    "plan",
+    false
+  ],
+  [
+    "/plan Quantisierung eines Bildes",
+    "plan",
+    false
+  ],
+  [
+    "/plan Engine-Performance",
+    "plan",
+    false
+  ]
+];
+  for (const [task, kind, expected] of cases) {
+    const route = parseChatCommand(task, profile);
+    assert.equal(route.kind, kind, task);
+    assert.equal(route.permissionExpansion, false);
+    assert.equal(route.executionStarted, false);
+    for (const domain of domains) {
+      assert.equal(selectSpecialists(task, {domain, registry}).skills.includes('quant-research'), expected, task);
+    }
+  }
+});
