@@ -7,6 +7,7 @@ publish = false
 license = "MIT"
 
 [dependencies]
+libc = "=0.2.191"
 hyper = { version = "=1.12.0", default-features = false, features = ["http1", "server"] }
 hyper-util = { version = "=0.1.21", default-features = false, features = ["tokio", "service"] }
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "tokio"] }

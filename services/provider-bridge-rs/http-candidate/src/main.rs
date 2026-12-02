@@ -1,4 +1,5 @@
 //! Offline-only HTTP readiness and checkpoint candidate. No provider execution.
+mod identity;
 use axum::{Json, Router, extract::State, http::{HeaderMap, StatusCode, header}, response::{IntoResponse, Response}, routing::get};
 use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use hyper_util::{rt::{TokioIo, TokioTimer}, service::TowerToHyperService};
@@ -189,7 +190,7 @@ async fn status(State(app): State<App>, headers: HeaderMap) -> Response {
         "schema":"CAPITAL_AI_RUSTI_HTTP_STATUS@1","mode":"offline",
         "bootCount":boots,"sqliteVersion":rusqlite::version(),"statusRequests":app.requests.load(Ordering::Relaxed),
         "deniedRequests":app.denied.load(Ordering::Relaxed),"providerReady":false,
-        "commercialActivation":false,
+        "commercialActivation":false,"rootlessRuntime":identity::check_current(),
         "buildSourceSha":baked_source_sha(),
         "sourceEvidence":"BUILD_ARG_UNATTESTED",
         "signedRuntimeIdentity":"NOT_PROVEN"
@@ -208,13 +209,17 @@ async fn run() -> std::result::Result<(), StartupFailure> {
     let config = runtime_config(env::var("RUSTI_HTTP_MODE").ok().as_deref(), baked_source_sha(),
         env::var("RUSTI_HTTP_TOKEN").ok().as_deref(), env::var("PORT").ok().as_deref())?;
     let RuntimeConfig { token_hash, port } = config;
+    if !identity::check_current() {
+        return Err(StartupFailure::new("runtime_identity", "RUNTIME_IDENTITY_DENIED"));
+    }
     // A TCP health probe must not succeed before persistent-store admission.
     let db=mounted_store().map_err(|error| store_failure(&error))?;
     let listener=tokio::net::TcpListener::bind(("0.0.0.0",port)).await
         .map_err(|_| StartupFailure::new("listener", "PORT_BIND_FAILED"))?;
     let app=App{db:Arc::new(Mutex::new(db)),token_hash,requests:Arc::new(AtomicU64::new(0)),denied:Arc::new(AtomicU64::new(0))};
     eprintln!("{}", serde_json::json!({"schema":"CAPITAL_AI_RUSTI_EVENT@1","event":"offline_http_ready",
-        "port":port,"persistentStoreReady":true,"buildSourceSha":baked_source_sha(),"providerReady":false}));
+        "port":port,"persistentStoreReady":true,"rootlessRuntime":true,
+        "buildSourceSha":baked_source_sha(),"providerReady":false}));
     let service = router(app);
     let limit = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     let mut tasks = JoinSet::new();

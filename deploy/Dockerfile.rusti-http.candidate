@@ -17,7 +17,10 @@ LABEL org.opencontainers.image.source="https://github.com/SvenKulessa/Capital-AI
       org.opencontainers.image.title="Rusti Offline HTTP Candidate"
 COPY --from=build /workspace/Cargo.toml /workspace/Cargo.lock /usr/share/capital-ai/
 COPY --from=build --chown=10001:10001 /workspace/target/release/capital-ai-rusti-http /usr/local/bin/capital-ai-rusti-http
+COPY --from=build --chmod=0555 /workspace/target/release/rusti-disk-bootstrap /usr/local/bin/rusti-disk-bootstrap
 ENV RUSTI_HTTP_MODE=offline
-USER 10001:10001
+# Root exists only inside the fixed-path, no-network launcher. It irreversibly
+# drops all IDs/capabilities before exec; the HTTP binary rejects root itself.
+USER 0:0
 STOPSIGNAL SIGTERM
-ENTRYPOINT ["/usr/local/bin/capital-ai-rusti-http"]
+ENTRYPOINT ["/usr/local/bin/rusti-disk-bootstrap"]
