@@ -23,8 +23,9 @@ SOURCES = {
     "TRUST": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"),
     # The MARKET profile is already shipped in the offline worker and bound
     # into checkpoint identity; no additional Docker source or authority.
-    "MARKET": ("AGENTS.md", "CAPITAL-AI-MARKET/domain.prompt.json"),
-    "GROWTH": ("AGENTS.md",),
+    "MARKET": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md",
+               "CAPITAL-AI-MARKET/domain.prompt.json"),
+    "GROWTH": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"),
     "PRODUCT": ("AGENTS.md",),
 }
 MAX_BYTES = 180_000
