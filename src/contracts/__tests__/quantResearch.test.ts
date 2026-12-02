@@ -55,15 +55,21 @@ const risk=()=>({
   mintAuthorityRevoked:true as boolean|null,freezeAuthorityRevoked:true as boolean|null,
   holderGroupTokens:100,poolTokenReserve:50000,evidenceReferences:['fixture://solana'],
 });
-const replay=()=>({
-  schemaVersion:'CAPITAL_AI_SOLANA_OFFLINE_REPLAY@1' as const,
-  mode:'OFFLINE_SYNTHETIC' as const,providerId:'offline-fixture',dataset:'synthetic',
-  feedScope:'offline:mint',replayAt:1000,rights:null,
-  records:[
-    {sequence:0,slot:100,observedAt:900,receivedAt:950,input:{...risk(),observedAt:900}},
-    {sequence:1,slot:101,observedAt:950,receivedAt:970,input:{...risk(),observedAt:950}},
-  ],
-});
+const replay=()=>{
+  const t=Date.parse(timestamp);
+  const a={...risk(),observedAt:t-2000,evaluatedAt:t};
+  const b={...risk(),observedAt:t-1000,evaluatedAt:t};
+  return {
+    schemaVersion:'CAPITAL_AI_SOLANA_OFFLINE_REPLAY@1' as const,
+    mode:'OFFLINE_SYNTHETIC' as const,providerId:'offline-fixture',dataset:'synthetic',
+    feedScope:'offline:quant:synthetic',replayAt:t,rights:sample().rights,
+    records:[
+      {sequence:0,slot:100,observedAt:t-2000,receivedAt:t-1900,input:a},
+      {sequence:1,slot:101,observedAt:t-1000,receivedAt:t-900,input:b},
+    ],
+  };
+};
+
 test('T01 identical seed and data produce byte-identical result receipt',()=>{
   const a=run(sample()),b=run(sample());assert.equal(a.state,'RESEARCH_ONLY');
   assert.deepEqual(a,b);assert.match(a.resultSha256!,/^[0-9a-f]{64}$/);
@@ -123,12 +129,12 @@ test('T14 mismatched feed rights fail closed',()=>{
 test('T15 existing Solana replay rejects sequence gaps',()=>{
   const a=replay();a.records[1].sequence=3;
   const r=ScoringEngineService.inspectSolanaOfflineReplay(a);
-  assert.equal(r.state,'BLOCKED');assert.deepEqual(r.results,[]);
+  assert.equal(r.state,'BLOCKED');assert.ok(r.reasonCodes.includes('SEQUENCE_GAP_OR_REORDER'));assert.deepEqual(r.results,[]);
 });
 test('T16 existing Solana replay rejects mixed assets',()=>{
   const a=replay();a.records[1].input.tokenMint='other-mint';
   const r=ScoringEngineService.inspectSolanaOfflineReplay(a);
-  assert.equal(r.state,'BLOCKED');assert.deepEqual(r.results,[]);
+  assert.equal(r.state,'BLOCKED');assert.ok(r.reasonCodes.includes('MIXED_ASSET_REPLAY'));assert.deepEqual(r.results,[]);
 });
 test('T17 Solana unknown mint authority blocks developer research',()=>{
   const r=ScoringEngineService.inspectSolanaRiskResearch({...risk(),mintAuthorityRevoked:null});
