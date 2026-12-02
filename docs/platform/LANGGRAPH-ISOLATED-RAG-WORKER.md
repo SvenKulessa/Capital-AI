@@ -226,3 +226,34 @@ The existing GROWTH retriever admits exactly `docs/growth/evidence/smtp-recovery
 Exact normalized duplicate passages are removed before the existing top-three limit. Retrieval metrics contain integer source/byte/chunk counts and elapsed microseconds, not query text, excerpts or contact data. The existing handoff schema is unchanged. Metrics refer to the original retrieval; replay does not claim a fresh measured retrieval. Revalidation performs a bounded second read. Coverage here means scanned and returned source counts, not measured recall or provider availability.
 
 Local worker task: `{"schema":"CAPITAL_AI_OFFLINE_RESEARCH@1","task_id":"smtp-recovery-004-growth","domain":"GROWTH","query":"SMTP_RECOVERY_004_COMPLETE"}`. Use the existing owner-private inbox and checkpoint store only. Repository inclusion and isolated CI do not establish productive worker persistence. No activation, new provider, database or production deployment is authorized by this revision.
+
+### PR #1064 acceptance repair (2026-12-02)
+
+Baseline head `3922dedcccf741f96395d2da2f5adb38edceb1f4`: Docker Security
+Gate `46947142703`, Domain Governance, offline-worker `46947142612` and
+the combined intelligence candidate passed. Provider workflow `46947142741`,
+job `143698495896`, failed specifically because the separate legacy Rust
+lock retained yanked `pin-project-lite 0.2.17`. The existing advisory gate
+is retained; only that lock entry moves to non-yanked `0.2.19`, checksum
+`f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe`,
+matching the crates.io sparse registry and PR #1072's published repair.
+All 124 other legacy locked packages are unchanged. No maintenance image,
+disk initializer or privileged recovery code from #1072 is imported here.
+
+Current main `1bf39c89f7a226be19022ef529aca853c629a6fb` contributes three
+branding-only paths with no overlap; synchronize without rewriting history.
+Local verification on the synchronized tree: 23/23 `test_agent_platform.py`
+tests passed, including independent-interpreter checkpoint replay, source
+tampering, cross-domain denial, symlink rejection and bounded deduplication.
+The isolated Python 3.12 environment uses all 41 exact `requirements.lock`
+pins; `pip check` passed. This is local glibc evidence, not the production
+Python 3.14 image. Native CI and CodeQL must be read back at the new head.
+
+TRUST/QUALITY scope: exact sanitized source pin and Docker allowlist remain;
+no authority is granted by research results or replay. Main web auto-deploy
+and actual worker state are separate acceptance steps; no new resource,
+paid activation, provider call or production checkpoint mutation was made.
+Rollback: revert this scoped source/lock revision through the normal PR flow;
+preserve existing checkpoints and fail closed on stale evidence.
+
+CHECKPOINT=SMTP_RAG_PR1064_LEGACY_LOCK_REPAIRED_LOCAL23_CI_PENDING
