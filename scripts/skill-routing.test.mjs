@@ -495,6 +495,13 @@ test('canonical command profile normalizes legacy aliases, preserves restrictive
   assert.equal(parseChatCommand('/resume /plan /implement', profile).resumeRequested, true);
   assert.equal(selectResumeRoute('/resume /plan /implement'), null);
   assert.equal(selectResumeRoute('/resume /unknown'), null);
+  assert.equal(selectResumeRoute('/resume /implement · PLAN_ONLY · MERGE=HOLD'), null);
+  assert.equal(parseChatCommand('/resume /implement · PLAN_ONLY · MERGE=HOLD', profile).mode, 'PLAN_ONLY');
+  assert.equal(parseChatCommand('/resume /implement · MODE=READ_ONLY; MERGE=HOLD', profile).mode, 'READ_ONLY');
+  assert.equal(parseChatCommand('/solo2 · READ_ONLY. Keine Änderungen', profile).kind, 'audit');
+  assert.equal(parseChatCommand('/healthz · PLAN_ONLY', profile).status, 'REVIEW_REQUIRED');
+  assert.equal(parseChatCommand('/resume · TASK=example · MODE=PLAN_ONLY', profile).mode, 'PLAN_ONLY');
+  assert.equal(parseChatCommand('/solo2 · MERGE=HOLD', profile).mode, 'REQUEST_EXECUTION');
   assert.equal(selectSkillPlan('/solo2 /audit OAuth', {domain:'TRUST'}).commandRoute.mode, 'READ_ONLY');
   assert.equal(selectSkillPlan('/resume /unknown OAuth', {domain:'TRUST'}).status, 'REVIEW_REQUIRED');
   const cli = fileURLToPath(new URL('./skill-routing.mjs', import.meta.url));

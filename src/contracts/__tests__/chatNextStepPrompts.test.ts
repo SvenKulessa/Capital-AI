@@ -179,7 +179,7 @@ test('optimized copy-only follow-ups keep canonical slash commands and familiar 
   const resumed = buildChatFollowUps('SOLO2 /RACE3 /RESUME /SECURITY · CHECKPOINT=V1', 'TRUST');
   assert.match(resumed[0].prompt, /^\/resume \/security · /);
   const plan = buildChatFollowUps('/resume /plan /implement · MERGE=HOLD', 'PLATFORM');
-  assert.match(plan[0].prompt, /^\/plan · /);
+  assert.match(plan[0].prompt, /^\/plan \/resume · /);
   assert.match(plan[0].prompt, /ohne Implementation/);
   assert.match(plan[0].prompt, /MERGE=HOLD/);
   assert.ok(!plan[0].prompt.includes('regulär squash-mergen'));
@@ -192,4 +192,22 @@ test('optimized copy-only follow-ups keep canonical slash commands and familiar 
     assert.match(step.prompt, /Slash-Labels vergeben keine Rechte/);
     assert.equal(JSON.parse(serializeChatFollowUp(step)).permissionExpansion, false);
   }
+});
+
+
+test('follow-up copying preserves machine restrictions and fails read-only on a truncated owner scope', () => {
+  const plan = buildChatFollowUps('/resume /implement · PLAN_ONLY · MERGE=HOLD', 'PLATFORM');
+  assert.match(plan[0].prompt, /^\/plan \/resume · /);
+  assert.ok(plan.every(s => !s.prompt.includes('regulär squash-mergen')));
+  const read = buildChatFollowUps('/resume /implement · MODE=READ_ONLY · MERGE=HOLD', 'PLATFORM');
+  assert.match(read[0].prompt, /^\/audit \/resume · /);
+  assert.match(read[0].prompt, /ausschließlich read-only/);
+  const held = buildChatFollowUps('/solo2 Implementiere den Router · MERGE=HOLD · BUILD=HOLD · TESTS=HOLD', 'PLATFORM');
+  assert.match(held[0].prompt, /^\/solo2 · /);
+  assert.ok(!held[0].prompt.includes('regulär squash-mergen'));
+  assert.match(held[0].prompt, /ausschließlich nachweislich zulässige Tests und CI-Schritte/);
+  const long = buildChatFollowUps('/solo2 Implementiere Router ' + 'x'.repeat(800) + ' · MERGE=HOLD', 'PLATFORM');
+  assert.match(long[0].prompt, /^\/audit · /);
+  assert.match(long[0].prompt, /Eingabe gekürzt/);
+  assert.ok(long.every(s => !s.prompt.includes('regulär squash-mergen')));
 });

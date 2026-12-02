@@ -41,13 +41,16 @@ export function parseChatCommand(task, config) {
   const explicit = tags.filter(tag => canonical.has(tag)).map(tag => canonical.get(tag));
   const focusTags = tags.filter(tag => Object.hasOwn(config.aliases, tag));
   const resumeRequested = explicit.includes('resume');
-  const conflict = unknownTags.length > 0 || (explicit.includes('plan') && explicit.includes('healthz'));
+  // Machine-readable restrictive scope flags may only narrow the advisory route.
+  const scopePlan = /(?:^|[·;\r\n])\s*(?:MODE\s*=\s*)?PLAN_ONLY(?=\s*(?:[·;.\r\n]|$))/i.test(rest);
+  const scopeReadOnly = /(?:^|[·;\r\n])\s*(?:MODE\s*=\s*)?READ_ONLY(?=\s*(?:[·;.\r\n]|$))/i.test(rest);
+  const conflict = unknownTags.length > 0 || ((scopePlan || explicit.includes('plan')) && explicit.includes('healthz'));
   // Explicit restrictive modes win. Legacy security/quality aliases are focus
   // within an explicit execution request, and advisory read-only when used alone.
   const kind = conflict ? null
-    : explicit.includes('plan') ? 'plan'
+    : scopePlan || explicit.includes('plan') ? 'plan'
     : explicit.includes('healthz') ? 'healthz'
-    : explicit.includes('audit') ? 'audit'
+    : scopeReadOnly || explicit.includes('audit') ? 'audit'
     : resumeRequested ? 'resume'
     : explicit.includes('execute') || focusTags.some(tag => config.aliases[tag] === 'execute') ? 'execute'
     : 'audit';

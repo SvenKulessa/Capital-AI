@@ -29,6 +29,7 @@ function selectResumeRoute(task, { domain, app } = {}) {
   const loop = profile.solo2DomainLoop;
   if (profile.authority?.source !== 'AGENTS.md' ||
       profile.authority?.permissionExpansion !== false ||
+      profile.chatCommandRouting.commands.resume !== resumeProfile.command ||
       loop?.permissionExpansion !== false ||
       loop?.orchestrator !== 'scripts/growth-agent/auto_loop.py' ||
       loop?.offlineResearch !== 'scripts/growth-agent/agent_platform.py' ||
