@@ -8,9 +8,9 @@ use subtle::ConstantTimeEq;
 use std::{env, fs, io, path::Path, sync::{Arc, Mutex, atomic::{AtomicU64, Ordering}}, time::Duration};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 
-const MOUNT: &str = "/var/data";
-const PRIVATE_DIR: &str = "/var/data/rusti-http";
-const UID: u32 = 65532;
+const MOUNT: &str = "/var/lib/capital-ai-agent";
+const PRIVATE_DIR: &str = "/var/lib/capital-ai-agent/rusti-http";
+const UID: u32 = 10001;
 const MAX_CONNECTIONS: usize = 32;
 const MAX_ACCEPTS_PER_SECOND: u32 = 64;
 const MAX_DB_BYTES: u64 = 16 * 1024 * 1024;
@@ -85,11 +85,25 @@ fn open_store(dir: &Path, uid: u32) -> Result<Connection> {
     Ok(db)
 }
 
+fn baked_source_sha() -> Option<&'static str> {
+    option_env!("RUSTI_BUILD_SOURCE_SHA")
+        .filter(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+}
+
 fn mounted_store() -> Result<Connection> {
     let mounts = fs::read_to_string("/proc/self/mountinfo")?;
     if !mounts.lines().any(|line| line.split_whitespace().nth(4) == Some(MOUNT)) ||
         fs::symlink_metadata(MOUNT)?.file_type().is_symlink() {
         return Err("PERSISTENT_MOUNT_NOT_PROVEN".into());
+    }
+    for ancestor in Path::new(MOUNT).ancestors() {
+        if fs::symlink_metadata(ancestor)?.file_type().is_symlink() {
+            return Err("PERSISTENT_MOUNT_ANCESTRY_DENIED".into());
+        }
+    }
+    let root = fs::symlink_metadata(MOUNT)?;
+    if !root.is_dir() || root.uid() != UID || root.mode() & 0o777 != 0o700 {
+        return Err("PERSISTENT_MOUNT_PERMISSIONS_DENIED".into());
     }
     let dir = Path::new(PRIVATE_DIR);
     match fs::DirBuilder::new().mode(0o700).create(dir) {
@@ -128,7 +142,10 @@ async fn status(State(app): State<App>, headers: HeaderMap) -> Response {
         "schema":"CAPITAL_AI_RUSTI_HTTP_STATUS@1","mode":"offline",
         "bootCount":boots,"sqliteVersion":rusqlite::version(),"statusRequests":app.requests.load(Ordering::Relaxed),
         "deniedRequests":app.denied.load(Ordering::Relaxed),"providerReady":false,
-        "commercialActivation":false
+        "commercialActivation":false,
+        "buildSourceSha":baked_source_sha(),
+        "sourceEvidence":"BUILD_ARG_UNATTESTED",
+        "signedRuntimeIdentity":"NOT_PROVEN"
     }))
 }
 fn router(app: App) -> Router {
@@ -144,6 +161,7 @@ async fn run() -> Result<()> {
     if env::var("RUSTI_HTTP_MODE").as_deref() != Ok("offline") {
         return Err("HTTP_MODE_NOT_ADMITTED".into());
     }
+    baked_source_sha().ok_or("BUILD_SOURCE_SHA_NOT_PROVEN")?;
     let token_hash=hash_token(&env::var("RUSTI_HTTP_TOKEN")?).ok_or("AUTH_CONFIG_INVALID")?;
     let port: u16 = env::var("PORT")?.parse()?;
     if port == 0 { return Err("PORT_INVALID".into()); }

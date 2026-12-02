@@ -6,19 +6,19 @@ name="rusti-http-$GITHUB_RUN_ID"
 dir="$(mktemp -d)"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true; sudo rm -rf -- "$dir"' EXIT
 mkdir -p rusti-http-evidence
-docker build --file deploy/Dockerfile.rusti-http.candidate --tag "$image" .
-test "$(docker image inspect --format '{{.Config.User}}' "$image")" = 65532:65532
+docker build --build-arg RUSTI_SOURCE_SHA="$GITHUB_SHA" --file deploy/Dockerfile.rusti-http.candidate --tag "$image" .
+test "$(docker image inspect --format '{{.Config.User}}' "$image")" = 10001:10001
 token="$(printf 'ab%.0s' {1..32})"
 # Missing mount, missing auth, and wrong mount ownership fail closed.
 if docker run --rm --network none --read-only -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" "$image"; then exit 1; fi
 chmod 0755 "$dir"
-if docker run --rm --network none --read-only --mount "type=bind,src=$dir,dst=/var/data" -e PORT=8080 "$image"; then exit 1; fi
-if docker run --rm --network none --read-only --mount "type=bind,src=$dir,dst=/var/data" -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" "$image"; then exit 1; fi
-sudo chown 65532:65532 "$dir"
+if docker run --rm --network none --read-only --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" -e PORT=8080 "$image"; then exit 1; fi
+if docker run --rm --network none --read-only --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" "$image"; then exit 1; fi
+sudo chown 10001:10001 "$dir"
 sudo chmod 0700 "$dir"
 start() {
   docker run -d --name "$name" --read-only --cap-drop ALL --security-opt no-new-privileges --memory 512m --cpus 0.5 --pids-limit 64 \
-    --mount "type=bind,src=$dir,dst=/var/data" -p 127.0.0.1::8080 -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" \
+    --mount "type=bind,src=$dir,dst=/var/lib/capital-ai-agent" -p 127.0.0.1::8080 -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" \
     -e NATS_URL=nats://unreachable.invalid:4222 "$image" >/dev/null
   port="$(docker port "$name" 8080/tcp | awk -F: 'NR==1{print $NF}')"
   export RUSTI_TEST_PORT="$port" RUSTI_TEST_TOKEN="$token"
@@ -50,6 +50,9 @@ assert req("/v1/provider/execute",token)[0]==404
 code, body=req("/v1/status",token)
 assert code==200 and body["bootCount"]==1 and body["providerReady"] is False
 assert body["commercialActivation"] is False
+assert body["buildSourceSha"] == os.environ["GITHUB_SHA"]
+assert body["sourceEvidence"] == "BUILD_ARG_UNATTESTED"
+assert body["signedRuntimeIdentity"] == "NOT_PROVEN"
 with socket.create_connection(("127.0.0.1",port),timeout=6) as s:
     s.sendall(b"GET /healthz HTTP/1.1\r\nHost: localhost\r\nX-Large: "+b"x"*16000+b"\r\n\r\n")
     try: data=s.recv(1024)
@@ -74,11 +77,12 @@ port=os.environ["RUSTI_TEST_PORT"]; token=os.environ["RUSTI_TEST_TOKEN"]
 req=urllib.request.Request(f"http://127.0.0.1:{port}/v1/status",headers={"Authorization":"Bearer "+token})
 with urllib.request.urlopen(req,timeout=6) as response: data=json.loads(response.read())
 assert data["bootCount"]==2 and data["providerReady"] is False
+assert data["buildSourceSha"] == os.environ["GITHUB_SHA"]
 print(json.dumps(data,sort_keys=True))
 PY
 sudo stat -c '%a %u:%g %n' "$dir/rusti-http" "$dir/rusti-http/readiness.sqlite3" | tee rusti-http-evidence/mount-modes.txt
-test "$(sudo stat -c '%a:%u' "$dir/rusti-http")" = 700:65532
-test "$(sudo stat -c '%a:%u' "$dir/rusti-http/readiness.sqlite3")" = 600:65532
+test "$(sudo stat -c '%a:%u' "$dir/rusti-http")" = 700:10001
+test "$(sudo stat -c '%a:%u' "$dir/rusti-http/readiness.sqlite3")" = 600:10001
 docker stop --time 5 "$name" >/dev/null
 test "$(docker inspect --format '{{.State.ExitCode}}' "$name")" = 0
 echo RUSTI_HTTP_SYNTHETIC_RESTART_PASS
