@@ -125,7 +125,7 @@ class PlatformResearchTests(unittest.TestCase):
             market = repo / PROFILES["MARKET"]
             metadata = json.loads(market.read_text(encoding="utf-8"))
             metadata["solo2DomainLoop"]["targetedInspection"].append("Changed Quant metadata")
-            market.write_text(json.dumps(metadata), encoding="utf-8")
+            market.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "stale research profile"):
                 research_evidence_handoff(repo, quant)
             refreshed = process(quant_task, state_root=root, repo_root=repo)
