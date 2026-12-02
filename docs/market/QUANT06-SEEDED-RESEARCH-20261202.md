@@ -25,3 +25,11 @@ Not yet verified until CI results have been read: TS/Rust execution, full regres
 
 Rollback is a single PR revert; source authority manifest scorer blob SHA must be restored in the same revert.
 Budget: additional 0 EUR; MERGE=HOLD, DEPLOY=HOLD, PROVIDER_ACTIVATION=HOLD, PUBLIC_SCORING=HOLD.
+
+## Q5/Q6 — existing offline orchestration and Learning review
+
+- MARKET domain profile metadata now describes the actual quant contract and algorithms. Its existing profile/bundle SHA is already bound into the owner-local checkpoint identity. MARKET RAG may retrieve this fixed repo-owned profile, already copied into the existing worker image; no new source mount, scheduler, task schema or graph. The reference-only handoff excludes query/excerpts and grants no authority.
+- Quant metadata readback/reopen and stale-profile rejection are covered by the existing offline worker checkpoint test. This is source research, not a Python-to-TypeScript execution bridge; no numeric compute receipt is persisted by the worker.
+- `projectQuantLearningReview()` invokes the canonical scorer on the fixed owned golden fixture (seed 42) and exposes only hashes and synthetic quantiles for internal review. No caller-supplied data, private provider payload, endpoint, or Learning publication. The existing T01–T18 fixture is reused, not duplicated.
+- Existing lifecycle `CAPITAL_AI_IDEA_TO_REVENUE_LIFECYCLE@1` P5 (Verification & UAT): review candidate only. No customer validation, commercial rights, pricing, checkout, publication, paid sales or actual return claims. P6 remains blocked until independently evidenced and authorized. No change to public SEO/Vocabulary content, entitlements or product priority.
+- New CI evidence at the new head is required for these changed paths. Preserve existing HOLDs and zero additional budget.

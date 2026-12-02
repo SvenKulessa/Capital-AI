@@ -107,6 +107,32 @@ class PlatformResearchTests(unittest.TestCase):
             self.assertNotEqual(first["bundle_sha256"], second["bundle_sha256"])
             self.assertEqual(len(list((root / "checkpoints").glob("*.sqlite3"))), 2)
 
+            # Q5: Quant metadata uses the existing MARKET graph and durable
+            # profile-bound checkpoint, with reference-only handoff.
+            quant_task = {"schema": "CAPITAL_AI_OFFLINE_RESEARCH@1",
+                          "task_id": "quant-research", "domain": "MARKET",
+                          "query": "xorshift32_v1 block_bootstrap_v1"}
+            quant = process(quant_task, state_root=root, repo_root=repo)
+            self.assertEqual(quant["status"], "RESEARCH_DRAFT")
+            self.assertEqual(quant["profile_skills"], ["market-engineering", "market-advisory"])
+            self.assertTrue(any(c["source"] == PROFILES["MARKET"] for c in quant["citations"]))
+            self.assertEqual(process(quant_task, state_root=root, repo_root=repo), quant)
+            receipt = research_evidence_handoff(repo, quant)
+            self.assertEqual(receipt["status"], "SOURCE_READBACK_MATCH")
+            self.assertFalse(receipt["authorityGranted"])
+            self.assertNotIn("excerpt", json.dumps(receipt))
+            self.assertNotIn("query", receipt)
+            market = repo / PROFILES["MARKET"]
+            metadata = json.loads(market.read_text(encoding="utf-8"))
+            metadata["solo2DomainLoop"]["targetedInspection"].append("Changed Quant metadata")
+            market.write_text(json.dumps(metadata), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "stale research profile"):
+                research_evidence_handoff(repo, quant)
+            refreshed = process(quant_task, state_root=root, repo_root=repo)
+            self.assertNotEqual(refreshed["task_id"], quant["task_id"])
+            self.assertEqual(refreshed["status"], "RESEARCH_DRAFT")
+            self.assertEqual(len(list((root / "checkpoints").glob("*.sqlite3"))), 4)
+
     def test_copied_sqlite_database_with_foreign_task_identity_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)

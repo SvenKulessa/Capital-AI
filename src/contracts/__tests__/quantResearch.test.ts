@@ -1,44 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sha256Sync } from '../../utils/merkleTree';
 import { ScoringEngineService } from '../../services/scoringEngine';
 import { quantXorShift32, quantBlockIndices, quantile } from '../../services/quantResearch';
 import type { QuantResearchRequest } from '../quantResearch';
+import { createQuantLearningFixture as sample, QUANT_LEARNING_FIXTURE_AT as timestamp, projectQuantLearningReview } from '../../services/quantResearchLearningProjection';
 
-const timestamp = '2026-12-01T10:00:00.000Z';
-const yes = { allowed: true, evidenceReference: 'fixture://rights', obligations: [] as string[] };
-const unknown = { allowed: null, evidenceReference: null, obligations: [] as string[] };
-const sample = (): QuantResearchRequest => {
-  const returns = [-0.08,-0.05,0.12,0.05,-0.02,0.04,0.01,-0.01];
-  return {
-    schemaVersion:'CAPITAL_AI_QUANT_RESEARCH@1',mode:'OFFLINE_SYNTHETIC',
-    model:'block_bootstrap_v1',prng:'xorshift32_v1',seed:42,
-    dataset:{
-      id:'synthetic-8',assetId:'fixture:quant',providerId:'offline-fixture',
-      feedScope:'offline:quant:synthetic',vintageId:'fixture-v1',
-      sha256:sha256Sync(JSON.stringify(returns)),synthetic:true,returns,
-      observedAt:'2026-11-30T00:00:00.000Z',
-      availableAt:'2026-11-30T01:00:00.000Z',
-      retrievedAt:'2026-12-01T08:00:00.000Z',
-      decisionAt:'2026-12-01T09:00:00.000Z',evaluatedAt:timestamp,
-    },
-    rights:{
-      providerId:'offline-fixture',applicableEntityAndRegion:'Synthetic test only',
-      subscriptionTierAndAddOns:'Synthetic fixture',
-      feedsSymbolsAndVenues:['offline:quant:synthetic'],
-      contractOrPermissionReference:'fixture://rights',
-      reviewedAt:'2026-11-30T00:00:00.000Z',
-      validUntil:'2026-12-31T00:00:00.000Z',
-      permissions:{
-        internal_analysis:yes,scientific_research_tdm:unknown,
-        public_display:unknown,api_redistribution:unknown,
-        derived_scoring_research:yes,cache_retention:unknown,export_resale:unknown,
-      },
-      scientificResearchTdm:null,
-    },
-    config:{simulations:100,horizonSteps:16,blockSize:3,confidenceLevels:[0.5,0.9]},
-  };
-};
 const run=(value:QuantResearchRequest)=>ScoringEngineService.inspectQuantResearch(value);
 const blocked=(value:QuantResearchRequest,reason?:string)=>{
   const result=run(value);
@@ -150,4 +116,22 @@ test('T17 Solana unknown mint authority blocks developer research',()=>{
 });
 test('T18 Solana zero pool reserve rejects liquidity metric',()=>{
   assert.throws(()=>ScoringEngineService.inspectSolanaRiskResearch({...risk(),poolTokenReserve:0}));
+});
+
+test('Q6 fixed synthetic Learning review derives only from canonical scorer and cannot authorize publication or sales',()=>{
+  const canonical=run(sample()), review=projectQuantLearningReview();
+  assert.equal(review.state,'LEARNING_REVIEW_CANDIDATE');
+  assert.equal(review.lifecyclePhase,'P5');
+  assert.equal(review.contractVersion,'CAPITAL_AI_IDEA_TO_REVENUE_LIFECYCLE@1');
+  assert.deepEqual(review,projectQuantLearningReview());
+  assert.equal(review.research?.resultSha256,canonical.resultSha256);
+  assert.equal(review.research?.datasetSha256,canonical.datasetSha256);
+  assert.deepEqual(review.research?.terminalReturnQuantiles,canonical.terminalReturnQuantiles);
+  assert.deepEqual(review.research?.maximumDrawdownQuantiles,canonical.maximumDrawdownQuantiles);
+  for(const key of ['publicPublishAllowed','liveSalesAllowed','productionEligible','decisionEligible','scoreEligible','rankEligible','alertEligible'] as const)assert.equal(review[key],false);
+  assert.equal(review.synthetic,true);
+  assert.equal('dataset' in review,false);
+  assert.equal('rights' in review,false);
+  assert.equal('returns' in (review.research ?? {}),false);
+  assert.equal(projectQuantLearningReview.length,0);
 });

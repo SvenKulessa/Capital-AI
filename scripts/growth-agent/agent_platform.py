@@ -21,7 +21,9 @@ SOURCES = {
     "PLATFORM": ("docs/architecture/EXECUTION-FIRST-LANGGRAPH.md",
                  "docs/platform/LANGGRAPH-WORKER-READBACK-20261115.md"),
     "TRUST": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"),
-    "MARKET": ("AGENTS.md",),
+    # The MARKET profile is already shipped in the offline worker and bound
+    # into checkpoint identity; no additional Docker source or authority.
+    "MARKET": ("AGENTS.md", "CAPITAL-AI-MARKET/domain.prompt.json"),
     "GROWTH": ("AGENTS.md",),
     "PRODUCT": ("AGENTS.md",),
 }

@@ -60,7 +60,8 @@
     "targetedInspection": [
       "Instrument/Provider/Zeitschnitt sowie Datenfrische und Replay-Bedingungen",
       "Digest- und lizenzgebundene Derived-Scoring-/Display-/Retention-/Resale-Rechte",
-      "kanonische ScoringEngine, historische Backtest-Runs und offene Market-PRs"
+      "kanonische ScoringEngine, historische Backtest-Runs und offene Market-PRs",
+      "Quant Engine: CAPITAL_AI_QUANT_RESEARCH@1, xorshift32_v1 und block_bootstrap_v1; ausschließlich synthetische Offline-Research über ScoringEngineService"
     ],
     "negativeCasePriorities": [
       "Lookahead/Survivorship-Bias und zeitlich ungeklärte Quellen",
@@ -70,7 +71,8 @@
     "evidenceDeliverables": [
       "Point-in-Time-Quellen- und Rechtelinie",
       "Scoring-/Backtesting-Tests mit klarer Datenfrische",
-      "explizite Blockade unlizenzierter Provideraktivierung"
+      "explizite Blockade unlizenzierter Provideraktivierung",
+      "Quant Engine: SHA256-gebundene Research-Receipts und synthetische Learning-Review-Kandidaten; keine Trading-, Publishing-, Produktions- oder Vertriebsfreigabe"
     ],
     "linkedOrchestrator": "scripts/growth-agent/auto_loop.py",
     "routeSkillsByRegistry": true,
