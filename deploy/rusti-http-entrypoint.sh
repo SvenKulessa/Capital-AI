@@ -31,6 +31,16 @@ case "$before" in
         # No recursion, no data ownership changes; unexpected content stops recovery.
         entries="$(find "$mount" -mindepth 1 -maxdepth 1 -print -quit)" || fail MOUNT_INVENTORY_FAILED
         [ -z "$entries" ] || fail NONEMPTY_MOUNT_REQUIRES_REVIEW
+        # Preserve the original auth/config-before-storage ordering.
+        # Check shape only; the Rust binary independently validates auth and port.
+        [ -n "${RUSTI_HTTP_TOKEN:-}" ] && [ "${#RUSTI_HTTP_TOKEN}" -eq 64 ] || fail INIT_AUTH_CONFIG_INVALID
+        case "$RUSTI_HTTP_TOKEN" in *[!0-9a-fA-F]*) fail INIT_AUTH_CONFIG_INVALID ;; esac
+        case "${PORT:-}" in
+            ""|*[!0-9]*) fail INIT_PORT_INVALID ;;
+        esac
+        # Avoid unbounded arithmetic and octal interpretation in POSIX shell.
+        port_decimal="$(printf '%s' "$PORT" | sed 's/^0*//')"
+        [ -n "$port_decimal" ] && [ "${#port_decimal}" -le 5 ] && [ "$port_decimal" -le 65535 ] || fail INIT_PORT_INVALID
         chmod 0700 "$mount" || fail MOUNT_MODE_CHANGE_FAILED
         chown 10001:10001 "$mount" || fail MOUNT_OWNER_CHANGE_FAILED
         ;;
