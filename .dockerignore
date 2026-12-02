@@ -16,6 +16,7 @@
 !.agents/contracts/
 !.agents/contracts/acode-shared-delivery.json
 !.agents/contracts/drive-artifact-routing.json
+!.agents/contracts/agent-race.json
 !.github/
 !.github/agents/
 !.github/workflows/
@@ -199,6 +200,10 @@
 !scripts/growth/product-channel-intelligence.test.mjs
 !scripts/growth/product-market-research.mjs
 !scripts/growth/product-market-research.test.mjs
+!scripts/growth/agent-race-candidate.mjs
+!scripts/growth/agent-race-candidate.test.mjs
+!scripts/growth/agent-race-distribution.mjs
+!scripts/growth/agent-race-distribution.test.mjs
 !docs/product/
 !docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
 !scripts/growth/growth-intelligence-image-drafts.mjs
@@ -583,6 +588,7 @@
 !supabase/migrations/20261113152000_oauth_client_default_deny.sql
 # Rights-gated MARKET news lifecycle and isolated QA; retain main account-avatar dependencies
 !shared/news-lifecycle.mjs
+!shared/agent-race-mission.mjs
 !shared/news-archive-rights.mjs
 !scripts/growth/news-lifecycle-cli.mjs
 !scripts/growth/news-lifecycle.test.mjs
@@ -620,3 +626,5 @@
 !scripts/growth/viral-content-engine.test.mjs
 !scripts/growth/viral-template-cache.mjs
 !scripts/growth/viral-template-cache.test.mjs
+!scripts/growth/adaptive-product-lifecycle.mjs
+!scripts/growth/adaptive-product-lifecycle.test.mjs

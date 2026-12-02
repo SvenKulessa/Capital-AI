@@ -10,6 +10,7 @@ import os
 import re
 from typing import TypedDict
 from hygiene_lifecycle import observe_handoff, finish_lifecycle
+from healthz_receipt import project_receipt
 
 from domain_profile_binding import BoundDomainTask, REPOSITORY, bind_domain_task, load_domain_profiles
 
@@ -43,6 +44,7 @@ class LoopState(TypedDict, total=False):
     hygiene_baseline: dict | None
     hygiene_lifecycle: dict
     improvement_handoff: dict
+    healthz_receipt: dict | None
 
 
 @dataclass(frozen=True)
@@ -247,7 +249,11 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
             return event(state, "verify_denied", status="BLOCKED", stop_reason="PERMISSION_STOP")
         result = call("verify_runtime", state)
         ok = result.get("verified") is True and result.get("deployed_sha") == state.get("merge_sha")
-        return event(state, "verify_runtime", status="VERIFIED" if ok else "NOT_PROVEN")
+        # Only allowlisted evidence crosses the private graph checkpoint boundary.
+        receipt = result.get("healthz_receipt")
+        projected = project_receipt(receipt, receipt.get("requestId"), state.get("merge_sha")) if isinstance(receipt, dict) else None
+        return event(state, "verify_runtime", status="VERIFIED" if ok else "NOT_PROVEN",
+                     healthz_receipt=projected)
 
     def after_analyze(s):
         if s["status"] == "BLOCKED":

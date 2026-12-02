@@ -2,8 +2,8 @@ FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43dd
 LABEL org.opencontainers.image.source=https://github.com/SvenKulessa/Capital-AI
 # Use patched OpenSSL, zlib and libxml2 packages from stable Alpine 3.24.
 # One crypto-base layer supplies build, production-deps and runtime; no edge repositories.
-# Fail closed when patched OpenSSL or libxml2 (including CVE-2026-11979) is unavailable.
-RUN apk add --no-cache 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' 'zlib>=1.4-r0' 'libxml2>=2.13.9-r5' \
+# Fail closed when stable Alpine patches for CVE-2026-124709 / CVE-2026-107493 or CVE-2026-11979 are unavailable.
+RUN apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' 'zlib>=1.4-r0' 'libxml2>=2.13.9-r5' \
     && apk info -v zlib libcrypto3 libssl3 libxml2
 
 FROM crypto-base AS build
@@ -144,6 +144,9 @@ COPY scripts/media ./scripts/media
 COPY scripts/growth/visual-export.mjs scripts/growth/visual-export-integration.test.mjs ./scripts/growth/
 COPY scripts/growth/growth-intelligence-image-drafts.mjs scripts/growth/growth-intelligence-image-drafts.test.mjs scripts/growth/growth-intelligence-drafts.mjs scripts/growth/growth-intelligence-drafts.test.mjs scripts/growth/next-round-planner.mjs scripts/growth/next-round-planner.test.mjs ./scripts/growth/
 COPY scripts/growth/product-channel-intelligence.mjs scripts/growth/product-channel-intelligence.test.mjs scripts/growth/product-market-research.mjs scripts/growth/product-market-research.test.mjs ./scripts/growth/
+COPY scripts/growth/adaptive-product-lifecycle.mjs scripts/growth/adaptive-product-lifecycle.test.mjs ./scripts/growth/
+COPY scripts/growth/agent-race-candidate.mjs scripts/growth/agent-race-candidate.test.mjs scripts/growth/agent-race-distribution.mjs scripts/growth/agent-race-distribution.test.mjs ./scripts/growth/
+COPY .agents/contracts/agent-race.json ./.agents/contracts/
 COPY docs/product/MONETIZABLE-PRODUCT-REGISTRY.md ./docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
 # Offline branded-context drafts and tests (alongside canonical Growth image drafts).
 COPY scripts/growth/brand-kit-graph-drafts.mjs scripts/growth/brand-kit-graph-drafts.test.mjs ./scripts/growth/
@@ -195,7 +198,7 @@ COPY scripts/independent-review-manifest.mjs scripts/independent-review-manifest
 # The root npm test suite includes picomatch runtime isolation checks in this build stage.
 COPY scripts/picomatch-runtime-isolation.test.mjs ./scripts/
 COPY scripts/social-hub-navigation.test.mjs ./scripts/
-RUN --network=none node --test server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs \
+RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mjs server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs \
     && node --test src/components/buddyFrontendPrompt.test.mjs scripts/daily-dependency-watch.test.mjs scripts/static-legal-routes.test.mjs server/google-analytics-readback.test.mjs server/evidence-dashboard-readback.test.mjs server/repository-tool-catalog.test.mjs server/tool-update-discovery.test.mjs server/tool-catalog-assessment.test.mjs \
     && node --test scripts/mail-templates.test.mjs server/mta-sts.test.mjs server/well-known.test.mjs server/auth-security.test.mjs server/account-avatar.test.mjs scripts/supabase-auth-config.test.mjs scripts/seo-content-manifest.test.mjs scripts/seo-source-provenance-drift.test.mjs \
     && node --test scripts/seo-production-readback.test.mjs \
@@ -206,6 +209,7 @@ RUN --network=none node --test server/buddy-gemini-byok.test.mjs server/profile-
     && node --test server/user-provider-vault.test.mjs server/user-analysis-bindings.test.mjs server/private-provider-query.test.mjs server/provider-query-state.test.mjs server/kraken-order-dry-run.test.mjs server/uniswap-trading.test.mjs scripts/stripe-catalog-readback.test.mjs scripts/stripe-three-purchase-e2e.test.mjs scripts/benchmark-ledger-migration.test.mjs scripts/benchmark-cost-calibration.test.mjs \
     && node --import tsx --test server/advisor-security.test.mjs scripts/blueprint-evidence-contract.test.mjs \
     && node --import tsx --test scripts/merge-milestone.test.mjs scripts/growth/pr-merge-social-batch.test.mjs scripts/growth/firecrawl-client.test.mjs \
+    && node --test scripts/growth/agent-race-distribution.test.mjs \
     && node --test scripts/branding-assets.test.mjs \
     && CAPITAL_AI_REQUIRE_INSTALLED_LICENSE_EVIDENCE=true node --test scripts/license-evidence.test.mjs \
     && node scripts/license-evidence.mjs \

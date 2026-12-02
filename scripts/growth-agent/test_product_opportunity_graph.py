@@ -468,5 +468,47 @@ class VisualReviewTests(unittest.TestCase):
         self.assertIsNone(blocked["metrics"])
 
 
+class VisualProductionTests(VisualReviewTests):
+    def run_fixture(self, producer):
+        import tempfile
+        with tempfile.TemporaryDirectory() as parent:
+            run, receipt = graph.run_visual_production(Path(parent), producer)
+            self.assertTrue((run / "run-receipt.json").is_file())
+            self.assertTrue((run / "graph-report.json").is_file())
+            for a in receipt["attempts"]:
+                import hashlib
+                self.assertEqual(hashlib.sha256((run / ("attempt-" + str(a["attempt"])) / "outcome.json").read_bytes()).hexdigest(), a["receiptSha256"])
+            return receipt
+
+    def test_timeout_retry_is_bounded_and_documented(self):
+        import subprocess
+        calls = []
+        def producer(directory):
+            calls.append(directory)
+            if len(calls) == 1:
+                raise subprocess.TimeoutExpired("synthetic", 60)
+            return self.fixture()
+        r = self.run_fixture(producer)
+        self.assertEqual(r["status"], "DRAFT_COMPLETE")
+        self.assertEqual(r["repairCycles"], 1)
+        self.assertEqual(r["failedAttempts"], 1)
+        self.assertEqual(r["savedBytes"], 800)
+        self.assertIsNone(r["manualTimeSavedMs"])
+        self.assertFalse(r["publicPublishAllowed"])
+
+    def test_exhaustion_and_trust_failures_do_not_promote(self):
+        import subprocess
+        def timeout(_):
+            raise subprocess.TimeoutExpired("synthetic", 60)
+        r = self.run_fixture(timeout)
+        self.assertEqual(r["status"], "FAILED")
+        self.assertEqual(len(r["attempts"]), 2)
+        self.assertIsNone(r["metrics"])
+        r = self.run_fixture(lambda _: {**self.fixture(), "publicPublishAllowed": True})
+        self.assertEqual(r["status"], "FAILED")
+        self.assertEqual(len(r["attempts"]), 1)
+        self.assertEqual(r["attempts"][0]["reason"], "TRUST_QUALITY_BLOCKED")
+
+
 if __name__ == "__main__":
     unittest.main()
