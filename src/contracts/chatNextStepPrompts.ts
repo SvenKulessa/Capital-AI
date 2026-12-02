@@ -1,5 +1,7 @@
 /** Deterministic, non-authorizing follow-up prompts for CAPITAL-AI's first-party chat windows. */
 import skillRegistry from '../../.agents/skills/registry.json' with { type: 'json' };
+import appProfile from '../../.agents/app.prompt.json' with { type: 'json' };
+import { parseChatCommand } from './chatCommandRouting.mjs';
 
 export type ChatDomain = 'PRODUCT' | 'MARKET' | 'PLATFORM' | 'TRUST' | 'GROWTH';
 export const CHAT_BRAND = skillRegistry.promptContracts.presentation;
@@ -78,6 +80,10 @@ export function buildChatFollowUps(input: string, hint?: ChatDomain): ChatFollow
   const task = redactTask(input);
   if (!task) return [];
   const domain = classifyChatDomain(task, hint);
+  const commands = appProfile.chatCommandRouting.commands;
+  const commandRoute = parseChatCommand(task, appProfile.chatCommandRouting);
+  const planOnly = commandRoute?.mode === 'PLAN_ONLY';
+  const healthOnly = commandRoute?.kind === 'healthz';
   const owner = skillRegistry.domains[domain];
   const registered = skillRegistry.skillGovernance as Record<string, { domainOwner: string }>;
   const taskSkills = signals(task, skillRegistry.taskSkillRouting.signals);
@@ -100,13 +106,15 @@ export function buildChatFollowUps(input: string, hint?: ChatDomain): ChatFollow
   const council = 'Multi-Agent-Rat: ORCHESTRATOR/' + domain + ', TRUST/SECURITY, QUALITY und – falls fachlich erforderlich – PLATFORM, PRODUCT, MARKET oder GROWTH. Alle Rollen besitzen nur tatsächlich verfügbare Toolrechte. ';
   const orchestration = 'Nutze die bestehende LangGraph-Referenz scripts/growth-agent/auto_loop.py mit ANALYZED → IMPLEMENTED → TESTED → MERGE_READY → MERGED → DEPLOYED → VERIFIED und höchstens zwei begründeten Reparaturschleifen. Für reine Prüfaufträge bleibt der Ablauf read-only. ';
   const source = 'Prüfe aktuelle Root-AGENTS.md (SOLO_MAINTAINER_FLOW@2) sowie diese registrierten Skills nach fachlicher Relevanz: ' + files.join(', ') + '. Verwende nur tatsächlich installierte/verbundene Apps und Connectoren; keine angenommenen Berechtigungen. ';
-  const limits = 'Keine neuen Kosten, Credentials, produktiven Datenmutationen, Rechtefreigaben oder Veröffentlichungen ohne erforderliche Autorisierung. Kein Merge ohne aktuellen Head/Main, GitHub-Rulesets, Docker Security Gate und Domain Governance. Berichte echte SHAs, Run-IDs, Exit-Codes und VERIFIED/BLOCKED/NOT_PROVEN.';
+  const limits = 'Keine neuen Kosten, Credentials, produktiven Datenmutationen, Rechtefreigaben oder Veröffentlichungen ohne erforderliche Autorisierung. Kein Merge ohne aktuellen Head/Main, GitHub-Rulesets, Docker Security Gate und Domain Governance. Berichte echte SHAs, Run-IDs, Exit-Codes und VERIFIED/BLOCKED/NOT_PROVEN. Explizite HOLDs, Budgets, PLAN_ONLY und READ_ONLY bleiben bindend. Slash-Labels vergeben keine Rechte.';
   const taskLine = 'Aufgabe: ' + task + '. ';
   const readonlyNoun = /\b(?:implement|bau|entwickel|integrier|erstell)\w*\s+(?:(?:einen|eine|das|den|neuen|sicheren)\s+){0,2}read[- ]?only\s+(?:adapter|client|connector|service|datenzugang|schnittstelle)\b/i.test(task);
   const explicitReadOnly = /\bnur\s+(?:lesend|pr[üu]fen|analysieren|ansehen|auditieren)\b|\bkeine\s+(?:code[ -]?)?(?:[äa]nderungen|mutationen)\b|\bnicht\s+(?:implementieren|reparieren|[äa]ndern)\b/i.test(task);
-  const readOnly = explicitReadOnly || (/\bread[- ]?only\b/i.test(task) && !readonlyNoun);
+  const readOnly = commandRoute?.mode === 'READ_ONLY' || planOnly || explicitReadOnly || (/\bread[- ]?only\b/i.test(task) && !readonlyNoun);
   const engineering = !readOnly && /\b(?:implement|reparier|beheb|fix|integrier|deploy|merge|entwickel|erstell|ändere|aendere)\w*/i.test(task);
-  const execution = readOnly
+  const execution = planOnly
+    ? 'Plane ausschließlich im bestehenden Scope, ohne Implementation, Dispatch, Merge oder Deployment; erhalte alle Freigabegrenzen und prüfe fehlende Evidence. '
+    : readOnly
     ? 'Untersuche ausschließlich read-only und dokumentiere reproduzierbare Befunde, CI, Risiken und den kleinsten autorisierbaren Reparaturvorschlag; keine Änderungen, Merges oder Deployments. '
     : engineering
       ? 'Reproduziere den konkreten Fehler, implementiere den kleinsten sicheren Fix im bestehenden Scope, führe Negativtests und vorhandene CI durch; bei belegter Mergefreigabe regulär squash-mergen. '
@@ -118,15 +126,22 @@ export function buildChatFollowUps(input: string, hint?: ChatDomain): ChatFollow
     motif: audit ? CHAT_BRAND.perspectives.INDEPENDENT_QUALITY.motif : design.motif });
   const visual = 'Verwende den nicht autorisierenden Universe-7-Agentenvertrag promptContracts.presentation aus der Skill-Registry: ' + design.id + '. Zeige bei komplexen Aufgaben passende Architektur-, Evidence- und Entscheidungsvisuals; Status durch Text, keine Live-Behauptung aus Vorschau. Nach Abschluss einen evidenzbasierten versionierten Folgeprompt anbieten. ';
   const base = taskLine + source + council + orchestration + socialClause + ' ' + visual;
+  // Copy-only slash labels: one canonical intent plus at most one familiar, relevant focus alias.
+  const focus = (tag: string) => Object.hasOwn(appProfile.chatCommandRouting.aliases, tag) ? ' ' + tag : '';
+  const executionCommand = planOnly ? commands.plan : healthOnly ? commands.healthz : readOnly ? commands.audit
+    : commandRoute?.resumeRequested ? commands.resume : commands.execute;
+  const executionPrefix = executionCommand + (domain === 'TRUST' && !healthOnly ? focus('/security') : '') + ' · ';
+  const auditPrefix = commands.audit + focus(domain === 'TRUST' ? '/security' : '/quality') + ' · ';
+  const verifyPrefix = (social && !readOnly ? commands.plan + focus('/analyze-data') : commands.audit + focus('/verify')) + ' · ';
   return [
-    { id: 'execute', label: readOnly ? 'Read-only prüfen und belegen' : engineering ? 'Fehler beheben und validieren' : 'Aufgabe strukturiert ausführen',
-      prompt: base + execution + limits, skills, domain, brand: brand() },
+    { id: 'execute', label: planOnly ? 'Plan und Entscheidungen vorbereiten' : readOnly ? 'Read-only prüfen und belegen' : engineering ? 'Fehler beheben und validieren' : 'Aufgabe strukturiert ausführen',
+      prompt: executionPrefix + base + execution + limits, skills, domain, brand: brand() },
     { id: 'audit', label: 'Unabhängige Qualitätsprüfung',
-      prompt: base + 'Prüfe ausschließlich read-only Risiken, Accessibility und Trust Boundaries, tatsächliche CI/CodeQL-/Runtime-Evidence sowie fehlende Nachweise; keine Mutationen, Merges oder Deployments. ' + limits, skills, domain, brand: brand(true) },
+      prompt: auditPrefix + base + 'Prüfe ausschließlich read-only Risiken, Accessibility und Trust Boundaries, tatsächliche CI/CodeQL-/Runtime-Evidence sowie fehlende Nachweise; keine Mutationen, Merges oder Deployments. ' + limits, skills, domain, brand: brand(true) },
     { id: 'verify', label: social ? 'Social-Engine-Entwurf und Wirkung' : 'Integration und Wirkung prüfen',
-      prompt: base + (social
+      prompt: verifyPrefix + base + (social && !readOnly
         ? 'Erstelle einen rechtlich und fachlich prüfbaren Content-/Attribution-Entwurf für die bestehende Social Content Engine und benenne fehlende Owner-/Medien-/Kostenfreigaben. '
-        : 'Prüfe Integration, Bedienbarkeit bei 320/390/1440 CSS-Pixeln, reale Wirkung und Recovery im bestehenden Produktpfad; trenne Demo von Live-Evidence. ')
+        : 'Prüfe ausschließlich read-only Integration, Bedienbarkeit bei 320/390/1440 CSS-Pixeln, reale Wirkung und Recovery im bestehenden Produktpfad; trenne Demo von Live-Evidence. ')
         + limits, skills, domain, brand: brand() },
   ];
 }
