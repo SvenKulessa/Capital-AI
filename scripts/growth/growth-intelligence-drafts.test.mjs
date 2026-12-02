@@ -296,3 +296,11 @@ test('direct Instagram Meta HTTP 400 errors are isolated and sanitized',async()=
 import './agent-race-distribution.test.mjs';
 
 test('Agent Race uses the existing Growth product projection without publication authority',()=>{const b=buildGrowthIntelligenceDraftBundle();assert.equal(b.productToMarket.products.find(p=>p.id==='agent-race').profile,'agentRace');assert.equal(b.agentRaceDistribution.state,'DRAFT_ONLY');assert.equal(b.agentRaceDistribution.providerCalls,0);assert.equal(b.agentRaceDistribution.liveMetrics,null);});
+
+import {runDistributionReview} from './growth-intelligence-drafts.mjs';
+test('existing Growth entrypoint builds its own canonical catalog and denies imported current authority',()=>{
+ const input={asOf:'2026-12-02',previousCatalog:null,inventory:null,expectedMainSha:null};
+ const a=runDistributionReview(input);assert.equal(a.metrics.added,a.metrics.channels);assert.equal(a.sourceAuthentication,'NOT_PROVEN');assert.equal(a.publicPublishAllowed,false);
+ assert.deepEqual(runDistributionReview(input),a);
+ assert.throws(()=>runDistributionReview({...input,currentCatalog:{publicationAllowed:true}}));
+});
