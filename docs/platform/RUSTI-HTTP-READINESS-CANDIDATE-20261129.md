@@ -50,3 +50,77 @@ locked dependency/security/isolated restart workflow. This change does not
 provision a resource, change a secret, alter the Blueprint, or trigger a
 manual deployment. Source: Render MCP build/deploy/log readbacks in this
 task; code and tests in the same commit.
+
+## Render-native maintenance candidate — 2026-12-02
+
+Evidence baseline: main `1a850df9215317e5a63b341d4eb8b5801d5ae8b7`,
+service `srv-dc83ipnlot8c73fc3pag`, disk `dsk-dc83ipvlot8c73fc3q0g`,
+deploy `dep-dc844rbm8hqs73e4hj6g`: build succeeded, startup blocked
+by PERSISTENT_MOUNT_PERMISSIONS_DENIED, exit 1. Actual UID/GID/mode and
+disk contents are NOT_PROVEN. Do not remove/recreate the disk or change
+the private service, instance count, plan, region, provider mode or token.
+
+Use Render-managed SSH/Shell, CLI and the existing MCP/API control plane.
+Render requires shell utilities and a private ~/.ssh directory for a
+non-root Docker user; minimal scratch/distroless images do not support
+its shell. Disks are accessible only on the service instance at runtime,
+not build, pre-deploy or one-off jobs. The initial deploy hook is too late
+for this failure. Official references: https://render.com/docs/ssh ,
+https://render.com/docs/disks , https://render.com/docs/docker ,
+https://render.com/docs/blueprint-spec .
+
+The candidate replaces the final scratch stage with digest-pinned
+Alpine 3.24.4 (official multi-platform index), uses the existing security
+floor and scans the actual OS packages in the existing CI. Default Docker
+user stays 10001:10001 with /bin/sh and a 0700 /home/rusti/.ssh. No SSH
+server or public port is added. Code/entrypoint are root-owned 0555.
+Rust dependencies, offline mode, bearer auth, mount and SQLite checks
+are unchanged. Render SSH and SFTP live capability is NOT_PROVEN until
+the running service is verified. No private key or token enters Git,
+logs or an ACOPY receipt; use existing owner-authorized SSH identity.
+ACOPY LOCAL_INBOX_ONLY remains in effect; no remote transfer activation.
+
+### Explicit exceptional recovery (not normal runtime)
+
+There is no automatic chown/chmod in the normal non-root mode. The
+temporary maintenance build requires both a reviewed build argument
+RUSTI_RUNTIME_USER=0:0 and an explicit runtime environment value
+RUSTI_STORAGE_INIT=repair-empty-mount-v1. Render translates non-secret
+environment variables to Docker build args as documented. Do not set
+either on the service until required checks, independent security review,
+backup/empty-disk admission, owner scope and incremental build cost
+are proven. The root image configuration is temporary and must not be
+treated as a permanent SSH or deployment solution. Do not unlock root
+for SSH. The script confirms the exact runtime mount and non-symlink
+ancestry; only an already admitted mount or an empty root-owned mount
+with mode 0700/0750/0755 is accepted. Unexpected content, including any
+unexpected filesystem metadata, blocks recovery without recursive
+changes, deletions, or copying data. Only the exact empty mount directory
+can be changed to 10001:10001 / 0700. No application listener opens as
+root: exec su-exec drops to UID/GID 10001 and then the original Rust
+startup performs unchanged store/auth checks. A partial failure must
+be inspected, not retried blindly.
+
+Recovery sequence after approval: preserve the disk and read the
+current Render configuration and cost ledger; deploy the reviewed commit
+once with the two explicit values, check the sanitized storage-init and
+offline_http_ready receipts, exact source SHA, and internal health.
+Then restore RUSTI_RUNTIME_USER=10001:10001 and RUSTI_STORAGE_INIT to
+empty (or remove both keys through the authorized UI/API), redeploy the
+same reviewed code and verify non-root image metadata and PID 1,
+authorized Render SSH, internal /healthz and authenticated /v1/status,
+restart persistence and resource metrics. Render CLI/API/MCP readbacks
+are complementary; MCP does not provide an arbitrary SSH executor.
+No direct production Git mutation, no new SSH key without owner
+authorization, no RAG/LangGraph persistence claim from the readiness
+counter alone. Rollback: disable recovery variables and revert the
+scoped commit through existing gates; preserve disk and inspect
+metadata/backup before any recovery action. NATS/Valkey/provider and
+commercial activation HOLDs remain. If the mount is not admitted, use
+Render support with sanitized mount evidence instead of weakening guards.
+
+Existing synthetic CI must verify non-root shell prerequisites, denial
+without explicit recovery opt-in, denial without a mount, denial for a
+nonempty mount, exact mount repair, PID 1 effective UID/GID and capability
+drop, existing authentication/negative/restart tests, OCI scan and SBOM.
+No runtime/CI success is asserted by this design receipt.
