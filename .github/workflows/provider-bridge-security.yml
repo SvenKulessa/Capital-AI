@@ -191,7 +191,11 @@ jobs:
             --ignorefile /dev/null --scanners license --license-full \
             --format json --exit-code 0 > provider-bridge-evidence/provider-bridge-licenses.json
           sha256sum services/provider-bridge-rs/Cargo.lock > provider-bridge-evidence/cargo-lock.sha256
-          docker image inspect --format '{{.Id}}' capital-ai-provider-bridge:${{ github.sha }} > provider-bridge-evidence/image-id.txt
+          docker image inspect --format '{{.Id}}' capital-ai-provider-bridge:${{ github.sha }} > provider-bridge-evidence/docker-inspect-id.txt
+          node scripts/docker-archive-config.mjs provider-bridge-evidence/provider-bridge-image.tar > provider-bridge-evidence/image-id.txt
+          test "$(jq -er '.Metadata.ImageID' provider-bridge-evidence/provider-bridge-image.json)" = "$(cat provider-bridge-evidence/image-id.txt)"
+          echo "OCI_CONFIG_IDENTITY=VERIFIED"
+          echo "DOCKER_INSPECT_ID=DIAGNOSTIC_ONLY"
 
       - name: Require reviewed tracked lock for final acceptance
         run: |
