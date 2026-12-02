@@ -10,14 +10,14 @@ docker build --build-arg RUSTI_SOURCE_SHA="$GITHUB_SHA" --file deploy/Dockerfile
 test "$(docker image inspect --format '{{.Config.User}}' "$image")" = 10001:10001
 token="$(printf 'ab%.0s' {1..32})"
 # Render-managed shell prerequisites: no SSH server, private home, root-owned code.
-docker run --rm --network none --read-only --entrypoint /bin/sh "$image" -c '
+docker run --rm --network none --read-only --entrypoint /bin/sh "$image" -ec '
   test "$(id -u):$(id -g)" = 10001:10001
   test "$HOME" = /home/rusti
   test "$(stat -c "%u:%g:%a" "$HOME/.ssh")" = 10001:10001:700
   test "$(stat -c "%u:%g:%a" /usr/local/bin/capital-ai-rusti-http)" = 0:0:555
   test ! -w /usr/local/bin/rusti-http-entrypoint
   test ! -u "$(command -v su-exec)"
-  ! command -v sshd
+  if command -v sshd >/dev/null 2>&1; then exit 1; fi
 '
 # Use only a synthetic empty bind mount. The default image remains non-root.
 recovery="$dir/recovery"
@@ -43,7 +43,7 @@ expect_init_failure NONEMPTY_MOUNT_REQUIRES_REVIEW --user 0:0 -e RUSTI_STORAGE_I
 test "$(sudo stat -c '%u:%g:%a' "$recovery")" = 0:0:755
 test -f "$recovery/sentinel"
 sudo rm "$recovery/sentinel"
-docker run -d --name "$name" --user 0:0 --network none --read-only --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --memory 512m --cpus 0.5 --pids-limit 64 --mount "type=bind,src=$recovery,dst=/var/lib/capital-ai-agent" -e RUSTI_STORAGE_INIT=repair-empty-mount-v1 -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" "$image" >/dev/null
+docker run -d --name "$name" --user 0:0 --network none --read-only --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges --memory 512m --cpus 0.5 --pids-limit 64 --mount "type=bind,src=$recovery,dst=/var/lib/capital-ai-agent" -e RUSTI_STORAGE_INIT=repair-empty-mount-v1 -e PORT=8080 -e RUSTI_HTTP_TOKEN="$token" "$image" >/dev/null
 for attempt in $(seq 1 30); do
   if docker logs "$name" 2>&1 | grep -q '"event":"offline_http_ready"'; then break; fi
   sleep 1
@@ -60,7 +60,9 @@ docker exec --user 10001:10001 "$name" cat /proc/1/status | awk '
   /^Uid:/ { uid=($2==10001 && $3==10001 && $4==10001 && $5==10001) }
   /^Gid:/ { gid=($2==10001 && $3==10001 && $4==10001 && $5==10001) }
   /^CapEff:/ { cap=($2=="0000000000000000") }
-  END { exit !(uid && gid && cap) }'
+  /^CapPrm:/ { prm=($2=="0000000000000000") }
+  /^NoNewPrivs:/ { nnp=($2==1) }
+  END { exit !(uid && gid && cap && prm && nnp) }'
 test "$(sudo stat -c '%u:%g:%a' "$recovery")" = 10001:10001:700
 docker stop --time 5 "$name" >/dev/null
 test "$(docker inspect --format '{{.State.ExitCode}}' "$name")" = 0
