@@ -72,7 +72,7 @@ def comparable_quant_review(envelope):
 
 
 def make_quant_observer(db, *, owner_scope, receipt_reader, review_source, api_factory,
-                        trust_key, quality_key, clock):
+                        trust_key, quality_key, clock, candidate_transfer=None):
     """Use the same existing observer, delivery and checkpoint flow; no host activation."""
     from improvement_delivery import make_observer
     verifier = quant_verifier(owner_scope=owner_scope, receipt_reader=receipt_reader,
@@ -87,4 +87,4 @@ def make_quant_observer(db, *, owner_scope, receipt_reader, review_source, api_f
         return day, envelope
     return make_observer(db, scope=verifier.scope, completion_verifier=verifier,
                          review_source=review, api_factory=api_factory, trust_key=trust_key,
-                         quality_key=quality_key, clock=clock)
+                         quality_key=quality_key, clock=clock, candidate_transfer=candidate_transfer)

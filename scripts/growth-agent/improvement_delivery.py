@@ -56,6 +56,10 @@ def verify_review(envelope, *, trust_key, quality_key, scope, cycle, cycle_day, 
 def evaluate(envelope, *, compare, **binding):
     """Use the existing benchmark/hygiene comparator; return no merge authority."""
     p = verify_review(envelope, **binding)
+    from improvement_quant import TASK_CLASS, comparable_quant_review
+    if any(type(report) is dict and (report.get('taskClass') == TASK_CLASS or 'quantEvidence' in report)
+           for report in (p['baseline'], p['benchmark'])) and not comparable_quant_review(envelope):
+        return {'action': 'HOLD', 'plan': None}
     result = compare(p['baseline'], p['benchmark'], hard_gates=p['hard_gates'],
                      comparison_verified=True, hygiene=p['hygiene'], already_merged=p['mode']=='revert',
                      rollback_authorized=p['rollback_authorized'])
@@ -152,7 +156,7 @@ def _revert_candidate(api, p, existing_sha=None):
     return existing_sha
 
 
-def handoff(envelope, *, api, compare, **binding):
+def handoff(envelope, *, api, compare, candidate_transfer=None, **binding):
     """GET-first draft handoff; existing checkpoint lock serializes trusted callers."""
     result = evaluate(envelope, compare=compare, **binding)
     p = result['plan']
@@ -174,6 +178,10 @@ def handoff(envelope, *, api, compare, **binding):
         raise ValueError('stale main')
     if p['mode'] == 'improve':
         target = p['candidate']
+        if not existing and ref is None and candidate_transfer is not None:
+            if api('GET', '/git/commits/' + target, missing_ok=True) is None:
+                if candidate_transfer(api, p) != target:
+                    raise ValueError('candidate transfer did not preserve reviewed SHA')
         _commit(api, target, p['base'])
         _exact_diff(api, p['base'], target, p['paths'], statuses=('modified', 'added'))
     else:
@@ -292,9 +300,9 @@ class GitHubApp:
         return json.loads(raw)
 
     def __call__(self, method, path, body=None, missing_ok=False):
-        read = r'/(?:git/ref/heads/(?:main|capital-ai-platform/improvement-(?:improve|revert)-[a-f0-9]{64}-[0-9]{8})|git/(?:commits|trees)/[a-f0-9]{40}|compare/[a-f0-9]{40}\.\.\.[a-f0-9]{40}|pulls\?state=all&head=SvenKulessa:capital-ai-platform/improvement-(?:improve|revert)-[a-f0-9]{64}-[0-9]{8}&per_page=100|(?:pulls|issues|milestones)/[1-9][0-9]*|milestones\?state=all&per_page=100&page=(?:[1-9]|1[0-9]|20))'
+        read = r'/(?:git/ref/heads/(?:main|capital-ai-platform/improvement-(?:improve|revert)-[a-f0-9]{64}-[0-9]{8})|git/(?:commits|trees|blobs)/[a-f0-9]{40}|compare/[a-f0-9]{40}\.\.\.[a-f0-9]{40}|pulls\?state=all&head=SvenKulessa:capital-ai-platform/improvement-(?:improve|revert)-[a-f0-9]{64}-[0-9]{8}&per_page=100|(?:pulls|issues|milestones)/[1-9][0-9]*|milestones\?state=all&per_page=100&page=(?:[1-9]|1[0-9]|20))'
         allowed = (method == 'GET' and body is None and re.fullmatch(read, path)
-                   or method == 'POST' and path in ('/git/refs','/git/trees','/git/commits','/pulls','/milestones')
+                   or method == 'POST' and path in ('/git/refs','/git/trees','/git/commits','/git/blobs','/pulls','/milestones')
                    or method == 'PATCH' and re.fullmatch(r'/issues/[1-9][0-9]*', path))
         if not allowed:
             raise ValueError('endpoint not allowed')
@@ -305,10 +313,32 @@ class GitHubApp:
                            or any(x in ('', '.', '..') for x in e['path'].split('/')) or e['mode'] != '100644'
                            or e['type'] != 'blob' or not SHA.fullmatch(e['sha']) for e in body['tree'])):
                 raise ValueError('tree mutation scope invalid')
+        if method == 'POST' and path == '/git/blobs':
+            import base64
+            if (type(body) is not dict or set(body) != {'content','encoding'} or body['encoding'] != 'base64'
+                    or type(body['content']) is not str or len(body['content']) > 174764):
+                raise ValueError('blob mutation scope invalid')
+            data = base64.b64decode(body['content'], validate=True)
+            if not 1 <= len(data) <= 131072 or b'\0' in data:
+                raise ValueError('blob mutation size or encoding invalid')
+            data.decode('utf-8','strict')
         if method == 'POST' and path == '/git/commits':
-            if (type(body) is not dict or set(body) != {'message','tree','parents'} or not SHA.fullmatch(body['tree'])
-                    or type(body['parents']) is not list or len(body['parents']) != 1 or not SHA.fullmatch(body['parents'][0])
-                    or not re.fullmatch(r'\[CAPITAL-AI-PLATFORM\] Revert improvement [a-f0-9]{64}', body['message'])):
+            if (type(body) is not dict or not isinstance(body.get('tree'), str) or not SHA.fullmatch(body['tree'])
+                    or type(body.get('parents')) is not list or len(body['parents']) != 1
+                    or not isinstance(body['parents'][0], str) or not SHA.fullmatch(body['parents'][0])
+                    or not isinstance(body.get('message'), str)):
+                raise ValueError('commit mutation scope invalid')
+            revert = (set(body) == {'message','tree','parents'}
+                      and re.fullmatch(r'\[CAPITAL-AI-PLATFORM\] Revert improvement [a-f0-9]{64}', body['message']))
+            improve = (set(body) == {'message','tree','parents','author','committer'}
+                       and re.fullmatch(r'\[CAPITAL-AI-PLATFORM\] Improvement candidate [a-f0-9]{64} batch [a-f0-9]{64}', body['message'])
+                       and type(body['author']) is dict and body['author'] == body['committer']
+                       and set(body['author']) == {'name','email','date'}
+                       and body['author']['name'] == 'Capital-AI Improvement'
+                       and body['author']['email'] == 'improvement@capital-ai.invalid'
+                       and isinstance(body['author']['date'], str)
+                       and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00Z', body['author']['date']))
+            if not (revert or improve):
                 raise ValueError('commit mutation scope invalid')
         if method == 'POST' and path == '/git/refs' and (type(body) is not dict or set(body) != {'ref','sha'}
                 or not re.fullmatch(r'refs/heads/capital-ai-platform/improvement-(?:improve|revert)-[a-f0-9]{64}-[0-9]{8}', body['ref'])
@@ -325,7 +355,7 @@ class GitHubApp:
         return self._request(method, '/repos/' + REPO + path, body, missing_ok)
 
 
-def deliver_pending(db, envelope, *, api, trust_key, quality_key, scope, cycle_day, now):
+def deliver_pending(db, envelope, *, api, trust_key, quality_key, scope, cycle_day, now, candidate_transfer=None):
     """Existing private ledger + comparator + App handoff; acknowledge only after readback."""
     from improvement import next_pending, acknowledge
     from improvement_handoff import compare_reports
@@ -336,7 +366,7 @@ def deliver_pending(db, envelope, *, api, trust_key, quality_key, scope, cycle_d
     digest = pending_batch_digest(db, scope=scope, cycle_id=cycle)
     result = handoff(envelope, api=api, compare=compare_reports, trust_key=trust_key,
                      quality_key=quality_key, scope=scope, cycle=cycle, cycle_day=cycle_day, now=now,
-                     batch_digest=digest)
+                     batch_digest=digest, candidate_transfer=candidate_transfer)
     if result['status'] in ('DRAFT_PR_CREATED', 'PR_EXISTS'):
         mid = milestone_for_pr(api, cycle=cycle, number=result['pr'])
         if not acknowledge(db, scope, cycle, readback_verified=True):
@@ -345,7 +375,7 @@ def deliver_pending(db, envelope, *, api, trust_key, quality_key, scope, cycle_d
     return result
 
 
-def make_observer(db, *, scope, completion_verifier, review_source, api_factory, trust_key, quality_key, clock):
+def make_observer(db, *, scope, completion_verifier, review_source, api_factory, trust_key, quality_key, clock, candidate_transfer=None):
     """Existing execute_durable callback; trusted host supplies private serialized ledger.
 
     review_source returns (cycle_day, signed review) for an already generated and
@@ -370,7 +400,8 @@ def make_observer(db, *, scope, completion_verifier, review_source, api_factory,
         if decision['plan'] is None:
             return event
         result = deliver_pending(db, envelope, api=api_factory(), trust_key=trust_key,
-                                 quality_key=quality_key, scope=scope, cycle_day=day, now=int(clock()))
+                                 quality_key=quality_key, scope=scope, cycle_day=day, now=int(clock()),
+                                 candidate_transfer=candidate_transfer)
         if result['status'] in ('DRAFT_PR_CREATED', 'PR_EXISTS'):
             return {'status':'RECORDED', 'cycle_id':None}
         return event

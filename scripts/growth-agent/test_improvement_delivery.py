@@ -67,6 +67,31 @@ class DeliveryTests(unittest.TestCase):
         with self.assertRaises(ValueError): verify_review(envelope(), **{**BIND,'cycle':'f'*64})
     def test_governance_path_denied(self):
         with self.assertRaises(ValueError): verify_review(envelope(paths=['AGENTS.md',PATHS[1]]), **BIND)
+    def test_generic_delivery_cannot_bypass_quant_comparison(self):
+        app=FakeApp()
+        r=envelope(baseline={'taskClass':'quant-research'}, benchmark={'taskClass':'quant-research'})
+        self.assertEqual(handoff(r,api=app,compare=compare,**BIND)['status'],'HOLD')
+        self.assertEqual(app.writes,[])
+
+    def test_candidate_transfer_precedes_ref_and_preserves_sha(self):
+        class MissingApp(FakeApp):
+            available=False
+            def __call__(self,method,path,body=None,missing_ok=False):
+                if method=='GET' and path.startswith('/git/commits/') and not self.available:
+                    return None
+                return super().__call__(method,path,body,missing_ok)
+        app=MissingApp()
+        def transfer(api, plan):
+            self.assertEqual(app.writes,[])
+            self.assertEqual(plan['candidate'],B)
+            app.available=True
+            return B
+        self.assertEqual(handoff(envelope(),api=app,compare=compare,candidate_transfer=transfer,**BIND)['status'],'DRAFT_PR_CREATED')
+        app=MissingApp()
+        with self.assertRaises(ValueError):
+            handoff(envelope(),api=app,compare=compare,candidate_transfer=lambda *a:C,**BIND)
+        self.assertEqual(app.writes,[])
+
     def test_hold(self):
         self.assertIsNone(evaluate(envelope(),compare=lambda *a,**k:{'action':'HOLD'},**BIND)['plan'])
     def test_get_first(self):

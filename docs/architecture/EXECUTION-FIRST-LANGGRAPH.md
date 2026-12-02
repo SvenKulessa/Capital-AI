@@ -340,3 +340,20 @@ Carlo and Rust-Bridge extensions are outside this adapter and NOT_PROVEN.
 Actual TypeScript execution, independently signed host receipts and transport
 are still required. Five new local Python tests passed with synthetic evidence;
 30 locally executable tests passed in total, not full repository CI.
+
+### Reviewed local candidate transfer (2026-12-02)
+
+The existing delivery accepts an explicit trusted `candidate_transfer(api, plan)`
+callback only after signed batch/benchmark admission and only when the reviewed
+commit is absent remotely and no existing branch/PR was found. The supplied
+`improvement_transfer.transfer_candidate` validates the exact deterministic local
+Git commit, parent/tree, changed paths, modes, blob identities and resource bounds.
+It uses the same scoped GitHub App transport for missing blob/tree/commit objects;
+no ref write takes place inside the transfer. Any provider-generated SHA mismatch
+blocks the later branch/PR creation. GET-first recovery reconciles existing objects.
+No alternate token or new permissions. A generic delivery of a Quant-labelled review
+also requires the existing Quant comparison, preventing bypass of the specialized
+observer. The separate held #1059 is not imported or changed. Locally exercised:
+33 tests on existing core/auth/candidate/Quant plus transfer, including three real
+local Git fixture tests with a simulated provider. Full Delivery/LangGraph CI,
+actual GitHub commit identity reproduction and independent host signatures are NOT_PROVEN.
