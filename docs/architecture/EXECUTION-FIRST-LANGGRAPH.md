@@ -357,3 +357,26 @@ observer. The separate held #1059 is not imported or changed. Locally exercised:
 33 tests on existing core/auth/candidate/Quant plus transfer, including three real
 local Git fixture tests with a simulated provider. Full Delivery/LangGraph CI,
 actual GitHub commit identity reproduction and independent host signatures are NOT_PROVEN.
+
+### Persistent host composition (2026-12-02)
+
+The existing trusted host may compose `improvement_host.make_host_observer`
+and inject it into `execute_durable` or the programmatic `run_reviewed_pr.main`
+entrypoint (only its existing approved merge mode, no CLI authority flag).
+The host owns the existing private serialized SQLite connection/lock and
+independently authenticated receipt, proposal, review and App-token callbacks.
+On a pending three-completion batch, a trusted proposal is materialized by
+the existing isolated generator; the exact candidate/base, cycle day, paths
+and batch digest are persisted in the same ledger. A restart reuses the plan,
+not a new proposal. A missing proposal/review leaves the cycle pending.
+A matching independent review is required before the existing delivery may
+resolve App credentials and transfer the exact reviewed candidate objects.
+The Quant specialization uses its separate cohort and same orchestration.
+No signer, keys, provider, new graph or scheduler are provisioned.
+A missing local object or changed base is blocked, not automatically replaced.
+Actual host callback provisioning and live App acceptance remain NOT_PROVEN.
+Local isolated tests across core/auth/candidate/Quant/transfer/host: 36 passed
+(includes one local-only batch digest test). These are not full Delivery/CI
+results or independently attested production benchmarks. The held seeded
+Quant PR #1059 remains independent. No scoring, publishing or commercial
+permission is granted. Revert this feature through ordinary scoped PR review.
