@@ -66,7 +66,7 @@ def checkpoint_task_id(user_task_id: str, pr_number: int, head_sha: str, *, merg
     return f"pr-{pr_number}-{digest}"
 
 
-def main():
+def main(*, improvement_observer=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--pr", type=int, required=True)
     parser.add_argument("--task-id", required=True)
@@ -105,7 +105,10 @@ def main():
     checkpoint_id = checkpoint_task_id(args.task_id, args.pr,
                                        pr.get("head", {}).get("sha"), merge=args.merge)
     checkpoint_path = private_root / "checkpoints" / (checkpoint_id + ".sqlite3")
-    result = execute_durable(adapter, authority, checkpoint_id, str(checkpoint_path))
+    if improvement_observer is not None and not callable(improvement_observer):
+        parser.error("trusted improvement callback required")
+    result = execute_durable(adapter, authority, checkpoint_id, str(checkpoint_path),
+                             improvement_observer=improvement_observer if args.merge else None)
     # Never log raw responses or credentials.
     print(json.dumps({"task_id": args.task_id, "status": result["status"],
                       "merge_sha": result.get("merge_sha"), "history": result.get("history")}))

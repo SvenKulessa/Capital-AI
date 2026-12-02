@@ -1,8 +1,17 @@
-name: PLATFORM Provider Bridge Security (paused, manual only)
-# Rust bridge has no confirmed commercial need; no automatic CI until reactivation.
-# Existing security checks remain executable on explicit workflow_dispatch.
+name: PLATFORM Provider Bridge Security
+# PR-only validation of inert bootstrap and synthetic fixtures; no provider activation.
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'services/provider-bridge-rs/**'
+      - 'deploy/Dockerfile.provider-bridge*'
+      - 'deploy/render-provider-bridge.yaml'
+      - 'scripts/provider-bridge-deployment-contract.test.mjs'
+      - 'scripts/private-market-broker-ci.sh'
+      - '.github/workflows/provider-bridge-security.yml'
+      - 'deploy/Dockerfile.langgraph-worker*'
+      - 'scripts/growth-agent/intelligence_worker.py'
 
 permissions:
   contents: read
@@ -24,14 +33,56 @@ jobs:
       - name: Deployment Contract prüfen
         run: node --test scripts/provider-bridge-deployment-contract.test.mjs
 
-      - name: Rust 1.99.1 und Supply-Chain-Tools
+      - name: Rust 1.100.0 und Supply-Chain-Tools
         run: |
           set -euo pipefail
-          rustup toolchain install 1.99.1 --profile minimal --component clippy
-          rustup override set 1.99.1
-          test "$(rustc --version | awk '{print $2}')" = "1.99.1"
+          rustup toolchain install 1.100.0 --profile minimal --component clippy
+          rustup override set 1.100.0
+          test "$(rustc --version | awk '{print $2}')" = "1.100.0"
           cargo install cargo-audit --version 0.22.2 --locked
           cargo install cargo-deny --version 0.20.2 --locked
+
+      - name: Verify reviewed legacy security lock
+        run: |
+          set -euo pipefail
+          mkdir -p provider-bridge-evidence
+          manifest=services/provider-bridge-rs/Cargo.toml
+          lock=services/provider-bridge-rs/Cargo.lock
+          git ls-files --error-unmatch "$lock"
+          # Metadata includes optional resolution nodes; inspect the actual build
+          # graph for both the CI host and the Alpine/musl image.
+          cargo metadata --locked --format-version 1 --manifest-path "$manifest" > "$RUNNER_TEMP/rusti-metadata.json"
+          for target in x86_64-unknown-linux-gnu x86_64-unknown-linux-musl; do
+            cargo tree --locked --manifest-path "$manifest" --target "$target" --edges normal,build,dev --prefix none --format '{p}' | tee "provider-bridge-evidence/cargo-tree-$target.txt"
+          done
+          python3 - "$lock" "$RUNNER_TEMP/rusti-metadata.json" provider-bridge-evidence/cargo-tree-x86_64-unknown-linux-gnu.txt provider-bridge-evidence/cargo-tree-x86_64-unknown-linux-musl.txt <<'PYTHON'
+          import json, re, sys, tomllib
+          with open(sys.argv[1], 'rb') as f:
+              packages = tomllib.load(f)['package']
+          with open(sys.argv[2], encoding='utf-8') as f:
+              metadata = json.load(f)
+          forbidden = {'nkeys', 'curve25519-dalek', 'tokio-websockets'}
+          for path in sys.argv[3:]:
+              with open(path, encoding='utf-8') as f:
+                  names = {m.group(1) for line in f if (m := re.match(r'^([A-Za-z0-9_-]+) v[0-9]', line))}
+              if not {'capital-ai-provider-bridge', 'async-nats', 'tokio'} <= names:
+                  raise SystemExit('INCOMPLETE_TARGET_GRAPH: ' + path)
+              if names & forbidden:
+                  raise SystemExit('UNEXPECTED_ACTIVE_DEPENDENCIES: ' + ', '.join(sorted(names & forbidden)))
+          nodes = {node['id']: set(node['features']) for node in metadata['resolve']['nodes']}
+          nats = [p for p in metadata['packages'] if p['name'] == 'async-nats']
+          if len(nats) != 1 or nats[0]['id'] not in nodes or nodes[nats[0]['id']] & {'default', 'nkeys', 'websockets'}:
+              raise SystemExit('UNEXPECTED_NATS_FEATURES')
+          if any(p['name'] == 'webpki-roots' and p['version'] == '1.0.9' for p in packages):
+              raise SystemExit('RUSTSEC-2026-0381: vulnerable locked root store')
+          # cargo audit and cargo deny below remain authoritative for all locked packages.
+          PYTHON
+          git diff --exit-code -- "$lock"
+          cp "$lock" provider-bridge-evidence/Cargo.lock
+          sha256sum provider-bridge-evidence/Cargo.lock | tee provider-bridge-evidence/candidate-lock.sha256
+          echo RUSTI_LEGACY_LOCK_BEGIN
+          cat provider-bridge-evidence/Cargo.lock
+          echo RUSTI_LEGACY_LOCK_END
 
       - name: Locked Rust Gates
         run: |
@@ -39,7 +90,7 @@ jobs:
           test -s services/provider-bridge-rs/Cargo.lock
           cargo test --locked --manifest-path services/provider-bridge-rs/Cargo.toml
           cargo clippy --locked --manifest-path services/provider-bridge-rs/Cargo.toml --all-targets -- -D warnings
-          cargo audit --file services/provider-bridge-rs/Cargo.lock
+          cargo audit --file services/provider-bridge-rs/Cargo.lock 2>&1 | tee provider-bridge-evidence/cargo-audit.txt
           (
             cd services/provider-bridge-rs
             cargo deny check advisories licenses bans sources
@@ -49,7 +100,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build --file Dockerfile.security --tag capital-ai-security .
-          test "$(docker run --rm capital-ai-security --version | sed -n 's/^Version: //p' | head -n1)" = "0.76.1"
+          test "$(docker run --rm capital-ai-security --version | sed -n 's/^Version: //p' | head -n1)" = "0.76.2"
           mkdir -p provider-bridge-evidence "$RUNNER_TEMP/trivy-cache"
           chmod a+rwx "$RUNNER_TEMP/trivy-cache"
 
@@ -63,12 +114,31 @@ jobs:
           test "$(docker image inspect --format '{{json .Config.Entrypoint}}' capital-ai-provider-bridge:${{ github.sha }})" = '["/usr/local/bin/capital-ai-provider-bridge"]'
           docker image inspect --format '{{json .Config.Healthcheck}}' capital-ai-provider-bridge:${{ github.sha }} | grep -q -- '--healthcheck'
 
+      - name: Rusti bootstrap without NATS, network or disk
+        run: |
+          set -euo pipefail
+          image="capital-ai-provider-bridge:${{ github.sha }}"
+          output="$(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges -e NATS_URL=nats://unreachable.invalid:4222 "$image" --healthcheck)"
+          test "$output" = '{"agent":"Rusti","mode":"bootstrap","providerReady":false,"persistentReady":false}'
+          name="rusti-bootstrap-$GITHUB_RUN_ID"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --network none --read-only --cap-drop ALL --security-opt no-new-privileges "$image" >/dev/null
+          for attempt in 1 2 3 4 5; do
+            if docker logs "$name" 2>&1 | grep -q RUSTI_BOOTSTRAP_READY; then break; fi
+            sleep 1
+          done
+          docker logs "$name" 2>&1 | grep -q RUSTI_BOOTSTRAP_READY
+          test "$(docker inspect --format '{{.State.Running}}' "$name")" = true
+          docker stop --time 5 "$name" >/dev/null
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$name")" = 0
+          if docker run --rm --network none --read-only -e CAI_WORKER_MODE=invalid "$image" --healthcheck; then exit 1; fi
+
       - name: Hardened Runtime Smoke
         run: |
           set -euo pipefail
           set +e
           docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges --network none \
-            -e NATS_URL=nats://127.0.0.1:4222 \
+            -e CAI_WORKER_MODE=nats -e NATS_URL=nats://127.0.0.1:4222 \
             -e NATS_BRIDGE_USER=capital-ai-provider-bridge \
             -e NATS_BRIDGE_PASSWORD=000000000000000000000000 \
             capital-ai-provider-bridge:${{ github.sha }} --healthcheck \
@@ -121,7 +191,17 @@ jobs:
             --ignorefile /dev/null --scanners license --license-full \
             --format json --exit-code 0 > provider-bridge-evidence/provider-bridge-licenses.json
           sha256sum services/provider-bridge-rs/Cargo.lock > provider-bridge-evidence/cargo-lock.sha256
-          docker image inspect --format '{{.Id}}' capital-ai-provider-bridge:${{ github.sha }} > provider-bridge-evidence/image-id.txt
+          docker image inspect --format '{{.Id}}' capital-ai-provider-bridge:${{ github.sha }} > provider-bridge-evidence/docker-inspect-id.txt
+          node scripts/docker-archive-config.mjs provider-bridge-evidence/provider-bridge-image.tar > provider-bridge-evidence/image-id.txt
+          test "$(jq -er '.Metadata.ImageID' provider-bridge-evidence/provider-bridge-image.json)" = "$(cat provider-bridge-evidence/image-id.txt)"
+          echo "OCI_CONFIG_IDENTITY=VERIFIED"
+          echo "DOCKER_INSPECT_ID=DIAGNOSTIC_ONLY"
+
+      - name: Require reviewed tracked lock for final acceptance
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- services/provider-bridge-rs/Cargo.lock
+          git ls-files --error-unmatch services/provider-bridge-rs/Cargo.lock
 
       - name: Evidence sichern
         if: always()
@@ -131,3 +211,61 @@ jobs:
           path: provider-bridge-evidence/
           if-no-files-found: error
           retention-days: 7
+
+  intelligence-candidate:
+    name: Rusti offline intelligence candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build pinned combined candidate
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --target intelligence \
+            --build-arg PYTHON_BUILD_BASE=bellsoft/hardened-python@sha256:267c24fca93f8882fde084442224fe230231b0c0b095f4b182ecb2d54d6cb72a \
+            --build-arg PYTHON_BASE=bellsoft/hardened-python@sha256:bb03a9fdd7fd8e03b3ac887ca6c480d29aba1a4fe99e1eee6501588042e5f2d9 \
+            --file deploy/Dockerfile.langgraph-worker --tag "capital-ai-intelligence-candidate:$GITHUB_SHA" .
+      - name: Networkless mode and mount negatives
+        run: |
+          set -euo pipefail
+          image="capital-ai-intelligence-candidate:$GITHUB_SHA"
+          test "$(docker image inspect --format '{{.Config.User}}' "$image")" = "10001:10001"
+          name="rusti-combined-$GITHUB_RUN_ID"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -e NATS_URL=nats://unreachable.invalid:4222 "$image" >/dev/null
+          for attempt in 1 2 3 4 5; do
+            if docker logs "$name" 2>&1 | grep -q RUSTI_BOOTSTRAP_READY; then break; fi
+            sleep 1
+          done
+          docker logs "$name" 2>&1 | grep -q RUSTI_BOOTSTRAP_READY
+          test "$(docker inspect --format '{{.State.Running}}' "$name")" = true
+          docker stop --time 5 "$name" >/dev/null
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$name")" = 0
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint python3 "$image" -c 'import sqlite_vec;from langgraph.checkpoint.sqlite import SqliteSaver;import langgraph.graph;print("RUSTI_OFFLINE_IMPORTS_OK")'
+          set +e
+          output="$(docker run --rm --network none --read-only -e CAI_WORKER_MODE=offline -e CAPITAL_AI_OFFLINE_WORKER_ENABLED=true "$image" 2>&1)"
+          status=$?
+          set -e
+          test "$status" -ne 0
+          grep -q 'persistent worker mount not proven' <<< "$output"
+          set +e
+          output="$(docker run --rm --network none --read-only -e CAI_WORKER_MODE=offline -e CAI_CONTROLLER_ENABLED=true "$image" 2>&1)"
+          status=$?
+          set -e
+          test "$status" -ne 0
+          grep -q CONTROLLER_ISOLATION_NOT_PROVEN <<< "$output"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint python3 "$image" -c 'import sys;sys.path.insert(0,"/app/scripts/growth-agent");from agent_platform import build_research_graph;g=build_research_graph("/app");r=g.invoke({"task_id":"rusti-smoke","domain":"PLATFORM","query":"LangGraph checkpoint"});assert r["status"]=="RESEARCH_DRAFT";assert "trust_reviewer" in r["agent_route"];print("RUSTI_OFFLINE_RAG_PASS")'
+      - name: Scan exact combined candidate
+        run: |
+          set -euo pipefail
+          docker save "capital-ai-intelligence-candidate:$GITHUB_SHA" --output /tmp/rusti-intelligence.tar
+          chmod 0644 /tmp/rusti-intelligence.tar
+          docker run --rm -v /tmp/rusti-intelligence.tar:/candidate.tar:ro \
+            aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+            image --input /candidate.tar --scanners vuln,secret --ignorefile /dev/null \
+            --severity HIGH,CRITICAL --exit-code 1 --no-progress
