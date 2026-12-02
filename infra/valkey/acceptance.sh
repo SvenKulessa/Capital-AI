@@ -56,7 +56,7 @@ printf 'user default off\nuser cache on #%s ~cache:* -@all +ping +get +set +del 
 chmod 444 "$work/users.acl"
 docker network create --internal "$name" >/dev/null
 docker run --pull never -d --name "$name" --network "$name" --memory 256m --cpus .5 --pids-limit 64 --user 10001:10001 --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /data:uid=10001,gid=10001 --tmpfs /tmp --mount "type=bind,src=$work/users.acl,dst=/etc/users.acl,readonly" "$candidate_id" valkey-server --bind 0.0.0.0 --protected-mode yes --aclfile /etc/users.acl --save "" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru --cluster-enabled no --maxmemory-clients 0 --dir /data >/dev/null
-cli() { printf '%s\n' "$password" | docker exec -i "$name" sh -c 'IFS= read -r VALKEYCLI_AUTH; export VALKEYCLI_AUTH; exec valkey-cli --user cache --raw "$@"' sh "$@"; }
+cli() { printf '%s\n' "$password" | docker exec -i "$name" sh -c 'IFS= read -r REDISCLI_AUTH; export REDISCLI_AUTH; exec valkey-cli --user cache --raw "$@"' sh "$@"; }
 ready() {
   i=0
   until [ "$(cli ping 2>/dev/null || :)" = PONG ]; do
