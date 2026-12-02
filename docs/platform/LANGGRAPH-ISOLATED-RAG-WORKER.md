@@ -218,3 +218,11 @@ Kein Provider-Token, Deployment oder Merge ist für diesen Ablauf nötig.
 Rollback vor Aktivierung: Feature-Branch/Commit zurücknehmen.
 Bei einer späteren Live-Aktivierung Checkpoints vor dem Stoppen sichern;
 eine Datenträgerlöschung ist kein sicherer Rollback.
+
+## GROWTH evidence retrieval revision (2026-12-02)
+
+The existing GROWTH retriever admits exactly `docs/growth/evidence/smtp-recovery-20261202.json` with SHA-256 `ac2ffa6d45bebeaa8c058fa1ec1f49581317fa9dedbec1021456bbed3f8bb83d`. The isolated candidate image includes only that explicitly admitted evidence file, not a broad evidence directory. No raw screenshots, private addresses or message bodies are included. A digest mismatch or missing source fails closed. Source readback of a completed/restarted research result must match current citations; otherwise the returned status is NOT_PROVEN, without rewriting historical checkpoints. Use a new task identity for an intentionally revised research request; no automatic retry or promotion is implied.
+
+Exact normalized duplicate passages are removed before the existing top-three limit. Retrieval metrics contain integer source/byte/chunk counts and elapsed microseconds, not query text, excerpts or contact data. The existing handoff schema is unchanged. Metrics refer to the original retrieval; replay does not claim a fresh measured retrieval. Revalidation performs a bounded second read. Coverage here means scanned and returned source counts, not measured recall or provider availability.
+
+Local worker task: `{"schema":"CAPITAL_AI_OFFLINE_RESEARCH@1","task_id":"smtp-recovery-004-growth","domain":"GROWTH","query":"SMTP_RECOVERY_004_COMPLETE"}`. Use the existing owner-private inbox and checkpoint store only. Repository inclusion and isolated CI do not establish productive worker persistence. No activation, new provider, database or production deployment is authorized by this revision.
