@@ -275,8 +275,8 @@ export function buildRepositoryToolCatalog({ sourceSha, tree, pkg, lock, cargo, 
       isDomainService ? 'FRONTEND_SERVICE' : isPipelineTool ? 'PIPELINE_TOOL' : isBuddy ? 'ASSISTANT_MODULE' :
       isBackend ? 'API_MODUL' : isScript ? 'AUTOMATISIERUNG' : isWorkflow ? 'GITHUB_ACTION' :
       isDeploy ? 'DEPLOYMENT' : 'ANWENDUNG';
-    add(entry('file:' + path, displayName(path), kind, path, applicationArea(path), projectVersion,
-      'package.json (geerbte App-Version; keine Einzelversion)'));
+    add(entry('file:' + path, displayName(path), kind, path, applicationArea(path), isProductPackage?null:projectVersion,
+      isProductPackage?'First-party Paketquelle; separate Release-Version nicht nachgewiesen':'package.json (geerbte App-Version; keine Einzelversion)'));
   }
 
   for (const item of integrations) {
