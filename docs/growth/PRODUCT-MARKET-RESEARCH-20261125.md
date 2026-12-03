@@ -79,3 +79,37 @@ Existing operator-local Growth CLI: `node --import tsx scripts/growth/growth-int
 Input uses the existing 0600, owner-UID, no-symlink loader; exactly `{asOf,previousCatalog,inventory,expectedMainSha}`. Previous catalog is an existing @2 snapshot (or null); inventory is an existing Repository Tool Catalog @1 snapshot (or null together with expectedMainSha). Independently determine the expected main SHA; no live fetch or automatic promotion. The current catalog is always rebuilt from the existing registry. Existing server catalog validator verifies structure, host allowlists, authority denial and catalog digest for both revisions. Output is a reference-only delta, canonical row digests, changed fields, separate review-date-only differences, due/unknown/future source queue, coverage counts and scoped Learning/SmartClip/CADS/EIF path joins. SmartClip private artifact stays NOT_PROVEN; AI-Smartcopy paths cannot substitute. Source blob references do not establish independent authenticity, dependencies, security, rights or sellability. Existing product validation, scoring and graph adapters remain authoritative; queue entries can be researched through the existing independent review-grant path. No new scheduler, persistence service, catalog, billing or publishing route. Store the report only through the already authorized private evidence/checkpoint path; this CLI itself does not persist it. Provider research time/cost are unknown; local CLI duration is measured separately. Revert scoped commits to roll back. Tests are attached to the existing Growth suite.
 
 Historical compatibility is limited to the exact earlier @2 catalog without the three #988 directory IDs (SaaSHub, G2, Capterra). The production readback validator continues requiring the full current shape; arbitrary partial snapshots remain rejected. This is a digest-checked candidate lineage, not authenticated historical persistence.
+
+### Native acceptance and main synchronization — 2026-12-03
+
+PR #1063 head `ae0b6c3c45a80110bfe83574b7105d0a71f4a68d` already had
+successful Docker `46947171274`, Domain Governance `46947171374` and Owner
+QA `46947171289`. These are historical-head results, not a pass for a new
+head. Main `a35ff047fa39ecf3f67310f50c421ffb7d316545` merges cleanly into
+this branch; preserve the merged Rusti, RAG, branding and budget changes.
+
+Native Node 24.22.3 acceptance with the existing package lock: 175 tests
+passed across the Growth contract/drafts, research, repository catalog
+and owner-readback suites. The initial missing-zod error was a fresh
+workspace dependency setup issue, resolved by `npm ci --ignore-scripts`;
+no dependency version or manifest changed. A subsequent targeted process
+test invokes the actual `--distribution-review` CLI twice: deterministic
+review, measured local duration and zero provider calls; mode 0644,
+symlink, authority-injected and malformed-catalog inputs exit 1 with empty
+stdout and only the sanitized rejection code. The function/CLI targeted
+pair passed. No source validator or publishing gate was relaxed.
+
+Bounded local benchmark against the exact cached main Git tree: 681
+catalog entries, 29 channels, 22 source-dated rows, 29 unchanged rows and
+7 queued unknown reviews; all 10 expected first-party resource blobs were
+recorded. Twenty local projection samples had median 2.908 ms. This uses
+the existing catalog builder and real Git blobs, not an authenticated
+owner/provider API readback. Source authentication, external research
+time/cost and commercial readiness remain NOT_PROVEN/HOLD; no sales or
+market demand inference. Actual provider calls: zero. No new resource,
+worker, scheduler, credentials, database operation or publication.
+
+Rollback: revert this scoped PR through the normal protected flow; existing
+private evidence remains untouched. CI must complete at the new head
+before the delegated merge; production owner catalog/readback is separate.
+CHECKPOINT=GIE_PR1063_NATIVE_CLI_VERIFIED_MAIN_SYNC_CI_PENDING

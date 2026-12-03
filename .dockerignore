@@ -187,6 +187,7 @@
 !deploy/npm-security-patches/package-lock.json
 !deploy/nats-server.conf
 !deploy/nats-entrypoint.sh
+!deploy/rusti-http-entrypoint.sh
 !scripts/
 !scripts/media/
 !scripts/media/**
