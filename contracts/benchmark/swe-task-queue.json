@@ -1,0 +1,175 @@
+{
+  "schema": "CAPITAL_AI_SWE_TASK_QUEUE@1",
+  "authority": "AGENTS.md",
+  "kind": "NON_AUTHORIZING_PROPOSALS",
+  "baselineSha": "99522cc29e0b0c5c75be08e11314906b5a0282eb",
+  "permissionExpansion": false,
+  "orchestrator": "scripts/growth-agent/auto_loop.py",
+  "maxMutatingScopes": 1,
+  "tasks": [
+    {
+      "id": "SWE-CAI-001",
+      "description": "SQLite-Checkpoint-Replay und konkurrierenden Writer isoliert abnehmen",
+      "domain": "PLATFORM",
+      "priority": "P1",
+      "dependencies": [],
+      "estimatedEffort": {
+        "hours": 3,
+        "kind": "ESTIMATE_NOT_BUDGET_APPROVAL"
+      },
+      "successCriteria": [
+        "Terminale Task nach Neustart ohne zusätzliche Mutation",
+        "Writer-Konflikt und fremde Task-Bindung negativ geprüft"
+      ],
+      "riskLevel": "MEDIUM",
+      "suggestedModel": "AVAILABLE_CODING_MODEL_WITH_TOOLS_WITHIN_EXISTING_BUDGET",
+      "sourcePaths": [
+        "scripts/growth-agent/checkpoint_store.py",
+        "scripts/growth-agent/test_durable_loop.py",
+        "scripts/growth-agent/test_process_restart.py"
+      ],
+      "status": "PROPOSED",
+      "reproducedDefect": "NOT_PROVEN"
+    },
+    {
+      "id": "SWE-CAI-002",
+      "description": "Rusti-Tokio-Cancellation und Timeout-Regression im bestehenden Worker prüfen",
+      "domain": "PLATFORM",
+      "priority": "P1",
+      "dependencies": [],
+      "estimatedEffort": {
+        "hours": 4,
+        "kind": "ESTIMATE_NOT_BUDGET_APPROVAL"
+      },
+      "successCriteria": [
+        "Vorhandene Tokio-Implementierung wiederverwenden",
+        "Abbruch/Timeout ohne hängende Task; PR1077 zuerst auf Überschneidung prüfen"
+      ],
+      "riskLevel": "MEDIUM",
+      "suggestedModel": "AVAILABLE_CODING_MODEL_WITH_TOOLS_WITHIN_EXISTING_BUDGET",
+      "sourcePaths": [
+        "services/provider-bridge-rs/src/main.rs",
+        "services/provider-bridge-rs/http-candidate/src/main.rs"
+      ],
+      "status": "PROPOSED",
+      "reproducedDefect": "NOT_PROVEN"
+    },
+    {
+      "id": "SWE-CAI-003",
+      "description": "Render-Blueprint-Drift gegen vorhandene Readback-Evidence prüfen",
+      "domain": "PLATFORM",
+      "priority": "P1",
+      "dependencies": [],
+      "estimatedEffort": {
+        "hours": 2,
+        "kind": "ESTIMATE_NOT_BUDGET_APPROVAL"
+      },
+      "successCriteria": [
+        "ChecksPass und bestehende Ressourcen erhalten",
+        "Keine zusätzliche Ressource; tatsächliche Drift von Annahme getrennt"
+      ],
+      "riskLevel": "MEDIUM",
+      "suggestedModel": "AVAILABLE_CODING_MODEL_WITH_TOOLS_WITHIN_EXISTING_BUDGET",
+      "sourcePaths": [
+        "render.yaml",
+        "deploy/render-rusti-http.candidate.yaml"
+      ],
+      "status": "PROPOSED",
+      "reproducedDefect": "NOT_PROVEN"
+    },
+    {
+      "id": "SWE-CAI-004",
+      "description": "SQLite-Disk-A/B-Recovery als isolierten Testvertrag vergleichen",
+      "domain": "PLATFORM",
+      "priority": "P2",
+      "dependencies": [
+        "SWE-CAI-001"
+      ],
+      "estimatedEffort": {
+        "hours": 4,
+        "kind": "ESTIMATE_NOT_BUDGET_APPROVAL"
+      },
+      "successCriteria": [
+        "Synthetischer Restore mit Integritätsprüfung",
+        "A/B als Hypothese kennzeichnen; keine produktive Diskmutation"
+      ],
+      "riskLevel": "HIGH",
+      "suggestedModel": "AVAILABLE_CODING_MODEL_WITH_TOOLS_WITHIN_EXISTING_BUDGET",
+      "sourcePaths": [
+        "scripts/growth-agent/checkpoint_store.py",
+        "deploy/render-rusti-http.candidate.yaml"
+      ],
+      "status": "PROPOSED",
+      "reproducedDefect": "NOT_PROVEN"
+    },
+    {
+      "id": "SWE-CAI-005",
+      "description": "SWE-Task-Evidence an bestehende CI-Run- und Reviewerherkunft binden",
+      "domain": "TRUST",
+      "priority": "P1",
+      "dependencies": [],
+      "estimatedEffort": {
+        "hours": 3,
+        "kind": "ESTIMATE_NOT_BUDGET_APPROVAL"
+      },
+      "successCriteria": [
+        "Stale SHA und fremde Run-Herkunft ablehnen",
+        "Caller-Beobachtung von unabhängig verifizierter Quelle getrennt"
+      ],
+      "riskLevel": "MEDIUM",
+      "suggestedModel": "AVAILABLE_CODING_MODEL_WITH_TOOLS_WITHIN_EXISTING_BUDGET",
+      "sourcePaths": [
+        "packages/benchmark-core/swe-task.mjs",
+        "scripts/growth-agent/trusted_ci_round_adapter.py"
+      ],
+      "status": "PROPOSED",
+      "reproducedDefect": "NOT_PROVEN"
+    },
+    {
+      "id": "SWE-CAI-006",
+      "description": "AI-Act-Anwendbarkeit und ISO-42001-Evidence-Themen gezielt zuordnen",
+      "domain": "TRUST",
+      "priority": "P2",
+      "dependencies": [],
+      "estimatedEffort": {
+        "hours": 3,
+        "kind": "ESTIMATE_NOT_BUDGET_APPROVAL"
+      },
+      "successCriteria": [
+        "Konkrete Systemrolle und Anwendungsbereich belegt oder NOT_PROVEN",
+        "Keine Zertifizierungs-/Badge-Behauptung; aktuelle Primärquellen"
+      ],
+      "riskLevel": "MEDIUM",
+      "suggestedModel": "AVAILABLE_CODING_MODEL_WITH_TOOLS_WITHIN_EXISTING_BUDGET",
+      "sourcePaths": [
+        "docs/compliance",
+        "docs/benchmarks/SWE-TASKS.md"
+      ],
+      "status": "PROPOSED",
+      "reproducedDefect": "NOT_PROVEN"
+    },
+    {
+      "id": "SWE-CAI-007",
+      "description": "Produktclaims der Verkaufsseiten mit vorhandener Evidence prüfen",
+      "domain": "GROWTH",
+      "priority": "P2",
+      "dependencies": [],
+      "estimatedEffort": {
+        "hours": 2,
+        "kind": "ESTIMATE_NOT_BUDGET_APPROVAL"
+      },
+      "successCriteria": [
+        "Unbelegte ISO-/SWE-bench-Claims identifizieren und gezielt korrigieren",
+        "Keine Publikation, kein neuer Badge und keine Verkaufsfreigabe"
+      ],
+      "riskLevel": "MEDIUM",
+      "suggestedModel": "AVAILABLE_TEXT_AND_CODING_MODEL_WITHIN_EXISTING_BUDGET",
+      "sourcePaths": [
+        "src",
+        "docs/benchmarks/SWE-TASKS.md"
+      ],
+      "status": "PROPOSED",
+      "reproducedDefect": "NOT_PROVEN"
+    }
+  ]
+}
