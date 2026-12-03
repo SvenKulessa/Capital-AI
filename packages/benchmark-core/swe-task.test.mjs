@@ -129,7 +129,7 @@ test('SWE-bench routes to existing evaluation skill in all domains without chang
   assert.ok(!selectSkillPlan('xswebenchx failtopasser', {domain: 'TRUST'}).skills.includes('agent-evaluation'));
 });
 
-test('proposed queue retains one orchestrator, safe source references and acyclic dependencies', () => {
+test('task queue retains one orchestrator, bounded states, safe source references and acyclic dependencies', () => {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const queue = JSON.parse(readFileSync(join(root, 'contracts/benchmark/swe-task-queue.json')));
   assert.equal(queue.permissionExpansion, false);
@@ -145,7 +145,12 @@ test('proposed queue retains one orchestrator, safe source references and acycli
     active.delete(task.id); visited.add(task.id);
   }
   for (const task of queue.tasks) {
-    assert.equal(task.status, 'PROPOSED'); assert.equal(task.reproducedDefect, 'NOT_PROVEN');
+    assert.ok(['PROPOSED', 'CODE_TESTED'].includes(task.status));
+    if (task.status === 'PROPOSED') assert.equal(task.reproducedDefect, 'NOT_PROVEN');
+    else {
+      assert.equal(task.reproducedDefect, 'REPRODUCED');
+      assert.ok(task.implementationScope && /^docs\/benchmarks\/[a-zA-Z0-9._-]+\.md$/.test(task.evidence));
+    }
     assert.ok(task.successCriteria.length && task.estimatedEffort.hours > 0);
     for (const path of task.sourcePaths) {
       assert.match(path, /^[a-zA-Z0-9._/-]+$/);

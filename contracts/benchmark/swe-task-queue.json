@@ -26,10 +26,14 @@
       "sourcePaths": [
         "scripts/growth-agent/checkpoint_store.py",
         "scripts/growth-agent/test_durable_loop.py",
-        "scripts/growth-agent/test_process_restart.py"
+        "scripts/growth-agent/test_process_restart.py",
+        "scripts/growth-agent/auto_loop.py",
+        "scripts/growth-agent/test_checkpoint_crash.py"
       ],
-      "status": "PROPOSED",
-      "reproducedDefect": "NOT_PROVEN"
+      "status": "CODE_TESTED",
+      "reproducedDefect": "REPRODUCED",
+      "implementationScope": "auto_loop.execute_durable; checkpoint_store.py remains in PR1075",
+      "evidence": "docs/benchmarks/SWE-CAI-001.md"
     },
     {
       "id": "SWE-CAI-002",
