@@ -37,6 +37,53 @@ fn has_body(headers: &HeaderMap) -> bool {
 }
 type Error = Box<dyn std::error::Error + Send + Sync>;
 type Result<T> = std::result::Result<T, Error>;
+
+// Only static, allowlisted diagnostics cross the logging boundary. Never format
+// an environment value, filesystem error, SQLite message or bearer token.
+#[derive(Debug, PartialEq, Eq)]
+struct StartupFailure { stage: &'static str, code: &'static str }
+impl StartupFailure {
+    fn new(stage: &'static str, code: &'static str) -> Self { Self { stage, code } }
+    fn event(&self) -> serde_json::Value {
+        serde_json::json!({"schema":"CAPITAL_AI_RUSTI_EVENT@1",
+            "event":"startup_blocked","stage":self.stage,"code":self.code,"providerReady":false})
+    }
+}
+fn store_failure(error: &Error) -> StartupFailure {
+    let code = match error.to_string().as_str() {
+        "PRIVATE_DIRECTORY_NOT_ADMITTED" => "PRIVATE_DIRECTORY_NOT_ADMITTED",
+        "PRIVATE_DATABASE_NOT_ADMITTED" => "PRIVATE_DATABASE_NOT_ADMITTED",
+        "DATABASE_INTEGRITY_FAILED" => "DATABASE_INTEGRITY_FAILED",
+        "BOOT_COUNTER_LIMIT" => "BOOT_COUNTER_LIMIT",
+        "PERSISTENT_MOUNT_NOT_PROVEN" => "PERSISTENT_MOUNT_NOT_PROVEN",
+        "PERSISTENT_MOUNT_ANCESTRY_DENIED" => "PERSISTENT_MOUNT_ANCESTRY_DENIED",
+        "PERSISTENT_MOUNT_PERMISSIONS_DENIED" => "PERSISTENT_MOUNT_PERMISSIONS_DENIED",
+        _ => match error.downcast_ref::<io::Error>().map(io::Error::kind) {
+            Some(io::ErrorKind::PermissionDenied) => "STORE_PERMISSION_DENIED",
+            Some(io::ErrorKind::NotFound) => "STORE_PATH_MISSING",
+            _ => "STORE_OPEN_FAILED",
+        },
+    };
+    StartupFailure::new("persistent_store", code)
+}
+
+struct RuntimeConfig { token_hash: [u8; 32], port: u16 }
+fn runtime_config(mode: Option<&str>, source: Option<&str>, token: Option<&str>, port: Option<&str>)
+    -> std::result::Result<RuntimeConfig, StartupFailure>
+{
+    if mode != Some("offline") {
+        return Err(StartupFailure::new("configuration", "HTTP_MODE_NOT_ADMITTED"));
+    }
+    if source.is_none() {
+        return Err(StartupFailure::new("build_identity", "BUILD_SOURCE_SHA_NOT_PROVEN"));
+    }
+    let token = token.ok_or(StartupFailure::new("configuration", "AUTH_CONFIG_MISSING"))?;
+    let token_hash = hash_token(token).ok_or(StartupFailure::new("configuration", "AUTH_CONFIG_INVALID"))?;
+    let port = port.ok_or(StartupFailure::new("configuration", "PORT_MISSING"))?
+        .parse::<u16>().ok().filter(|p| *p != 0)
+        .ok_or(StartupFailure::new("configuration", "PORT_INVALID"))?;
+    Ok(RuntimeConfig { token_hash, port })
+}
 #[derive(Clone)]
 struct App {
     db: Arc<Mutex<Connection>>,
@@ -157,18 +204,17 @@ async fn shutdown() {
         tokio::select! { _ = sig.recv() => {}, _ = tokio::signal::ctrl_c() => {} }
     } else { let _ = tokio::signal::ctrl_c().await; }
 }
-async fn run() -> Result<()> {
-    if env::var("RUSTI_HTTP_MODE").as_deref() != Ok("offline") {
-        return Err("HTTP_MODE_NOT_ADMITTED".into());
-    }
-    baked_source_sha().ok_or("BUILD_SOURCE_SHA_NOT_PROVEN")?;
-    let token_hash=hash_token(&env::var("RUSTI_HTTP_TOKEN")?).ok_or("AUTH_CONFIG_INVALID")?;
-    let port: u16 = env::var("PORT")?.parse()?;
-    if port == 0 { return Err("PORT_INVALID".into()); }
-    let listener=tokio::net::TcpListener::bind(("0.0.0.0",port)).await?;
-    let db=mounted_store()?;
+async fn run() -> std::result::Result<(), StartupFailure> {
+    let config = runtime_config(env::var("RUSTI_HTTP_MODE").ok().as_deref(), baked_source_sha(),
+        env::var("RUSTI_HTTP_TOKEN").ok().as_deref(), env::var("PORT").ok().as_deref())?;
+    let RuntimeConfig { token_hash, port } = config;
+    // A TCP health probe must not succeed before persistent-store admission.
+    let db=mounted_store().map_err(|error| store_failure(&error))?;
+    let listener=tokio::net::TcpListener::bind(("0.0.0.0",port)).await
+        .map_err(|_| StartupFailure::new("listener", "PORT_BIND_FAILED"))?;
     let app=App{db:Arc::new(Mutex::new(db)),token_hash,requests:Arc::new(AtomicU64::new(0)),denied:Arc::new(AtomicU64::new(0))};
-    eprintln!("{}", serde_json::json!({"schema":"CAPITAL_AI_RUSTI_EVENT@1","event":"offline_http_ready","providerReady":false}));
+    eprintln!("{}", serde_json::json!({"schema":"CAPITAL_AI_RUSTI_EVENT@1","event":"offline_http_ready",
+        "port":port,"persistentStoreReady":true,"buildSourceSha":baked_source_sha(),"providerReady":false}));
     let service = router(app);
     let limit = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     let mut tasks = JoinSet::new();
@@ -180,7 +226,7 @@ async fn run() -> Result<()> {
             _ = &mut stop => break,
             _ = tasks.join_next(), if !tasks.is_empty() => {},
             accepted = listener.accept() => {
-                let (stream, _) = accepted?;
+                let (stream, _) = accepted.map_err(|_| StartupFailure::new("listener", "CONNECTION_ACCEPT_FAILED"))?;
                 if !admission.admit(Instant::now()) { continue; }
                 let Ok(permit) = limit.clone().try_acquire_owned() else { continue; };
                 let service = TowerToHyperService::new(service.clone());
@@ -205,7 +251,7 @@ async fn run() -> Result<()> {
 async fn main() -> std::process::ExitCode {
     match run().await {
         Ok(()) => std::process::ExitCode::SUCCESS,
-        Err(_) => { eprintln!("RUSTI_HTTP_STARTUP_BLOCKED"); std::process::ExitCode::FAILURE }
+        Err(error) => { eprintln!("{}", error.event()); std::process::ExitCode::FAILURE }
     }
 }
 
@@ -215,6 +261,52 @@ mod tests {
     use axum::{body::Body, http::Request};
     use tower::ServiceExt;
     use std::os::unix::fs::{symlink, PermissionsExt};
+    #[test]
+    fn startup_configuration_is_fail_closed_and_redacted() {
+        let token = "ab".repeat(32);
+        let sha = "d".repeat(40);
+        for (mode, source, auth, port, expected) in [
+            (None, Some(sha.as_str()), Some(token.as_str()), Some("8080"), "HTTP_MODE_NOT_ADMITTED"),
+            (Some("online"), Some(sha.as_str()), Some(token.as_str()), Some("8080"), "HTTP_MODE_NOT_ADMITTED"),
+            (Some("offline"), None, Some(token.as_str()), Some("8080"), "BUILD_SOURCE_SHA_NOT_PROVEN"),
+            (Some("offline"), Some(sha.as_str()), None, Some("8080"), "AUTH_CONFIG_MISSING"),
+            (Some("offline"), Some(sha.as_str()), Some("private-secret-do-not-log"), Some("8080"), "AUTH_CONFIG_INVALID"),
+            (Some("offline"), Some(sha.as_str()), Some(token.as_str()), None, "PORT_MISSING"),
+            (Some("offline"), Some(sha.as_str()), Some(token.as_str()), Some("0"), "PORT_INVALID"),
+            (Some("offline"), Some(sha.as_str()), Some(token.as_str()), Some("65536"), "PORT_INVALID"),
+            (Some("offline"), Some(sha.as_str()), Some(token.as_str()), Some("secret-port"), "PORT_INVALID"),
+        ] {
+            let failure = runtime_config(mode, source, auth, port).err().unwrap();
+            assert_eq!(failure.code, expected);
+            let event = failure.event().to_string();
+            assert!(!event.contains(&token));
+            assert!(!event.contains("private-secret"));
+            assert!(!event.contains("secret-port"));
+        }
+        for port in ["8080", "10000"] {
+            let config = runtime_config(Some("offline"), Some(&sha), Some(&token), Some(port)).unwrap();
+            assert_eq!(config.port.to_string(), port);
+            assert_eq!(config.token_hash, hash_token(&token).unwrap());
+        }
+    }
+    #[test]
+    fn store_diagnostics_never_emit_raw_errors() {
+        for code in ["PERSISTENT_MOUNT_NOT_PROVEN", "PERSISTENT_MOUNT_ANCESTRY_DENIED",
+            "PERSISTENT_MOUNT_PERMISSIONS_DENIED", "PRIVATE_DIRECTORY_NOT_ADMITTED",
+            "PRIVATE_DATABASE_NOT_ADMITTED", "DATABASE_INTEGRITY_FAILED", "BOOT_COUNTER_LIMIT"] {
+            let error: Error = code.into();
+            assert_eq!(store_failure(&error), StartupFailure::new("persistent_store", code));
+        }
+        for (kind, code) in [(io::ErrorKind::PermissionDenied, "STORE_PERMISSION_DENIED"),
+            (io::ErrorKind::NotFound, "STORE_PATH_MISSING"), (io::ErrorKind::Other, "STORE_OPEN_FAILED")] {
+            let error: Error = io::Error::new(kind, "private-path-and-token").into();
+            let failure = store_failure(&error);
+            assert_eq!(failure.code, code);
+            assert!(!failure.event().to_string().contains("private-path-and-token"));
+        }
+        let error: Error = "private-path-and-token".into();
+        assert_eq!(store_failure(&error).code, "STORE_OPEN_FAILED");
+    }
     #[test]
     fn connection_admission_is_bounded() {
         let now=Instant::now();
