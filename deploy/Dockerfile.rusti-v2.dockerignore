@@ -6,3 +6,4 @@
 !services/provider-bridge-rs/http-v2/Cargo.lock
 !services/provider-bridge-rs/http-v2/src/
 !services/provider-bridge-rs/http-v2/src/**
+!services/provider-bridge-rs/http-v2/THIRD_PARTY_NOTICES.txt

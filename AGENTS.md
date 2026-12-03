@@ -414,6 +414,19 @@ Die fünf Domain-Perspektiven erhalten **zwei funktionale Skills pro Domain**: `
 4. **Governance:** Skills und Chat-Profile sind **nicht autorisierende Arbeitsanleitungen** unter dieser `AGENTS.md`. Sie erzeugen keine neuen Pflichtchecks, Admissions, Reviews, Handovers, Write-Permissions oder Production-Freigaben. Für Branch/PR gilt allein die Primary Domain; die hier delegierte Merge-Regel und reale technische Trust Boundaries bleiben verbindlich.
 5. **Validierung:** `npm run test:domain-skills` kontrolliert Skill-Dateien, Registry und Chat-Profil-Verweise. Ein bestandener Strukturtest belegt keine Live-Skill-Ausführung in externen ChatGPT-Sitzungen.
 
+## SWE-bench-orientierte Repository-Aufgaben
+
+Bei SWE-bench-/SWE-Task-Aufträgen den vorhandenen TRUST-Skill
+`agent-evaluation` über `.agents/skills/registry.json` laden; die betroffene
+Domain behält die Implementierungsverantwortung. `agents.md` (klein)
+beschreibt den beauftragten Workflow, die Task-Queue und Metriken als
+**nicht autorisierenden Kontext unter dieser AGENTS.md**. Kein zweiter
+Orchestrator: vorhandenes `scripts/growth-agent/auto_loop.py` und
+`checkpoint_store.py` weiterverwenden. Benchmark-Auswertung, unabhängige
+Kritik, Idempotenz, Merge und Runtime separat belegen. Interne Tasks sind
+keine offiziellen SWE-bench-Ergebnisse und keine Zertifizierung. Es
+entstehen keine neuen Required Checks, Ressourcen oder Providerrechte.
+
 ## Aufgabenbezogene Recherche statt Selbststudium
 
 Diese Regel gilt für alle Domains, Skills und Chat-Agenten. Allgemeines Selbststudium, autonome Dauerrecherche und selbst veranlasste Wissens-, Regel- oder Architekturupdates sind kein Bestandteil normaler Aufträge.

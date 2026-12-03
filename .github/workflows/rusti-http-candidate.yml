@@ -12,6 +12,13 @@ on:
       - 'scripts/rusti-v2-candidate-ci.sh'
       - 'scripts/verify-rusti-v2-handoff.sh'
       - 'scripts/test-rusti-v2-handoff.sh'
+      - 'scripts/docker-archive-config.mjs'
+      - 'scripts/summarize-trivy.mjs'
+      - 'scripts/registry-manifest-evidence.mjs'
+      - 'scripts/assert-rusti-v2-publication-rights.mjs'
+      - 'scripts/test-rusti-v2-publication-rights.mjs'
+      - 'docs/security/evidence/rusti-v2-publication-review.json'
+      - '.github/workflows/build-security.yml'
       - 'deploy/render-rusti-http.candidate.yaml'
       - 'scripts/rusti-http-candidate-ci.sh'
       - '.github/workflows/rusti-http-candidate.yml'
@@ -80,7 +87,9 @@ jobs:
           docker run --rm -v "$PWD/rusti-http-evidence:/reports:ro" capital-ai-security image --input /reports/image.tar --ignorefile /dev/null --scanners vuln --format cyclonedx > rusti-http-evidence/sbom.cdx.json
           rm rusti-http-evidence/image.tar
       - name: Stateless v2 candidate (no publication)
-        run: bash scripts/rusti-v2-candidate-ci.sh
+        run: |
+          node scripts/test-rusti-v2-publication-rights.mjs
+          bash scripts/rusti-v2-candidate-ci.sh
       - name: Require reviewed lock for final candidate acceptance
         run: |
           set -euo pipefail

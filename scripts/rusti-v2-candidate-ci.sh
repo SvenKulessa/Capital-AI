@@ -14,7 +14,12 @@ git diff --exit-code -- "$dir/Cargo.lock"
 bash scripts/test-rusti-v2-handoff.sh
 image="capital-ai-rusti-v2:$GITHUB_SHA"
 name="rusti-v2-$GITHUB_RUN_ID"
-trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -f "$out/image.tar"' EXIT
+complete=0
+cleanup() {
+  docker rm -f "$name" >/dev/null 2>&1 || true
+  if [[ "${RUSTI_RETAIN_IMAGE:-0}" != 1 || "$complete" != 1 ]]; then rm -f "$out/image.tar"; fi
+}
+trap cleanup EXIT
 docker build --build-arg RUSTI_SOURCE_SHA="$GITHUB_SHA" -f deploy/Dockerfile.rusti-v2 . -t "$image"
 test "$(docker image inspect --format '{{.Config.User}}' "$image")" = 10001:10001
 test "$(docker image inspect --format '{{json .Config.Entrypoint}}' "$image")" = '["/usr/local/bin/capital-ai-rusti-v2"]'
@@ -48,5 +53,6 @@ jq -e 'any(.Results[]; .Type=="cargo" and (.Target|endswith("Cargo.lock")) and (
 test "$(jq -er '.Metadata.ImageID' "$out/trivy.json")" = "$(cat "$out/image-id.txt")"
 node scripts/summarize-trivy.mjs "$out/trivy.json" --gate
 docker run --rm -v "$PWD/$out:/reports:ro" capital-ai-security image --input /reports/image.tar --ignorefile /dev/null --scanners vuln --format cyclonedx > "$out/sbom.cdx.json"
-rm "$out/image.tar"
+sha256sum "$out/image.tar" > "$out/image.tar.sha256"
+complete=1
 echo RUSTI_V2_STATELESS_SYNTHETIC_PASS
