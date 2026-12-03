@@ -58,7 +58,8 @@ Domain-Prompts verweisen bereits auf dieselbe Registry und denselben Loop.
 ID, Description, Dependencies, Estimated Effort, Success Criteria, Risk Level,
 Suggested Model, Domain, Priorität, Quellpfade und Status. Aufwand ist eine
 Schätzung, keine Kostenfreigabe. Vorschläge begründen keinen offenen Bug;
-alle sieben Einträge sind zunächst `PROPOSED` und brauchen gezielte Reproduktion.
+Einträge beginnen als `PROPOSED`; `CODE_TESTED` nennt einen reproduzierten,
+getesteten Scope mit Evidence und belegt allein weder CI noch Merge/Runtime.
 Fremde aktuelle PRs wiederverwenden und bestehende HOLDs respektieren.
 Keine der vorgeschlagenen Infrastrukturänderungen wird durch die Queue aktiviert.
 
