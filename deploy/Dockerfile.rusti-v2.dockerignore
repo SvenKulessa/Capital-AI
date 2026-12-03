@@ -1,0 +1,8 @@
+**
+!services/
+!services/provider-bridge-rs/
+!services/provider-bridge-rs/http-v2/
+!services/provider-bridge-rs/http-v2/Cargo.toml
+!services/provider-bridge-rs/http-v2/Cargo.lock
+!services/provider-bridge-rs/http-v2/src/
+!services/provider-bridge-rs/http-v2/src/**
