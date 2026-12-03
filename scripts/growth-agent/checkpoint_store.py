@@ -56,12 +56,14 @@ def execute_durable_graph(graph_factory, task_id: str, db_path: str, initial_sta
                 bind_checkpoint(conn, task_id)
             graph = graph_factory(SqliteSaver(conn))
             config = {"configurable": {"thread_id": task_id}, "recursion_limit": 24}
+            # Persist every completed superstep before another node may run.
+            # Async durability can lose the latest checkpoint on process death.
             snapshot = graph.get_state(config)
             if snapshot and snapshot.values:
                 if not snapshot.next:
                     return snapshot.values
-                return graph.invoke(None, config)
-            return graph.invoke(initial_state, config)
+                return graph.invoke(None, config, durability="sync")
+            return graph.invoke(initial_state, config, durability="sync")
         finally:
             conn.close()
     finally:
