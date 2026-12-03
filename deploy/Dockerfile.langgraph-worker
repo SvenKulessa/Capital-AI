@@ -12,6 +12,18 @@ COPY contracts/private-provider-query-operations.json ./contracts/private-provid
 RUN cargo test --locked --manifest-path services/provider-bridge-rs/Cargo.toml \
     && cargo build --release --locked --manifest-path services/provider-bridge-rs/Cargo.toml
 
+# Opt-in hybrid build only; no new dependencies or deployed target changes.
+FROM rust:1.100.0-alpine3.23@sha256:9577a4edf61be25721f5fa4006ad463b83ea52c0a17c6e6b673c72c794aee738 AS hybrid-http-build
+WORKDIR /workspace
+COPY services/provider-bridge-rs/http-candidate/Cargo.toml services/provider-bridge-rs/http-candidate/Cargo.lock ./
+COPY services/provider-bridge-rs/http-candidate/src ./src
+ARG RUSTI_SOURCE_SHA
+RUN set -eu; \
+    test "${#RUSTI_SOURCE_SHA}" = 40; \
+    case "$RUSTI_SOURCE_SHA" in *[!0-9a-f]*) exit 1 ;; esac; \
+    export RUSTI_BUILD_SOURCE_SHA="$RUSTI_SOURCE_SHA"; \
+    cargo test --locked --features hybrid-queue && cargo build --release --locked --features hybrid-queue
+
 FROM ${PYTHON_BUILD_BASE} AS dependencies
 
 WORKDIR /app
@@ -78,6 +90,15 @@ COPY --from=rusti-build --chown=10001:10001 /workspace/services/provider-bridge-
 COPY --from=rusti-build /workspace/services/provider-bridge-rs/Cargo.toml /workspace/services/provider-bridge-rs/Cargo.lock /usr/share/capital-ai/
 ENV CAI_WORKER_MODE=bootstrap OTEL_SDK_DISABLED=true
 ENTRYPOINT ["python3", "/app/scripts/growth-agent/intelligence_worker.py"]
+
+# Explicit candidate only; the original default remains unchanged.
+FROM offline-runtime AS hybrid-ssr-rusti
+LABEL capital-ai.component="hybrid-ssr-rusti-candidate" capital-ai.activation="disabled-by-default"
+COPY --from=hybrid-http-build --chown=0:0 --chmod=0555 /workspace/target/release/capital-ai-rusti-http /usr/local/bin/capital-ai-rusti-http
+COPY --from=hybrid-http-build /workspace/Cargo.toml /workspace/Cargo.lock /usr/share/capital-ai/rusti-http/
+ENV RUSTI_HTTP_MODE=offline CAPITAL_AI_RUSTI_QUEUE_ENABLED=false CAPITAL_AI_OFFLINE_WORKER_ENABLED=false OTEL_SDK_DISABLED=true
+RUN ["python3","/app/scripts/growth-agent/rusti_hybrid_abi.py"]
+ENTRYPOINT ["/usr/local/bin/capital-ai-rusti-http"]
 
 # Original default target remains disabled-by-default.
 FROM offline-runtime AS offline-default

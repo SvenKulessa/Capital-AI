@@ -38,5 +38,11 @@
 !services/provider-bridge-rs/deny.toml
 !services/provider-bridge-rs/src/
 !services/provider-bridge-rs/src/**
+# Locked hybrid HTTP target; no other repository files are exposed.
+!services/provider-bridge-rs/http-candidate/
+!services/provider-bridge-rs/http-candidate/Cargo.toml
+!services/provider-bridge-rs/http-candidate/Cargo.lock
+!services/provider-bridge-rs/http-candidate/src/
+!services/provider-bridge-rs/http-candidate/src/**
 !contracts/
 !contracts/private-provider-query-operations.json
