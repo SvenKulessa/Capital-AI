@@ -1,5 +1,25 @@
 # Google Asset Audit Kit — 0.1.0 Release Candidate
 
+## Verbindlicher Acode-Aufruf ab 04.12.2026
+
+Der Owner beschränkt die Ausführung auf die vorhandene venv
+`/public/.local/share/capital-ai-oci-readonly/venv` und vorhandene Gerätewerkzeuge.
+Der neue Launcher `2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_AUDIT_VENV_v1.sh`
+ersetzt für den eigenen Acode-Piloten die direkten `python3`-Aufrufe unten.
+Er prüft den tatsächlichen venv-Interpreter, abgeschaltete System-Site-Packages und
+den separat gebundenen SHA-256 des unveränderten Audit-Runners. `gh` und `gcloud`
+werden ausschließlich aus dem vorhandenen Geräte-PATH verwendet; für gcloud wird
+`CLOUDSDK_PYTHON` auf denselben venv-Interpreter gesetzt. Keine Installation oder
+Ersatzumgebung. Die CLI-Verfügbarkeit beweist keine Anmeldung oder Rechte.
+
+```sh
+acopy sh /public/CAPITAL-AI-ACODE-CHATGPT-EXCHANGE/shared/2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_AUDIT_VENV_v1.sh run
+```
+
+Den Launcher vor Aufruf anhand seines separat gelieferten SHA-256 prüfen.
+Seine tatsächliche Geräteausführung ist noch NOT_PROVEN. Die bisherigen 34 Tests
+betreffen den unveränderten Audit-Code und sind kein Test dieses Launchers in Acode.
+
 Ein lokales Python-Werkzeug für die technische Vorbereitung einer Google-OAuth-/YouTube-Prüfung. Zuerst für das bestehende Capital-AI-Projekt konfiguriert; die neutrale Edition lässt sich für andere GitHub-Repositories und Google-Cloud-Projekte konfigurieren.
 
 **Produktgrenze:** Automatisiert Inventar, erlaubte kleine Cloud-Reparaturen, Datei-Integrität, Prüflog und Einreichungsunterlagen. Eine Google-Genehmigung, echte Nutzerzustimmung, ein authentisches Funktionsvideo und Medienrechte entstehen nicht durch das Script. `GOOGLE_APPROVAL=NOT_PROVEN` ist absichtlich unabhängig von grünen Tests und importierten Operator-Aussagen. Dies ist ein getesteter Kandidat; Gerätebetrieb und Google-Abschluss sind offen.
