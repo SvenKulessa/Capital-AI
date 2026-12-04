@@ -8,7 +8,12 @@ The existing manually dispatched release workflow accepts a separate, signed
 annotated tag `capital-ai-ghcr-rights-<40-character Main SHA>`. The tag targets
 that exact commit and its signed message is one JSON object. The workflow
 requires GitHub's valid signature verdict from the exact repository owner
-account (numeric ID 84307769), and excludes GitHub-generated signatures. It
+account (numeric ID 84307769), and excludes GitHub-generated signatures. The
+reader uses the REST annotated-tag verification verdict because the GraphQL
+Tag object exposes no signature field. It additionally verifies the exact signed
+payload locally against the owner's registered GPG or SSH signing keys in an
+isolated temporary directory. Missing keys or unsupported signatures fail closed.
+It
 runs the existing authorization checks for the exact source SHA, pinned base,
 review status, remaining gates and legal reference. For publishing, the read-only validation job checks and pins the tag object ID
 before building. The publish job rechecks that exact object before artifact
