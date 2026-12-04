@@ -43,6 +43,7 @@ class LoopState(TypedDict, total=False):
     wait_phase: str
     hygiene_baseline: dict | None
     hygiene_lifecycle: dict
+    improvement_handoff: dict
     healthz_receipt: dict | None
 
 
@@ -342,7 +343,6 @@ def execute(actions, authority: Authority, task_id: str, *, hygiene_observer=Non
 
 
 
-
 def record_policy_decision(conn, receipt, *, context, task_id, now):
     """Trusted host only: document a decision in the private checkpoint DB.
     No authorization, graph instruction, or automatic resume is derived from it.
@@ -498,7 +498,8 @@ def persist_resume_policy(conn, task_id, evidence):
     return {"status":"RECORDED_DOCUMENTATION","digest":digest,"executionAllowed":False}
 
 
-def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *, hygiene_observer=None,
+def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *,
+                    hygiene_observer=None, improvement_observer=None,
                     policy_receipt=None, policy_context=None, policy_readback=None) -> LoopState:
     """Single-writer SQLite-backed LangGraph checkpoint and crash-safe continuation.
 
@@ -514,6 +515,8 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
 
     if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
         raise ValueError("invalid task id")
+    if policy_receipt is not None and (authority.read_only or not authority.allow_changes):
+        raise ValueError("policy documentation write not authorized")
     path = Path(db_path)
     if not path.is_absolute() or path.suffix != ".sqlite3":
         raise ValueError("checkpoint path must be an absolute .sqlite3 file")
@@ -540,7 +543,14 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
         try:
             if policy_receipt is not None:
                 import time
-                record_policy_decision(conn, policy_receipt, context=policy_context, task_id=task_id, now=int(time.time()))
+                record_policy_decision(conn, policy_receipt, context=policy_context,
+                                       task_id=task_id, now=int(time.time()))
+            advisory = saved = None
+            def decorate(value):
+                if advisory is None:
+                    return value
+                return {**value, "policy_resume_evidence": advisory,
+                        "policy_resume_receipt": saved}
             saver = SqliteSaver(conn)
             graph = build_graph(actions, authority, checkpointer=saver, hygiene_observer=hygiene_observer)
             config = {"configurable": {"thread_id": task_id}, "recursion_limit": 24}
@@ -548,15 +558,46 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
             if snapshot and snapshot.values:
                 # No automatic restart after a completed/blocked task.
                 if not snapshot.next:
-                    return snapshot.values
-                # Advisory live readback only from a trusted host callback. Never changes Authority.
-                advisory = correlate_resume_policy(policy_context, policy_readback)
-                saved = persist_resume_policy(conn, task_id, advisory)
-                state = graph.invoke(None, config)
-                if advisory is not None:
-                    state = dict(state, policy_resume_evidence=advisory, policy_resume_receipt=saved)
-                return state
-            return graph.invoke({"task_id": task_id, "attempts": 0, "history": []}, config)
+                    result = snapshot.values
+                else:
+                    if callable(policy_readback):
+                        # Readback remains advisory, bound to the trusted task.
+                        if not isinstance(policy_context, dict) or policy_context.get("taskId") != task_id:
+                            advisory = {"status": "NOT_PROVEN", "executionAllowed": False}
+                        else:
+                            advisory = correlate_resume_policy(policy_context, policy_readback)
+                        if not authority.read_only and authority.allow_changes:
+                            saved = persist_resume_policy(conn, task_id, advisory)
+                    result = graph.invoke(None, config, durability="sync")
+            else:
+                # Persist the completed superstep before another node can act.
+                # Async writes can leave a stale/terminal-looking snapshot on crash.
+                result = graph.invoke({"task_id": task_id, "attempts": 0, "history": []},
+                                      config, durability="sync")
+            if improvement_observer is None or authority.read_only or not authority.allow_changes:
+                return decorate(result)
+            # Re-read the durable terminal checkpoint; no WAIT/repair counts.
+            # A trusted local observer may record a receipt, never grant graph authority.
+            from improvement_handoff import TERMINAL
+            if result.get("status") not in TERMINAL:
+                return decorate(result)
+            try:
+                import copy
+                terminal = graph.get_state(config)
+                if terminal.next or terminal.values != result:
+                    return decorate(result)
+                receipt = improvement_observer(copy.deepcopy(terminal.values))
+                status = receipt.get("status") if isinstance(receipt, dict) else None
+                cycle = receipt.get("cycle_id") if isinstance(receipt, dict) else None
+                if (status == "IMPROVEMENT_DUE" and isinstance(cycle, str)
+                        and re.fullmatch(r"[a-f0-9]{64}", cycle)):
+                    return decorate({**result, "improvement_handoff": {"status": status, "cycle_id": cycle}})
+                if status == "RECORDED" and cycle is None:
+                    return decorate({**result, "improvement_handoff": {"status": status, "cycle_id": None}})
+            except Exception:
+                # A completed merge cannot become a failed merge due to local learning I/O.
+                pass
+            return decorate({**result, "improvement_handoff": {"status": "NOT_PROVEN", "cycle_id": None}})
         finally:
             conn.close()
     finally:

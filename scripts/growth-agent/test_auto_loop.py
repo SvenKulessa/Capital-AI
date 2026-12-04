@@ -358,7 +358,6 @@ class HygieneLifecycleTests(unittest.TestCase):
                 observer("final", task)
 
 
-
 class PolicyDecisionReceiptTests(unittest.TestCase):
     def test_persistent_receipt_replay_and_scope(self):
         import sqlite3
@@ -444,6 +443,65 @@ class PolicyRecoveryTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     loop.persist_resume_policy(conn,"task",dict(result,executionAllowed=True))
                 self.assertEqual(conn.execute("SELECT count(*) FROM policy_resume_history").fetchone()[0],2)
+
+
+class PolicyDurableIntegrationTests(unittest.TestCase):
+    def test_resume_keeps_sync_checkpoint_and_raw_improvement_observer(self):
+        import sqlite3
+        from langgraph.checkpoint.sqlite import SqliteSaver
+        task = "policy-resume"
+        ctx = dict(repository="SvenKulessa/Capital-AI", taskId=task, pr=1049,
+                   head=SHA_HEAD, main=SHA_MAIN)
+        advisory = dict(repository=ctx["repository"], pr=ctx["pr"], head=SHA_HEAD,
+                        main=SHA_MAIN, status="SOURCE_CORRELATED", authority="ADVISORY_ONLY",
+                        executionAllowed=False, rulesDigest="d"*64, quality="NOT_PROVEN")
+        auth = loop.Authority(allow_changes=True, allow_merge=True)
+        actions = Adapter()
+        observed = []
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d) / "state.sqlite3")
+            conn = sqlite3.connect(db, check_same_thread=False)
+            try:
+                graph = loop.build_graph(actions, auth, checkpointer=SqliteSaver(conn),
+                                         interrupt_after=["test"])
+                config = {"configurable": {"thread_id": task}, "recursion_limit": 24}
+                graph.invoke({"task_id": task, "attempts": 0, "history": []}, config,
+                             durability="sync")
+                self.assertTrue(graph.get_state(config).next)
+            finally:
+                conn.close()
+            os.chmod(db, 0o600)
+            def observer(state):
+                observed.append(state)
+                return {"status": "RECORDED", "cycle_id": None}
+            result = loop.execute_durable(actions, auth, task, db,
+                                          improvement_observer=observer,
+                                          policy_context=ctx,
+                                          policy_readback=lambda _: advisory)
+            self.assertEqual(result["status"], "MERGED")
+            self.assertEqual(actions.calls.count("merge"), 1)
+            self.assertEqual(result["improvement_handoff"]["status"], "RECORDED")
+            self.assertEqual(result["policy_resume_receipt"]["status"], "RECORDED_DOCUMENTATION")
+            self.assertEqual(len(observed), 1)
+            self.assertNotIn("policy_resume_evidence", observed[0])
+            self.assertNotIn("policy_resume_receipt", observed[0])
+            with sqlite3.connect(db) as conn:
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM policy_resume_history").fetchone()[0], 1)
+            resumed = loop.execute_durable(actions, auth, task, db,
+                                           policy_context=ctx,
+                                           policy_readback=lambda _: self.fail("completed replay"))
+            self.assertEqual(resumed["status"], "MERGED")
+            self.assertEqual(actions.calls.count("merge"), 1)
+            self.assertNotIn("policy_resume_evidence", resumed)
+
+
+    def test_policy_write_is_not_allowed_in_read_only_execution(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "state.sqlite3"
+            with self.assertRaisesRegex(ValueError, "policy documentation write not authorized"):
+                loop.execute_durable(Adapter(), loop.Authority(read_only=True),
+                                     "policy-denied", str(path), policy_receipt={})
+            self.assertFalse(path.exists())
 
 
 if __name__ == "__main__":

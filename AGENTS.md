@@ -86,6 +86,12 @@ Implementierungsauftrag nur interne Phasengrenzen, kein neues Gate.
 `AUTONOMOUS_EXECUTION_FIRST`. Diese Ausführungspräferenz schafft weder
 neue Rechte noch Gates, sondern konkretisiert die bestehende Delegation.
 
+**Owner-Präzisierung 2026-12-02 – produktiver /RACE3-Pfad:** `/RACE3` bezeichnet ausschließlich die produktive Prozessbeschleunigung innerhalb von SOLO2 und der vorhandenen LangGraph-Orchestrierung (EIF/GIE/RAG). Autorisierte Chats bearbeiten unabhängige Engineering-Scopes direkt, parallelisieren konfliktfreie Arbeit, verwenden gültige Evidence wieder und optimieren Durchlaufzeit, Qualität, Ressourcen und Vertriebsreife. Spielidentitäten, Avatare, Missionen, Spielpunkte, Rewards, Leaderboards, Challenges, Spielprompts und Spielwährungen sind keine Eingaben, Berechtigungsquellen, Qualitätskriterien oder Seiteneffekte dieses Pfads. Sie bleiben aus Engineering-Entwicklung, Engineering-Tests, CI/CD und produktiver Runtime ausgeschlossen; eigene isolierte Spieltests sind davon getrennt und bestehende Spiel-/Publishing-HOLDs bleiben bestehen. Der historische Agent-Race-Vertrag ist keine Autorität für produktiven /RACE3. Keine Spielaktivierung, Credential-Übernahme oder technische IAM-Änderung aus dieser Regel ableiten.
+
+**Executive-Zuordnung:** MASTER_CHAT bleibt primärer Executive und koordiniert die vorhandene Orchestrierung. CHAT_D darf als zweiter Executive ausdrücklich vom Owner delegierte, abgegrenzte Engineering-Scopes innerhalb derselben Orchestrierung eigenständig bis zum regulären Merge bearbeiten. Keine konkurrierenden Schreiboperationen auf demselben Scope, keine zweite Orchestrierung, keine neuen Tool-Rechte. Die unabhängige Qualitätsrolle bleibt für fremde Scopes erhalten; eigene Implementierungen werden nicht als unabhängige CHAT_D-Abnahme bezeichnet. Die bestehende delegierte Merge-Regel gilt unverändert; explizite HOLDs, Security-, Kosten- und Rechtegrenzen bleiben erhalten.
+
+**Git-Evidence:** MASTER_CHAT führt die kanonische versionierte Engineering-Evidence im bestehenden Git-/PR-Pfad; der ausführende Executive dokumentiert seinen Scope dort mit Base-/Head-SHA, Checkpoint/Task-ID, Ergebnis, tatsächlichen Test-/Run-Referenzen, Risiken, Rollback und messbaren Ressourcen, soweit vorhanden. Bestehende Evidence-Bundles und Referenzen wiederverwenden, semantisch gleiche Nachweise nicht doppelt bewerten. Keine Secrets, privaten Chat-Rohdaten, personenbezogenen oder lizenzgeschützten Rohdaten beziehungsweise unbereinigten Logs committen; nur zur Ablage freigegebene Projektionen, Hashes und zugelassene Referenzen. Persistente LangGraph-Jobzustände bleiben getrennt im bestehenden Checkpoint-Speicher. Git-Persistenz, unabhängige Herkunft und Runtime-Wirkung getrennt nachweisen. Keine Evidence-only-PRs oder neuen Required Checks erzwingen.
+
 - **Prozessökonomie:** Vorhandene Evidence, Berechtigungen, APIs, Federation,
   Service-Accounts, Skills und Agentenprozesse wiederverwenden, soweit gültig
   und auf den Scope anwendbar. Redundante Inventare, Audits, Handoffs und
@@ -344,6 +350,12 @@ Diese Transparenzregel gilt einheitlich für **PRODUCT, MARKET, PLATFORM, TRUST 
 4. **Kostenverursachende Aktionen:** Vor einem neuen kostenpflichtigen Tarif, einer abrechenbaren Ressourcenaktivierung oder einer nicht bereits freigegebenen Überschreitung von Kosten-/Nutzungslimits den erwartbaren Kostenrahmen und eine Alternative nennen und die ausdrückliche Zustimmung des Human Repository Owners einholen. Bereits freigegebene reguläre Nutzung innerhalb bekannter Limits benötigt keine erneute Einzelgenehmigung. Vertragsabschluss und Zahlungsfreigabe bleiben Owner-Handlungen.
 5. **Kein Entwicklungs-Gate:** Reine Information, kostenlose Tool-Nutzung, Implementierung, Tests und PR-Erstellung werden dadurch nicht blockiert. Diese Regel erzeugt keine neuen GitHub Required Checks, generellen Admissions, Handoffs oder zusätzlichen Pflichtreviews; bestehende Security-, Lizenz- und Production-Grenzen bleiben unverändert.
 
+### Repositoryweiter Zusatzkostenrahmen
+
+- **`ADDITIONAL_BUDGET_EUR=30`** gilt als kumulierte Obergrenze für zusätzliche Kosten aller Domains und Arbeitsläufe des Repositorys. Der Rahmen ist kein neues Budget pro Chat, PR, Automation oder Provider; kein automatischer Reset und keine automatische Aufladung.
+- Bereits autorisierte Zusatzkosten und offene Verpflichtungen gegen denselben Rahmen im bestehenden Kostenledger berücksichtigen; unbekannter Restbetrag, nicht belastbar begrenzbare Kosten oder drohende Überschreitung: betroffenen kostenwirksamen Schritt pausieren und kostenfreie Arbeit fortsetzen. Gebühren, Steuern, Währungsumrechnung und wiederkehrende Verpflichtungen nicht ausblenden.
+- Die Obergrenze allein autorisiert weder eine Zahlung noch eine neue abrechenbare Ressource, Tarifänderung oder Dienstaktivierung. Strengere aufgabenspezifische Budgets, Providerlimits, Lizenzsperren und bestehende Freigaben bleiben unverändert. Kein Eingriff in Anbieter-Billing oder Produktion.
+
 ## Nutzergebundene Provider Keys / Private BYOK
 
 Fachliche Provider-API-Keys in CAPITAL-AI sind **nutzereigene Secrets**, die ausschließlich über die private Vault-Verbindung des jeweils authentifizierten Nutzers verwaltet und verwendet werden. Diese Anforderung gilt domainübergreifend für PRODUCT, MARKET, PLATFORM, TRUST und GROWTH und ersetzt keine tatsächliche Providerberechtigung.
@@ -401,6 +413,19 @@ Die fünf Domain-Perspektiven erhalten **zwei funktionale Skills pro Domain**: `
 3. **Aktualität und Grenzen:** Bestehende Repository-Evidence und für die eingesetzte Version passende Dokumentation zuerst nutzen. Externe Recherche nur zur Klärung einer konkreten entscheidungsrelevanten Unsicherheit oder einer erforderlichen Aktualitätsprüfung; keine pauschale erneute Verifikation jeder Entscheidung. Es gilt der folgende Arbeitsmodus. Fehlende Live-Quellen, Skills oder Tools kenntlich machen statt Ausführung oder Frische zu behaupten. Skill-Anleitungen verleihen keinerlei Credentials oder Rechte.
 4. **Governance:** Skills und Chat-Profile sind **nicht autorisierende Arbeitsanleitungen** unter dieser `AGENTS.md`. Sie erzeugen keine neuen Pflichtchecks, Admissions, Reviews, Handovers, Write-Permissions oder Production-Freigaben. Für Branch/PR gilt allein die Primary Domain; die hier delegierte Merge-Regel und reale technische Trust Boundaries bleiben verbindlich.
 5. **Validierung:** `npm run test:domain-skills` kontrolliert Skill-Dateien, Registry und Chat-Profil-Verweise. Ein bestandener Strukturtest belegt keine Live-Skill-Ausführung in externen ChatGPT-Sitzungen.
+
+## SWE-bench-orientierte Repository-Aufgaben
+
+Bei SWE-bench-/SWE-Task-Aufträgen den vorhandenen TRUST-Skill
+`agent-evaluation` über `.agents/skills/registry.json` laden; die betroffene
+Domain behält die Implementierungsverantwortung. `agents.md` (klein)
+beschreibt den beauftragten Workflow, die Task-Queue und Metriken als
+**nicht autorisierenden Kontext unter dieser AGENTS.md**. Kein zweiter
+Orchestrator: vorhandenes `scripts/growth-agent/auto_loop.py` und
+`checkpoint_store.py` weiterverwenden. Benchmark-Auswertung, unabhängige
+Kritik, Idempotenz, Merge und Runtime separat belegen. Interne Tasks sind
+keine offiziellen SWE-bench-Ergebnisse und keine Zertifizierung. Es
+entstehen keine neuen Required Checks, Ressourcen oder Providerrechte.
 
 ## Aufgabenbezogene Recherche statt Selbststudium
 
