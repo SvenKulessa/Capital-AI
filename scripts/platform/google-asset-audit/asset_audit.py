@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = "0.1.0"
+VERSION = "0.2.0-rc1"
 DEFAULT_PROFILE = None  # injected only into the private owner delivery
 WORKFLOW_ADAPTER = None  # existing owner workflow only; no generic dispatch authority
 SCOPE = re.compile(r"https://www\.googleapis\.com/auth/[a-zA-Z0-9._/-]+")
@@ -149,6 +149,10 @@ class Runner:
         if self.audit:
             self.audit.event("command", {"tool": argv[0], "exit": p.returncode})
         # Never output raw stderr/stdout, command arguments, auth sessions or tokens.
+        if p.returncode and argv[0] == "gcloud" and b"invalid_grant" in p.stderr.lower():
+            raise Stop("REAUTH_REQUIRED_GCLOUD")
+        if p.returncode and argv[0] == "gh" and any(code in p.stderr.lower() for code in (b"refresh_expired", b"http 401")):
+            raise Stop("REAUTH_REQUIRED_GH")
         require(p.returncode == 0, "CLI_FAILED_" + argv[0].upper())
         require(len(p.stdout) <= 16_000_000, "CLI_OUTPUT_LIMIT")
         if not json_output:
@@ -246,6 +250,7 @@ class Audit:
         self.state["head"] = sha
         findings = []
         complete = True
+        scope_mismatch = False
         for client in self.c["clients"]:
             seen = set()
             paths = client.get("source_paths", [])
@@ -264,13 +269,17 @@ class Audit:
                     raise Stop("BLOB_INVALID") from None
                 seen.update(SCOPE.findall(text))
             expected = set(client["scopes"])
-            findings.append({"client": client["name"], "expected": sorted(expected), "observed_literals": sorted(seen)})
+            findings.append({"client": client["name"], "expected": sorted(expected), "observed_literals": sorted(seen),
+                             "source_status": "EXTERNAL_CLIENT_SOURCE_NOT_IN_REPO" if not paths else
+                             "SCOPE_LITERAL_MATCH" if seen == expected else "SCOPE_LITERAL_MISMATCH"})
             if paths and seen != expected:
                 complete = False
+                scope_mismatch = True
         self.state["source_scope_literals"] = findings
         # A literal scan is an inventory: it cannot prove the effective runtime request.
         self.task("source", "VERIFIED" if complete else "ACTION_NEEDED",
-                  "SOURCE_LITERAL_INVENTORY" if complete else "CLIENT_SOURCE_OR_SCOPE_MISMATCH", head=sha)
+                  "SOURCE_LITERAL_INVENTORY" if complete else "CLIENT_SCOPE_LITERAL_MISMATCH" if scope_mismatch
+                  else "EXTERNAL_CLIENT_SOURCE_EVIDENCE_REQUIRED", head=sha)
 
     def cloud(self):
         p = self.gc(["projects", "describe", self.c["project_id"]])

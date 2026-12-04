@@ -148,6 +148,30 @@ class AuditTest(unittest.TestCase):
         a.source()
         self.assertEqual(a.state["tasks"]["source"]["status"], "ACTION_NEEDED")
 
+    def test_external_client_not_called_scope_mismatch(self):
+        self.p["clients"].append({"name": "external-drive", "source_paths": [],
+                                 "scopes": ["https://www.googleapis.com/auth/drive.readonly"]})
+        a = self.audit()
+        a.source()
+        self.assertEqual(a.state["tasks"]["source"]["reason"], "EXTERNAL_CLIENT_SOURCE_EVIDENCE_REQUIRED")
+
+    def test_google_invalid_grant_classification_without_secret(self):
+        runner = m.Runner()
+        result = m.subprocess.CompletedProcess(["gcloud"], 1, b"", b"invalid_grant synthetic-secret")
+        with mock.patch.object(m.shutil, "which", return_value="/bin/gcloud"), mock.patch.object(m.subprocess, "run", return_value=result):
+            with self.assertRaises(m.Stop) as error:
+                runner.call(["gcloud", "projects", "describe", "sample-project"])
+        self.assertEqual(error.exception.code, "REAUTH_REQUIRED_GCLOUD")
+        self.assertNotIn("synthetic-secret", str(error.exception))
+
+    def test_403_does_not_trigger_reauthentication(self):
+        runner = m.Runner()
+        result = m.subprocess.CompletedProcess(["gh"], 1, b"", b"HTTP 403 forbidden")
+        with mock.patch.object(m.shutil, "which", return_value="/bin/gh"), mock.patch.object(m.subprocess, "run", return_value=result):
+            with self.assertRaises(m.Stop) as error:
+                runner.call(["gh", "api", "example"])
+        self.assertEqual(error.exception.code, "CLI_FAILED_GH")
+
     def test_missing_cli_creates_packet_and_nonzero(self):
         self.fake.fail_cloud = True
         a = self.audit()

@@ -1,5 +1,21 @@
 # Google Asset Audit Kit — 0.1.0 Release Candidate
 
+## Hauptanwendung mit Credential-Vault: 0.2.0-rc1
+
+Der neue Startpunkt `cai_app.py` bündelt den Audit-Code mit einem verschlüsselten
+lokalen CLI-Session-Vault. Details, Aufrufe, Bedrohungsgrenzen und noch nötige
+Geräteabnahme: [AUTH_VAULT.md](AUTH_VAULT.md). Der separat ausgelieferte
+`2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v2.py` enthält das gesamte Runtime-
+Paket einschließlich Profil in einer Datei. Die ältere Anleitung bleibt zur
+historischen Zuordnung des unveränderten v1-Runners erhalten.
+
+```sh
+/public/.local/share/capital-ai-oci-readonly/venv/bin/python -I -B /public/CAPITAL-AI-ACODE-CHATGPT-EXCHANGE/shared/2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v2.py start
+```
+
+`start` verlangt ein direktes TTY ohne ACOPY. `doctor`, `selftest` und der bereinigte
+`report` können über vorhandenes ACOPY erfasst werden. Das Paket installiert nichts.
+
 ## Verbindlicher Acode-Aufruf ab 04.12.2026
 
 Der Owner beschränkt die Ausführung auf die vorhandene venv
