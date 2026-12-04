@@ -199,5 +199,31 @@
     ],
     "permissionExpansion": false,
     "runtimeActivation": "NOT_PROVEN"
+  },
+  "chatCommandRouting": {
+    "schema": "CAPITAL_AI_CHAT_COMMAND_ROUTING@1",
+    "authority": "AGENTS.md",
+    "permissionExpansion": false,
+    "commands": {
+      "execute": "/solo2",
+      "resume": "/resume",
+      "audit": "/audit",
+      "plan": "/plan",
+      "healthz": "/healthz"
+    },
+    "aliases": {
+      "/race3": "execute",
+      "/implement": "execute",
+      "/debug": "execute",
+      "/fix-error": "execute",
+      "/devops": "execute",
+      "/evolve": "execute",
+      "/optimize": "execute",
+      "/verify": "audit",
+      "/security": "audit",
+      "/quality": "audit",
+      "/correlate": "focus",
+      "/analyze-data": "focus"
+    }
   }
 }

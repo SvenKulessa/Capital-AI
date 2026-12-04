@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { normalizeSkillText, selectSpecialists, selectSkillPlan, selectResumeRoute } from './skill-routing.mjs';
+import { parseChatCommand } from '../src/contracts/chatCommandRouting.mjs';
 import { evaluateSpecialistRouting } from './skill-routing-evaluation.mjs';
 import { composeSkillBundle, probeSkillSources, skillSourceAudit, validateSkillCatalog } from './skill-bundles.mjs';
 
@@ -281,7 +282,7 @@ test('cross-domain advice preserves the first domain and incorporates explicit o
 test('explicit resume routes to existing domain loop, RAG and checkpoint without executing', () => {
   const app = readJson('../.agents/app.prompt.json');
   const expected = app.resumeRouting;
-  for (const command of ['/resume', 'SOLO2 /RESUME', '/Resume checkpoint repair']) {
+  for (const command of ['/resume', 'SOLO2 /RESUME', '/Resume checkpoint repair', 'SOLO2 /RACE3 /RESUME', '/solo2 /resume', '/race3 /resume', '/resume /security']) {
     const route = selectResumeRoute(command, { domain: 'PLATFORM', app });
     assert.equal(route.schema, expected.schema);
     assert.deepEqual(route.phases, expected.phases);
@@ -343,4 +344,234 @@ test('lifecycle routing maps canonical terms and seven phases without granting e
  assert.equal(plan.lifecycleRoute.permissionExpansion,false);
  assert.equal(plan.lifecycleRoute.commercialActivation,false);
  assert.equal(selectSkillPlan('Ein unklares Problem',{domain:'PLATFORM'}).lifecycleRoute,undefined);
+});
+
+
+test('canonical command profile normalizes legacy aliases, preserves restrictive modes and never authorizes execution', () => {
+  const profile = readJson('../.agents/app.prompt.json').chatCommandRouting;
+  const cases = [
+  [
+    "/resume",
+    "resume",
+    "REQUEST_EXECUTION"
+  ],
+  [
+    "SOLO2 /RESUME",
+    "resume",
+    "REQUEST_EXECUTION"
+  ],
+  [
+    "SOLO2 /RACE3 /RESUME",
+    "resume",
+    "REQUEST_EXECUTION"
+  ],
+  [
+    "/solo2 /resume",
+    "resume",
+    "REQUEST_EXECUTION"
+  ],
+  [
+    "/race3 /resume",
+    "resume",
+    "REQUEST_EXECUTION"
+  ],
+  [
+    "/resume /security /verify",
+    "resume",
+    "REQUEST_EXECUTION"
+  ],
+  [
+    "/solo2 /implement /debug /devops /evolve /optimize",
+    "execute",
+    "REQUEST_EXECUTION"
+  ],
+  [
+    "/fix-error",
+    "execute",
+    "REQUEST_EXECUTION"
+  ],
+  [
+    "/security",
+    "audit",
+    "READ_ONLY"
+  ],
+  [
+    "/quality /verify",
+    "audit",
+    "READ_ONLY"
+  ],
+  [
+    "/correlate /analyze-data",
+    "audit",
+    "READ_ONLY"
+  ],
+  [
+    "/solo2 /audit /implement",
+    "audit",
+    "READ_ONLY"
+  ],
+  [
+    "/resume /plan /implement",
+    "plan",
+    "PLAN_ONLY"
+  ],
+  [
+    "/solo2 /healthz",
+    "healthz",
+    "READ_ONLY"
+  ],
+  [
+    "/resume /unknown",
+    null,
+    "READ_ONLY"
+  ],
+  [
+    "/plan /healthz",
+    null,
+    "READ_ONLY"
+  ],
+  [
+    "Explain /resume",
+    null,
+    null
+  ],
+  [
+    "\"/resume\"",
+    null,
+    null
+  ],
+  [
+    "/resume-all",
+    null,
+    null
+  ],
+  [
+    "/resume.sh",
+    null,
+    null
+  ],
+  [
+    "log: SOLO2 /resume",
+    null,
+    null
+  ],
+  [
+    "/resume /resume · /SECURITY /security",
+    "resume",
+    "REQUEST_EXECUTION"
+  ],
+  [
+    "/resume /home/oai",
+    "resume",
+    "REQUEST_EXECUTION"
+  ],
+  [
+    "/unknown /resume",
+    null,
+    null
+  ],
+  [
+    "/audit /RACE3",
+    "audit",
+    "READ_ONLY"
+  ],
+  [
+    "/resume\n/PLAN\nCHECKPOINT=V1",
+    "plan",
+    "PLAN_ONLY"
+  ]
+];
+  for (const [input, kind, mode] of cases) {
+    const route = parseChatCommand(input, profile);
+    assert.equal(route?.kind ?? null, kind, input);
+    assert.equal(route?.mode ?? null, mode, input);
+    if (route) {
+      assert.equal(route.permissionExpansion, false);
+      assert.equal(route.executionStarted, false);
+      assert.equal(route.runtimeActivation, 'NOT_PROVEN');
+    }
+  }
+  assert.deepEqual(parseChatCommand('/resume /resume · /SECURITY /security', profile).tags, ['/resume', '/security']);
+  assert.equal(parseChatCommand('/resume /plan /implement', profile).resumeRequested, true);
+  assert.equal(selectResumeRoute('/resume /plan /implement'), null);
+  assert.equal(selectResumeRoute('/resume /unknown'), null);
+  assert.equal(selectResumeRoute('/resume /implement · PLAN_ONLY · MERGE=HOLD'), null);
+  assert.equal(parseChatCommand('/resume /implement · PLAN_ONLY · MERGE=HOLD', profile).mode, 'PLAN_ONLY');
+  assert.equal(parseChatCommand('/resume /implement · MODE=READ_ONLY; MERGE=HOLD', profile).mode, 'READ_ONLY');
+  assert.equal(parseChatCommand('/solo2 · READ_ONLY. Keine Änderungen', profile).kind, 'audit');
+  assert.equal(parseChatCommand('/healthz · PLAN_ONLY', profile).status, 'REVIEW_REQUIRED');
+  assert.equal(parseChatCommand('/resume · TASK=example · MODE=PLAN_ONLY', profile).mode, 'PLAN_ONLY');
+  assert.equal(parseChatCommand('/solo2 · MERGE=HOLD', profile).mode, 'REQUEST_EXECUTION');
+  assert.equal(selectSkillPlan('/solo2 /audit OAuth', {domain:'TRUST'}).commandRoute.mode, 'READ_ONLY');
+  assert.equal(selectSkillPlan('/resume /unknown OAuth', {domain:'TRUST'}).status, 'REVIEW_REQUIRED');
+  const cli = fileURLToPath(new URL('./skill-routing.mjs', import.meta.url));
+  const audit = JSON.parse(execFileSync(process.execPath,[cli,'/audit /security'],{encoding:'utf8'}));
+  assert.equal(audit.mode,'READ_ONLY');
+  assert.equal(audit.executionStarted,false);
+});
+
+test('invalid command profile cannot shadow canonical commands or expand authority', () => {
+  const profile = readJson('../.agents/app.prompt.json').chatCommandRouting;
+  for (const candidate of [
+    {...profile,permissionExpansion:true}, {...profile,authority:'PR_COMMENT'},
+    {...profile,commands:{...profile.commands,audit:'/solo2'}},
+    {...profile,aliases:{...profile.aliases,'/solo2':'audit'}},
+    {...profile,aliases:{...profile.aliases,'/x':'grant'}}
+  ]) assert.throws(() => parseChatCommand('/solo2',candidate), /invalid non-authorizing chat command profile/);
+});
+
+
+test('Quant Engine routes through the existing shared specialist without permission expansion', () => {
+  const profile = readJson('../.agents/app.prompt.json').chatCommandRouting;
+  const cases = [
+  [
+    "/plan Quant Engine · PLAN_ONLY",
+    "plan",
+    true
+  ],
+  [
+    "/resume /verify CAPITAL_AI_QUANT_ENGINE@1.2-CANDIDATE · PLAN_ONLY",
+    "plan",
+    true
+  ],
+  [
+    "/resume /verify Quant Engine · READ_ONLY",
+    "audit",
+    true
+  ],
+  [
+    "/solo2 Backtesting mit Point in Time",
+    "execute",
+    true
+  ],
+  [
+    "/resume /unbekannt Quant Engine",
+    null,
+    true
+  ],
+  [
+    "/plan Produktpipeline",
+    "plan",
+    false
+  ],
+  [
+    "/plan Quantisierung eines Bildes",
+    "plan",
+    false
+  ],
+  [
+    "/plan Engine-Performance",
+    "plan",
+    false
+  ]
+];
+  for (const [task, kind, expected] of cases) {
+    const route = parseChatCommand(task, profile);
+    assert.equal(route.kind, kind, task);
+    assert.equal(route.permissionExpansion, false);
+    assert.equal(route.executionStarted, false);
+    for (const domain of domains) {
+      assert.equal(selectSpecialists(task, {domain, registry}).skills.includes('quant-research'), expected, task);
+    }
+  }
 });
