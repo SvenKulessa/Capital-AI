@@ -1,0 +1,17 @@
+# Private chat portfolio analytics – CAPITAL_AI_CHAT_CAIDS_BA_BI@1
+
+Owner scope: extension of PR #1092 and SOLO2_CHAT_BENCHMARK@1; canonical authority remains root AGENTS.md. CAIDS is a technical measurement namespace here, not a renaming of the existing CADS product. No new UI, provider, scheduler, telemetry collector, billing activation, database or required check. No real measurements are implied.
+
+## Metric catalog and granularity
+
+CAIDS: sourceIntegrity (matched Git/CI receipts / expected), runtimeIdentity (matched deploy/live receipts / expected), testPassRate (executed passes / executed), replaySafety (successful replay cases / exercised cases), openHighCritical (deduplicated scoped inventory count, not a blanket absence claim), remediationLatency (elapsed milliseconds for a documented incident scope/method). Business Analytics: landingToLead, leadToQualified, qualifiedToPaid, paidRetention, paidRefundRate are ratios of deduplicated cohort counts in a documented join; grossReceipts is payment-ledger amount, netReceipts = gross minus refunds (may be negative), acquisitionCost = attributable cost / confirmed new customers. Amounts in minor units; do not aggregate currencies. Cash receipts are not accounting revenue recognition or profit.
+
+For each metric, callers provide the required source class, scopeDigest (tenant and cohort/metric definition), methodDigest, evidenceDigests (1–16 distinct SHA-256 references), UTC windowStart/windowEnd and observedAt. BA also needs processingBasisDigest and attributionDigest. Monetary rows use EUR or USD. Actual external evidence integrity, cohort membership, authority, consent, freshness and completeness must be checked by the existing authorized adapter; a hash-shaped reference or source label cannot prove them. Raw prompts, PII, provider payloads and secrets are not projected. Missing metric or denominator zero is null/NOT_PROVEN; all supplied observations are REVIEW_REQUIRED. Source class restrictions reject direct substitution of GA4 for confirmed payments, but do not authenticate a caller.
+
+BI: delta and relative change only on matching scopes/methods/source/units/currency/processing-basis/attribution, equal-length non-overlapping past windows. A zero or negative baseline has no relative ratio. Deltas are descriptive, not recommendations or automatic business decisions. Coverage counts available observations, not verified evidence or quality scores.
+
+## Integration
+
+Optional private input portfolioAnalytics: { current: { metricId: observation }, baseline?: { metricId: observation } } on createChatBenchmark. Legacy score/coverage and public v1 projection unchanged. Portfolio results explicitly nonpublishable, authorityGranted/productionEligible/decisionEligible/commercialEligible false. No live Analytics Hub synchronization claimed; the authorized owner-only aggregation/adapter is a separate implementation scope. Existing timestamp recorder remains authoritative only for host-observed timing, not for backfilled chat timestamps.
+
+Validation: existing chat-quality.test.mjs imports chat-portfolio.test.mjs and adds private-projection regression. Execute through the existing test chain; independent QUALITY and actual PR CI required per existing ruleset. Rollback: revert this scoped extension (policy, module, tests, documentation and two integration edits); preserve preceding timestamp-contract work.
