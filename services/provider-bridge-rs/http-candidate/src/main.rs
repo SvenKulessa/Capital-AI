@@ -1,4 +1,6 @@
 //! Offline-only HTTP readiness and checkpoint candidate. No provider execution.
+#[cfg(feature = "hybrid-queue")]
+mod queue_supervisor;
 use axum::{Json, Router, extract::State, http::{HeaderMap, StatusCode, header}, response::{IntoResponse, Response}, routing::get};
 use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use hyper_util::{rt::{TokioIo, TokioTimer}, service::TowerToHyperService};
@@ -208,6 +210,20 @@ async fn run() -> std::result::Result<(), StartupFailure> {
     let config = runtime_config(env::var("RUSTI_HTTP_MODE").ok().as_deref(), baked_source_sha(),
         env::var("RUSTI_HTTP_TOKEN").ok().as_deref(), env::var("PORT").ok().as_deref())?;
     let RuntimeConfig { token_hash, port } = config;
+    let queue_enabled = match env::var("CAPITAL_AI_RUSTI_QUEUE_ENABLED") {
+        Ok(value) if value == "true" => true,
+        Ok(value) if value == "false" => false,
+        Err(env::VarError::NotPresent) => false,
+        _ => return Err(StartupFailure::new("queue", "QUEUE_MODE_INVALID")),
+    };
+    if queue_enabled && !cfg!(feature = "hybrid-queue") {
+        return Err(StartupFailure::new("queue", "QUEUE_NOT_BUILT"));
+    }
+    if queue_enabled && (env::var("CAPITAL_AI_OFFLINE_WORKER_ENABLED").ok().as_deref() != Some("true") ||
+        env::vars_os().any(|(key, value)| key.to_string_lossy().starts_with("NATS_") && !value.is_empty()) ||
+        env::var_os("CAI_CONTROLLER_ENABLED").is_some_and(|v| v != "false")) {
+        return Err(StartupFailure::new("queue", "OFFLINE_QUEUE_NOT_ADMITTED"));
+    }
     // A TCP health probe must not succeed before persistent-store admission.
     let db=mounted_store().map_err(|error| store_failure(&error))?;
     let listener=tokio::net::TcpListener::bind(("0.0.0.0",port)).await
@@ -218,12 +234,21 @@ async fn run() -> std::result::Result<(), StartupFailure> {
     let service = router(app);
     let limit = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     let mut tasks = JoinSet::new();
+    let mut queue_worker: JoinSet<()> = JoinSet::new();
+    #[cfg(feature = "hybrid-queue")]
+    if queue_enabled {
+        let source = baked_source_sha().ok_or_else(|| StartupFailure::new("queue", "SOURCE_SHA_MISSING"))?;
+        queue_worker.spawn(queue_supervisor::supervise(source));
+    }
     let stop = shutdown();
     tokio::pin!(stop);
     let mut admission = AdmissionWindow::new(Instant::now());
     loop {
         tokio::select! {
             _ = &mut stop => break,
+            _ = queue_worker.join_next(), if !queue_worker.is_empty() => {
+                return Err(StartupFailure::new("queue", "QUEUE_SUPERVISOR_STOPPED"));
+            }
             _ = tasks.join_next(), if !tasks.is_empty() => {},
             accepted = listener.accept() => {
                 let (stream, _) = accepted.map_err(|_| StartupFailure::new("listener", "CONNECTION_ACCEPT_FAILED"))?;
@@ -244,6 +269,7 @@ async fn run() -> std::result::Result<(), StartupFailure> {
         }
     }
     // All HTTP operations are read-only; no transaction remains on shutdown.
+    queue_worker.shutdown().await;
     tasks.shutdown().await;
     Ok(())
 }

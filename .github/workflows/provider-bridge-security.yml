@@ -12,6 +12,10 @@ on:
       - '.github/workflows/provider-bridge-security.yml'
       - 'deploy/Dockerfile.langgraph-worker*'
       - 'scripts/growth-agent/intelligence_worker.py'
+      - 'scripts/growth-agent/rusti_*.py'
+      - 'scripts/growth-agent/rusti_jobs_v1.sql'
+      - 'scripts/growth-agent/test_rusti_*.py'
+      - 'scripts/rusti-hybrid-candidate-ci.sh'
 
 permissions:
   contents: read
@@ -269,3 +273,33 @@ jobs:
             aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
             image --input /candidate.tar --scanners vuln,secret --ignorefile /dev/null \
             --severity HIGH,CRITICAL --exit-code 1 --no-progress
+      - name: Build and verify distinct SSR05 hybrid candidate
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --target hybrid-ssr-rusti \
+            --build-arg PYTHON_BUILD_BASE=bellsoft/hardened-python@sha256:267c24fca93f8882fde084442224fe230231b0c0b095f4b182ecb2d54d6cb72a \
+            --build-arg PYTHON_BASE=bellsoft/hardened-python@sha256:bb03a9fdd7fd8e03b3ac887ca6c480d29aba1a4fe99e1eee6501588042e5f2d9 \
+            --build-arg RUSTI_SOURCE_SHA="$GITHUB_SHA" \
+            --file deploy/Dockerfile.langgraph-worker --tag "capital-ai-hybrid-rusti:$GITHUB_SHA" .
+          test "$(docker image inspect --format '{{.Config.User}}' "capital-ai-hybrid-rusti:$GITHUB_SHA")" = "10001:10001"
+          python3 scripts/growth-agent/test_rusti_job_queue.py
+          mkdir -p hybrid-rusti-evidence
+          bash scripts/rusti-hybrid-candidate-ci.sh | tee hybrid-rusti-evidence/recovery.txt
+      - name: Scan and bind exact SSR05 hybrid image
+        run: |
+          set -euo pipefail
+          docker save "capital-ai-hybrid-rusti:$GITHUB_SHA" -o /tmp/rusti-hybrid.tar
+          chmod 0644 /tmp/rusti-hybrid.tar
+          trivy="aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb"
+          docker run --rm -v /tmp/rusti-hybrid.tar:/candidate.tar:ro "$trivy" image --input /candidate.tar --scanners vuln,secret --ignorefile /dev/null --severity HIGH,CRITICAL --exit-code 1 --no-progress
+          docker run --rm -v /tmp/rusti-hybrid.tar:/candidate.tar:ro "$trivy" image --input /candidate.tar --format cyclonedx --no-progress > hybrid-rusti-evidence/hybrid.sbom.cdx.json
+          node scripts/docker-archive-config.mjs /tmp/rusti-hybrid.tar > hybrid-rusti-evidence/image-id.txt
+          printf '%s\n' "$GITHUB_SHA" > hybrid-rusti-evidence/tested-source-sha.txt
+      - name: Retain bounded SSR05 hybrid evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hybrid-rusti-evidence-${{ github.sha }}
+          path: hybrid-rusti-evidence/
+          if-no-files-found: warn
+          retention-days: 7
