@@ -13,7 +13,7 @@ const hash = data => crypto.createHash('sha256').update(data).digest('hex');
 const core = read('asset_audit.py');
 const profile = JSON.parse(read('profiles/capital-ai.json'));
 const source = read('cai_app.py').toString();
-const name = '2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v2.py';
+const name = '2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v3.py';
 const own = source
   .replace('EMBEDDED_CORE = ""', 'EMBEDDED_CORE = ' + JSON.stringify(zlib.deflateSync(core).toString('base64')))
   .replace('EMBEDDED_CORE_SHA256 = ""', 'EMBEDDED_CORE_SHA256 = ' + JSON.stringify(hash(core)))
@@ -66,14 +66,17 @@ const example = { ...profile, repo: 'YOUR_ORG/YOUR_REPO', repo_id: '123456789',
   operator: 'asset-audit-reader@your-project-id.iam.gserviceaccount.com', channel_id: '',
   clients: profile.clients.map(client => ({ ...client, source_paths: [] })),
   authorization: { owner_authorized: false, operations: [], evidence: '' } };
-const release = { version: '0.2.0-rc1', application_sha256: hash(own), audit_core_sha256: hash(core),
+const release = { version: '0.2.0-rc2', application_sha256: hash(own), audit_core_sha256: hash(core),
   runtime: 'EXISTING_VENV_ONLY', dependencies: 'EXISTING_CRYPTOGRAPHY_GH_GCLOUD',
   new_vault_device_execution: 'NOT_PROVEN', tests: 'PREPARED_DEVICE_SELFTEST_REQUIRED',
+  security_review: 'DOMAIN_FIX_IMPLEMENTED_PENDING_CURRENT_HEAD_CODEQL',
   provider_approval: 'NOT_PROVEN', clipboard_ack: 'NOT_PROVEN', publication: 'DRAFT' };
 const universal = {
   'cai_app.py': Buffer.from(neutral), 'asset_audit.py': core,
   'profiles/example.json': Buffer.from(JSON.stringify(example, null, 2)),
   'tests/test_cai_app.py': read('tests/test_cai_app.py'), 'tests/test_asset_audit.py': read('tests/test_asset_audit.py'),
+  'docs/LICENSE-DRAFT.md': read('docs/LICENSE-DRAFT.md'), 'docs/RECEIPTS.md': read('docs/RECEIPTS.md'),
+  'SECURITY_FIX.md': read('SECURITY_FIX.md'),
   'VAULT_CONTRACT.md': Buffer.from(read('AUTH_VAULT.md').toString()
     .replaceAll('/public/.local/share/capital-ai-oci-readonly/venv', '<your-existing-venv>')
     .replaceAll('/public/.local/share/capital-ai-asset-audit', '<private-application-directory>')),
@@ -92,12 +95,18 @@ const forbidden = [profile.repo, profile.project_id, profile.project_number, pro
 for (const [p, bytes] of Object.entries(universal)) {
   if (forbidden.some(s => s && bytes.includes(s))) throw Error('PILOT_DATA_IN_UNIVERSAL:' + p);
 }
-zip(path.join(output, 'Google_Asset_Audit_Application_Universal_v0.2_RC1.zip'), universal);
-zip(path.join(output, 'Capital_AI_Google_Asset_Application_v0.2_RC1.zip'), {
+zip(path.join(output, 'Google_Asset_Audit_Application_Universal_v0.2_RC2.zip'), universal);
+zip(path.join(output, 'Capital_AI_Google_Asset_Application_v0.2_RC2.zip'), {
   [name]: Buffer.from(own), [name + '.sha256']: Buffer.from(hash(own) + '  ' + name + '\n'),
   'AUTH_VAULT.md': read('AUTH_VAULT.md'), 'README.md': read('README.md'),
+  'SECURITY_FIX.md': read('SECURITY_FIX.md'),
+  'docs/DEMO_STORYBOARD.md': read('docs/DEMO_STORYBOARD.md'), 'docs/RECEIPTS.md': read('docs/RECEIPTS.md'),
+  'docs/GUMROAD_DRAFT.md': read('docs/GUMROAD_DRAFT.md'), 'docs/LICENSE-DRAFT.md': read('docs/LICENSE-DRAFT.md'),
+  'docs/SOURCES.md': read('docs/SOURCES.md'), 'source/cai_app.py': read('cai_app.py'),
+  'source/asset_audit.py': core, 'source/tests/test_cai_app.py': read('tests/test_cai_app.py'),
+  'source/tests/test_asset_audit.py': read('tests/test_asset_audit.py'),
   'profiles/capital-ai.json': read('profiles/capital-ai.json'), 'RELEASE.json': Buffer.from(JSON.stringify(release, null, 2)),
-  'Google_Asset_Audit_Application_Universal_v0.2_RC1.zip': fs.readFileSync(path.join(output, 'Google_Asset_Audit_Application_Universal_v0.2_RC1.zip')),
+  'Google_Asset_Audit_Application_Universal_v0.2_RC2.zip': fs.readFileSync(path.join(output, 'Google_Asset_Audit_Application_Universal_v0.2_RC2.zip')),
 });
 console.log(JSON.stringify({ application: name, sha256: hash(own), bytes: Buffer.byteLength(own),
   preparedTests: (read('tests/test_asset_audit.py').toString().match(/    def test_/g)||[]).length

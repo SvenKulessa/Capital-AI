@@ -94,6 +94,42 @@ class VaultTest(unittest.TestCase):
 
 
 class BoundariesTest(unittest.TestCase):
+    def test_google_domain_is_compared_at_label_boundaries(self):
+        for account in ("owner@example.test", "owner@notgserviceaccount.com",
+                        "owner@gserviceaccount.com.example.test", "gserviceaccount.com@example.test"):
+            with self.subTest(account=account):
+                self.assertEqual(m.google_personal_account(account), account)
+
+    def test_google_service_domains_blocked_in_any_case(self):
+        for domain in ("gserviceaccount.com", "project.iam.gserviceaccount.com",
+                       "GSERVICEACCOUNT.COM", "PROJECT.IAM.GSERVICEACCOUNT.COM"):
+            with self.subTest(domain=domain), self.assertRaises(m.Blocked):
+                m.google_personal_account("reader@" + domain)
+
+    def test_google_identity_rejects_urls_ports_and_injection(self):
+        for account in ("https://owner@example.test", "owner@example.test:443", "owner@example.test/path",
+                        "owner@example.test?query", "owner@example.test#fragment", "owner@example.test@attacker.test",
+                        "owner@example.test\n", "owner@example.test\nproject=other", " owner@example.test",
+                        "owner\\name@example.test"):
+            with self.subTest(account=account), self.assertRaises(m.Blocked):
+                m.google_personal_account(account)
+
+    def test_google_identity_rejects_malformed_domains_and_local_parts(self):
+        for account in ("owner@example..test", "owner@example.test.", "owner@-example.test", "owner@example-.test",
+                        "owner@exa_mple.test", "owner@singlelabel", "owner@" + "x" * 64 + ".test",
+                        ".owner@example.test", "owner.@example.test", "own..er@example.test", "owner@exаmple.test"):
+            with self.subTest(account=account), self.assertRaises(m.Blocked):
+                m.google_personal_account(account)
+
+    def test_google_identity_rejects_wrong_types_and_oversized_input(self):
+        for account in (None, 42, [], {}, "a" * 65 + "@example.test", "a@" + "b" * 320):
+            with self.subTest(account=account), self.assertRaises(m.Blocked):
+                m.google_personal_account(account)
+
+    def test_google_domain_normalization_does_not_change_actor_fingerprint(self):
+        account = "Owner@Example.TEST"
+        self.assertEqual(m.sha(m.google_personal_account(account).encode()), m.sha(account.encode()))
+
     def test_bundle_path_traversal(self):
         with self.assertRaises(m.Blocked):
             m.bundle_valid({"schema": 1, "actors": {}, "files": {"../../token": ""}})
@@ -243,6 +279,11 @@ class SessionTest(unittest.TestCase):
 
     def test_service_account_key_not_imported_as_personal_login(self):
         with mock.patch.object(self.session, "call", return_value=b'[{"account":"reader@sample-project.iam.gserviceaccount.com"}]'):
+            with self.assertRaises(m.Blocked):
+                self.session.identity("google")
+
+    def test_mixed_case_service_account_not_imported_as_personal_login(self):
+        with mock.patch.object(self.session, "call", return_value=b'[{"account":"reader@PROJECT.IAM.GSERVICEACCOUNT.COM"}]'):
             with self.assertRaises(m.Blocked):
                 self.session.identity("google")
 

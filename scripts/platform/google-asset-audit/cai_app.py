@@ -26,7 +26,7 @@ import tempfile
 import types
 import zlib
 
-VERSION = "0.2.0-rc1"
+VERSION = "0.2.0-rc2"
 VENV = Path("/public/.local/share/capital-ai-oci-readonly/venv")
 EMBEDDED_CORE = ""
 EMBEDDED_CORE_SHA256 = ""
@@ -62,6 +62,25 @@ def canonical(value):
 
 def sha(value):
     return hashlib.sha256(value).hexdigest()
+
+
+def google_personal_account(account):
+    """Validate the supported CLI mailbox format, then compare domain labels.
+
+    This is an identity-kind exclusion, not URL authorization. The native CLI
+    and the bound actor fingerprint remain authoritative for authentication.
+    """
+    need(isinstance(account, str) and len(account) <= 318 and account.count("@") == 1,
+         "GOOGLE_PERSONAL_LOGIN_REQUIRED")
+    local, domain = account.split("@")
+    need(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,63}", local)
+         and not local.endswith(".") and ".." not in local and len(domain) <= 253,
+         "GOOGLE_PERSONAL_LOGIN_REQUIRED")
+    labels = domain.lower().split(".")
+    need(len(labels) >= 2 and all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                                for label in labels), "GOOGLE_PERSONAL_LOGIN_REQUIRED")
+    need(labels[-2:] != ["gserviceaccount", "com"], "GOOGLE_PERSONAL_LOGIN_REQUIRED")
+    return account
 
 
 def decode(value, limit):
@@ -380,9 +399,7 @@ class Session:
             raw = self.call(["gcloud", "auth", "list", "--filter=status:ACTIVE", "--format=json"], isolated=not importing)
             accounts = json.loads(raw)
             need(isinstance(accounts, list) and len(accounts) == 1, "GOOGLE_SINGLE_ACTIVE_ACCOUNT_REQUIRED")
-            account = accounts[0].get("account", "")
-            need(re.fullmatch(r"[^\s=\[\]@]+@[^\s=\[\]@]+", account)
-                 and not account.endswith("gserviceaccount.com"), "GOOGLE_PERSONAL_LOGIN_REQUIRED")
+            account = google_personal_account(accounts[0].get("account", ""))
             value = sha(account.encode())
         previous = self.vault.data["actors"].get(provider)
         need(not previous or previous == value, "VAULT_ACTOR_MISMATCH")
@@ -553,6 +570,22 @@ def selftest():
         else:
             raise Blocked("SELFTEST_TRAVERSAL_ACCEPTED")
     print("VAULT_SELFTEST=PASS:SYNTHETIC_7_CHECKS")
+    identity_cases = (
+        ("owner@example.test", True), ("gserviceaccount.com@example.test", True),
+        ("owner@notgserviceaccount.com", True), ("owner@gserviceaccount.com.example.test", True),
+        ("reader@gserviceaccount.com", False), ("reader@project.iam.gserviceaccount.com", False),
+        ("reader@PROJECT.IAM.GSERVICEACCOUNT.COM", False), ("https://owner@example.test", False),
+        ("owner@example.test:443", False), ("owner@example.test/extra", False),
+        ("owner@example..test", False), ("owner@example.test\n", False),
+    )
+    for account, allowed in identity_cases:
+        try:
+            google_personal_account(account)
+            actual = True
+        except Blocked:
+            actual = False
+        need(actual == allowed, "SELFTEST_GOOGLE_DOMAIN_BOUNDARY")
+    print("IDENTITY_SELFTEST=PASS:SYNTHETIC_" + str(len(identity_cases)) + "_CASES")
 
 
 def report(root):

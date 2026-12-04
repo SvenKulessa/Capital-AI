@@ -1,5 +1,10 @@
 # Google Asset Audit Kit — 0.1.0 Release Candidate
 
+Aktueller Kandidat: **0.2.0-rc2**, Hauptdatei
+`2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v3.py`.
+Die Domain-Prüfung ist überarbeitet; siehe [SECURITY_FIX.md](SECURITY_FIX.md).
+Die darunter genannten v1/v2-Dateien bleiben historische Versionen.
+
 ## Hauptanwendung mit Credential-Vault: 0.2.0-rc1
 
 Der neue Startpunkt `cai_app.py` bündelt den Audit-Code mit einem verschlüsselten

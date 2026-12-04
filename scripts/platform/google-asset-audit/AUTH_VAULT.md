@@ -1,5 +1,10 @@
 # Hauptanwendung 0.2 — lokaler Credential-Vault für Acode
 
+Update 0.2.0-rc2: Die Domain-Klassifizierung des persönlichen Gcloud-Accounts ist
+strukturell korrigiert; Details und Regression: [SECURITY_FIX.md](SECURITY_FIX.md).
+Der neue einzelne Runner heißt `2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v3.py`.
+`doctor` prüft zusätzlich zwölf synthetische Konto-/Domain-Vektoren.
+
 ## Ziel und vorhandene Ressourcen
 
 Der neue Hauptstartpunkt `cai_app.py` ergänzt den bisherigen Audit-Code um einen
