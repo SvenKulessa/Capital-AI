@@ -1,3 +1,4 @@
+import './portfolio-dashboard.test.mjs';
 import './chat-portfolio.test.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
