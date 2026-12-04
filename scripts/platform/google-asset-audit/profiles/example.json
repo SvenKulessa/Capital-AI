@@ -1,0 +1,40 @@
+{
+  "schema": "GOOGLE_ASSET_AUDIT@1",
+  "repo": "YOUR_ORG/YOUR_REPO",
+  "repo_id": "123456789",
+  "branch": "main",
+  "project_id": "your-project-id",
+  "project_number": "123456789",
+  "operator": "asset-audit-reader@your-project-id.iam.gserviceaccount.com",
+  "channel_id": "",
+  "required_services": [
+    "youtube.googleapis.com",
+    "drive.googleapis.com"
+  ],
+  "clients": [
+    {
+      "name": "youtube-server",
+      "client_id": "",
+      "scopes": [
+        "https://www.googleapis.com/auth/youtube.readonly",
+        "https://www.googleapis.com/auth/youtube.upload"
+      ],
+      "source_paths": []
+    },
+    {
+      "name": "acode-drive-desktop",
+      "client_id": "",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "source_paths": []
+    }
+  ],
+  "assets": [],
+  "max_workflow_runs": 0,
+  "authorization": {
+    "owner_authorized": false,
+    "evidence": "",
+    "operations": []
+  }
+}
