@@ -26,7 +26,7 @@ import tempfile
 import types
 import zlib
 
-VERSION = "0.2.0-rc2"
+VERSION = "0.2.0-rc3"
 VENV = Path("/public/.local/share/capital-ai-oci-readonly/venv")
 EMBEDDED_CORE = ""
 EMBEDDED_CORE_SHA256 = ""
@@ -295,7 +295,12 @@ class Session:
                     "GH_HOST": "github.com", "GH_PAGER": "cat", "PAGER": "cat"})
         if isolated:
             need(self.runtime is not None, "SESSION_RUNTIME_REQUIRED")
+            # Only the dedicated default configuration is archived. Inherited
+            # account/project/config selectors must not redirect this session.
+            for key in ("CLOUDSDK_CORE_ACCOUNT", "CLOUDSDK_CORE_PROJECT"):
+                env.pop(key, None)
             env.update({"GH_CONFIG_DIR": str(self.runtime / "gh"), "CLOUDSDK_CONFIG": str(self.runtime / "gcloud"),
+                        "CLOUDSDK_ACTIVE_CONFIG_NAME": "default",
                         "TMPDIR": str(self.runtime), "XDG_CACHE_HOME": str(self.runtime / "cache"),
                         "GIT_CONFIG_GLOBAL": str(self.runtime / "gitconfig"), "GIT_CONFIG_SYSTEM": "/dev/null"})
         if interactive:
@@ -348,7 +353,13 @@ class Session:
             (self.runtime / directory).mkdir(mode=0o700, exist_ok=True)
         for name, value in self.vault.data["files"].items():
             need(name in FILES, "BUNDLE_PATH_NOT_ALLOWED")
-            atomic(self.runtime / name, decode(value, MAX_FILE))
+            data = decode(value, MAX_FILE)
+            # Repair only our known v2/v3 selector representation in RAM.
+            # Keep credential bytes, actor bindings and original stores intact.
+            if name == "gcloud/active_config" and data in (b"default\n", b"default\r\n"):
+                data = b"default"
+                print("GOOGLE_CONFIG=LEGACY_DEFAULT_SELECTOR_NORMALIZED")
+            atomic(self.runtime / name, data)
 
     def sqlite_bytes(self, source):
         regular(source, limit=MAX_FILE)
@@ -437,7 +448,10 @@ class Session:
             account = accounts[0]
             configuration = "[core]\naccount = " + account + "\nproject = " + self.profile["project_id"] + "\n"
             atomic(self.runtime / "gcloud/configurations/config_default", configuration.encode())
-            atomic(self.runtime / "gcloud/active_config", b"default\n")
+            atomic(self.runtime / "gcloud/active_config", b"default")
+        # A readable original store is not proof that its isolated copy works.
+        # Bind only after the actual dedicated CLI context agrees on identity.
+        need(self.identity(provider) == actor, "IMPORTED_SESSION_IDENTITY_MISMATCH")
         self.vault.data["actors"][provider] = actor
         self.checkpoint()
         print(provider.upper() + "_SESSION=IMPORTED_ENCRYPTED_ORIGINAL_STORE_RETAINED")
@@ -481,10 +495,10 @@ class Session:
                         self.connect(provider)
                         self.identity(provider)
                         usable.add(tool)
-                    except Blocked:
-                        print(provider.upper() + "_SESSION=REAUTHENTICATION_NOT_COMPLETED")
+                    except Blocked as failure:
+                        print(provider.upper() + "_SESSION=ACTION_NEEDED:" + failure.code)
                 else:
-                    print(provider.upper() + "_SESSION=RECONNECT_OR_ACCESS_CHECK_REQUIRED")
+                    print(provider.upper() + "_SESSION=ACTION_NEEDED:" + error.code)
             finally:
                 self.checkpoint()
         class CheckpointRunner(core.Runner):
@@ -607,6 +621,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", type=Path)
     parser.add_argument("--private-dir", type=Path, default=Path("/public/.local/share/capital-ai-asset-audit"))
+    parser.add_argument("--require-existing-vault", action="store_true",
+                        help="Recovery start: never create or replace a missing vault")
     parser.add_argument("command", choices=("doctor", "selftest", "start", "report"))
     args = parser.parse_args(argv)
     try:
@@ -635,8 +651,10 @@ def main(argv=None):
         with session.lock():
             selftest()
             if session.vault.path.exists():
+                print("VAULT_STATE=EXISTING")
                 session.vault.unlock(getpass.getpass("Vault-Passphrase (lokal): "))
             else:
+                need(not args.require_existing_vault, "EXISTING_VAULT_REQUIRED_NO_REINITIALIZATION")
                 first = getpass.getpass("Neue Vault-Passphrase (mindestens 16 Zeichen): ")
                 need(first == getpass.getpass("Vault-Passphrase wiederholen: "), "PASSPHRASE_CONFIRMATION_MISMATCH")
                 session.vault.create(first)
@@ -699,3 +717,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+

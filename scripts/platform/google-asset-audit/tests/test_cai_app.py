@@ -4,9 +4,11 @@ Run with the existing Acode venv. CI reports skipped crypto tests explicitly if
 the runner does not have cryptography; this never establishes device acceptance.
 """
 import base64
+import contextlib
 import importlib.util
 import json
 import os
+import sqlite3
 from pathlib import Path
 import tempfile
 import types
@@ -214,6 +216,112 @@ class SessionTest(unittest.TestCase):
         self.assertTrue(env["GH_CONFIG_DIR"].startswith(str(self.session.runtime)))
         self.session.close()
 
+    def test_isolated_config_selectors_cannot_be_overridden_by_parent(self):
+        self.prepare()
+        selectors = {"CLOUDSDK_ACTIVE_CONFIG_NAME": "unarchived-profile",
+                     "CLOUDSDK_CORE_ACCOUNT": "other@example.test", "CLOUDSDK_CORE_PROJECT": "other-project"}
+        with mock.patch.dict(os.environ, selectors):
+            isolated = self.session.environment()
+            original = self.session.environment(isolated=False)
+        self.assertEqual(isolated["CLOUDSDK_ACTIVE_CONFIG_NAME"], "default")
+        self.assertNotIn("CLOUDSDK_CORE_ACCOUNT", isolated)
+        self.assertNotIn("CLOUDSDK_CORE_PROJECT", isolated)
+        for key, value in selectors.items():
+            self.assertEqual(original[key], value)
+        self.session.close()
+
+    def test_existing_vault_selector_migrates_without_changing_credentials_or_actor(self):
+        credential = b"synthetic-private-credential-bytes"
+        actor = m.sha(b"owner@example.test")
+        self.session.vault.data["actors"]["google"] = actor
+        for ending in (b"\n", b"\r\n"):
+            with self.subTest(ending=ending):
+                self.session.vault.data["files"] = {
+                    "gcloud/active_config": base64.b64encode(b"default" + ending).decode(),
+                    "gh/hosts.yml": base64.b64encode(credential).decode(),
+                }
+                self.session.vault.save()
+                self.session.vault.unlock(self.password)
+                self.prepare()
+                self.assertEqual((self.session.runtime / "gcloud/active_config").read_bytes(), b"default")
+                self.assertEqual((self.session.runtime / "gh/hosts.yml").read_bytes(), credential)
+                self.assertEqual(self.session.vault.data["actors"]["google"], actor)
+                self.session.close()
+                self.session.vault.unlock(self.password)
+
+    def google_import_fixture(self, isolated_account):
+        original = self.base / "original-gcloud"
+        original.mkdir(mode=0o700)
+        database = original / "credentials.db"
+        with sqlite3.connect(database) as connection:
+            connection.execute("CREATE TABLE credentials (account_id TEXT PRIMARY KEY, value TEXT)")
+            connection.execute("INSERT INTO credentials VALUES (?, ?)", ("owner@example.test", "synthetic-only"))
+        database.chmod(0o600)
+        original_bytes = database.read_bytes()
+        calls = []
+
+        def cli(argv, isolated=True):
+            calls.append((argv, isolated))
+            if argv[1] == "info":
+                self.assertFalse(isolated)
+                return str(original).encode() + b"\n"
+            self.assertEqual(argv[1:3], ["auth", "list"])
+            if isolated:
+                self.assertEqual((self.session.runtime / "gcloud/active_config").read_bytes(), b"default")
+                self.assertIn(b"account = owner@example.test\n", (self.session.runtime / "gcloud/configurations/config_default").read_bytes())
+                # Import may not claim success or bind before checking this copy.
+                self.assertNotIn("google", self.session.vault.data["actors"])
+            return json.dumps([{"account": isolated_account if isolated else "owner@example.test"}]).encode()
+        return database, original_bytes, calls, cli
+
+    def test_google_import_verifies_isolated_copy_before_binding(self):
+        self.prepare()
+        database, before, calls, cli = self.google_import_fixture("owner@example.test")
+        with mock.patch.object(self.session, "call", side_effect=cli):
+            self.session.reuse("google")
+        self.assertTrue(calls[-1][1])
+        self.assertEqual(self.session.vault.data["actors"]["google"], m.sha(b"owner@example.test"))
+        self.assertEqual(database.read_bytes(), before)
+        self.session.close()
+
+    def test_google_import_identity_mismatch_never_reports_success_or_binds_actor(self):
+        self.prepare()
+        database, before, calls, cli = self.google_import_fixture("other@example.test")
+        with mock.patch.object(self.session, "call", side_effect=cli), mock.patch("builtins.print") as output:
+            with self.assertRaisesRegex(m.Blocked, "IMPORTED_SESSION_IDENTITY_MISMATCH"):
+                self.session.reuse("google")
+        self.assertNotIn("google", self.session.vault.data["actors"])
+        self.assertNotIn("IMPORTED_ENCRYPTED", str(output.call_args_list))
+        self.assertEqual(database.read_bytes(), before)
+        self.session.close()
+
+    def test_recovery_start_requires_existing_vault_before_passphrase_or_import(self):
+        self.session.vault.path.unlink()
+        with mock.patch.object(m, "verify_venv"), mock.patch.object(m, "selftest"), \
+             mock.patch.object(m, "load_core", return_value=self.core), \
+             mock.patch.object(m, "EMBEDDED_PROFILE", self.profile), \
+             mock.patch.object(m, "Session", return_value=self.session), \
+             mock.patch.object(m.sys.stdin, "isatty", return_value=True), \
+             mock.patch.object(m.sys.stdout, "isatty", return_value=True), \
+             mock.patch.object(m.getpass, "getpass") as prompt, mock.patch.object(self.session, "prepare") as prepare:
+            self.assertEqual(m.main(["--require-existing-vault", "start"]), 20)
+        prompt.assert_not_called()
+        prepare.assert_not_called()
+        self.assertFalse(self.session.vault.path.exists())
+
+    def test_preflight_exposes_only_typed_failure_and_keeps_login_bounded(self):
+        self.prepare()
+        self.session.vault.data["actors"]["google"] = m.sha(b"owner@example.test")
+        self.core.Runner = object
+        self.core.Audit = lambda *args: types.SimpleNamespace(lock=contextlib.nullcontext, run=lambda: 20)
+        with mock.patch.object(self.session, "identity", side_effect=m.Blocked("GOOGLE_SINGLE_ACTIVE_ACCOUNT_REQUIRED")), \
+             mock.patch.object(self.session, "connect") as login, mock.patch("builtins.print") as output:
+            self.assertEqual(self.session.run(), 20)
+        login.assert_not_called()
+        self.assertIn(mock.call("GOOGLE_SESSION=ACTION_NEEDED:GOOGLE_SINGLE_ACTIVE_ACCOUNT_REQUIRED"), output.call_args_list)
+        self.assertNotIn("owner@example.test", str(output.call_args_list))
+        self.session.close()
+
     def test_session_snapshot_encrypts_and_normal_close_cleans_runtime(self):
         self.prepare()
         runtime = self.session.runtime
@@ -290,3 +398,4 @@ class SessionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

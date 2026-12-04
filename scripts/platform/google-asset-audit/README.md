@@ -1,7 +1,9 @@
 # Google Asset Audit Kit — 0.1.0 Release Candidate
 
-Aktueller Kandidat: **0.2.0-rc2**, Hauptdatei
-`2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v3.py`.
+Aktueller Kandidat: **0.2.0-rc3**, Hauptdatei
+`2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v4.py`.
+Der Wiederanlauf eines bestehenden Vaults nutzt `--require-existing-vault start`
+direkt im Terminal. Details: [SESSION_FIX.md](SESSION_FIX.md).
 Die Domain-Prüfung ist überarbeitet; siehe [SECURITY_FIX.md](SECURITY_FIX.md).
 Die darunter genannten v1/v2-Dateien bleiben historische Versionen.
 
@@ -136,3 +138,4 @@ python3 -B -m unittest discover -s tests -v
 ```
 
 Tests verwenden synthetische Providerantworten; sie erzeugen keine Cloud-Ressourcen. Die geprüfte Abdeckung und der aktuelle Live-Stand stehen im zugehörigen Release-Nachweis. Die neutrale Verkaufsdistribution enthält ausschließlich eigenen Code, Dokumentation und Konfigurationsbeispiele; keine Nutzerdaten, Zugangsdaten, Providerdatenbestände oder Capital-AI-internen Zustände. Verkaufsbeschreibung siehe `docs/GUMROAD_DRAFT.md`. Preis und Nachfrage sind Hypothesen; Veröffentlichung ist offen.
+

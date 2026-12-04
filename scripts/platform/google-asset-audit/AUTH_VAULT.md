@@ -1,9 +1,21 @@
 # Hauptanwendung 0.2 — lokaler Credential-Vault für Acode
 
-Update 0.2.0-rc2: Die Domain-Klassifizierung des persönlichen Gcloud-Accounts ist
-strukturell korrigiert; Details und Regression: [SECURITY_FIX.md](SECURITY_FIX.md).
-Der neue einzelne Runner heißt `2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v3.py`.
+Update 0.2.0-rc3: Das isolierte gcloud-Profil wird explizit ausgewählt und direkt
+nach dem Import geprüft; Wiederanlauf und Fehlergrenzen: [SESSION_FIX.md](SESSION_FIX.md).
+Die Domain-Klassifizierung aus rc2 bleibt erhalten: [SECURITY_FIX.md](SECURITY_FIX.md).
+Der neue einzelne Runner heißt `2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v4.py`.
 `doctor` prüft zusätzlich zwölf synthetische Konto-/Domain-Vektoren.
+
+Nach `quit` erfolgt der Wiederanlauf direkt im Terminal, ohne ACOPY:
+
+```sh
+/public/.local/share/capital-ai-oci-readonly/venv/bin/python -I -B /public/CAPITAL-AI-ACODE-CHATGPT-EXCHANGE/shared/2026-12-04_PLATFORM_CHATGPT_GOOGLE_ASSET_APP_v4.py --require-existing-vault start
+```
+
+Die vorhandene Passphrase entsperrt denselben Vault. Der Schalter blockiert bei
+fehlendem Vault vor jeder Passphrase-Abfrage oder Neuanlage. Keine Datei löschen,
+keine Zugangsdaten in ACOPY kopieren. Der Anbieter darf weiterhin echte erneute
+Zustimmung verlangen; ein Konfigurationsfehler beweist keinen Tokenwiderruf.
 
 ## Ziel und vorhandene Ressourcen
 
@@ -149,3 +161,4 @@ TinyFish wurde als Funktionsvergleich betrachtet. Es wird kein TinyFish-Dienst,
 kein externer Vault und kein neuer Provider aktiviert. Das lokale Modul nutzt
 ausschließlich die vorhandene PyCA-Bibliothek; deren Binaries werden nicht
 weiterverteilt. Bestehende Produktlizenz-/Support-/Gumroad-Entwürfe bleiben Entwürfe.
+
