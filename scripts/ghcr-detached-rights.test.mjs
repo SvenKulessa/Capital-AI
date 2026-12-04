@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { assertGhcrPublicationRights } from './assert-ghcr-publication-rights.mjs';
 import { readDetachedGhcrRights } from './ghcr-detached-rights.mjs';
+import { normalizeRestTag, verifyOwnerSignature } from './fetch-ghcr-detached-rights.mjs';
 
 const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
 const sha = 'a'.repeat(40);
@@ -110,11 +111,46 @@ test('regression: adding the receipt to the tree moves the commit; signing a tag
     const tag = tagFor(source, approval);
     tag.oid = git('rev-parse', nameFor(source));
     tag.signature.payload = raw.split('-----BEGIN SSH SIGNATURE-----')[0];
+    const verification = { verified: true, reason: 'valid', payload: tag.signature.payload,
+      signature: raw.slice(raw.indexOf('-----BEGIN SSH SIGNATURE-----')) };
+    const keys = [{ key: readFileSync(join(dir, 'test-key.pub'), 'utf8').trim() }];
+    assert.equal(verifyOwnerSignature(verification, keys), true);
+    assert.throws(() => verifyOwnerSignature({ ...verification, payload: verification.payload + 'tampered' }, keys));
+    assert.throws(() => verifyOwnerSignature(verification, []));
+    const inputs = { repo: { full_name: 'SvenKulessa/Capital-AI', owner: { id: owner } },
+      ref: { ref: 'refs/tags/' + nameFor(source), object: { type: 'tag', sha: tag.oid } },
+      tag: { sha: tag.oid, tag: nameFor(source), object: { type: 'commit', sha: source }, verification },
+      sourceSha: source, keys };
+    const rest = normalizeRestTag(inputs);
+    assert.equal(read(rest, { sourceSha: source, expectedTagOid: tag.oid }).license.applicationSourceSha, source);
+    assert.throws(() => normalizeRestTag({ ...inputs, repo: { ...inputs.repo, owner: { id: 7 } } }));
+    assert.throws(() => normalizeRestTag({ ...inputs, tag: { ...inputs.tag, verification: { ...verification, verified: false } } }));
+    assert.throws(() => normalizeRestTag({ ...inputs, tag: { ...inputs.tag, object: { type: 'commit', sha: moved } } }));
+    assert.throws(() => normalizeRestTag({ ...inputs, keys: [] }));
     // Provider signature verdict is a test fixture; payload bytes come from a real local signed tag.
     const detached = read(reply(tag, source), { sourceSha: source, expectedTagOid: tag.oid });
     assert.equal(detached.license.applicationSourceSha, source);
     assert.equal(git('rev-parse', 'HEAD'), moved);
     assert.equal(git('rev-parse', nameFor(source) + '^{}'), source);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('REST owner verification checks real GPG signatures in an isolated keyring', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ghcr-gpg-fixture-'));
+  const options = ['--homedir', dir, '--batch', '--no-options', '--pinentry-mode', 'loopback', '--passphrase', ''];
+  const gpg = args => execFileSync('gpg', [...options, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    gpg(['--quick-generate-key', 'Offline Test <fixture@example.invalid>', 'ed25519', 'sign', '0']);
+    const raw_key = gpg(['--armor', '--export']);
+    const payload = 'test payload\n';
+    writeFileSync(join(dir, 'payload'), payload);
+    gpg(['--armor', '--detach-sign', join(dir, 'payload')]);
+    const signature = readFileSync(join(dir, 'payload.asc'), 'utf8');
+    assert.equal(verifyOwnerSignature({ payload, signature }, [{ raw_key }]), true);
+    assert.throws(() => verifyOwnerSignature({ payload: payload + 'changed', signature }, [{ raw_key }]));
+    assert.throws(() => verifyOwnerSignature({ payload, signature }, []));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
