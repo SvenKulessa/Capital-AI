@@ -15,7 +15,8 @@ import stat
 import time
 from pathlib import Path
 
-from agent_platform import DOMAINS, build_research_graph, research_evidence_handoff
+from agent_platform import (DOMAINS, build_research_graph, readback_research_result,
+                            research_evidence_handoff, unproven_research_result)
 from domain_profile_binding import bind_domain_task
 from offline_task_input import MAX_TASK_BYTES, decode_offline_task, valid_research_query
 from checkpoint_store import execute_durable_graph
@@ -98,18 +99,12 @@ def process(task: dict, *, state_root: Path, repo_root: Path) -> dict:
         str(state_root / "checkpoints" / (binding.thread_id + ".sqlite3")), initial,
         enforce_offline_binding=True,
     )
-    # Completed/restarted snapshots are historical until sources are read back.
-    # Never overwrite the original checkpoint or silently replay stale evidence.
-    if result.get("status") == "RESEARCH_DRAFT":
-        try:
-            matched = research_evidence_handoff(repo_root, result)["status"] == "SOURCE_READBACK_MATCH"
-        except (OSError, UnicodeError, ValueError):
-            matched = False
-        if not matched:
-            return {**result, "status": "NOT_PROVEN", "citations": [],
-                    "source_count": 0, "retrieval_metrics": {},
-                    "recommendation": "Source readback stale; use a new task identity"}
-    return result
+    # A recovered checkpoint is untrusted until the host-bound task and all
+    # returned citations are revalidated. Never copy rejected state into output.
+    try:
+        return readback_research_result(repo_root, result, binding=binding)
+    except (OSError, UnicodeError, ValueError, KeyError, TypeError):
+        return unproven_research_result(binding)
 
 
 def _stop(_sig, _frame):
@@ -145,7 +140,9 @@ def main():
         task = load_task(Path(args.single), root / "inbox")
         result = process(task, state_root=root, repo_root=repo_root)
         if args.evidence_handoff:
-            print(json.dumps(research_evidence_handoff(repo_root, result), sort_keys=True))
+            binding = bind_domain_task(repo_root, tenant="owner-local",
+                                       repository="SvenKulessa/Capital-AI", task=task)
+            print(json.dumps(research_evidence_handoff(repo_root, result, binding=binding), sort_keys=True))
             return
         print(json.dumps({"status": result.get("status"), "domain": result.get("domain"),
                           "sources": len(result.get("citations", [])),
