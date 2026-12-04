@@ -9,6 +9,15 @@ on:
     - cron: "45 3 * * *"
   workflow_dispatch:
     inputs:
+      expected_source_sha:
+        description: Vollständiger aktueller Main-SHA für Kandidatenmodus
+        type: string
+        required: false
+        default: ""
+      prepare_candidate:
+        description: Nur Build und Prüfnachweis; kein Image-Upload, Registry-Push oder Handoff
+        type: boolean
+        default: false
       publish_candidate:
         description: Geprüftes Image als nicht deploybaren GHCR-Kandidaten veröffentlichen (nur Main)
         type: boolean
@@ -31,10 +40,48 @@ jobs:
     outputs:
       image_id: ${{ steps.image_identity.outputs.image_id }}
       candidate_artifact_digest: ${{ steps.candidate_archive.outputs.artifact-digest }}
+      candidate_image_tar_sha256: ${{ steps.candidate_archive_identity.outputs.image_tar_sha256 }}
+      candidate_rights_tag_oid: ${{ steps.candidate_rights.outputs.tag_oid }}
     steps:
+      - name: Manuellen Kandidatenmodus vor Build an Main binden
+        if: github.event_name == 'workflow_dispatch' && (inputs.prepare_candidate || inputs.publish_candidate || inputs.verify_production_handoff)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+          PREPARE_CANDIDATE: ${{ inputs.prepare_candidate }}
+          PUBLISH_CANDIDATE: ${{ inputs.publish_candidate }}
+          VERIFY_PRODUCTION_HANDOFF: ${{ inputs.verify_production_handoff }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REPOSITORY" != "SvenKulessa/Capital-AI" || "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Kandidatenmodus ist nur für Main des Original-Repositories zulässig."
+            exit 1
+          fi
+          if [[ "$PREPARE_CANDIDATE" == true && ( "$PUBLISH_CANDIDATE" == true || "$VERIFY_PRODUCTION_HANDOFF" == true ) ]] ||
+             [[ "$VERIFY_PRODUCTION_HANDOFF" == true && "$PUBLISH_CANDIDATE" != true ]]; then
+            echo "::error::Kandidatenmodus und Handoff widersprechen sich."
+            exit 1
+          fi
+          if [[ ! "$EXPECTED_SOURCE_SHA" =~ ^[a-f0-9]{40}$ || "$EXPECTED_SOURCE_SHA" != "$GITHUB_SHA" ]]; then
+            echo "::error::Erwarteter Quell-SHA fehlt oder stimmt nicht mit dem Run überein."
+            exit 1
+          fi
+          test "$(gh api repos/SvenKulessa/Capital-AI/branches/main --jq .commit.sha)" = "$EXPECTED_SOURCE_SHA"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Signierten Redistributionsbeleg vor dem Build prüfen
+        id: candidate_rights
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_candidate && github.ref == 'refs/heads/main' && github.repository == 'SvenKulessa/Capital-AI'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          receipt="$(mktemp "$RUNNER_TEMP/ghcr-rights.XXXXXX")"
+          trap 'rm -f -- "$receipt"' EXIT
+          bash scripts/read-ghcr-detached-rights.sh "$GITHUB_SHA" "$receipt"
+          tag_oid="$(jq -er '.tagOid | select(test("^[a-f0-9]{40}$"))' "$receipt")"
+          printf 'tag_oid=%s\n' "$tag_oid" >> "$GITHUB_OUTPUT"
       - name: CI-, Merge- und Laufzeitidentität explizit binden
         env:
           CAPITAL_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
@@ -473,6 +520,25 @@ jobs:
         run: |
           mkdir -p security-reports
           node scripts/publish-security-summary.mjs security-reports
+      - name: Geprüftes Kandidatenarchiv an Quell-SHA und Bytes binden
+        id: candidate_archive_identity
+        if: success() && github.event_name == 'workflow_dispatch' && (inputs.prepare_candidate || inputs.publish_candidate) && github.ref == 'refs/heads/main' && github.repository == 'SvenKulessa/Capital-AI'
+        env:
+          VALIDATED_IMAGE_ID: ${{ steps.image_identity.outputs.image_id }}
+          PREPARE_CANDIDATE: ${{ inputs.prepare_candidate }}
+        run: |
+          set -euo pipefail
+          [[ "$VALIDATED_IMAGE_ID" =~ ^sha256:[a-f0-9]{64}$ ]]
+          test "$(node scripts/docker-archive-config.mjs security-reports/image.tar)" = "$VALIDATED_IMAGE_ID"
+          read -r archive_hex _ < <(sha256sum security-reports/image.tar)
+          [[ "$archive_hex" =~ ^[a-f0-9]{64}$ ]]
+          printf 'image_tar_sha256=sha256:%s\n' "$archive_hex" >> "$GITHUB_OUTPUT"
+          if [[ "$PREPARE_CANDIDATE" == true ]]; then
+            jq -n --arg source "$GITHUB_SHA" --arg config "$VALIDATED_IMAGE_ID" --arg archive "sha256:$archive_hex" \
+              --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" \
+              '{schema:"GHCR_BUILD_PREPARATION@1", status:"VALIDATED_ARCHIVE_ONLY", sourceSha:$source, configDigest:$config, imageTarSha256:$archive, registryDigest:null, published:false, deployEligible:false, workflowRun:$run}' \
+              > security-reports/ghcr-preparation.public.json
+          fi
       - name: Prüfnachweise sichern
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -543,6 +609,7 @@ jobs:
       IMAGE_REPOSITORY: ghcr.io/svenkulessa/capital-ai
       EXPECTED_IMAGE_ID: ${{ needs.validate.outputs.image_id }}
       CANDIDATE_ARTIFACT_DIGEST: ${{ needs.validate.outputs.candidate_artifact_digest }}
+      CANDIDATE_IMAGE_TAR_SHA256: ${{ needs.validate.outputs.candidate_image_tar_sha256 }}
       SOURCE_SHA: ${{ github.sha }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -555,11 +622,14 @@ jobs:
           test "$(gh api repos/SvenKulessa/Capital-AI/branches/main --jq .commit.sha)" = "$SOURCE_SHA"
       - name: Signierten Redistributionsbeleg für den exakten Main-Commit prüfen
         id: rights
+        env:
+          EXPECTED_RIGHTS_TAG_OID: ${{ needs.validate.outputs.candidate_rights_tag_oid }}
         run: |
           set -euo pipefail
+          [[ "$EXPECTED_RIGHTS_TAG_OID" =~ ^[a-f0-9]{40}$ ]]
           receipt="$(mktemp "$RUNNER_TEMP/ghcr-rights.XXXXXX")"
           trap 'rm -f -- "$receipt"' EXIT
-          bash scripts/read-ghcr-detached-rights.sh "$SOURCE_SHA" "$receipt"
+          bash scripts/read-ghcr-detached-rights.sh "$SOURCE_SHA" "$receipt" "$EXPECTED_RIGHTS_TAG_OID"
           tag_oid="$(jq -er '.tagOid | select(test("^[a-f0-9]{40}$"))' "$receipt")"
           echo "tag_oid=$tag_oid" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -570,6 +640,8 @@ jobs:
       - name: Geprüftes Artefakt laden (kein erneuter Anwendungsbuild)
         run: |
           set -euo pipefail
+          [[ "$CANDIDATE_IMAGE_TAR_SHA256" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf '%s  candidate/image.tar\n' "${CANDIDATE_IMAGE_TAR_SHA256#sha256:}" | sha256sum --check --status
           docker load --input candidate/image.tar
           docker save "capital-ai:$SOURCE_SHA" --output candidate/loaded-image.tar
           test "$(node scripts/docker-archive-config.mjs candidate/loaded-image.tar)" = "$EXPECTED_IMAGE_ID"
@@ -616,7 +688,8 @@ jobs:
             docker buildx imagetools inspect "$IMAGE_REPOSITORY@$platform_digest" --raw | perl -pe 'chomp if eof' > security-reports/registry-platform-manifest.json
             test "sha256:$(sha256sum security-reports/registry-platform-manifest.json | cut -d ' ' -f 1)" = "$platform_digest"
           fi
-          docker pull "$image_ref"
+          docker pull --platform linux/amd64 "$image_ref"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image_ref")" = linux/amd64
           config_digest=$(jq -er '.config.digest | select(type == "string" and test("^sha256:[a-f0-9]{64}$"))' security-reports/registry-platform-manifest.json)
           test "$config_digest" = "$EXPECTED_IMAGE_ID"
           if jq -e '.ociIndexDigest != null' security-reports/registry-selection.json >/dev/null; then

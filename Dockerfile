@@ -107,6 +107,8 @@ COPY server/render-owner-dashboard.mjs server/render-owner-dashboard.test.mjs ./
 COPY server/openai-provider.mjs server/openai-provider.test.mjs server/growth-owner-evidence-api.mjs server/growth-owner-evidence-archive.mjs server/growth-owner-evidence-archive.test.mjs server/growth-owner-engine-readback.mjs server/growth-owner-engine-readback.test.mjs server/growth-provider-read.mjs server/growth-gsc-readback.mjs ./server/
 COPY scripts/growth/owner-engine-snapshot.mjs ./scripts/growth/
 COPY scripts/growth-agent/auto_loop.py ./scripts/growth-agent/auto_loop.py
+# Offline SWE-task metrics CLI exercised by the existing npm test suite.
+COPY scripts/swe-task-metrics.mjs ./scripts/swe-task-metrics.mjs
 COPY server/evidence-dashboard-readback.mjs server/acodex-p1-v2-archive.mjs server/evidence-dashboard-readback.test.mjs ./server/
 COPY server/google-analytics-mcp.mjs server/google-analytics-readback.mjs server/google-analytics-readback.test.mjs server/tinyfish-owner-readback.mjs ./server/
 COPY server/growth-ai-gateway.ts server/growth-ai-gateway.test.ts ./server/

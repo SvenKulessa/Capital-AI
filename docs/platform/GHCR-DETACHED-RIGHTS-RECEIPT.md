@@ -10,10 +10,20 @@ that exact commit and its signed message is one JSON object. The workflow
 requires GitHub's valid signature verdict from the exact repository owner
 account (numeric ID 84307769), and excludes GitHub-generated signatures. It
 runs the existing authorization checks for the exact source SHA, pinned base,
-review status, remaining gates and legal reference. It checks the same immutable
-tag object before GHCR push and again at production handoff, records only the
-tag object ID in the candidate receipt, and fails closed if the tag is absent,
-moved or invalid. The normal CI and BuildIdentity checks are unchanged.
+review status, remaining gates and legal reference. For publishing, the read-only validation job checks and pins the tag object ID
+before building. The publish job rechecks that exact object before artifact
+download and GHCR login, immediately before the push, and again in the existing
+production handoff. The candidate receipt records only its object ID. A missing,
+moved or invalid tag fails closed. Normal CI and BuildIdentity are unchanged.
+
+Manual candidate modes require the full expected SHA of current Main.
+`prepare_candidate` is read-only with respect to the registry: no rights lookup,
+image archive upload, registry credential use or handoff. Its receipt includes
+source SHA, Docker archive SHA-256 and linux/amd64 image config digest, but no
+registry digest. `publish_candidate` remains off by default and creates no
+deployable release. It verifies the byte hash of the same-run scanned Docker
+archive before loading it, then verifies the existing manifest and attestations
+by digest after the push.
 
 Signed fields:
 

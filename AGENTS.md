@@ -350,6 +350,12 @@ Diese Transparenzregel gilt einheitlich für **PRODUCT, MARKET, PLATFORM, TRUST 
 4. **Kostenverursachende Aktionen:** Vor einem neuen kostenpflichtigen Tarif, einer abrechenbaren Ressourcenaktivierung oder einer nicht bereits freigegebenen Überschreitung von Kosten-/Nutzungslimits den erwartbaren Kostenrahmen und eine Alternative nennen und die ausdrückliche Zustimmung des Human Repository Owners einholen. Bereits freigegebene reguläre Nutzung innerhalb bekannter Limits benötigt keine erneute Einzelgenehmigung. Vertragsabschluss und Zahlungsfreigabe bleiben Owner-Handlungen.
 5. **Kein Entwicklungs-Gate:** Reine Information, kostenlose Tool-Nutzung, Implementierung, Tests und PR-Erstellung werden dadurch nicht blockiert. Diese Regel erzeugt keine neuen GitHub Required Checks, generellen Admissions, Handoffs oder zusätzlichen Pflichtreviews; bestehende Security-, Lizenz- und Production-Grenzen bleiben unverändert.
 
+### Repositoryweiter Zusatzkostenrahmen
+
+- **`ADDITIONAL_BUDGET_EUR=30`** gilt als kumulierte Obergrenze für zusätzliche Kosten aller Domains und Arbeitsläufe des Repositorys. Der Rahmen ist kein neues Budget pro Chat, PR, Automation oder Provider; kein automatischer Reset und keine automatische Aufladung.
+- Bereits autorisierte Zusatzkosten und offene Verpflichtungen gegen denselben Rahmen im bestehenden Kostenledger berücksichtigen; unbekannter Restbetrag, nicht belastbar begrenzbare Kosten oder drohende Überschreitung: betroffenen kostenwirksamen Schritt pausieren und kostenfreie Arbeit fortsetzen. Gebühren, Steuern, Währungsumrechnung und wiederkehrende Verpflichtungen nicht ausblenden.
+- Die Obergrenze allein autorisiert weder eine Zahlung noch eine neue abrechenbare Ressource, Tarifänderung oder Dienstaktivierung. Strengere aufgabenspezifische Budgets, Providerlimits, Lizenzsperren und bestehende Freigaben bleiben unverändert. Kein Eingriff in Anbieter-Billing oder Produktion.
+
 ## Nutzergebundene Provider Keys / Private BYOK
 
 Fachliche Provider-API-Keys in CAPITAL-AI sind **nutzereigene Secrets**, die ausschließlich über die private Vault-Verbindung des jeweils authentifizierten Nutzers verwaltet und verwendet werden. Diese Anforderung gilt domainübergreifend für PRODUCT, MARKET, PLATFORM, TRUST und GROWTH und ersetzt keine tatsächliche Providerberechtigung.
@@ -407,6 +413,19 @@ Die fünf Domain-Perspektiven erhalten **zwei funktionale Skills pro Domain**: `
 3. **Aktualität und Grenzen:** Bestehende Repository-Evidence und für die eingesetzte Version passende Dokumentation zuerst nutzen. Externe Recherche nur zur Klärung einer konkreten entscheidungsrelevanten Unsicherheit oder einer erforderlichen Aktualitätsprüfung; keine pauschale erneute Verifikation jeder Entscheidung. Es gilt der folgende Arbeitsmodus. Fehlende Live-Quellen, Skills oder Tools kenntlich machen statt Ausführung oder Frische zu behaupten. Skill-Anleitungen verleihen keinerlei Credentials oder Rechte.
 4. **Governance:** Skills und Chat-Profile sind **nicht autorisierende Arbeitsanleitungen** unter dieser `AGENTS.md`. Sie erzeugen keine neuen Pflichtchecks, Admissions, Reviews, Handovers, Write-Permissions oder Production-Freigaben. Für Branch/PR gilt allein die Primary Domain; die hier delegierte Merge-Regel und reale technische Trust Boundaries bleiben verbindlich.
 5. **Validierung:** `npm run test:domain-skills` kontrolliert Skill-Dateien, Registry und Chat-Profil-Verweise. Ein bestandener Strukturtest belegt keine Live-Skill-Ausführung in externen ChatGPT-Sitzungen.
+
+## SWE-bench-orientierte Repository-Aufgaben
+
+Bei SWE-bench-/SWE-Task-Aufträgen den vorhandenen TRUST-Skill
+`agent-evaluation` über `.agents/skills/registry.json` laden; die betroffene
+Domain behält die Implementierungsverantwortung. `agents.md` (klein)
+beschreibt den beauftragten Workflow, die Task-Queue und Metriken als
+**nicht autorisierenden Kontext unter dieser AGENTS.md**. Kein zweiter
+Orchestrator: vorhandenes `scripts/growth-agent/auto_loop.py` und
+`checkpoint_store.py` weiterverwenden. Benchmark-Auswertung, unabhängige
+Kritik, Idempotenz, Merge und Runtime separat belegen. Interne Tasks sind
+keine offiziellen SWE-bench-Ergebnisse und keine Zertifizierung. Es
+entstehen keine neuen Required Checks, Ressourcen oder Providerrechte.
 
 ## Aufgabenbezogene Recherche statt Selbststudium
 
