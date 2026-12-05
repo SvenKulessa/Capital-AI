@@ -187,6 +187,7 @@
 !deploy/npm-security-patches/package-lock.json
 !deploy/nats-server.conf
 !deploy/nats-entrypoint.sh
+!deploy/rusti-http-entrypoint.sh
 !scripts/
 !scripts/media/
 !scripts/media/**
@@ -553,6 +554,7 @@
 !scripts/navigation.test.mjs
 !scripts/skill-routing.test.mjs
 !scripts/skill-routing.mjs
+!scripts/swe-task-metrics.mjs
 !scripts/skill-bundles.mjs
 !scripts/skill-routing-evaluation.mjs
 !scripts/skill-routing-cases.json

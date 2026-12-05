@@ -1,0 +1,48 @@
+{
+  "schema": "CAPITAL_AI_SMTP_RECOVERY_EVIDENCE@1",
+  "checkpoint": "SMTP_RECOVERY_004_COMPLETE",
+  "domain": "GROWTH",
+  "lifecycle": "COMMERCIAL_READINESS",
+  "observed_date": "2026-12-02",
+  "timezone": "Europe/Berlin",
+  "source_baseline": "834faaa85e751a3fb874723d3e54e933db0ec67f",
+  "render_deploy": "dep-dc7r6c40916s739k1910",
+  "evidence_origin": "OWNER_SUPPLIED_SCREENSHOTS_AND_RUNTIME_CONFIG; CONNECTOR_SOURCE_AND_DEPLOY_READBACK",
+  "owner_authorization": "INBOUND_LEAD_FORMS",
+  "observations": [
+    {
+      "id": "smtp_direct",
+      "status": "PASS",
+      "time_utc": "2026-12-02T06:54:59.662Z",
+      "basis": "Owner screenshot of received direct recovery test"
+    },
+    {
+      "id": "runtime_config",
+      "status": "PASS",
+      "basis": "Owner supplied public learning-config response with inquiryAvailable=true"
+    },
+    {
+      "id": "learning_form",
+      "status": "PASS",
+      "time_local_approx": "07:59",
+      "basis": "Owner screenshots of form acknowledgement and received branded inquiry email"
+    }
+  ],
+  "limitations": {
+    "other_form_delivery": "NOT_PROVEN",
+    "ga4_lead_attribution": "NOT_PROVEN",
+    "mail_logo_rendering": "P2_OPEN",
+    "raw_smtp_header_validation": "NOT_PROVEN",
+    "langgraph_checkpoint_persistence": "NOT_PROVEN",
+    "rag_retrieval_of_this_record": "NOT_PROVEN"
+  },
+  "scope": "Learning inbound lead path; no checkout, outreach or other unrelated activation",
+  "privacy": "Sanitized projection only; no screenshots, contact addresses, message body, secrets or private chat text",
+  "rollback": "Revert this evidence-only commit if provenance is invalidated; no runtime configuration change",
+  "resource_usage": {
+    "additional_paid_actions": 0,
+    "builds_requested": 0,
+    "deploys_requested": 0
+  },
+  "provenance_note": "Owner-provided runtime observations are not independent connector attestation; source and deploy references are correlated but do not cryptographically attest to the screenshots."
+}
