@@ -1,5 +1,8 @@
+import './portfolio-dashboard.test.mjs';
+import './chat-portfolio.test.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import './chat-timing.test.mjs';
 import '../eif-product/index.test.mjs';
 import '../eif-product/handoff.test.mjs';
 import { CHAT_BENCHMARK_DIMENSIONS, CHAT_BENCHMARK_VERSION, createChatBenchmark, createPublicChatBenchmarkProjection } from './chat-quality.mjs';
@@ -73,3 +76,12 @@ check("zero baseline relative null",()=>compareDocumentHygieneBenchmarks(fixture
 check("duplicate ref denied",()=>{const v=fixture();v.dimensions.freshness.evidenceRefs=["x","x"];try{createDocumentHygieneBenchmark(v);return false}catch{return true}});
 return results}
 for(const [name,passed,error] of checks()) test('document hygiene: '+name,()=>assert.equal(passed,true,error));
+
+// The portfolio extension stays private and cannot change v1 scoring or publication shape.
+test('chat benchmark keeps CAIDS and business analytics private', () => {
+  const value = createChatBenchmark({ dimensions, portfolioAnalytics: { current: {} } });
+  assert.equal(value.score, 100);
+  assert.equal(value.portfolioAnalytics.caids.sourceIntegrity.value, null);
+  assert.equal(value.portfolioAnalytics.authorityGranted, false);
+  assert.equal(Object.hasOwn(createPublicChatBenchmarkProjection(value), 'portfolioAnalytics'), false);
+});
