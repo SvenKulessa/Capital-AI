@@ -5,6 +5,7 @@ Only explicitly injected trusted actions can cause side effects. Not a scheduler
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 import os
 import re
@@ -57,8 +58,8 @@ class Authority:
     max_repairs: int = 2
 
     def __post_init__(self):
-        if not 0 <= self.max_repairs <= 3:
-            raise ValueError("max_repairs must be between 0 and 3")
+        if type(self.max_repairs) is not int or not 0 <= self.max_repairs <= 2:
+            raise ValueError("max_repairs must be between 0 and 2")
 
 
 HARD_STOPS = frozenset({"SECURITY_STOP", "PERMISSION_STOP", "COST_STOP",
@@ -131,8 +132,8 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         if not callable(fn):
             return {}
         try:
-            outcome = fn(dict(state))
-            return outcome if isinstance(outcome, dict) else {}
+            outcome = fn(deepcopy(state))
+            return deepcopy(outcome) if isinstance(outcome, dict) else {}
         except Exception:
             # Deliberately never serialize error messages, provider payloads or secrets.
             return {}
@@ -147,7 +148,8 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         return event(state, "analyze", status="ANALYZED" if ok else "BLOCKED")
 
     def implement(state):
-        if authority.read_only or not authority.allow_changes:
+        if (authority.read_only or not authority.allow_changes
+                or state.get("status") != "ANALYZED" or state.get("stop_reason")):
             return event(state, "write_denied", status="BLOCKED")
         ok = call("implement", state).get("ok") is True
         return event(state, "implement", status="IMPLEMENTED" if ok else "BLOCKED")
@@ -212,7 +214,8 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
     def authorize(state):
         if (authority.read_only or not authority.allow_merge
                 or state.get("status") != "TESTED"
-                or not state.get("checks_passed")
+                or state.get("checks_passed") is not True
+                or state.get("stop_reason")
                 or not merge_evidence_verified(state.get("evidence"))):
             return event(state, "merge_not_authorized", status=(
                 state.get("status") if state.get("status") in {"BLOCKED", "READ_ONLY_COMPLETE", "TEST_FAILED", "NOT_PROVEN"}
@@ -222,6 +225,8 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
     def merge(state):
         # A resumed checkpoint must not inherit a revoked merge authorization.
         if (authority.read_only or not authority.allow_merge
+                or state.get("status") != "MERGE_READY"
+                or state.get("checks_passed") is not True or state.get("stop_reason")
                 or not merge_evidence_verified(state.get("evidence"))):
             return event(state, "merge_denied", status="BLOCKED")
         result = call("merge", state)
