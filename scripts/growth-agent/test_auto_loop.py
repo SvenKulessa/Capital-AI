@@ -504,5 +504,58 @@ class PolicyDurableIntegrationTests(unittest.TestCase):
             self.assertFalse(path.exists())
 
 
+
+class GuardrailBoundaryTests(unittest.TestCase):
+    def test_repair_budget_rejects_three_and_non_integer(self):
+        for value in (3, True, 1.5):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                loop.Authority(max_repairs=value)
+
+    def test_adapter_nested_input_and_output_are_isolated(self):
+        a = Adapter()
+        original = valid_evidence()
+        def evidence(state):
+            return original
+        def merge(state):
+            state["evidence"]["checks"]["Docker Security Gate"] = "failure"
+            original["checks"]["Domain Governance"] = "failure"
+            return {"merged": True, "sha": SHA_MERGE,
+                    "expected_head_sha": SHA_HEAD}
+        a.evidence = evidence
+        a.merge = merge
+        result = loop.execute(a, loop.Authority(allow_changes=True, allow_merge=True),
+                              "guardrail:isolation")
+        self.assertEqual(result["status"], "MERGED")
+        self.assertEqual(result["evidence"]["checks"],
+                         {"Docker Security Gate": "success", "Domain Governance": "success"})
+
+    def test_invalid_merge_checkpoint_denies_adapter(self):
+        from langgraph.checkpoint.memory import InMemorySaver
+        for changes in ({"status": "BLOCKED"}, {"checks_passed": False},
+                        {"checks_passed": 1}, {"stop_reason": "SECURITY_STOP"}):
+            with self.subTest(changes=changes):
+                a = Adapter()
+                graph = loop.build_graph(a, loop.Authority(allow_changes=True, allow_merge=True),
+                                         checkpointer=InMemorySaver(), interrupt_after=["authorize"])
+                config = {"configurable": {"thread_id": "guardrail:merge"}}
+                graph.invoke({"task_id": "guardrail:merge", "attempts": 0, "history": []}, config)
+                updated = graph.update_state(config, changes, as_node="authorize")
+                result = graph.invoke(None, updated)
+                self.assertEqual(result["status"], "BLOCKED")
+                self.assertNotIn("merge", a.calls)
+
+    def test_invalid_implement_checkpoint_denies_adapter(self):
+        from langgraph.checkpoint.memory import InMemorySaver
+        a = Adapter()
+        graph = loop.build_graph(a, loop.Authority(allow_changes=True),
+                                 checkpointer=InMemorySaver(), interrupt_after=["analyze"])
+        config = {"configurable": {"thread_id": "guardrail:implement"}}
+        graph.invoke({"task_id": "guardrail:implement", "attempts": 0, "history": []}, config)
+        updated = graph.update_state(config, {"stop_reason": "SECURITY_STOP"}, as_node="analyze")
+        result = graph.invoke(None, updated)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertNotIn("implement", a.calls)
+
+
 if __name__ == "__main__":
     unittest.main()
