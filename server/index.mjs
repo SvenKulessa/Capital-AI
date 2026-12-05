@@ -465,7 +465,7 @@ export function createApp(root = defaultRoot, options = {}) {
   const privateProviderQuery = createPrivateProviderQuery({ env: options.env || process.env, auth, vault: userProviderVault });
   const renderOwnerDashboard = createRenderOwnerDashboard({ env: options.env || process.env, auth, fetchImpl: options.fetchImpl || fetch });
   const openAiStatus = createOpenAiStatus({ env: options.env || process.env, authorized: renderOwnerDashboard.authorized });
-  const growthEngineReadback = createGrowthEngineReadback({ authorized: renderOwnerDashboard.authorized });
+  const growthEngineReadback = createGrowthEngineReadback({ authorized: renderOwnerDashboard.authorized, sameOrigin: req=>auth.sameOrigin(req), resolvePolicyBinding: options.resolvePolicyBinding, recordPolicyReceipt: options.recordPolicyReceipt });
   const growthConversionReadback = createGrowthConversionReadback({ env: options.env || process.env, authorized: renderOwnerDashboard.authorized, readCandidates: options.growthConversionCandidateRead });
   const growthGscReadback = createGrowthGscReadback({ authorized: renderOwnerDashboard.authorized, env: options.env || process.env, fetchImpl: options.fetchImpl || fetch });
   const growthEvidenceApi = createGrowthEvidenceApi({ env: options.env || process.env, auth, authorized: renderOwnerDashboard.authorized });

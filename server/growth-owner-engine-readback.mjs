@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {validatePolicyReview,projectPolicyReview} from '../packages/eif-product/policy-review.mjs';
 const PATH='/api/profile/growth-intelligence/engine-readback';
 const artifact=new URL('../evidence/growth-owner-engine-snapshot.json',import.meta.url);
 const sha=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
@@ -38,7 +39,9 @@ export function validateEngineSnapshot(v){
   if(marketplace&&(!p||marketplace.sourceSha256!==p.sourceSha256))throw Error('MARKETPLACE_SOURCE_MISMATCH');
   const visual=v.visualIntelligence;
   if(visual!==undefined&&(visual?.state!=='DRAFT_ONLY'||visual.actualMediaAssets!==0||visual.publicPublishAllowed!==false||visual.toolRadar!=='SCHEDULED_SOURCE_ONLY'||!Array.isArray(visual.sceneIds)||visual.sceneIds.length>100||new Set(visual.sceneIds).size!==visual.sceneIds.length||visual.sceneIds.some(id=>typeof id!=='string'||!/^CAP-GROW-[0-9]{3}$/.test(id))))throw Error('INVALID_VISUAL_SNAPSHOT');
+  const policyReview=v.policyReview===undefined?undefined:validatePolicyReview(v.policyReview);
   return {schema:v.schema,scope:v.scope,private:true,readOnly:true,publicPublishAllowed:false,
+    ...(policyReview===undefined?{}:{policyReview}),
     ...(marketplace===undefined?{}:{marketplace}),
     ...(visual===undefined?{}:{visualIntelligence:{state:'DRAFT_ONLY',sceneIds:visual.sceneIds,actualMediaAssets:0,publicPublishAllowed:false,toolRadar:'SCHEDULED_SOURCE_ONLY'}}),
     ...(p===undefined?{}:{productChannels:{state:p.state,products:p.products,mapped:p.mapped,researchQueue:p.researchQueue,sourceSha256:p.sourceSha256,liveMetrics:null}}),
@@ -46,15 +49,81 @@ export function validateEngineSnapshot(v){
     content:{state:c.state,drafts:c.drafts,sourceSha256:c.sourceSha256,bundleSha256:c.bundleSha256},
     langgraph:{state:g.state,sourceSha256:g.sourceSha256}};
 }
-export function createGrowthEngineReadback({authorized,load=()=>readFile(artifact)}={}){
+// Separate documentation-only POST, no execution or credential provisioning.
+const DECISION_PATH=PATH.replace(/engine-readback$/,'policy-decision');
+const receiptUuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
+const receiptSha=v=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v);
+const receiptExact=(v,keys)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const canonical=v=>Array.isArray(v)?'['+v.map(canonical).join(',')+']':v!==null&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}':JSON.stringify(v);
+export async function issuePolicyDecision({draft,report,binding,record,now}){
+ if(!receiptExact(draft,['requestId','sourceDigest','decisions'])||!receiptUuid(draft.requestId)||!sha(draft.sourceDigest)||draft.sourceDigest!==report.sourceDigest||
+ !binding||binding.repository!=='SvenKulessa/Capital-AI'||typeof binding.taskId!=='string'||!/^[a-zA-Z0-9._:-]{1,96}$/.test(binding.taskId)||!Number.isSafeInteger(binding.pr)||binding.pr<1||!receiptSha(binding.head)||!receiptSha(binding.main)||binding.sourceDigest!==report.sourceDigest||
+ !Number.isSafeInteger(now)||!Array.isArray(draft.decisions)||draft.decisions.length<1||draft.decisions.length>report.findings.length||typeof record!=='function')throw Error('INVALID_DECISION');
+ const seen=new Set(),decisions=draft.decisions.map(row=>{
+  if(!receiptExact(row,['id','option'])||typeof row.id!=='string'||typeof row.option!=='string'||seen.has(row.id)||!report.findings.some(f=>f.id===row.id&&f.options.includes(row.option)))throw Error('INVALID_OPTION');
+  seen.add(row.id);return {id:row.id,option:row.option};
+ });
+ const receipt={schema:'CAPITAL_AI_OWNER_DECISION_RECEIPT@1',requestId:draft.requestId,repository:binding.repository,taskId:binding.taskId,pr:binding.pr,head:binding.head,main:binding.main,sourceDigest:report.sourceDigest,issuedAt:now,expiresAt:now+300,decisions,authority:'DOCUMENTATION_ONLY',executionAllowed:false};
+ const context={owner_authenticated:true,repository:binding.repository,taskId:binding.taskId,pr:binding.pr,head:binding.head,main:binding.main,sourceDigest:report.sourceDigest,allowed_options:Object.fromEntries(report.findings.map(f=>[f.id,f.options]))};
+ const result=await record(receipt,context);
+ if(!result||!['RECORDED_DOCUMENTATION','DUPLICATE_DOCUMENTATION'].includes(result.status)||result.executionAllowed!==false)throw Error('RECEIPT_NOT_PROVEN');
+ const durable=result.receipt??receipt;
+ const intent=v=>{const {issuedAt,expiresAt,...rest}=v;return canonical(rest);};
+ if(!receiptExact(durable,Object.keys(receipt))||intent(durable)!==intent(receipt)||
+ !Number.isSafeInteger(durable.issuedAt)||!Number.isSafeInteger(durable.expiresAt)||durable.issuedAt>now||
+ durable.expiresAt-durable.issuedAt!==300||
+ (result.status==='RECORDED_DOCUMENTATION'&&canonical(durable)!==canonical(receipt))||
+ (result.status==='DUPLICATE_DOCUMENTATION'&&!result.receipt)||
+ result.digest!==createHash('sha256').update(canonical(durable)).digest('hex'))throw Error('RECEIPT_NOT_PROVEN');
+ return {schema:receipt.schema,requestId:receipt.requestId,status:result.status,digest:result.digest,sourceDigest:receipt.sourceDigest,head:receipt.head,main:receipt.main,authority:'DOCUMENTATION_ONLY',executionAllowed:false};
+}
+// Explicit host composition candidate; no automatic registration or transport.
+export function createPolicyHostCandidate({binding,readLive,persist}={}){
+ if(!binding||binding.repository!=='SvenKulessa/Capital-AI'||!Number.isSafeInteger(binding.pr)||binding.pr<1||
+ !receiptSha(binding.head)||!receiptSha(binding.main)||!sha(binding.sourceDigest)||!sha(binding.rulesDigest)||typeof binding.taskId!=='string'||
+ !/^[a-zA-Z0-9._:-]{1,96}$/.test(binding.taskId)||typeof readLive!=='function'||typeof persist!=='function')throw Error('INVALID_HOST_CONFIG');
+ const fixed=Object.freeze({repository:binding.repository,pr:binding.pr,head:binding.head,main:binding.main,sourceDigest:binding.sourceDigest,taskId:binding.taskId});
+ const rulesDigest=binding.rulesDigest;
+ async function verify(){
+  const v=await readLive({pr:fixed.pr,head:fixed.head,main:fixed.main});
+  if(v?.status!=='SOURCE_CORRELATED'||v.authority!=='ADVISORY_ONLY'||v.executionAllowed!==false||v.repository!==fixed.repository||v.pr!==fixed.pr||v.head!==fixed.head||v.main!==fixed.main||v.rulesDigest!==rulesDigest)throw Error('LIVE_BINDING_NOT_PROVEN');
+ }
+ return {
+  async resolvePolicyBinding({sourceDigest}){if(sourceDigest!==fixed.sourceDigest)throw Error('SOURCE_DRIFT');await verify();return {...fixed};},
+  async recordPolicyReceipt(receipt,context){
+   if(context?.owner_authenticated!==true||Object.keys(fixed).some(k=>receipt?.[k]!==fixed[k]||context?.[k]!==fixed[k])||receipt.authority!=='DOCUMENTATION_ONLY'||receipt.executionAllowed!==false)throw Error('HOST_SCOPE_MISMATCH');
+   await verify();
+   return persist(receipt,context);
+  }
+ };
+}
+export function createGrowthEngineReadback({authorized,load=()=>readFile(artifact),sameOrigin,resolvePolicyBinding,recordPolicyReceipt,clock=Date.now}={}){
   return {async handle(req,res,url,json){
-    if(url.pathname!==PATH)return false;
+    if(url.pathname!==PATH&&url.pathname!==DECISION_PATH)return false;
     res.setHeader('Cache-Control','private, no-store, max-age=0');res.setHeader('Vary','Cookie');
     let allowed=false;try{allowed=await authorized?.(req,res)===true;}catch{}
     if(!allowed){json(res,404,{error:'not_found'});return true;}
+    if(url.pathname===DECISION_PATH){
+      res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
+      if(req.method!=='POST'){res.setHeader('Allow','POST');json(res,405,{error:'method_not_allowed'});return true;}
+      if(url.search||sameOrigin?.(req)!==true){json(res,403,{error:'forbidden_origin_or_query'});return true;}
+      if(req.headers?.['content-type']!=='application/json'){json(res,415,{error:'unsupported_media_type'});return true;}
+      if(typeof resolvePolicyBinding!=='function'||typeof recordPolicyReceipt!=='function'){json(res,503,{status:'NOT_PROVEN',reason:'OWNER_TRANSPORT_NOT_CONFIGURED'});return true;}
+      try{
+        const chunks=[];let size=0;
+        for await(const chunk of req){const bytes=Buffer.from(chunk);size+=bytes.length;if(size>8192)throw Error('BODY_TOO_LARGE');chunks.push(bytes);}
+        const draft=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        const raw=await load();if(!Buffer.isBuffer(raw)||raw.length>32768)throw Error('INVALID_ARTIFACT');
+        const report=projectPolicyReview(validateEngineSnapshot(JSON.parse(raw)).policyReview);
+        const binding=await resolvePolicyBinding({sourceDigest:report.sourceDigest});
+        const result=await issuePolicyDecision({draft,report,binding,record:recordPolicyReceipt,now:Math.floor(clock()/1000)});
+        json(res,200,result);
+      }catch{json(res,422,{status:'NOT_PROVEN',reason:'DECISION_REJECTED_OR_UNCONFIRMED'});}
+      return true;
+    }
     if(req.method!=='GET'){res.setHeader('Allow','GET');json(res,405,{error:'method_not_allowed'});return true;}
     if(url.search){json(res,400,{error:'unexpected_query'});return true;}
-    try{const raw=await load();if(!Buffer.isBuffer(raw)||raw.length>32768)throw Error('INVALID_ARTIFACT');json(res,200,validateEngineSnapshot(JSON.parse(raw)));}
+    try{const raw=await load();if(!Buffer.isBuffer(raw)||raw.length>32768)throw Error('INVALID_ARTIFACT');const snapshot=validateEngineSnapshot(JSON.parse(raw));json(res,200,{...snapshot,...(snapshot.policyReview?{policyReview:projectPolicyReview(snapshot.policyReview)}:{})});}
     catch{json(res,503,{status:'NOT_PROVEN',reason:'ENGINE_SNAPSHOT_UNAVAILABLE'});}
     return true;
   }};
