@@ -1,27 +1,27 @@
 {
   "schemaVersion": 1,
   "package": "nodemailer",
-  "version": "10.6.1",
+  "version": "10.6.3",
   "declaredLicense": "MIT-0",
   "licenseFile": "docs/licenses/nodemailer-10.1.0-MIT-0.txt",
   "licenseTextSha256": "4f814dcacd2da618d62829ea1f6238701cf421f18a6b36c91c5d8212245e2c78",
   "registry": "https://registry.npmjs.org",
-  "tarball": "https://registry.npmjs.org/nodemailer/-/nodemailer-10.6.1.tgz",
-  "integrity": "sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g==",
+  "tarball": "https://registry.npmjs.org/nodemailer/-/nodemailer-10.6.3.tgz",
+  "integrity": "sha512-Dv3Q5hYfKOhVzrs6NeJDJm29wurE9pgoVLu7u/o7yvyRQxh1TFTVMPmBtgAZA7SS3SP2nC3RcwMf7vgxlyc21g==",
   "upstream": "https://github.com/nodemailer/nodemailer",
   "licenseDocumentation": "https://nodemailer.com/license",
-  "status": "UPSTREAM_LICENSE_VERIFIED_NPM_LOCK_PIN_PRESENT_INSTALLED_ARTIFACT_CI_REQUIRED",
+  "status": "UPSTREAM_LICENSE_AND_REGISTRY_ARTIFACT_VERIFIED_INSTALLED_ARTIFACT_CI_REQUIRED",
   "scope": "Exact npm dependency only; no provider data rights or whole-image approval",
   "deployEligible": false,
   "notes": [
-    "Upstream Nodemailer v10.6.1 LICENSE fetched from GitHub tag and compared byte-for-byte with retained MIT-0 license text; identical Git blob fdfc9676bf9f4363b1292847d61f94a17a47618e.",
-    "Version, npm registry URL and sha512 integrity are pinned to the exact PR lockfile; independent tarball SHA-256 NOT_PROVEN and installed-artifact plus license-byte evidence require existing Docker CI.",
-    "This is package-scoped license metadata evidence only; deployEligible=false. No SMTP activation, provider-data license or GHCR/publication approval."
+    "Official v10.6.3 LICENSE and registry archive LICENSE both match the retained MIT-0 notice bytes.",
+    "Official registry metadata, local archive SHA-512 SRI and exact lock identity agree. Archive package metadata identifies Nodemailer and has no direct dependencies.",
+    "Dependency-only evidence. deployEligible=false; existing installed-artifact CI is still required. No SMTP, provider or distribution authority."
   ],
-  "upstreamLicense": "https://github.com/nodemailer/nodemailer/blob/v10.6.1/LICENSE",
+  "upstreamLicense": "https://github.com/nodemailer/nodemailer/blob/v10.6.3/LICENSE",
   "upstreamLicenseGitBlobSha": "fdfc9676bf9f4363b1292847d61f94a17a47618e",
-  "observedAt": "2026-11-24",
-  "tarballSha256": null,
+  "observedAt": "2026-12-04",
+  "tarballSha256": "f5ba09e7ff0194271f034df3fd157b52447754dbe3229f335b48bc5ea7de7001",
   "priorReviews": [
     {
       "version": "10.2.1",
@@ -52,6 +52,12 @@
       "observedAt": "2026-11-19",
       "integrity": "sha512-jWanL7D9GD3jvUDYKmoC5rWTiG8MnBgnN2yV68bgMKip1zUJhiSTyz7Eg+18y8sk5OvdVDzws5nZK5arSI4f5Q==",
       "tarballSha256": null
+    },
+    {
+      "version": "10.6.1",
+      "observedAt": "2026-11-24",
+      "integrity": "sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g==",
+      "tarballSha256": "7b1a6615b333c7f09c5a3e9147085f6c762eb2ace4abde0341a9e0dd4bf02af8"
     }
   ]
 }
