@@ -245,6 +245,35 @@
       "runtimeAuthorizationRequired": true,
       "reuseValidApproval": true
     },
+    "operationMode": {
+      "schema": "CAPITAL_AI_CHAT_OPERATION@1",
+      "selection": "ONCE_AT_CONVERSATION_START",
+      "default": "ACTIVE_CONSERVATIVE",
+      "modes": [
+        "ACTIVE_CONSERVATIVE",
+        "READ_ONLY",
+        "PLAN_ONLY",
+        "READ_ONLY_SHADOW"
+      ],
+      "strategies": [
+        "STANDARD",
+        "SHORTEST_PATH_EXECUTION_FIRST",
+        "AUTONOMOUS_EXECUTION_FIRST"
+      ],
+      "restrictionsOverride": true,
+      "permissionExpansion": false,
+      "unknown": "NOT_PROVEN",
+      "actorOrigins": [
+        "OWN_GITHUB_APP",
+        "CHATGPT_DEVELOPMENT",
+        "OWNER_MANUAL",
+        "GITHUB_AUTOMATION",
+        "OTHER_VERIFIED",
+        "NOT_PROVEN"
+      ],
+      "storage": "EXISTING_AUTHORIZED_PRIVATE_BENCHMARK_PATH_ONLY",
+      "runtimeActivation": "NOT_PROVEN"
+    },
     "prOverview": {
       "interval": 5,
       "counterRef": "chatGovernance.learning",

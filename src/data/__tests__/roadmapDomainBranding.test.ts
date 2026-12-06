@@ -102,6 +102,11 @@ test('AGENTS.md mandates three evidence-based next-chat actions without new gate
   assert.equal(g.createsScheduler, false);
   assert.equal(g.learning.flashcardInterval, 3);
   assert.equal(g.learning.quizInterval, 7);
+  assert.deepEqual(g.operationMode.modes, ['ACTIVE_CONSERVATIVE','READ_ONLY','PLAN_ONLY','READ_ONLY_SHADOW']);
+  assert.equal(g.operationMode.selection,'ONCE_AT_CONVERSATION_START');
+  assert.equal(g.operationMode.permissionExpansion,false);
+  assert.equal(g.operationMode.runtimeActivation,'NOT_PROVEN');
+  assert.match(agents,/Einmal je Conversation zu Beginn/);
   assert.deepEqual(g.prOverview, {
     "interval": 5,
     "counterRef": "chatGovernance.learning",
@@ -204,3 +209,5 @@ test('Control Center roadmap reads GitHub main on a 90-minute bounded refresh wh
   assert.match(panel, /selectedOwners\.includes\(item\.owner\)/);
   assert.match(panel, /selectedStates\.includes\(item\.evidenceState\)/);
 });
+
+test('repository ruleset targets bind observed GitHub Actions checks and no bypass',()=>{const p=JSON.parse(readFileSync(new URL('../../../deploy/pocketdefend-main-ruleset.json',import.meta.url),'utf8'));const n=JSON.parse(readFileSync(new URL('../../../deploy/nexaforge-main-ruleset.json',import.meta.url),'utf8'));for(const r of [p,n]){assert.deepEqual(r.conditions.ref_name.include,['refs/heads/main']);assert.deepEqual(r.bypass_actors,[]);assert.equal(r.enforcement,'active');assert.ok(r.rules.some((x: {type:string})=>x.type==='pull_request'));}assert.deepEqual(p.rules.find((x: {type:string})=>x.type==='required_status_checks').parameters.required_status_checks,[{context:'verify',integration_id:15368},{context:'Rethink read-only audit — synthetic positive/negative tests',integration_id:15368}]);assert.equal(n.rules.some((x: {type:string})=>x.type==='required_status_checks'),false);});
