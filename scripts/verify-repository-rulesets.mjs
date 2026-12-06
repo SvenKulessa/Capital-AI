@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const configs = Object.freeze({
-  'SvenKulessa/PocketDefend': { id:1463206186, rulesetId:27776946, file:'../deploy/pocketdefend-main-ruleset.json' },
-  'SvenKulessa/NEXAFORGE': { id:1477207733, rulesetId:null, file:'../deploy/nexaforge-main-ruleset.json' },
+  'SvenKulessa/PocketDefend': { id:1463206186, rulesetId:27776946, file:'../contracts/governance/pocketdefend-main-ruleset.json' },
+  'SvenKulessa/NEXAFORGE': { id:1477207733, rulesetId:null, file:'../contracts/governance/nexaforge-main-ruleset.json' },
 });
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function verifyRepositoryRuleset(repository,evidence){
