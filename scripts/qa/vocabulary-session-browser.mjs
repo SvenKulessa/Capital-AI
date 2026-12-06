@@ -147,7 +147,8 @@ const state=()=>rows.get('qa-alice').state;
 async function choose(index){
   await until(()=>evaluate("document.activeElement===document.querySelector("+JSON.stringify(quiz+' h4')+")"),'question heading focus');
   for(let i=0;i<=index;i++)await key('Tab','Tab',9);
-  assert.equal(await evaluate("(() => {const b=document.querySelectorAll("+JSON.stringify(buttons)+")["+index+"];const s=getComputedStyle(b);return document.activeElement===b&&b.matches(':focus-visible')&&parseFloat(s.outlineWidth)>=2&&s.outlineStyle!=='none'})()"),true,'keyboard focus indicator');
+  // Wait for Chromium to paint the focus transition before measuring it.
+  await until(()=>evaluate("(() => {const b=document.querySelectorAll("+JSON.stringify(buttons)+")["+index+"];const s=getComputedStyle(b);return document.activeElement===b&&b.matches(':focus-visible')&&parseFloat(s.outlineWidth)>=2&&s.outlineStyle!=='none'})()"),'keyboard focus indicator');
   await key('Enter','Enter',13,'\r');
 }
 function inspectLayout(){
@@ -236,7 +237,10 @@ try{
     await until(()=>evaluate("!!document.querySelector('.vocabulary-turn')"),'earned card');
     await press('.vocabulary-turn');
     await until(()=>evaluate("document.querySelector('.vocabulary-turn')?.getAttribute('aria-pressed')==='true'"),'keyboard card flip');
-    assert.equal(await evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches&&getComputedStyle(document.querySelector('.vocabulary-turn-inner')).transitionDuration==='0s'"),true,'reduced motion');
+    // The central reduced-motion rule uses .01ms !important, which overrides
+    // the card's transition:none and serializes as 1e-05s in Chromium.
+    // Verify the effective duration instead of requiring a literal zero.
+    assert.equal(await evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches&&getComputedStyle(document.querySelector('.vocabulary-turn-inner')).transitionDuration.split(',').every(value=>{const seconds=Number.parseFloat(value);return Number.isFinite(seconds)&&seconds>=0&&seconds<=0.00001})"),true,'reduced motion: every transition at most .01ms');
     await screenshot('earned-'+width);
     await navigate('/deck',width);
     await until(()=>hasText('#learning-vocabulary-title','Karteikasten'),'public deck');
