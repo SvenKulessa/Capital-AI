@@ -62,6 +62,8 @@
 !server/vocabulary-checkout.test.mjs
 !server/vocabulary-game.mjs
 !server/vocabulary-game.test.mjs
+!server/select-due-vocabulary.mjs
+!server/select-due-vocabulary.test.mjs
 !server/blueprint-commerce.mjs
 !server/blueprint-commerce.test.mjs
 !server/blueprint-private-cloud.mjs
@@ -188,6 +190,7 @@
 !deploy/npm-security-patches/package-lock.json
 !deploy/nats-server.conf
 !deploy/nats-entrypoint.sh
+!deploy/rusti-http-entrypoint.sh
 !scripts/
 !scripts/media/
 !scripts/media/**
@@ -204,6 +207,9 @@
 !docs/product/
 !docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
 !scripts/growth/growth-intelligence-image-drafts.mjs
+!scripts/growth/visual-export.mjs
+!scripts/growth/visual-export.test.mjs
+!scripts/growth/visual-export-integration.test.mjs
 !scripts/growth/growth-intelligence-image-drafts.test.mjs
 !scripts/growth/brand-kit-graph-drafts.mjs
 !scripts/growth/brand-kit-graph-drafts.test.mjs
@@ -308,6 +314,8 @@
 !packages/
 !packages/benchmark-core/
 !packages/benchmark-core/**
+!packages/eif-product/
+!packages/eif-product/*.mjs
 !apps/
 !apps/cads-github-app/
 !apps/cads-github-app/marketplace-plans.production.json
@@ -545,6 +553,7 @@
 !scripts/navigation.test.mjs
 !scripts/skill-routing.test.mjs
 !scripts/skill-routing.mjs
+!scripts/swe-task-metrics.mjs
 !scripts/skill-bundles.mjs
 !scripts/skill-routing-evaluation.mjs
 !scripts/skill-routing-cases.json
@@ -617,3 +626,5 @@
 !scripts/growth/viral-content-engine.test.mjs
 !scripts/growth/viral-template-cache.mjs
 !scripts/growth/viral-template-cache.test.mjs
+!scripts/growth/adaptive-product-lifecycle.mjs
+!scripts/growth/adaptive-product-lifecycle.test.mjs

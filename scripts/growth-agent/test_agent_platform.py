@@ -1,7 +1,9 @@
 """Offline retrieval, specialist routing and strict worker denial tests."""
 from __future__ import annotations
 
+import hashlib
 import json
+import sqlite3
 import os
 import shutil
 from pathlib import Path
@@ -11,8 +13,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from agent_platform import DOMAINS, build_research_graph, retrieve
-from domain_profile_binding import PROFILES, SOURCES, load_domain_profiles
+from agent_platform import (DOMAINS, SMTP_RECOVERY_SOURCE, PINNED_EVIDENCE_SHA256,
+                            build_research_graph, retrieve, research_evidence_handoff)
+from domain_profile_binding import PROFILES, SOURCES, bind_domain_task, load_domain_profiles
 from offline_scope import scoped_thread_id
 from worker_service import check_root, load_task, process
 
@@ -31,7 +34,7 @@ def fixture(root: Path):
     # The source-authenticated runtime now requires the five real public
     # repository profiles. Preserve their exact metadata in synthetic fixtures.
     repo = Path(__file__).resolve().parents[2]
-    for relative in SOURCES:
+    for relative in (*SOURCES, SMTP_RECOVERY_SOURCE):
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((repo / relative).read_bytes())
@@ -46,6 +49,76 @@ def state_dirs(root: Path):
 
 
 class PlatformResearchTests(unittest.TestCase):
+    def test_growth_smtp_evidence_pin_and_bounded_metrics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixture(root)
+            metrics = {}
+            hits = retrieve(root, domain="GROWTH",
+                            query="SMTP_RECOVERY_004_COMPLETE", metrics=metrics)
+            self.assertTrue(hits)
+            self.assertEqual(hits[0]["source"], SMTP_RECOVERY_SOURCE)
+            expected = PINNED_EVIDENCE_SHA256[SMTP_RECOVERY_SOURCE]
+            self.assertEqual(hashlib.sha256((root / SMTP_RECOVERY_SOURCE).read_bytes()).hexdigest(), expected)
+            self.assertEqual(hits[0]["source_sha256"], expected)
+            self.assertEqual(metrics["sources_scanned"], 3)
+            self.assertLessEqual(metrics["returned_chunks"], 3)
+            self.assertGreater(metrics["bytes_read"], 0)
+            self.assertGreaterEqual(metrics["elapsed_us"], 0)
+            self.assertNotIn("query", metrics)
+            self.assertNotIn("excerpt", metrics)
+            self.assertFalse(any(c["source"] == SMTP_RECOVERY_SOURCE for c in
+                                 retrieve(root, domain="TRUST", query="SMTP_RECOVERY_004_COMPLETE")))
+
+    def test_duplicate_passages_are_deterministic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixture(root)
+            phrase = "unique duplicate marker for deterministic test"
+            (root / "AGENTS.md").write_text(phrase, encoding="utf-8")
+            (root / "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md").write_text(phrase, encoding="utf-8")
+            metrics = {}
+            hits = retrieve(root, domain="GROWTH", query=phrase, metrics=metrics)
+            exact = [hit for hit in hits if hit["excerpt"] == phrase]
+            self.assertEqual(len(exact), 1)
+            self.assertGreaterEqual(metrics["duplicate_chunks"], 1)
+            self.assertEqual(hits, retrieve(root, domain="GROWTH", query=phrase))
+
+    def test_growth_checkpoint_deduplicates_and_rejects_stale_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo = base / "repo"
+            repo.mkdir()
+            fixture(repo)
+            root = base / "state"
+            state_dirs(root)
+            task = {"schema": "CAPITAL_AI_OFFLINE_RESEARCH@1", "task_id": "smtp-evidence-test",
+                    "domain": "GROWTH", "query": "SMTP_RECOVERY_004_COMPLETE"}
+            binding = bind_domain_task(repo, tenant="owner-local",
+                                       repository="SvenKulessa/Capital-AI", task=task)
+            first = process(task, state_root=root, repo_root=repo)
+            self.assertEqual(first["status"], "RESEARCH_DRAFT")
+            self.assertEqual(first["citations"][0]["source"], SMTP_RECOVERY_SOURCE)
+            self.assertEqual(research_evidence_handoff(repo, first, binding=binding)["status"], "SOURCE_READBACK_MATCH")
+            databases = list((root / "checkpoints").glob("*.sqlite3"))
+            self.assertEqual(len(databases), 1)
+            def count():
+                with sqlite3.connect(databases[0]) as conn:
+                    return conn.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0]
+            before = count()
+            self.assertEqual(process(task, state_root=root, repo_root=repo), first)
+            self.assertEqual(count(), before)
+            evidence = repo / SMTP_RECOVERY_SOURCE
+            evidence.write_bytes(evidence.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "pinned evidence digest mismatch"):
+                retrieve(repo, domain="GROWTH", query=task["query"])
+            self.assertEqual(research_evidence_handoff(repo, first, binding=binding)["status"], "NOT_PROVEN")
+            stale = process(task, state_root=root, repo_root=repo)
+            self.assertEqual(stale["status"], "NOT_PROVEN")
+            self.assertEqual(stale["citations"], [])
+            self.assertEqual(count(), before)
+            self.assertEqual(len(list((root / "checkpoints").glob("*.sqlite3"))), 1)
+
     def test_retrieval_citations_source_hash_and_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -82,8 +155,23 @@ class PlatformResearchTests(unittest.TestCase):
             state_dirs(root)
             task = {"schema": "CAPITAL_AI_OFFLINE_RESEARCH@1", "task_id": "same-task",
                     "domain": "PLATFORM", "query": "SQLite checkpoint"}
+            binding = bind_domain_task(repo, tenant="owner-local",
+                                       repository="SvenKulessa/Capital-AI", task=task)
             first = process(task, state_root=root, repo_root=repo)
             self.assertEqual(first["status"], "RESEARCH_DRAFT")
+            handoff = research_evidence_handoff(repo, first, binding=binding)
+            self.assertEqual(handoff["status"], "SOURCE_READBACK_MATCH")
+            self.assertFalse(handoff["authorityGranted"])
+            self.assertNotIn("excerpt", json.dumps(handoff))
+            self.assertNotIn("query", handoff)
+            self.assertEqual(handoff["threadId"], first["task_id"])
+            source = repo / "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"
+            original_source = source.read_text(encoding="utf-8")
+            source.write_text(original_source + "New source bytes.\n", encoding="utf-8")
+            self.assertEqual(research_evidence_handoff(repo, first, binding=binding)["status"], "NOT_PROVEN")
+            source.write_text(original_source, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                research_evidence_handoff(repo, {**first, "task_id": "unbound"}, binding=binding)
             self.assertEqual(len(list((root / "checkpoints").glob("*.sqlite3"))), 1)
             p = repo / PROFILES["PLATFORM"]
             original = p.read_text(encoding="utf-8")
@@ -93,6 +181,63 @@ class PlatformResearchTests(unittest.TestCase):
             self.assertEqual(second["status"], "RESEARCH_DRAFT")
             self.assertNotEqual(first["bundle_sha256"], second["bundle_sha256"])
             self.assertEqual(len(list((root / "checkpoints").glob("*.sqlite3"))), 2)
+
+    def test_worker_rejects_tampered_checkpoint_citations_and_identity(self):
+        import copy
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo = base / "repo"
+            repo.mkdir()
+            fixture(repo)
+            root = base / "state"
+            state_dirs(root)
+            task = {"schema": "CAPITAL_AI_OFFLINE_RESEARCH@1", "task_id": "readback-integrity",
+                    "domain": "PLATFORM", "query": "SQLite checkpoint"}
+            binding = bind_domain_task(repo, tenant="owner-local",
+                                       repository="SvenKulessa/Capital-AI", task=task)
+            first = process(task, state_root=root, repo_root=repo)
+            self.assertEqual(first["status"], "RESEARCH_DRAFT")
+            self.assertEqual(research_evidence_handoff(repo, first, binding=binding)["status"],
+                             "SOURCE_READBACK_MATCH")
+            # Exercise the actual worker readback boundary, without editing a real DB.
+            def mutate_citation(key, value):
+                state = copy.deepcopy(first)
+                state["citations"][0][key] = value
+                return state
+            cases = [
+                mutate_citation("excerpt", "synthetic altered excerpt"),
+                mutate_citation("source_sha256", "0" * 64),
+                mutate_citation("line", True),
+                mutate_citation("untrusted_extra", "synthetic marker"),
+                {**first, "citations": None},
+                {**first, "query": task["query"] + " checkpoint"},
+                {**first, "task_id": "offline-" + "0" * 40},
+                {**first, "domain": "TRUST"},
+                {**first, "profile_skills": []},
+                {**first, "status": "MERGE_READY"},
+                {**first, "source_count": True},
+                {**first, "agent_route": ["merge"]},
+                {**first, "recommendation": "synthetic unauthorized instruction"},
+            ]
+            for candidate in cases:
+                with self.subTest(candidate_status=candidate.get("status")):
+                    with patch("worker_service.execute_durable_graph", return_value=candidate):
+                        rejected = process(task, state_root=root, repo_root=repo)
+                    self.assertEqual(rejected["status"], "NOT_PROVEN")
+                    self.assertEqual(rejected["citations"], [])
+                    self.assertEqual(rejected["task_id"], binding.thread_id)
+                    self.assertEqual(rejected["query"], binding.query)
+                    self.assertEqual(rejected["retrieval_metrics"], {})
+            with self.assertRaises(ValueError):
+                research_evidence_handoff(repo, {**first, "query": "wrong query"}, binding=binding)
+            # Valid content, but arbitrary cached metadata must not escape.
+            with patch("worker_service.execute_durable_graph", return_value={
+                    **first, "untrusted_extra": "synthetic marker",
+                    "retrieval_metrics": {"returned_chunks": 999}}):
+                verified = process(task, state_root=root, repo_root=repo)
+            self.assertEqual(verified, first)
+            self.assertNotIn("untrusted_extra", verified)
+            self.assertFalse(research_evidence_handoff(repo, verified, binding=binding)["authorityGranted"])
 
     def test_copied_sqlite_database_with_foreign_task_identity_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -165,6 +310,17 @@ class PlatformResearchTests(unittest.TestCase):
                     self.assertNotIn("merge", state["agent_route"])
                     bundles.add(state["bundle_sha256"])
             self.assertEqual(len(bundles), 1)
+
+    def test_market_and_growth_retrieve_curated_term_glossary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixture(root)
+            source = root / "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"
+            source.write_text("Zahlungsbereitschaft und Deckungsbeitrag sind getrennte Messgrößen.", encoding="utf-8")
+            for domain in ("MARKET", "GROWTH"):
+                hits = retrieve(root, domain=domain, query="Zahlungsbereitschaft Deckungsbeitrag")
+                self.assertTrue(any(hit["source"] == "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"
+                                    for hit in hits))
 
     def test_no_matching_evidence_not_proven(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,34 @@
+# Candidate only: intentionally fails until reviewed Cargo.lock is committed.
+FROM rust:1.100.0-alpine3.23@sha256:9577a4edf61be25721f5fa4006ad463b83ea52c0a17c6e6b673c72c794aee738 AS build
+WORKDIR /workspace
+COPY services/provider-bridge-rs/http-candidate/Cargo.toml services/provider-bridge-rs/http-candidate/Cargo.lock ./
+COPY services/provider-bridge-rs/http-candidate/src ./src
+ARG RENDER_GIT_COMMIT
+ARG RUSTI_SOURCE_SHA
+RUN set -eu; \
+    source_sha="${RUSTI_SOURCE_SHA:-${RENDER_GIT_COMMIT:-}}"; \
+    test "${#source_sha}" = 40; \
+    case "$source_sha" in *[!0-9a-f]*) exit 1 ;; esac; \
+    test -z "${RENDER_GIT_COMMIT:-}" || test "$source_sha" = "$RENDER_GIT_COMMIT"; \
+    export RUSTI_BUILD_SOURCE_SHA="$source_sha"; \
+    cargo test --locked && cargo build --release --locked
+# Official Alpine index pin; shell support for Render-managed SSH, not an SSH server.
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+RUN apk upgrade --no-cache && apk add --no-cache \
+    'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' su-exec \
+    && addgroup -g 10001 rusti && adduser -D -u 10001 -G rusti -h /home/rusti -s /bin/sh rusti \
+    && mkdir -p /home/rusti/.ssh \
+    && chown 10001:10001 /home/rusti /home/rusti/.ssh \
+    && chmod 0700 /home/rusti /home/rusti/.ssh
+LABEL org.opencontainers.image.source="https://github.com/SvenKulessa/Capital-AI" \
+      org.opencontainers.image.title="Rusti Offline HTTP Candidate"
+COPY --from=build /workspace/Cargo.toml /workspace/Cargo.lock /usr/share/capital-ai/
+COPY --from=build --chown=0:0 --chmod=0555 /workspace/target/release/capital-ai-rusti-http /usr/local/bin/capital-ai-rusti-http
+COPY --chown=0:0 --chmod=0555 deploy/rusti-http-entrypoint.sh /usr/local/bin/rusti-http-entrypoint
+ENV RUSTI_HTTP_MODE=offline HOME=/home/rusti
+# Recovery user override is temporary and additionally requires explicit runtime opt-in.
+ARG RUSTI_RUNTIME_USER=10001:10001
+RUN case "$RUSTI_RUNTIME_USER" in 10001:10001|0:0) ;; *) exit 1 ;; esac
+USER ${RUSTI_RUNTIME_USER}
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/local/bin/rusti-http-entrypoint"]

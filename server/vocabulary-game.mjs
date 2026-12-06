@@ -1,5 +1,6 @@
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { vocabularyMetadata } from '../shared/vocabulary-metadata.mjs';
+import { inspectDueVocabulary, selectDueVocabulary } from './select-due-vocabulary.mjs';
 
 export const QUESTION_MS = 90_000;
 const ROUND_SIZE = 10;
@@ -44,11 +45,12 @@ export function projectVocabularyGame(state, now) {
   return {
     right: state.right, wrong: state.wrong, timedOut: state.timedOut, rounds: state.rounds,
     leitner: Object.entries(state.leitner ?? {}).map(([id, entry]) => ({ id, box: entry.box, nextReviewAt: entry.nextReviewAt, answeredAt: entry.answeredAt })),
-    recent: state.recent, badge: state.badge, earned: Object.entries(state.earned).map(([id, learnedAt]) => ({ id, learnedAt })),
+    availability: inspectDueVocabulary(pool, state.leitner ?? {}, now),
+    recent: state.recent.map(entry => ({ ...entry, size: entry.size ?? ROUND_SIZE })), badge: state.badge, earned: Object.entries(state.earned).map(([id, learnedAt]) => ({ id, learnedAt })),
     outcomes: Object.entries(state.outcomes).map(([id, outcome]) => ({ id, ...outcome })),
     reviews: Object.entries(state.reviews).map(([id, { result, swiped, at }]) => ({ id, result, swiped, at })),
     round: round && {
-      id: round.id, position: round.answers.length, size: ROUND_SIZE, correct: round.answers.filter(x => x === 'right').length,
+      id: round.id, position: round.answers.length, size: round.questions.length, correct: round.answers.filter(x => x === 'right').length,
       last: round.answers.at(-1) ?? null,
       question: item && {
         id: item.word, term: item.term, remainingMs: Math.max(0, round.deadline - now),
@@ -61,8 +63,11 @@ export function projectVocabularyGame(state, now) {
 export function advanceVocabularyGame(state, action, now = Date.now()) {
   const round = state.round;
   if (action.type === 'start') {
-    if (round?.answers.length < ROUND_SIZE) return problem(409, 'round_in_progress');
-    const questions = sample(pool, ROUND_SIZE).map(term => ({
+    if (round && round.answers.length < round.questions.length) return problem(409, 'round_in_progress');
+    const { terms } = selectDueVocabulary(pool, state.leitner ?? {}, now, ROUND_SIZE);
+    if (!terms.length) return { changed: false };
+    if (pool.length < 4) return problem(503, 'insufficient_vocabulary');
+    const questions = terms.map(term => ({
       word: term.id, term: term.term,
       options: sample([term, ...sample(pool.filter(word => word.id !== term.id), 3)], 4)
         .map(word => ({ id: randomUUID(), label: word.description, correct: word.id === term.id })),
@@ -102,9 +107,9 @@ export function advanceVocabularyGame(state, action, now = Date.now()) {
     state.wrong++;
     if (timedOut) state.timedOut++;
   }
-  if (round.answers.length === ROUND_SIZE) {
+  if (round.answers.length === round.questions.length) {
     state.rounds++;
-    state.recent = [...state.recent.slice(-9), { correct: round.answers.filter(x => x === 'right').length }];
+    state.recent = [...state.recent.slice(-9), { correct: round.answers.filter(x => x === 'right').length, size: round.questions.length }];
   } else {
     round.deadline = now + QUESTION_MS;
   }
@@ -157,13 +162,14 @@ export async function handleVocabularyGame({ req, res, url, json, userId, store,
       ...(preview ? {} : { 'Content-Disposition': `attachment; filename="capital-ai-vocabulary-100-${part}.${extension}"` }) });
     return res.end(content(state.badge));
   }
+  const at = now();
   if (action) {
-    const result = advanceVocabularyGame(state, action, now());
+    const result = advanceVocabularyGame(state, action, at);
     if (result.error) return json(res, result.status, { error: result.error });
     if (result.changed && await store({ _user_id: userId, _expected: row.revision, _state: state }) !== true)
       return json(res, 409, { error: 'progress_changed' });
   }
-  const response = projectVocabularyGame(state, now());
+  const response = projectVocabularyGame(state, at);
   // The progress read is shared by the dashboard and the quiz. Only the latter requests questions.
   if (req.method === 'GET' && url.searchParams.get('view') !== 'quiz') delete response.round;
   return json(res, 200, response);

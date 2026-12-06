@@ -13,7 +13,8 @@ type Progress = { right: number; wrong: number; timedOut: number; rounds: number
   earned: { id: string; learnedAt: number }[];
   outcomes: { id: string; result: 'known' | 'missed'; at: number }[];
   reviews: { id: string; result: 'known' | 'missed'; swiped: boolean; at: number }[];
-  recent: { correct: number }[]; badge: { id: string; earnedAt: number } | null; round?: Round | null };
+  availability?: { dueCount: number; newCount: number; nextReviewAt: number | null };
+  recent: { correct: number; size?: number }[]; badge: { id: string; earnedAt: number } | null; round?: Round | null };
 type Action = { type: 'start' } | { type: 'answer'; round: string; word: string; option: string | null } | ReturnType<typeof vocabularyReview>;
 class GameRequestError extends Error {
   constructor(readonly status: number) { super('vocabulary_game_request_failed'); }
@@ -93,6 +94,8 @@ export function VocabularySoloQuiz() {
   }, [round?.id, round?.position, remaining]);
   const question = round?.question;
   const completed = round && !question;
+  const availability = value?.availability;
+  const empty = availability !== undefined && availability.dueCount + availability.newCount === 0;
   function answer(option: string | null) {
     if (round && question) void act({ type: 'answer', round: round.id, word: question.id, option });
   }
@@ -102,9 +105,13 @@ export function VocabularySoloQuiz() {
     {!value && !status && <p role="status">Spielstand wird geladen …</p>}
     {value && (!round || completed) && <>
       {completed ? <p role="status">Runde abgeschlossen. {round.correct} von {round.size} richtig.</p>
-        : <p>10 Fachbegriffe. Pro Frage hast du 90 Sekunden.</p>}
+        : <p>Bis zu 10 Fachbegriffe. Pro Frage hast du 90 Sekunden.</p>}
+      {empty ? <p role="status">Keine fälligen oder neuen Karten. {availability?.nextReviewAt != null
+        ? 'Nächste Wiederholung: ' + new Date(availability.nextReviewAt).toLocaleString('de-DE')
+        : 'Aktuell sind keine weiteren Karten verfügbar.'}</p>
+        : availability && <p>{availability.dueCount} fällig · {availability.newCount} neu</p>}
       <button type="button" className={actionClass} disabled={busy} onClick={() => void act({ type: 'start' })}>
-        {completed ? 'Neue Runde starten' : 'Einzelspieler starten'}
+        {empty ? 'Erneut prüfen und Runde starten' : completed ? 'Neue Runde starten' : 'Einzelspieler starten'}
       </button>
     </>}
     {round && question && <>
@@ -241,9 +248,9 @@ export function VocabularyAchievementPanel() {
       </figure>
       <figure className="grid content-start gap-2">
         <figcaption className="font-bold text-violet-200">Spielverlauf · letzte 10 Runden</figcaption>
-        {value.recent.length ? value.recent.map(({ correct }, index) => <div key={index}>
-          <p className="text-sm">Runde {value.rounds - value.recent.length + index + 1} · {correct} von 10 richtig</p>
-          <meter aria-hidden="true" className="w-full" min={0} max={10} value={correct} />
+        {value.recent.length ? value.recent.map(({ correct, size = 10 }, index) => <div key={index}>
+          <p className="text-sm">Runde {value.rounds - value.recent.length + index + 1} · {correct} von {size} richtig</p>
+          <meter aria-hidden="true" className="w-full" min={0} max={size} value={correct} />
         </div>) : <p className="text-sm text-slate-300">Deine erste abgeschlossene Runde erscheint hier.</p>}
       </figure>
     </div>

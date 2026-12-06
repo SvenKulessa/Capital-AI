@@ -162,3 +162,96 @@ test('server grading updates legacy profile schedule, stale answer cannot update
   assert.equal(advanceVocabularyGame(state,action,1002).status,409);
   assert.deepEqual(state.leitner,first);
 });
+
+import './select-due-vocabulary.test.mjs';
+import { handleVocabularyGame } from './vocabulary-game.mjs';
+
+// E50: synthetic timestamps, actual catalog, no provider or production access.
+const e50Pool = [...new Map([...new Map(vocabularyMetadata.map(term => [term.id, term])).values()]
+  .filter(term => term.description && term.term).map(term => [term.description, term])).values()];
+const e50At = 100_000;
+function e50Profile(dueIds = [], newIds = []) {
+  const state = vocabularyGameInitial();
+  state.leitner = Object.fromEntries(e50Pool.filter(t => !newIds.includes(t.id)).map(t => [t.id, {
+    box: 2, nextReviewAt: dueIds.includes(t.id) ? e50At : e50At + 1_000_000, answeredAt: 0,
+  }]));
+  return state;
+}
+
+test('E50 selects due then unseen, serves four options, completes short round and rejects replay', () => {
+  const [a,b] = e50Pool;
+  const state = e50Profile([a.id], [b.id]);
+  assert.equal(advanceVocabularyGame(state, {type:'start'}, e50At).changed, true);
+  assert.deepEqual(state.round.questions.map(q=>q.word), [a.id,b.id]);
+  assert.equal(projectVocabularyGame(state,e50At).round.size,2);
+  assert.equal(advanceVocabularyGame(state,{type:'start'},e50At).status,409);
+  for (let i=0;i<2;i++) {
+    const view=projectVocabularyGame(state,e50At+i);
+    assert.equal(view.round.question.options.length,4);
+    assert.equal(new Set(view.round.question.options.map(o=>o.label)).size,4);
+    assert.ok(view.round.question.options.every(o=>!Object.hasOwn(o,'correct')));
+    const action=answerFor(state,correct);
+    assert.equal(advanceVocabularyGame(state,action,e50At+i).changed,true);
+    const before=structuredClone(state);
+    assert.equal(advanceVocabularyGame(state,action,e50At+i).status,409);
+    assert.deepEqual(state,before);
+  }
+  assert.equal(state.rounds,1);
+  assert.equal(projectVocabularyGame(state,e50At+2).round.question,undefined);
+  assert.deepEqual(state.recent,[{correct:2,size:2}]);
+  const before=structuredClone(state);
+  assert.equal(advanceVocabularyGame(state,{type:'start'},e50At+2).changed,false);
+  assert.deepEqual(state,before);
+});
+
+test('E50 empty profile is read-only and exposes next review', () => {
+  const state=e50Profile();
+  const before=structuredClone(state);
+  assert.deepEqual(projectVocabularyGame(state,e50At).availability,{dueCount:0,newCount:0,nextReviewAt:e50At+1_000_000});
+  assert.deepEqual(advanceVocabularyGame(state,{type:'start'},e50At),{changed:false});
+  assert.deepEqual(state,before);
+  assert.equal(projectVocabularyGame(state,e50At+1_000_000).availability.dueCount,e50Pool.length);
+});
+
+test('E50 resumes legacy in-flight round and normalizes old history without writing', () => {
+  const state=vocabularyGameInitial();
+  state.recent=[{correct:7}];
+  advanceVocabularyGame(state,{type:'start'},e50At);
+  delete state.leitner; // simulate an existing legacy in-flight round
+  assert.equal(state.round.questions.length,10);
+  const before=structuredClone(state);
+  assert.deepEqual(projectVocabularyGame(state,e50At).recent,[{correct:7,size:10}]);
+  assert.deepEqual(state,before);
+  for(let i=0;i<10;i++) advanceVocabularyGame(state,answerFor(state,correct),e50At+i);
+  assert.equal(state.rounds,1);
+  assert.deepEqual(state.recent.at(-1),{correct:10,size:10});
+});
+
+test('E50 one-card timeout completes round and sets next review', () => {
+  const state=e50Profile([e50Pool[0].id]);
+  advanceVocabularyGame(state,{type:'start'},e50At);
+  assert.equal(projectVocabularyGame(state,e50At).round.size,1);
+  const action=answerFor(state,()=>null);
+  assert.equal(advanceVocabularyGame(state,action,e50At+QUESTION_MS-1).status,409);
+  advanceVocabularyGame(state,action,e50At+QUESTION_MS);
+  assert.equal(state.rounds,1);assert.equal(state.wrong,1);assert.equal(state.timedOut,1);
+  assert.deepEqual(state.recent,[{correct:0,size:1}]);
+  assert.equal(state.leitner[action.word].box,1);
+});
+
+test('HTTP empty start makes no store write and response excludes answer keys',async()=>{
+  const state=e50Profile();let writes=0;
+  const result={};
+  await handleVocabularyGame({req:{method:'POST'},res:{},url:new URL('https://example.invalid/api/learning/word-game'),userId:'fixture-user',now:()=>e50At,
+    readJson:async()=>({type:'start'}),store:async input=>{assert.equal(input._user_id,'fixture-user');if(input._state){writes++;return true;}return {revision:'fixture-revision',state:structuredClone(state)}},
+    json:(_res,status,body)=>Object.assign(result,{status,body})});
+  assert.equal(result.status,200);assert.equal(writes,0);assert.equal(result.body.round,null);assert.equal(result.body.availability.dueCount,0);
+});
+
+test('HTTP optimistic concurrency failure remains 409 with no successful projection',async()=>{
+  const state=e50Profile([e50Pool[0].id]);const result={};let writes=0;
+  await handleVocabularyGame({req:{method:'POST'},res:{},url:new URL('https://example.invalid/api/learning/word-game'),userId:'fixture-user',now:()=>e50At,
+    readJson:async()=>({type:'start'}),store:async input=>{assert.equal(input._user_id,'fixture-user');if(input._state){writes++;assert.equal(input._expected,'fixture-revision');return false;}return {revision:'fixture-revision',state:structuredClone(state)}},
+    json:(_res,status,body)=>Object.assign(result,{status,body})});
+  assert.equal(writes,1);assert.deepEqual(result,{status:409,body:{error:'progress_changed'}});
+});
