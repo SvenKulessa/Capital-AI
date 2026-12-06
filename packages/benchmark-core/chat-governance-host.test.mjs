@@ -44,3 +44,17 @@ test('changed or revoked scope cannot evaluate a previously rendered card',async
 test('two actual processes concurrently append distinct runs to same SQLite ledger',async t=>{const {path,host}=fixture(t);const source=`import {DatabaseSync} from 'node:sqlite'; import {createChatTimingRecorder} from '${new URL('./chat-timing.mjs',import.meta.url).href}'; import {createChatOperationRecorder} from '${new URL('./chat-operations.mjs',import.meta.url).href}'; import {createChatGovernanceHost} from '${new URL('./chat-governance-host.mjs',import.meta.url).href}'; const db=new DatabaseSync(process.argv[1]);db.exec('PRAGMA busy_timeout=5000');const s=JSON.parse(process.argv[2]);const c={};const host=createChatGovernanceHost({db,authenticate:x=>x===c?s:null});const r=createChatTimingRecorder({threadId:s.threadId});r.analysisStarted();r.analysisFinished();r.responseDeliveryStarted();const op=createChatOperationRecorder({...s,requestedMode:'READ_ONLY',effectiveMode:'READ_ONLY'}).finish(r.finalize('VERIFIED'));console.log(JSON.stringify(host.complete(c,op)));db.close();`;function child(n){return new Promise((resolve,reject)=>{const p=spawn(process.execPath,['--input-type=module','-e',source,path,JSON.stringify(identity('child-'+n))]);let out='',err='';p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>err+=d);p.on('error',reject);p.on('close',code=>code===0?resolve(JSON.parse(out)):reject(Error(err)));});}const result=await Promise.all([child(1),child(2)]);assert.deepEqual(result.map(x=>x.completedRuns).sort(),[1,2]);assert.equal(host.read(context(identity())).completedRuns,2);});
 
 test('one unavailable learning source does not suppress other coincident output',async t=>{const {db,host}=fixture(t),a=fill(host,21);const h=make(db,{resolveContent:async ({kind})=>{if(kind==='VOCABULARY')throw Error('fixture outage');return {verified:true,card};}});const d=await h.render(context(identity()),a.delivery.deliveryId);assert.equal(d.status,'PARTIAL');assert.equal(d.items[0].status,'NOT_PROVEN');assert.equal(d.items[1].status,'VERIFIED');assert.equal(d.evaluate('ARCHITECTURE','B').correct,true);});
+
+test('delivery callback revocation cannot acknowledge a pending delivery',t=>{
+  const {db,host}=fixture(t),a=fill(host,3),c=context(identity());
+  const h=make(db,{verifyDelivery(){contexts.delete(c);return true;}});
+  assert.throws(()=>h.acknowledge(c,a.delivery.deliveryId,'fixture'),/CHAT_SCOPE_DENIED/);
+  assert.equal(db.prepare('SELECT acknowledged FROM chat_completion_receipts_v1 WHERE delivery_id=?').get(a.delivery.deliveryId).acknowledged,0);
+});
+
+test('delivery callback scope replacement cannot acknowledge the original delivery',t=>{
+  const {db,host}=fixture(t),a=fill(host,3),c=context(identity());
+  const h=make(db,{verifyDelivery(){contexts.set(c,identity('r1',{ownerScope:'c'.repeat(64)}));return true;}});
+  assert.throws(()=>h.acknowledge(c,a.delivery.deliveryId,'fixture'),/CHAT_SCOPE_CHANGED/);
+  assert.equal(db.prepare('SELECT acknowledged FROM chat_completion_receipts_v1 WHERE delivery_id=?').get(a.delivery.deliveryId).acknowledged,0);
+});

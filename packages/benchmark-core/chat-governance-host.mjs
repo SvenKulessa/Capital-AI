@@ -144,10 +144,18 @@ export function createChatGovernanceHost({db, authenticate, verifyDelivery, reso
     acknowledge(context,deliveryId,evidence) {
       const s=scope(context,'DELIVERY_ACK');
       if(s.historyComplete!==true)throw Error('CHAT_HISTORY_UNVERIFIED');
+      const authorizedKey=key(s);
       const row=byDelivery(s,deliveryId);
       if(row.acknowledged===1)return false;
       if(!learningCadence(row.ordinal).due.length || typeof verifyDelivery!=='function'||verifyDelivery(context,{deliveryId,due:learningCadence(row.ordinal).due,evidence})!==true)throw Error('CHAT_DELIVERY_NOT_PROVEN');
-      return transaction(db,()=>db.prepare(`UPDATE chat_completion_receipts_v1 SET acknowledged=1 WHERE ${where} AND delivery_id=? AND acknowledged=0`).run(...key(s),deliveryId).changes===1);
+      return transaction(db,()=>{
+        // The delivery verifier may revoke or replace the context. Revalidate
+        // after that callback and transaction admission; this is not an atomic
+        // host authorization fence against concurrent external revocation.
+        const current=scope(context,'DELIVERY_ACK');
+        if(current.historyComplete!==true||key(current).some((v,i)=>v!==authorizedKey[i]))throw Error('CHAT_SCOPE_CHANGED');
+        return db.prepare(`UPDATE chat_completion_receipts_v1 SET acknowledged=1 WHERE ${where} AND delivery_id=? AND acknowledged=0`).run(...authorizedKey,deliveryId).changes===1;
+      });
     }
   });
 }
