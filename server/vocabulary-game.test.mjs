@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { randomUUID } from 'node:crypto';
-import { advanceVocabularyGame, projectVocabularyGame, QUESTION_MS, vocabularyGameInitial } from './vocabulary-game.mjs';
+import { advanceVocabularyGame, projectVocabularyGame, QUESTION_MS, vocabularyGameInitial, nextLeitnerReview, LEITNER_INTERVAL_DAYS } from './vocabulary-game.mjs';
 import { createVocabularyCheckout } from './vocabulary-checkout.mjs';
 import { vocabularyMetadata } from '../shared/vocabulary-metadata.mjs';
 
@@ -126,4 +126,39 @@ test('account isolation, origin, duplicate writes and download authorization hol
   assert.equal(preview.headers['Content-Disposition'], undefined);
   assert.equal((await request('/license', 'alice')).status, 200);
   assert.equal((await request('/certificate', 'bob')).status, 403);
+});
+
+
+test('Leitner schedule follows approved five boxes and refuses accelerated promotion', () => {
+  const day = 86_400_000;
+  assert.deepEqual(LEITNER_INTERVAL_DAYS, [1,2,4,8,16]);
+  let at = 1000;
+  let entry = nextLeitnerReview(undefined, false, at);
+  assert.deepEqual(entry, {box:1, nextReviewAt:at+day, answeredAt:at});
+  const early = nextLeitnerReview(entry,true,at+1);
+  assert.equal(early.box,1);
+  assert.equal(early.nextReviewAt,entry.nextReviewAt);
+  for (let box=2;box<=5;box++) {
+    at=entry.nextReviewAt;
+    entry=nextLeitnerReview(entry,true,at);
+    assert.equal(entry.box,box);
+    assert.equal(entry.nextReviewAt,at+LEITNER_INTERVAL_DAYS[box-1]*day);
+  }
+  assert.equal(nextLeitnerReview(entry,true,entry.nextReviewAt).box,5);
+  assert.equal(nextLeitnerReview(entry,false,at+1).box,1);
+  assert.throws(()=>nextLeitnerReview({box:6},true,at));
+  assert.throws(()=>nextLeitnerReview(entry,'true',at));
+});
+
+test('server grading updates legacy profile schedule, stale answer cannot update it twice', () => {
+  const state=vocabularyGameInitial();
+  delete state.leitner;
+  advanceVocabularyGame(state,{type:'start'},1000);
+  const action=answerFor(state,correct);
+  advanceVocabularyGame(state,action,1001);
+  const first=structuredClone(state.leitner);
+  assert.equal(first[action.word].box,2);
+  assert.equal(projectVocabularyGame(state,1001).leitner[0].id,action.word);
+  assert.equal(advanceVocabularyGame(state,action,1002).status,409);
+  assert.deepEqual(state.leitner,first);
 });

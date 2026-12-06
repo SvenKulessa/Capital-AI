@@ -15,8 +15,26 @@ function sample(items, size) {
 
 export const vocabularyGameInitial = () => ({
   right: 0, wrong: 0, timedOut: 0, rounds: 0, earned: {}, outcomes: {}, reviews: {},
-  round: null, badge: null, recent: [],
+  round: null, badge: null, recent: [], leitner: {},
 });
+
+export const LEITNER_INTERVAL_DAYS = Object.freeze([1, 2, 4, 8, 16]);
+const DAY_MS = 86_400_000;
+
+// Only server-graded answers affect this schedule. Legacy states are additive.
+export function nextLeitnerReview(previous, correct, now) {
+  if (typeof correct !== 'boolean' || !Number.isSafeInteger(now) || now < 0 ||
+      now > Number.MAX_SAFE_INTEGER - 16 * DAY_MS) throw Error('INVALID_LEITNER_EVENT');
+  const box = previous?.box ?? 1;
+  if (!Number.isInteger(box) || box < 1 || box > 5) throw Error('INVALID_LEITNER_BOX');
+  // Early correct practice is allowed, but cannot accelerate spaced repetition.
+  const next = correct
+    ? previous && now < previous.nextReviewAt ? box : Math.min(5, box + 1)
+    : 1;
+  const nextReviewAt = correct && previous && now < previous.nextReviewAt
+    ? previous.nextReviewAt : now + LEITNER_INTERVAL_DAYS[next - 1] * DAY_MS;
+  return { box: next, nextReviewAt, answeredAt: now };
+}
 
 const problem = (status, error) => ({ status, error });
 
@@ -25,6 +43,7 @@ export function projectVocabularyGame(state, now) {
   const item = round?.questions[round.answers.length];
   return {
     right: state.right, wrong: state.wrong, timedOut: state.timedOut, rounds: state.rounds,
+    leitner: Object.entries(state.leitner ?? {}).map(([id, entry]) => ({ id, box: entry.box, nextReviewAt: entry.nextReviewAt, answeredAt: entry.answeredAt })),
     recent: state.recent, badge: state.badge, earned: Object.entries(state.earned).map(([id, learnedAt]) => ({ id, learnedAt })),
     outcomes: Object.entries(state.outcomes).map(([id, outcome]) => ({ id, ...outcome })),
     reviews: Object.entries(state.reviews).map(([id, { result, swiped, at }]) => ({ id, result, swiped, at })),
@@ -70,6 +89,9 @@ export function advanceVocabularyGame(state, action, now = Date.now()) {
   const timedOut = now >= round.deadline;
   if (!timedOut && action.option === null) return problem(409, 'question_still_open');
   const right = !timedOut && question.options.some(({ id, correct }) => id === action.option && correct);
+  const review = nextLeitnerReview(state.leitner?.[question.word], right, now);
+  state.leitner ??= {};
+  state.leitner[question.word] = review;
   round.answers.push(timedOut ? 'timeout' : right ? 'right' : 'wrong');
   state.outcomes[question.word] = { result: right ? 'known' : 'missed', at: now };
   if (right) {
