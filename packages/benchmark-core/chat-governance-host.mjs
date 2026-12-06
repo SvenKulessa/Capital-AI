@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { isRuntimeChatOperationReceipt } from './chat-operations.mjs';
 import { learningCadence, createVocabularyFlashcard } from './chat-learning.mjs';
+import { projectPrComparison, projectPrInventory } from './chat-pr-delta.mjs';
 
 // Explicit development schema candidate for the existing authorized private
 // SQLite checkpoint/benchmark connection; never auto-install at import/startup.
@@ -110,18 +111,28 @@ export function createChatGovernanceHost({db, authenticate, verifyDelivery, reso
       if(s.historyComplete!==true)return unknown('HISTORY_COVERAGE_UNVERIFIED');
       const row=byDelivery(s,deliveryId), delivery=envelope(row);
       if(row.acknowledged===1)return Object.freeze({...delivery,items:[],status:'ACKNOWLEDGED'});
+      // Resolve the previous fifth ordinal from the SAME scoped ledger, never
+      // from model-supplied run numbers or a newly created counter.
+      let previous=null;
+      if(delivery.due.includes('PR_OVERVIEW')&&row.ordinal>5){
+        const prior=db.prepare(`SELECT ordinal,delivery_id,finished_at FROM chat_completion_receipts_v1 WHERE ${where} AND ordinal=?`).get(...key(s),row.ordinal-5);
+        if(prior)previous=Object.freeze({runOrdinal:prior.ordinal,deliveryId:prior.delivery_id,finishedAt:prior.finished_at});
+        else previous=undefined;
+      }
       const items=[], evaluators=new Map();
       for(const kind of delivery.due){
         const unavailable=()=>Object.freeze({kind,status:'NOT_PROVEN',color:palette[kind],label:'Quelle nicht verifiziert'});
         let source=null;
-        try { if(typeof resolveContent==='function')source=await resolveContent({kind,deliveryId,runOrdinal:row.ordinal,repository:s.repository}); }
+        try { if(typeof resolveContent==='function')source=await resolveContent({kind,deliveryId,runOrdinal:row.ordinal,repository:s.repository,conversationId:s.conversationId,ownerScope:s.ownerScope,finishedAt:row.finished_at,previous}); }
         catch { items.push(unavailable());continue; }
         if(!source || source.verified!==true){items.push(unavailable());continue;}
         if(kind==='PR_OVERVIEW'){
           // Never turn incomplete pagination into an empty or complete list.
-          if(!Array.isArray(source.rows)||typeof source.complete!=='boolean'||source.rows.length>100||!source.rows.every(p=>Number.isSafeInteger(p.number)&&p.number>0&&p.url===`https://github.com/${s.repository}/pull/${p.number}`&&sha(p.headSha)&&typeof p.draft==='boolean'&&typeof p.state==='string'&&typeof p.ci==='string')){items.push(unavailable());continue;}
-          const rows=source.rows.map(p=>Object.freeze({number:p.number,url:p.url,headSha:p.headSha,draft:p.draft,state:p.state,ci:p.ci,priority:typeof p.priority==='string'?p.priority:null,holdCause:typeof p.holdCause==='string'?p.holdCause:null}));
-          items.push(Object.freeze({kind,status:source.complete?'VERIFIED':'NOT_PROVEN',partial:!source.complete,color:palette[kind],rows:Object.freeze(rows)}));continue;
+          const rows=projectPrInventory(source.rows,s.repository);
+          if(rows===null||typeof source.complete!=='boolean'){items.push(unavailable());continue;}
+          const comparison=projectPrComparison(source,s.repository,row.ordinal,{conversationId:s.conversationId,ownerScope:s.ownerScope,finishedAt:row.finished_at,deliveryId,previous});
+          const complete=source.complete&&comparison.status==='VERIFIED';
+          items.push(Object.freeze({kind,status:complete?'VERIFIED':'NOT_PROVEN',inventoryStatus:source.complete?'VERIFIED':'NOT_PROVEN',partial:!complete,color:palette[kind],rows:Object.freeze(rows),comparison}));continue;
         }
         try {
           if(kind==='ARCHITECTURE'&&source.card?.sourceStatus!=='VERIFIED')throw Error('ARCHITECTURE_SOURCE');

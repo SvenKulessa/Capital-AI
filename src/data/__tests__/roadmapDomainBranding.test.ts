@@ -133,6 +133,16 @@ test('AGENTS.md mandates three evidence-based next-chat actions without new gate
     ],
     "unknown": "NOT_PROVEN",
     "pagination": "DISCLOSE_INCOMPLETE",
+    "comparison": {
+      "contract": "CAPITAL_AI_CHAT_RUN_GOVERNANCE@2",
+      "baseline": "PREVIOUS_FIFTH_VERIFIED_COMPLETION_OR_INITIAL_BASELINE",
+      "binding": "SAME_OWNER_REPOSITORY_CONVERSATION_DELIVERY",
+      "snapshotTime": "AT_OR_BEFORE_COMPLETION",
+      "terminalEvidence": "AUTHENTICATED_PR_READBACK",
+      "coverage": "BOUNDARY_MEMBERSHIP_ONLY",
+      "missing": "NOT_PROVEN",
+      "permissionExpansion": false
+    },
     "permissionExpansion": false
   });
   assert.deepEqual(g.protectionReadback, {
