@@ -9,7 +9,7 @@ const panel = 'rounded-3xl border border-brand-gold/30 bg-brand-canvas p-4 sm:p-
 
 type Round = { id: string; position: number; size: number; correct: number; last: 'right' | 'wrong' | 'timeout' | null;
   question?: { id: string; term: string; remainingMs: number; options: { id: string; label: string }[] } };
-type Progress = { right: number; wrong: number; timedOut: number; rounds: number;
+type Progress = { userId: string; right: number; wrong: number; timedOut: number; rounds: number;
   earned: { id: string; learnedAt: number }[];
   outcomes: { id: string; result: 'known' | 'missed'; at: number }[];
   reviews: { id: string; result: 'known' | 'missed'; swiped: boolean; at: number }[];
@@ -17,53 +17,132 @@ type Progress = { right: number; wrong: number; timedOut: number; rounds: number
   recent: { correct: number; size?: number }[]; badge: { id: string; earnedAt: number } | null; round?: Round | null };
 type Action = { type: 'start' } | { type: 'answer'; round: string; word: string; option: string | null } | ReturnType<typeof vocabularyReview>;
 class GameRequestError extends Error {
-  constructor(readonly status: number) { super('vocabulary_game_request_failed'); }
+  constructor(readonly status: number, readonly code?: string) { super('vocabulary_game_request_failed'); }
 }
 
-async function progressRequest(view: string, action?: Action, signal?: AbortSignal): Promise<Progress> {
-  const response = await fetch(endpoint + view, {
-    cache: 'no-store', credentials: 'same-origin', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
-    ...(action && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action) }),
+async function verifiedProgressUser(signal: AbortSignal): Promise<string> {
+  const response = await fetch('/api/auth/session', {
+    credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+    headers: { Accept: 'application/json' },
   });
   if (!response.ok) throw new GameRequestError(response.status);
-  return response.json();
+  const session = await response.json();
+  if (session?.authenticated !== true || session?.mfaRequired === true ||
+      typeof session?.user?.id !== 'string' || !session.user.id) throw new GameRequestError(401);
+  return session.user.id;
 }
 
-function useProgress(quiz = false) {
+async function progressRequest(view: string, expectedUserId: string, action?: Action, signal?: AbortSignal): Promise<Progress> {
+  const response = await fetch(endpoint + view, {
+    cache: 'no-store', credentials: 'same-origin', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
+    headers: { 'X-Capital-AI-Expected-User': expectedUserId, Accept: 'application/json',
+      ...(action && { 'Content-Type': 'application/json' }) },
+    ...(action && { method: 'POST', body: JSON.stringify(action) }),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new GameRequestError(response.status, error?.error);
+  }
+  const result = await response.json();
+  if (result?.userId !== expectedUserId) throw new GameRequestError(403, 'session_changed');
+  return result;
+}
+
+function useProgress(quiz = false, expectedUserId?: string) {
   const [value, setValue] = useState<Progress>();
   const [status, setStatus] = useState(0);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const controller = useRef<AbortController | null>(null);
+  const identity = useRef<string | null>(null);
   const view = quiz ? '?view=quiz' : '';
   useEffect(() => {
-    const request = new AbortController();
-    controller.current = request;
-    void progressRequest(view, undefined, request.signal)
-      .then(data => { if (!request.signal.aborted) setValue(data); })
-      .catch(error => { if (!request.signal.aborted) setStatus(error.status ?? 503); });
-    return () => request.abort();
-  }, [view]);
+    let pinned = expectedUserId;
+    let disposed = false;
+    function invalidate() {
+      controller.current?.abort();
+      identity.current = null;
+      pending.current = false;
+      setBusy(false);
+      setValue(undefined);
+    }
+    async function refresh() {
+      if (disposed || document.visibilityState === 'hidden') return;
+      invalidate();
+      setStatus(0);
+      const request = new AbortController();
+      controller.current = request;
+      try {
+        const userId = await verifiedProgressUser(request.signal);
+        if (request.signal.aborted) return;
+        // Never silently rebind an already mounted private view to another account.
+        if (pinned !== undefined && pinned !== userId) throw new GameRequestError(403, 'session_changed');
+        pinned = userId;
+        const data = await progressRequest(view, userId, undefined, request.signal);
+        if (!request.signal.aborted) {
+          identity.current = userId;
+          setValue(data);
+        }
+      } catch (error) {
+        if (!request.signal.aborted) {
+          identity.current = null;
+          setStatus(error instanceof GameRequestError ? error.code === 'session_changed' ? 403 : error.status : 503);
+        }
+      }
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') invalidate();
+      else void refresh();
+    };
+    void refresh();
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      disposed = true;
+      controller.current?.abort();
+      identity.current = null;
+      pending.current = false;
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [view, expectedUserId]);
   async function act(action: Action) {
     const signal = controller.current?.signal;
-    if (!signal || signal.aborted || pending.current) return;
+    const userId = identity.current;
+    if (!signal || signal.aborted || !userId || pending.current) return;
     pending.current = true;
     setBusy(true);
     setStatus(0);
     try {
-      const updated = await progressRequest(view, action, signal);
+      const updated = await progressRequest(view, userId, action, signal);
       if (!signal.aborted) setValue(updated);
     } catch (error) {
       if (signal.aborted) return;
-      setStatus(error instanceof GameRequestError ? error.status : 503);
-      if (error instanceof GameRequestError && error.status === 409) {
-        const updated = await progressRequest(view, undefined, signal).catch(() => undefined);
-        if (updated && !signal.aborted) setValue(updated);
+      const failure = error instanceof GameRequestError ? error : new GameRequestError(503);
+      if (failure.code === 'session_changed' || failure.status === 401 || failure.status === 403) {
+        identity.current = null;
+        setValue(undefined);
+        setStatus(failure.code === 'session_changed' ? 403 : failure.status);
+      } else if (failure.status === 409) {
+        // Only refresh the SAME account on an ordinary CAS conflict; never retry the write.
+        try {
+          const updated = await progressRequest(view, userId, undefined, signal);
+          if (!signal.aborted) { setValue(updated); setStatus(409); }
+        } catch (reloadError) {
+          if (!signal.aborted) {
+            identity.current = null;
+            setValue(undefined);
+            setStatus(reloadError instanceof GameRequestError && reloadError.code === 'session_changed' ? 403 :
+              reloadError instanceof GameRequestError ? reloadError.status : 503);
+          }
+        }
+      } else {
+        identity.current = null;
+        setValue(undefined);
+        setStatus(failure.status);
       }
-      if (error instanceof GameRequestError && error.status === 401) setValue(undefined);
     } finally {
-      pending.current = false;
-      if (!signal.aborted) setBusy(false);
+      if (!signal.aborted) { pending.current = false; setBusy(false); }
     }
   }
   return { value, status, busy, act };
@@ -71,6 +150,7 @@ function useProgress(quiz = false) {
 
 function RequestFeedback({ status }: { status: number }) {
   if (status === 401) return <p><a href="/login" className="text-amber-200 underline">Anmelden</a>, um deinen Lernfortschritt im privaten Dashboard zu speichern.</p>;
+  if (status === 403) return <p role="alert" className="text-rose-200">Die Sitzung hat sich geändert oder ist nicht bestätigt. Bitte lade die Seite erneut.</p>;
   if (status === 409) return <p role="status">Der Spielstand wurde neu geladen. Wiederhole die Aktion bei Bedarf.</p>;
   if (status) return <p role="alert" className="text-rose-200">Der Server konnte den Lernfortschritt gerade nicht bestätigen.</p>;
   return null;
@@ -182,9 +262,9 @@ function EarnedCard({ term, onReview, busy, marked, onMark }: {
   </article>;
 }
 
-export function VocabularyAchievementPanel() {
-  const { value, status, busy, act } = useProgress();
-  const favorites = useLearningFavorites();
+export function VocabularyAchievementPanel({ userId }: { userId: string }) {
+  const { value, status, busy, act } = useProgress(false, userId);
+  const favorites = useLearningFavorites(userId);
   const [sort, setSort] = useState('recent');
   const [page, setPage] = useState(0);
   const [mix, setMix] = useState(0);
@@ -283,8 +363,8 @@ export function VocabularyAchievementPanel() {
   </section>;
 }
 
-export function VocabularyAchievementBadge() {
-  const { value } = useProgress();
+export function VocabularyAchievementBadge({ userId }: { userId: string }) {
+  const { value } = useProgress(false, userId);
   if (!value?.badge) return null;
   return <figure className="grid grid-cols-[auto_1fr] items-center gap-3 rounded-2xl border border-amber-300/50 bg-amber-300/5 p-3 text-amber-100">
     <img src={endpoint + '/preview'} width={48} height={48} alt="" className="rounded-lg" />

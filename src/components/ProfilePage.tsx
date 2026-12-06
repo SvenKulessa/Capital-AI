@@ -71,7 +71,7 @@ export function ProfilePage({ onNavigate }: { onNavigate: (path: string) => void
                   </button>
                 </>}
                 {!session.account.badges?.some(badge => /vocabulary/i.test(badge.id+' '+badge.label)) && <LearningEntitlementBadge />}
-                <VocabularyAchievementBadge key={session.user?.id} />
+                {session.user?.id && <VocabularyAchievementBadge key={session.user.id} userId={session.user.id} />}
 
                 {session.account.badges?.filter(badge => !/vault/i.test(badge.id) && !/vault/i.test(badge.label)).length ? (
                   <div className="mt-4 flex flex-wrap gap-3" aria-label="Kontobadges">

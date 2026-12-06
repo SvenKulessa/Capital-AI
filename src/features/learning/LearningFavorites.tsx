@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { vocabularyMetadataById } from '../../../shared/vocabulary-metadata.mjs';
 
-export function useLearningFavorites() {
+export function useLearningFavorites(expectedUserId?: string) {
   const [ids,setIds] = useState<string[]>([]);
   const [error,setError] = useState('');
   const [pending,setPending] = useState(false);
@@ -12,23 +12,26 @@ export function useLearningFavorites() {
   const revision=useRef(0);
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/learning/favorites',{signal:controller.signal,cache:'no-store',credentials:'same-origin'})
+    fetch('/api/learning/favorites',{signal:controller.signal,cache:'no-store',credentials:'same-origin',
+      headers:expectedUserId?{'X-Capital-AI-Expected-User':expectedUserId}:undefined})
       .then(async response => {
-        if(response.status===401) {setAuthenticated(false);setLoaded(true);return;}
+        if(controller.signal.aborted)return;
+        if(response.status===401||response.status===409) {setIds([]);setAuthenticated(false);setLoaded(true);return;}
         if(!response.ok) throw new Error();
         const body=await response.json();
         if(!Array.isArray(body.favorites)||!body.favorites.every((id:unknown)=>typeof id==='string')) throw new Error();
-        if(revision.current===0) {setIds(body.favorites);setLoaded(true);}
+        if(!controller.signal.aborted&&revision.current===0) {setIds(body.favorites);setLoaded(true);}
       })
       .catch(() => { if(!controller.signal.aborted) setError('Lernbegriffe konnten nicht geladen werden. Bitte lade die Seite erneut.'); });
     return () => controller.abort();
-  },[]);
+  },[expectedUserId]);
   async function update(id:string,method:'POST'|'DELETE'):Promise<boolean> {
     if(lock.current) return false;
     lock.current=true;revision.current+=1;setPending(true);setError('');
     try {
-      const response=await fetch(`/api/learning/favorites?id=${encodeURIComponent(id)}`,{method,cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)});
-      if(response.status===401) {setAuthenticated(false);setError('Bitte anmelden, um Begriffe im privaten Lernfeld zu speichern.');return false;}
+      const response=await fetch(`/api/learning/favorites?id=${encodeURIComponent(id)}`,{method,cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000),
+        headers:expectedUserId?{'X-Capital-AI-Expected-User':expectedUserId}:undefined});
+      if(response.status===401||response.status===409) {setIds([]);setAuthenticated(false);setError('Bitte Sitzung erneut bestätigen, um Begriffe im privaten Lernfeld zu speichern.');return false;}
       if(!response.ok) throw new Error();
       const body=await response.json();
       if(!Array.isArray(body.favorites)||!body.favorites.every((value:unknown)=>typeof value==='string')) throw new Error();

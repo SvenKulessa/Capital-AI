@@ -67,12 +67,14 @@ test('earned words deduplicate while real correct answers unlock a persistent 10
 function fixture() {
   const records = new Map();
   const writes = [];
+  const calls = [];
   const handler = createVocabularyCheckout({
     env: { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_SECRET_KEY: 'x'.repeat(32) },
     auth: { sameOrigin: req => req.sameOrigin, verify: async req => req.session },
     fetchImpl: async (url, { body }) => {
       assert.equal(url.pathname, '/rest/v1/rpc/capital_ai_vocabulary_game');
       const request = JSON.parse(body);
+      calls.push(request._user_id);
       const row = records.get(request._user_id) ?? { revision: null, state: null };
       if (!request._state) return Response.json(row);
       if (row.revision !== request._expected) return Response.json(false);
@@ -81,20 +83,20 @@ function fixture() {
       return Response.json(true);
     },
   });
-  async function request(path = '', userId, body, sameOrigin = true) {
+  async function request(path = '', userId, body, sameOrigin = true, expectedUserId = userId) {
     const req = Readable.from(body ? [Buffer.from(JSON.stringify(body))] : []);
     req.method = body ? 'POST' : 'GET';
-    req.headers = { 'content-type': 'application/json' };
+    req.headers = { 'content-type': 'application/json', ...(expectedUserId ? { 'x-capital-ai-expected-user': expectedUserId } : {}) };
     req.sameOrigin = sameOrigin;
     req.session = userId && { userId };
     const out = {};
     const res = { setHeader() {}, writeHead(status, headers) { Object.assign(out, { status, headers }); },
       end(payload) { out.payload = payload; } };
-    await handler.handle(req, res, new URL('https://capital-ai.online/api/learning/word-game' + path),
+    await handler.handle(req, res, new URL('https://capital-ai.online' + (path.startsWith('/api/') ? path : '/api/learning/word-game' + path)),
       (_res, status, payload) => Object.assign(out, { status, payload }));
     return out;
   }
-  return { records, writes, request };
+  return { records, writes, calls, request };
 }
 
 test('account isolation, origin, duplicate writes and download authorization hold at the HTTP handler', async () => {
@@ -242,7 +244,7 @@ test('E50 one-card timeout completes round and sets next review', () => {
 test('HTTP empty start makes no store write and response excludes answer keys',async()=>{
   const state=e50Profile();let writes=0;
   const result={};
-  await handleVocabularyGame({req:{method:'POST'},res:{},url:new URL('https://example.invalid/api/learning/word-game'),userId:'fixture-user',now:()=>e50At,
+  await handleVocabularyGame({req:{method:'POST',headers:{'x-capital-ai-expected-user':'fixture-user'}},res:{},url:new URL('https://example.invalid/api/learning/word-game'),userId:'fixture-user',now:()=>e50At,
     readJson:async()=>({type:'start'}),store:async input=>{assert.equal(input._user_id,'fixture-user');if(input._state){writes++;return true;}return {revision:'fixture-revision',state:structuredClone(state)}},
     json:(_res,status,body)=>Object.assign(result,{status,body})});
   assert.equal(result.status,200);assert.equal(writes,0);assert.equal(result.body.round,null);assert.equal(result.body.availability.dueCount,0);
@@ -250,8 +252,45 @@ test('HTTP empty start makes no store write and response excludes answer keys',a
 
 test('HTTP optimistic concurrency failure remains 409 with no successful projection',async()=>{
   const state=e50Profile([e50Pool[0].id]);const result={};let writes=0;
-  await handleVocabularyGame({req:{method:'POST'},res:{},url:new URL('https://example.invalid/api/learning/word-game'),userId:'fixture-user',now:()=>e50At,
+  await handleVocabularyGame({req:{method:'POST',headers:{'x-capital-ai-expected-user':'fixture-user'}},res:{},url:new URL('https://example.invalid/api/learning/word-game'),userId:'fixture-user',now:()=>e50At,
     readJson:async()=>({type:'start'}),store:async input=>{assert.equal(input._user_id,'fixture-user');if(input._state){writes++;assert.equal(input._expected,'fixture-revision');return false;}return {revision:'fixture-revision',state:structuredClone(state)}},
     json:(_res,status,body)=>Object.assign(result,{status,body})});
   assert.equal(writes,1);assert.deepEqual(result,{status:409,body:{error:'progress_changed'}});
+});
+
+test('account-switch guard rejects stale vocabulary reads and writes before any RPC', async () => {
+  const { request, writes, records, calls } = fixture();
+  const alice = await request('', 'alice', { type: 'start' });
+  assert.equal(alice.status, 200);
+  assert.equal(alice.payload.userId, 'alice');
+  const before = structuredClone([...records]);
+  const count = calls.length;
+  for (const [path, body] of [
+    ['', { type: 'start' }],
+    ['?view=quiz', undefined],
+    ['', { type: 'review', word: vocabularyMetadata[0].id, result: 'known', swipe: true, receipt: randomUUID() }],
+  ]) {
+    const stale = await request(path, 'bob', body, true, 'alice');
+    assert.equal(stale.status, 409);
+    assert.deepEqual(stale.payload, { error: 'session_changed' });
+  }
+  assert.equal((await request('', 'bob', { type: 'start' }, true, null)).status, 400);
+  assert.equal((await request('?view=quiz', 'bob', undefined, true, null)).status, 400);
+  assert.equal(calls.length, count);
+  assert.deepEqual([...records], before);
+  assert.deepEqual(writes, ['alice']);
+  const bob = await request('?view=quiz', 'bob');
+  assert.equal(bob.payload.userId, 'bob');
+  assert.equal(bob.payload.round, null);
+});
+
+test('account-bound earned-card favorites cannot read or mutate the next session', async () => {
+  const { request, calls, writes } = fixture();
+  for (const body of [undefined, {}]) {
+    const stale = await request('/api/learning/favorites?id=orderbuch', 'bob', body, true, 'alice');
+    assert.equal(stale.status, 409);
+    assert.deepEqual(stale.payload, { error: 'session_changed' });
+  }
+  assert.deepEqual(calls, []);
+  assert.deepEqual(writes, []);
 });

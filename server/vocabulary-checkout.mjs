@@ -472,6 +472,10 @@ export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch,
         if (req.method !== 'GET' && !auth?.sameOrigin?.(req)) return json(res, 403, { error: 'forbidden_origin' }), true;
         const user = await requireUser(req, res, json);
         if (!user) return true;
+        // Account-bound dashboard clients supply the previously verified subject.
+        // Existing public glossary clients retain their current session-only contract.
+        const expected = req.headers?.['x-capital-ai-expected-user'];
+        if (expected !== undefined && expected !== user.userId) return json(res, 409, { error: 'session_changed' }), true;
         if (!supabase) return json(res, 503, { error: 'learning_unavailable' }), true;
         try {
           const id = url.searchParams.get('id');

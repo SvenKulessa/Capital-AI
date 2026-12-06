@@ -239,7 +239,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
         <LearningFavoritesPanel />
       </div>
       <div hidden={activeTab !== 'vocabulary'} id="dashboard-vocabulary" role="tabpanel" aria-labelledby="dashboard-vocabulary-tab" className="hub-universe hub-universe--learning">
-        {activeTab === 'vocabulary' && <VocabularyAchievementPanel key={userId} />}
+        {activeTab === 'vocabulary' && <VocabularyAchievementPanel key={userId} userId={userId} />}
       </div>
       <div hidden={activeTab !== 'notes'} id="dashboard-notes" role="tabpanel" aria-labelledby="dashboard-notes-tab">
         <section className="rounded-2xl border border-slate-700 bg-brand-canvas p-5" aria-labelledby="private-notes-heading">

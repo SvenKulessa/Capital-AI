@@ -139,6 +139,13 @@ export async function handleVocabularyGame({ req, res, url, json, userId, store,
     json(res, 404, { error: 'unknown_download' });
     return;
   }
+  // Bind the UI's previously verified account to the CURRENT server session.
+  // This is a stale-session guard, never a source of authorization or tenant identity.
+  if (part === 'word-game' && ['GET', 'POST'].includes(req.method)) {
+    const expected = req.headers?.['x-capital-ai-expected-user'];
+    if (typeof expected !== 'string' || !expected) return json(res, 400, { error: 'expected_user_required' });
+    if (expected !== userId) return json(res, 409, { error: 'session_changed' });
+  }
   let action;
   if (req.method === 'POST') {
     if (part !== 'word-game') return json(res, 405, { error: 'method_not_allowed' });
@@ -169,7 +176,7 @@ export async function handleVocabularyGame({ req, res, url, json, userId, store,
     if (result.changed && await store({ _user_id: userId, _expected: row.revision, _state: state }) !== true)
       return json(res, 409, { error: 'progress_changed' });
   }
-  const response = projectVocabularyGame(state, at);
+  const response = { ...projectVocabularyGame(state, at), userId };
   // The progress read is shared by the dashboard and the quiz. Only the latter requests questions.
   if (req.method === 'GET' && url.searchParams.get('view') !== 'quiz') delete response.round;
   return json(res, 200, response);
