@@ -102,6 +102,13 @@ test('AGENTS.md mandates three evidence-based next-chat actions without new gate
   assert.equal(g.createsScheduler, false);
   assert.equal(g.learning.flashcardInterval, 3);
   assert.equal(g.learning.quizInterval, 7);
+  assert.equal(g.learning.presentation.flashcard,'MULTIPLE_CHOICE');
+  assert.equal(g.learning.presentation.flashcardOptions,4);
+  assert.equal(g.learning.presentation.flashcardCorrectOptions,1);
+  assert.equal(g.learning.presentation.flashcardFeedback,'AFTER_SELECTION_WITH_EXPLANATION_AND_PRACTICE');
+  assert.equal(g.learning.presentation.flashcardFallback,'QUESTION_AND_SEPARATE_SOLUTION');
+  assert.equal(g.learning.coincident,'SHOW_ALL_DUE');
+  assert.match(agents,/exakt vier unterschiedlichen Antwortmöglichkeiten A–D/);
   assert.deepEqual(g.operationMode.modes, ['ACTIVE_CONSERVATIVE','READ_ONLY','PLAN_ONLY','READ_ONLY_SHADOW']);
   assert.equal(g.operationMode.selection,'ONCE_AT_CONVERSATION_START');
   assert.equal(g.operationMode.permissionExpansion,false);
