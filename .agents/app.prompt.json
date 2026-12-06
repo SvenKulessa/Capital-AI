@@ -255,9 +255,25 @@
       "coincident": "SHOW_BOTH",
       "source": "VERIFIED_GLOSSARY_LEARNING_HUB_AND_ARCHITECTURE",
       "unknownTerm": "CANDIDATE",
-      "writes": "AUTHORIZED_ONLY"
+      "writes": "AUTHORIZED_ONLY",
+      "presentation": {
+        "paletteRef": ".agents/skills/registry.json#promptContracts.presentation.palette",
+        "flashcard": "INTERACTIVE_FLIP",
+        "quiz": "MULTIPLE_CHOICE",
+        "accessibleText": true,
+        "reducedMotion": true
+      }
     },
     "createsRequiredChecks": false,
-    "createsScheduler": false
+    "createsScheduler": false,
+    "benchmark": {
+      "contract": "CAPITAL_AI_CHAT_TIMESTAMP@1",
+      "hostEventsOnly": true,
+      "display": "START_AND_FINAL_RECEIPT_IF_AVAILABLE",
+      "unknown": "NOT_PROVEN",
+      "storage": "EXISTING_AUTHORIZED_ADAPTER_ONLY",
+      "archive": "TIME_PARTITIONED_COMPRESSED_VERIFIED_RESTORE_BEFORE_RETIREMENT",
+      "runtimeActivation": "NOT_PROVEN"
+    }
   }
 }

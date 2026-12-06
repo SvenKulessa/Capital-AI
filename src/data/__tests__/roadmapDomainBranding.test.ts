@@ -83,16 +83,30 @@ test('roadmap UI makes strategic priorities visible before filtered work package
   assert.ok(panel.indexOf('roadmap-strategy-heading') < panel.indexOf('Roadmap Statusfilter'));
 });
 
-test('AGENTS.md mandates 1–3 evidence-based next-chat suggestions in every domain without new gates', () => {
+test('AGENTS.md mandates three evidence-based next-chat actions without new gates', () => {
   const agents = readFileSync(new URL('../../../AGENTS.md', import.meta.url), 'utf8');
-  assert.match(agents, /## Verbindliche nächste Schritte im Domain-Chat \(1–3 Vorschläge\)/);
+  assert.match(agents, /CAPITAL_AI_CHAT_GOVERNANCE@3/);
   assert.match(agents, /PRODUCT, MARKET, PLATFORM, TRUST und GROWTH/);
-  assert.match(agents, /am Ende 1 bis 3 konkrete/);
-  assert.match(agents, /🔧 OFFEN \/ NÄCHSTE SCHRITTE/);
-  assert.match(agents, /keine.*zusätzliche technische, rechtliche oder organisatorische Freigabeschicht/);
+  assert.match(agents, /drei priorisierte, tatsächlich bedienbare Folgeaktionen/);
+  assert.match(agents, /drei kopierbare Kurzprompts/);
+  assert.match(agents, /Klick startet nur den konkreten Folgeauftrag und erweitert keine Rechte/);
   assert.match(agents, /👋⚙️/);
   assert.match(agents, /Docker Security Gate/);
   assert.match(agents, /Domain Governance/);
+  assert.match(agents, /CAPITAL_AI_CHAT_TIMESTAMP@1/);
+  const app = JSON.parse(readFileSync(new URL('../../../.agents/app.prompt.json', import.meta.url), 'utf8'));
+  const g = app.chatGovernance;
+  assert.equal(g.actionCenter.count, 3);
+  assert.equal(g.permissionExpansion, false);
+  assert.equal(g.createsRequiredChecks, false);
+  assert.equal(g.createsScheduler, false);
+  assert.equal(g.learning.flashcardInterval, 3);
+  assert.equal(g.learning.quizInterval, 7);
+  assert.equal(g.learning.unknownCounter, 'NOT_PROVEN');
+  assert.equal(g.learning.presentation.paletteRef, '.agents/skills/registry.json#promptContracts.presentation.palette');
+  assert.equal(g.benchmark.hostEventsOnly, true);
+  assert.equal(g.benchmark.runtimeActivation, 'NOT_PROVEN');
+  assert.equal(g.runtimeActivation, 'NOT_PROVEN');
 });
 
 test('SEO roadmap is consolidated into one chronological GROWTH work package', () => {
