@@ -1,3 +1,4 @@
+import { PortfolioBenchmarkDashboard } from './PortfolioBenchmarkDashboard';
 import { AnalyticsHubArticle } from './AnalyticsHubArticle';
 import { HistoricalAnalyticsDemo } from './HistoricalAnalyticsDemo';
 import { AnalyticsNewsArchive, AnalyticsNewsOverview } from './AnalyticsNews';
@@ -56,6 +57,7 @@ export function EnterpriseAnalysisHub({
     <div className="space-y-6">
       <HubNavigationPanel hubId="marketscreener" onNavigate={navigateAppLocation} />
       {active === 'overview' && <AnalyticsHubArticle />}
+      {active === 'overview' && <PortfolioBenchmarkDashboard />}
       {['overview', 'scorer', 'terminal'].includes(active) && <HistoricalAnalyticsDemo showMethodology={active !== 'scorer'} />}
       {active === 'overview' && <AnalyticsNewsOverview />}
       {active === 'newsArchive' && <AnalyticsNewsArchive />}
