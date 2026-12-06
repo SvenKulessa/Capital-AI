@@ -40,11 +40,17 @@ export function VocabularyFlashcards({ onNavigate, terms: suppliedTerms, entitle
 
   const term = terms.find(candidate => candidate.id === deck[0]);
   const record = (known: boolean, swipe: boolean) => {
-    if (!term || !favorites.loaded || !favorites.authenticated) return;
+    // The verified favorites response supplies the account of the displayed deck.
+    // Never rebind an old review to a different cookie/session at action time.
+    if (!term || !favorites.loaded || !favorites.authenticated || !favorites.userId) return;
     void fetch(vocabularyGameEndpoint, {
       method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(10000),
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(vocabularyReview(term.id, known, swipe)),
-    }).catch(() => {});
+      headers: { 'Content-Type': 'application/json', 'X-Capital-AI-Expected-User': favorites.userId },
+      body: JSON.stringify(vocabularyReview(term.id, known, swipe)),
+    }).then(response => {
+      if (response.status === 401 || response.status === 409) setFeedback('Sitzung geändert. Persönlicher Lernstand nicht gespeichert.');
+      else if (!response.ok && response.status !== 403) setFeedback('Persönlicher Lernstand konnte nicht bestätigt werden.');
+    }).catch(() => setFeedback('Persönlicher Lernstand konnte nicht bestätigt werden.'));
   };
   const next = (swipe = false) => {
     record(true, swipe);

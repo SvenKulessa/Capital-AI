@@ -8,38 +8,51 @@ export function useLearningFavorites(expectedUserId?: string) {
   const [pending,setPending] = useState(false);
   const [loaded,setLoaded] = useState(false);
   const [authenticated,setAuthenticated] = useState(true);
+  const [userId,setUserId] = useState<string | null>(null);
+  const boundUser = useRef<string | null>(null);
   const lock = useRef(false);
   const revision=useRef(0);
   useEffect(() => {
     const controller = new AbortController();
+    const pinned = expectedUserId ?? boundUser.current;
+    function invalidate() { setIds([]); setUserId(null); setAuthenticated(false); setLoaded(true); }
     fetch('/api/learning/favorites',{signal:controller.signal,cache:'no-store',credentials:'same-origin',
-      headers:expectedUserId?{'X-Capital-AI-Expected-User':expectedUserId}:undefined})
+      headers:pinned?{'X-Capital-AI-Expected-User':pinned}:undefined})
       .then(async response => {
         if(controller.signal.aborted)return;
-        if(response.status===401||response.status===409) {setIds([]);setAuthenticated(false);setLoaded(true);return;}
+        if(response.status===401||response.status===409) {invalidate();return;}
         if(!response.ok) throw new Error();
         const body=await response.json();
         if(!Array.isArray(body.favorites)||!body.favorites.every((id:unknown)=>typeof id==='string')) throw new Error();
-        if(!controller.signal.aborted&&revision.current===0) {setIds(body.favorites);setLoaded(true);}
+        const subject = typeof body.userId==='string' && body.userId ? body.userId : null;
+        if(controller.signal.aborted)return;
+        if(pinned && subject!==pinned) {invalidate();return;}
+        if(revision.current===0) {
+          boundUser.current=subject;setUserId(subject);setIds(body.favorites);setAuthenticated(true);setLoaded(true);
+        }
       })
       .catch(() => { if(!controller.signal.aborted) setError('Lernbegriffe konnten nicht geladen werden. Bitte lade die Seite erneut.'); });
     return () => controller.abort();
   },[expectedUserId]);
   async function update(id:string,method:'POST'|'DELETE'):Promise<boolean> {
     if(lock.current) return false;
+    if(!authenticated) {setError('Bitte Sitzung erneut bestätigen, um Begriffe im privaten Lernfeld zu speichern.');return false;}
+    const pinned=expectedUserId??boundUser.current;
     lock.current=true;revision.current+=1;setPending(true);setError('');
     try {
       const response=await fetch(`/api/learning/favorites?id=${encodeURIComponent(id)}`,{method,cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000),
-        headers:expectedUserId?{'X-Capital-AI-Expected-User':expectedUserId}:undefined});
-      if(response.status===401||response.status===409) {setIds([]);setAuthenticated(false);setError('Bitte Sitzung erneut bestätigen, um Begriffe im privaten Lernfeld zu speichern.');return false;}
+        headers:pinned?{'X-Capital-AI-Expected-User':pinned}:undefined});
+      if(response.status===401||response.status===409) {setIds([]);setUserId(null);setAuthenticated(false);setError('Bitte Sitzung erneut bestätigen, um Begriffe im privaten Lernfeld zu speichern.');return false;}
       if(!response.ok) throw new Error();
       const body=await response.json();
       if(!Array.isArray(body.favorites)||!body.favorites.every((value:unknown)=>typeof value==='string')) throw new Error();
-      setIds(body.favorites);setLoaded(true);return true;
+      const subject=typeof body.userId==='string'&&body.userId?body.userId:null;
+      if(pinned&&subject!==pinned) {setIds([]);setUserId(null);setAuthenticated(false);setError('Sitzung geändert. Bitte Seite erneut laden.');return false;}
+      boundUser.current=subject;setUserId(subject);setIds(body.favorites);setLoaded(true);return true;
     } catch {setError('Lernbegriff konnte nicht gespeichert oder entfernt werden. Bitte erneut versuchen.');return false;}
     finally {lock.current=false;setPending(false);}
   }
-  return {ids,error,pending,loaded,authenticated,
+  return {ids,error,pending,loaded,authenticated,userId,
     add:(id:string)=>update(id,'POST'),remove:(id:string)=>update(id,'DELETE'),
     toggle:(id:string)=>update(id,ids.includes(id)?'DELETE':'POST')};
 }
