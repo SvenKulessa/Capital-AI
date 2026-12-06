@@ -102,6 +102,44 @@ test('AGENTS.md mandates three evidence-based next-chat actions without new gate
   assert.equal(g.createsScheduler, false);
   assert.equal(g.learning.flashcardInterval, 3);
   assert.equal(g.learning.quizInterval, 7);
+  assert.deepEqual(g.prOverview, {
+    "interval": 5,
+    "counterRef": "chatGovernance.learning",
+    "scope": "CONVERSATION",
+    "deduplicateBy": "RUN_ID",
+    "placement": "DIRECTLY_BELOW_TIMESTAMP",
+    "source": "AUTHORIZED_LIVE_GITHUB",
+    "fields": [
+      "prNumber",
+      "url",
+      "draft",
+      "mergeState",
+      "priorityIfVerified",
+      "headSha",
+      "ci",
+      "holdCauseIfVerified"
+    ],
+    "unknown": "NOT_PROVEN",
+    "pagination": "DISCLOSE_INCOMPLETE",
+    "permissionExpansion": false
+  });
+  assert.deepEqual(g.protectionReadback, {
+    "classicAndRulesetsSeparate": true,
+    "unreadable": "NOT_PROVEN",
+    "fallback": [
+      "BRANCH_METADATA",
+      "RULESET_LIST_WITH_PARENTS",
+      "RULESET_DETAILS_AND_TARGETS",
+      "NATIVE_PR_MERGEABILITY"
+    ],
+    "missingMergeCriticalEvidence": "BLOCK",
+    "permissionExpansion": false,
+    "bypassAllowed": false
+  });
+  assert.match(agents, /Nach jedem fünften eindeutig verifiziert abgeschlossenen Chat-Run je Conversation/);
+  assert.match(agents, /direkt unter der Zeiterfassung der Antwort anzeigen/);
+  assert.match(agents, /HTTP 403 oder ein vom Connector nicht unterstützter Endpunkt bedeutet `NOT_PROVEN`/);
+  assert.match(agents, /Fehlende mergekritische Schutz-Evidence blockiert/);
   assert.equal(g.learning.unknownCounter, 'NOT_PROVEN');
   assert.equal(g.learning.presentation.paletteRef, '.agents/skills/registry.json#promptContracts.presentation.palette');
   assert.equal(g.benchmark.hostEventsOnly, true);

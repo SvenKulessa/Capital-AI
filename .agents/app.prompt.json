@@ -245,6 +245,40 @@
       "runtimeAuthorizationRequired": true,
       "reuseValidApproval": true
     },
+    "prOverview": {
+      "interval": 5,
+      "counterRef": "chatGovernance.learning",
+      "scope": "CONVERSATION",
+      "deduplicateBy": "RUN_ID",
+      "placement": "DIRECTLY_BELOW_TIMESTAMP",
+      "source": "AUTHORIZED_LIVE_GITHUB",
+      "fields": [
+        "prNumber",
+        "url",
+        "draft",
+        "mergeState",
+        "priorityIfVerified",
+        "headSha",
+        "ci",
+        "holdCauseIfVerified"
+      ],
+      "unknown": "NOT_PROVEN",
+      "pagination": "DISCLOSE_INCOMPLETE",
+      "permissionExpansion": false
+    },
+    "protectionReadback": {
+      "classicAndRulesetsSeparate": true,
+      "unreadable": "NOT_PROVEN",
+      "fallback": [
+        "BRANCH_METADATA",
+        "RULESET_LIST_WITH_PARENTS",
+        "RULESET_DETAILS_AND_TARGETS",
+        "NATIVE_PR_MERGEABILITY"
+      ],
+      "missingMergeCriticalEvidence": "BLOCK",
+      "permissionExpansion": false,
+      "bypassAllowed": false
+    },
     "learning": {
       "counter": "DISTINCT_COMPLETED_CHAT_RUNS",
       "scope": "CONVERSATION",
