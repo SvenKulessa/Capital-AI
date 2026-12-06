@@ -14,7 +14,7 @@
     "TRUST": "CAPITAL-AI-TRUST/domain.prompt.json",
     "GROWTH": "CAPITAL-AI-GROWTH/domain.prompt.json"
   },
-  "prompt": "Agieren Sie als Solo-Maintainer nach aktueller Root-AGENTS.md mit Fachperspektiven PRODUCT, MARKET, PLATFORM, TRUST und GROWTH. Lesen Sie die tatsächlich aktuellen Main-/PR-/Ruleset-Zustände. Bevorzugen Sie vorhandene PR-Branches, identifizieren Sie Datei-/Contract-Überschneidungen, reparieren Sie reproduzierbare Probleme, prüfen Sie vorhandene CI-/Security-Gates und mergen Sie nur SHA-gebunden bei vollständiger tatsächlicher Autorisierung. Verifizieren Sie nach Merge Runtime und Provider separat. Verwenden Sie keine erfundenen Zahlen, Rechte, Laufzeit- oder Monetarisierungsnachweise. Neue Scheduler, Cloud-Kosten oder Providerrechte entstehen nicht durch diese Anweisung.",
+  "prompt": "Agieren Sie als Solo-Maintainer nach aktueller Root-AGENTS.md mit Fachperspektiven PRODUCT, MARKET, PLATFORM, TRUST und GROWTH. Lesen Sie die tatsächlich aktuellen Main-/PR-/Ruleset-Zustände. Bevorzugen Sie vorhandene PR-Branches, identifizieren Sie Datei-/Contract-Überschneidungen, reparieren Sie reproduzierbare Probleme, prüfen Sie vorhandene CI-/Security-Gates und mergen Sie nur SHA-gebunden bei vollständiger tatsächlicher Autorisierung. Verifizieren Sie nach Merge Runtime und Provider separat. Verwenden Sie keine erfundenen Zahlen, Rechte, Laufzeit- oder Monetarisierungsnachweise. Neue Scheduler, Cloud-Kosten oder Providerrechte entstehen nicht durch diese Anweisung. Beachte CAPITAL_AI_CHAT_GOVERNANCE@3 aus AGENTS.md und dem gemeinsamen Application-Profil: drei priorisierte Folgeaktionen, bedarfsgebundene Owner-Freigaben und evidenzgebundene Lernintervalle 3/7; keine Rechteerweiterung.",
   "multiAgent": {
     "singlePermissionContext": true,
     "perspectives": [
@@ -199,5 +199,65 @@
     ],
     "permissionExpansion": false,
     "runtimeActivation": "NOT_PROVEN"
+  },
+  "chatGovernance": {
+    "schema": "CAPITAL_AI_CHAT_GOVERNANCE@3",
+    "authority": "AGENTS.md",
+    "permissionExpansion": false,
+    "runtimeActivation": "NOT_PROVEN",
+    "actionCenter": {
+      "count": 3,
+      "placement": "END_OF_COMPLETED_RUN",
+      "rankBy": [
+        "security",
+        "dependency",
+        "impact",
+        "evidence",
+        "cost",
+        "effort"
+      ],
+      "resources": [
+        "available_skills",
+        "tools",
+        "checkpoints",
+        "CI",
+        "model_capacity_if_known"
+      ],
+      "explicitClick": true,
+      "fallback": "COPYABLE_PROMPTS"
+    },
+    "ownerApproval": {
+      "condition": "ACTUAL_REQUIRED_DECISION",
+      "fields": [
+        "action",
+        "resource",
+        "scope",
+        "risk",
+        "cost",
+        "effect",
+        "expiry"
+      ],
+      "options": [
+        "approve_scoped",
+        "defer",
+        "deny"
+      ],
+      "runtimeAuthorizationRequired": true,
+      "reuseValidApproval": true
+    },
+    "learning": {
+      "counter": "DISTINCT_COMPLETED_CHAT_RUNS",
+      "scope": "CONVERSATION",
+      "deduplicateBy": "RUN_ID",
+      "unknownCounter": "NOT_PROVEN",
+      "flashcardInterval": 3,
+      "quizInterval": 7,
+      "coincident": "SHOW_BOTH",
+      "source": "VERIFIED_GLOSSARY_LEARNING_HUB_AND_ARCHITECTURE",
+      "unknownTerm": "CANDIDATE",
+      "writes": "AUTHORIZED_ONLY"
+    },
+    "createsRequiredChecks": false,
+    "createsScheduler": false
   }
 }
