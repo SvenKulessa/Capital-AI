@@ -102,6 +102,56 @@ test('AGENTS.md mandates three evidence-based next-chat actions without new gate
   assert.equal(g.createsScheduler, false);
   assert.equal(g.learning.flashcardInterval, 3);
   assert.equal(g.learning.quizInterval, 7);
+  assert.equal(g.learning.presentation.flashcard,'MULTIPLE_CHOICE');
+  assert.equal(g.learning.presentation.flashcardOptions,4);
+  assert.equal(g.learning.presentation.flashcardCorrectOptions,1);
+  assert.equal(g.learning.presentation.flashcardFeedback,'AFTER_SELECTION_WITH_EXPLANATION_AND_PRACTICE');
+  assert.equal(g.learning.presentation.flashcardFallback,'QUESTION_AND_SEPARATE_SOLUTION');
+  assert.equal(g.learning.coincident,'SHOW_ALL_DUE');
+  assert.match(agents,/exakt vier unterschiedlichen Antwortmöglichkeiten A–D/);
+  assert.deepEqual(g.operationMode.modes, ['ACTIVE_CONSERVATIVE','READ_ONLY','PLAN_ONLY','READ_ONLY_SHADOW']);
+  assert.equal(g.operationMode.selection,'ONCE_AT_CONVERSATION_START');
+  assert.equal(g.operationMode.permissionExpansion,false);
+  assert.equal(g.operationMode.runtimeActivation,'NOT_PROVEN');
+  assert.match(agents,/Einmal je Conversation zu Beginn/);
+  assert.deepEqual(g.prOverview, {
+    "interval": 5,
+    "counterRef": "chatGovernance.learning",
+    "scope": "CONVERSATION",
+    "deduplicateBy": "RUN_ID",
+    "placement": "DIRECTLY_BELOW_TIMESTAMP",
+    "source": "AUTHORIZED_LIVE_GITHUB",
+    "fields": [
+      "prNumber",
+      "url",
+      "draft",
+      "mergeState",
+      "priorityIfVerified",
+      "headSha",
+      "ci",
+      "holdCauseIfVerified"
+    ],
+    "unknown": "NOT_PROVEN",
+    "pagination": "DISCLOSE_INCOMPLETE",
+    "permissionExpansion": false
+  });
+  assert.deepEqual(g.protectionReadback, {
+    "classicAndRulesetsSeparate": true,
+    "unreadable": "NOT_PROVEN",
+    "fallback": [
+      "BRANCH_METADATA",
+      "RULESET_LIST_WITH_PARENTS",
+      "RULESET_DETAILS_AND_TARGETS",
+      "NATIVE_PR_MERGEABILITY"
+    ],
+    "missingMergeCriticalEvidence": "BLOCK",
+    "permissionExpansion": false,
+    "bypassAllowed": false
+  });
+  assert.match(agents, /Nach jedem fünften eindeutig verifiziert abgeschlossenen Chat-Run je Conversation/);
+  assert.match(agents, /direkt unter der Zeiterfassung der Antwort anzeigen/);
+  assert.match(agents, /HTTP 403 oder ein vom Connector nicht unterstützter Endpunkt bedeutet `NOT_PROVEN`/);
+  assert.match(agents, /Fehlende mergekritische Schutz-Evidence blockiert/);
   assert.equal(g.learning.unknownCounter, 'NOT_PROVEN');
   assert.equal(g.learning.presentation.paletteRef, '.agents/skills/registry.json#promptContracts.presentation.palette');
   assert.equal(g.benchmark.hostEventsOnly, true);
@@ -166,3 +216,5 @@ test('Control Center roadmap reads GitHub main on a 90-minute bounded refresh wh
   assert.match(panel, /selectedOwners\.includes\(item\.owner\)/);
   assert.match(panel, /selectedStates\.includes\(item\.evidenceState\)/);
 });
+
+test('repository ruleset targets bind observed GitHub Actions checks and no bypass',()=>{const p=JSON.parse(readFileSync(new URL('../../../contracts/governance/pocketdefend-main-ruleset.json',import.meta.url),'utf8'));const n=JSON.parse(readFileSync(new URL('../../../contracts/governance/nexaforge-main-ruleset.json',import.meta.url),'utf8'));for(const r of [p,n]){assert.deepEqual(r.conditions.ref_name.include,['refs/heads/main']);assert.deepEqual(r.bypass_actors,[]);assert.equal(r.enforcement,'active');assert.ok(r.rules.some((x: {type:string})=>x.type==='pull_request'));}assert.deepEqual(p.rules.find((x: {type:string})=>x.type==='required_status_checks').parameters.required_status_checks,[{context:'verify',integration_id:15368},{context:'Rethink read-only audit — synthetic positive/negative tests',integration_id:15368}]);assert.deepEqual(n.rules.find((x: {type:string})=>x.type==='required_status_checks').parameters.required_status_checks,[{context:'game-offline-verification',integration_id:15368}]);});

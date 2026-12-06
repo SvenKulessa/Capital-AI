@@ -3,6 +3,9 @@ import './chat-portfolio.test.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import './chat-timing.test.mjs';
+import './chat-operations.test.mjs';
+import './chat-learning.test.mjs';
+import '../../contracts/governance/ruleset-reconciliation.test.mjs';
 import '../eif-product/index.test.mjs';
 import '../eif-product/handoff.test.mjs';
 import { CHAT_BENCHMARK_DIMENSIONS, CHAT_BENCHMARK_VERSION, createChatBenchmark, createPublicChatBenchmarkProjection } from './chat-quality.mjs';
@@ -85,3 +88,5 @@ test('chat benchmark keeps CAIDS and business analytics private', () => {
   assert.equal(value.portfolioAnalytics.authorityGranted, false);
   assert.equal(Object.hasOwn(createPublicChatBenchmarkProjection(value), 'portfolioAnalytics'), false);
 });
+
+test('fabricated operation receipt remains private and NOT_PROVEN',()=>{const v=createChatBenchmark({dimensions,operationReceipt:{authorityGranted:false}});assert.equal(v.operationAnalytics,null);assert.equal(v.operationStatus,'NOT_PROVEN');assert.equal(Object.hasOwn(createPublicChatBenchmarkProjection(v),'operationAnalytics'),false);});

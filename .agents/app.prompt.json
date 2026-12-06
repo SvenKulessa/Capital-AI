@@ -245,6 +245,69 @@
       "runtimeAuthorizationRequired": true,
       "reuseValidApproval": true
     },
+    "operationMode": {
+      "schema": "CAPITAL_AI_CHAT_OPERATION@1",
+      "selection": "ONCE_AT_CONVERSATION_START",
+      "default": "ACTIVE_CONSERVATIVE",
+      "modes": [
+        "ACTIVE_CONSERVATIVE",
+        "READ_ONLY",
+        "PLAN_ONLY",
+        "READ_ONLY_SHADOW"
+      ],
+      "strategies": [
+        "STANDARD",
+        "SHORTEST_PATH_EXECUTION_FIRST",
+        "AUTONOMOUS_EXECUTION_FIRST"
+      ],
+      "restrictionsOverride": true,
+      "permissionExpansion": false,
+      "unknown": "NOT_PROVEN",
+      "actorOrigins": [
+        "OWN_GITHUB_APP",
+        "CHATGPT_DEVELOPMENT",
+        "OWNER_MANUAL",
+        "GITHUB_AUTOMATION",
+        "OTHER_VERIFIED",
+        "NOT_PROVEN"
+      ],
+      "storage": "EXISTING_AUTHORIZED_PRIVATE_BENCHMARK_PATH_ONLY",
+      "runtimeActivation": "NOT_PROVEN"
+    },
+    "prOverview": {
+      "interval": 5,
+      "counterRef": "chatGovernance.learning",
+      "scope": "CONVERSATION",
+      "deduplicateBy": "RUN_ID",
+      "placement": "DIRECTLY_BELOW_TIMESTAMP",
+      "source": "AUTHORIZED_LIVE_GITHUB",
+      "fields": [
+        "prNumber",
+        "url",
+        "draft",
+        "mergeState",
+        "priorityIfVerified",
+        "headSha",
+        "ci",
+        "holdCauseIfVerified"
+      ],
+      "unknown": "NOT_PROVEN",
+      "pagination": "DISCLOSE_INCOMPLETE",
+      "permissionExpansion": false
+    },
+    "protectionReadback": {
+      "classicAndRulesetsSeparate": true,
+      "unreadable": "NOT_PROVEN",
+      "fallback": [
+        "BRANCH_METADATA",
+        "RULESET_LIST_WITH_PARENTS",
+        "RULESET_DETAILS_AND_TARGETS",
+        "NATIVE_PR_MERGEABILITY"
+      ],
+      "missingMergeCriticalEvidence": "BLOCK",
+      "permissionExpansion": false,
+      "bypassAllowed": false
+    },
     "learning": {
       "counter": "DISTINCT_COMPLETED_CHAT_RUNS",
       "scope": "CONVERSATION",
@@ -252,13 +315,17 @@
       "unknownCounter": "NOT_PROVEN",
       "flashcardInterval": 3,
       "quizInterval": 7,
-      "coincident": "SHOW_BOTH",
+      "coincident": "SHOW_ALL_DUE",
       "source": "VERIFIED_GLOSSARY_LEARNING_HUB_AND_ARCHITECTURE",
       "unknownTerm": "CANDIDATE",
       "writes": "AUTHORIZED_ONLY",
       "presentation": {
         "paletteRef": ".agents/skills/registry.json#promptContracts.presentation.palette",
-        "flashcard": "INTERACTIVE_FLIP",
+        "flashcard": "MULTIPLE_CHOICE",
+        "flashcardOptions": 4,
+        "flashcardCorrectOptions": 1,
+        "flashcardFeedback": "AFTER_SELECTION_WITH_EXPLANATION_AND_PRACTICE",
+        "flashcardFallback": "QUESTION_AND_SEPARATE_SOLUTION",
         "quiz": "MULTIPLE_CHOICE",
         "accessibleText": true,
         "reducedMotion": true
