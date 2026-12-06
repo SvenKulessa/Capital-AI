@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
-from domain_profile_binding import load_domain_profiles
+from domain_profile_binding import BoundDomainTask, load_domain_profiles
 
 DOMAINS = ("PLATFORM", "TRUST", "MARKET", "GROWTH", "PRODUCT")
 # Public, curated, repository-owned references only; no arbitrary path in a task.
@@ -208,28 +208,74 @@ def build_research_graph(repo_root: Path, *, checkpointer=None,
     return graph.compile(checkpointer=checkpointer)
 
 
-def research_evidence_handoff(root: Path, state: ResearchState) -> dict:
-    """Read back curated RAG citations; never export excerpts, prompts or authority."""
-    domain = state.get("domain")
-    thread_id = state.get("task_id")
-    if domain not in DOMAINS or not isinstance(thread_id, str) or not re.fullmatch(r"offline-[a-f0-9]{40}", thread_id):
+def unproven_research_result(binding: BoundDomainTask, *, blocked: bool = False) -> dict:
+    """Project only trusted task identity; never return a rejected checkpoint."""
+    return {"task_id": binding.thread_id, "domain": binding.domain,
+            "query": binding.query, "bundle_sha256": binding.bundle_sha256,
+            "profile_sha256": binding.profile_sha256, "profile_skills": list(binding.skills),
+            "status": "BLOCKED" if blocked else "NOT_PROVEN", "citations": [],
+            "source_count": 0, "agent_route": [], "retrieval_metrics": {},
+            "recommendation": "Source readback not proven; use a new task identity"}
+
+
+def readback_research_result(root: Path, state: ResearchState, *, binding: BoundDomainTask) -> dict:
+    """Validate complete citations against the original host-bound task and current bytes.
+
+    This is source integrity, not checkpoint authentication or execution authority.
+    Never use a query or scope supplied by a recovered checkpoint to select sources.
+    """
+    if not isinstance(binding, BoundDomainTask) or not binding.matches_state(state):
         raise ValueError("unbound research result")
     bundle = load_domain_profiles(root)
-    profile = bundle["domains"][domain]
-    if state.get("bundle_sha256") != bundle["bundle_sha256"] or state.get("profile_sha256") != profile["profile_sha256"]:
+    profile = bundle["domains"][binding.domain]
+    if (binding.bundle_sha256 != bundle["bundle_sha256"]
+            or binding.profile_sha256 != profile["profile_sha256"]
+            or binding.skills != tuple(profile["skills"])):
         raise ValueError("stale research profile")
-    def keys(citations):
-        return [(c["source"], c["line"], c["source_sha256"]) for c in citations]
+    rejected = unproven_research_result(binding, blocked=state.get("status") == "BLOCKED")
+    if state.get("status") != "RESEARCH_DRAFT":
+        return rejected
+    previous = state.get("citations")
+    if type(previous) is not list or not 1 <= len(previous) <= 3:
+        return rejected
+    for citation in previous:
+        if (type(citation) is not dict
+                or set(citation) != {"source", "line", "source_sha256", "excerpt"}
+                or type(citation["source"]) is not str or citation["source"] not in SOURCES[binding.domain]
+                or type(citation["line"]) is not int or citation["line"] < 1
+                or type(citation["source_sha256"]) is not str
+                or re.fullmatch(r"[a-f0-9]{64}", citation["source_sha256"]) is None
+                or type(citation["excerpt"]) is not str or len(citation["excerpt"]) > 360):
+            return rejected
+    metrics = {}
     try:
-        current = retrieve(root, domain=domain, query=state["query"])
+        current = retrieve(root, domain=binding.domain, query=binding.query, metrics=metrics)
     except (OSError, UnicodeError, ValueError):
-        current = []
-    previous = state.get("citations", [])
-    match = state.get("status") == "RESEARCH_DRAFT" and bool(current) and keys(current) == keys(previous)
+        return rejected
+    route = ["supervisor", "retriever", binding.domain.lower() + "_analyst", "trust_reviewer"]
+    recommendation = "Source-bound analysis only; no autonomous actions"
+    if (not current or previous != current or state.get("agent_route") != route
+            or state.get("specialist") != binding.domain
+            or type(state.get("source_count")) is not int or state["source_count"] != len(current)
+            or state.get("recommendation") != recommendation):
+        return rejected
+    # Recompute deterministic metrics; elapsed time belongs to the original graph,
+    # not a reproducible source-integrity receipt. Never import arbitrary fields.
+    metrics.pop("elapsed_us", None)
+    return {**rejected, "status": "RESEARCH_DRAFT", "citations": current,
+            "source_count": len(current), "agent_route": route, "specialist": binding.domain,
+            "retrieval_metrics": metrics, "recommendation": recommendation}
+
+
+def research_evidence_handoff(root: Path, state: ResearchState, *, binding: BoundDomainTask) -> dict:
+    """Reference-only receipt from a trusted host binding; no excerpts or authority."""
+    verified = readback_research_result(root, state, binding=binding)
+    citations = verified["citations"]
+    match = verified["status"] == "RESEARCH_DRAFT"
     return {"contractVersion": "CAPITAL_AI_RESEARCH_EVIDENCE_HANDOFF@1",
-            "threadId": thread_id, "domain": domain, "bundleSha256": bundle["bundle_sha256"],
-            "profileSha256": profile["profile_sha256"],
-            "citationDigests": sorted({c["source_sha256"] for c in current}) if match else [],
-            "sourceCount": len(current) if match else 0,
+            "threadId": binding.thread_id, "domain": binding.domain, "bundleSha256": binding.bundle_sha256,
+            "profileSha256": binding.profile_sha256,
+            "citationDigests": sorted({c["source_sha256"] for c in citations}) if match else [],
+            "sourceCount": len(citations) if match else 0,
             "status": "SOURCE_READBACK_MATCH" if match else "NOT_PROVEN",
             "authorityGranted": False}

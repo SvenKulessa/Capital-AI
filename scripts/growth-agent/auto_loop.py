@@ -389,9 +389,13 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
             snapshot = graph.get_state(config)
             if snapshot and snapshot.values:
                 # No automatic restart after a completed/blocked task.
-                result = snapshot.values if not snapshot.next else graph.invoke(None, config)
+                result = (snapshot.values if not snapshot.next else
+                          graph.invoke(None, config, durability="sync"))
             else:
-                result = graph.invoke({"task_id": task_id, "attempts": 0, "history": []}, config)
+                # Persist the completed superstep before another node can act.
+                # Async writes can leave a stale/terminal-looking snapshot on crash.
+                result = graph.invoke({"task_id": task_id, "attempts": 0, "history": []},
+                                      config, durability="sync")
             if improvement_observer is None or authority.read_only or not authority.allow_changes:
                 return result
             # Re-read the durable terminal checkpoint; no WAIT/repair counts.
