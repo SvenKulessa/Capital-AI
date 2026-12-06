@@ -91,9 +91,29 @@ adapter callback. A pending thread resumes with `invoke(None)` instead of
 restarting at START. The remote-merge reconciliation protects the crash window
 between a successful PUT and local checkpoint persistence.
 
-The SQLite implementation is intended for one trusted worker on an owner-private
-persistent volume. It is not suitable for distributed multi-worker production
-deployment and is not activated as an always-on Render process.
+The SQLite implementation is intended for one trusted host on an owner-private
+persistent volume. Mutating `execute_durable` invocations acquire the shared
+`repo-1293009324.write.lock` before the per-thread lock. All production callers
+must use the canonical `/var/lib/capital-ai-agent/checkpoints` directory used
+by the existing reviewed-PR entrypoint. Different PRs and task IDs on that
+host share the same lock inode. The lock covers the entire invocation,
+including any trusted improvement observer. Read-only calls keep their
+existing per-thread isolation and do not acquire this repository write lock.
+
+Contention returns an admission-level `WAIT` with
+`stop_reason=REPOSITORY_WRITE_BUSY` without entering or persisting the graph.
+Resume through the existing host with fresh authority and provider readback;
+no automatic polling, lease expiry, lock deletion or second scheduler. A
+process exit releases the OS lock; existing SHA-bound idempotent reconciliation
+still applies to uncertain provider effects. Never unlink the shared lock file.
+
+This is host-local serialization, not a distributed lease, and does not
+establish exclusivity for direct GitHub connectors, external Apps, Actions,
+other hosts, or a programmatic caller using a different state directory.
+All mutating callers must actually participate in the same trusted host path
+before a repository-wide handoff may be considered verified. This module
+creates no authority, no worker service, and no new provider permission. The
+worker is not activated as an always-on Render process by this change.
 
 ## Invoking on an explicitly trusted worker
 
