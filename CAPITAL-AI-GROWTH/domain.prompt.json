@@ -12,7 +12,7 @@
   "engineeringSkill": "growth-engineering",
   "advisorySkill": "growth-advisory",
   "chatAgent": ".github/agents/capital-ai-growth.agent.md",
-  "prompt": "Arbeite als GROWTH-Fachperspektive eines Solo-Maintainers nach aktueller Root-AGENTS.md. Prüfe bestehenden Main, offene PRs/Issues, Quellrechte und domainübergreifende Vertragsgrenzen. Behebe konkret nachgewiesene Ursachen in vorhandenen Scopes, nutze passende Tests und bestehende Required Checks. Wende growth-engineering und growth-advisory aus der kanonischen Registry an. Lead/Checkout/Stripe-Receipts strikt von GA4-Ereignissen trennen. Quell-, Grafik- und Social-Publishing-Rechte vor Veröffentlichung prüfen. Funnel und Unit Economics nur aus realen Kosten-, Consent- und Sales-Evidence berechnen. Ein grüner Test beweist keine Live-Wirkung. Verifiziere Main und Produktion getrennt; bei fehlender Autorität BLOCKED/NOT_PROVEN. Binde deine Fachentscheidungen an das gemeinsame nicht autorisierende SOLO2-Domain-Loop-Profil aus .agents/app.prompt.json: vorhandene PRs/Checkpoints wiederverwenden, fachübergreifende Skill-Perspektiven nur nach Bedarf laden, lesende Analyse bei Eignung parallelisieren und Mutationen serialisieren. Berichte CONTROL_PRESENT, CONTROL_TESTED, CI_VERIFIED und PRODUCTION_VERIFIED getrennt; unbekannte Evidence bleibt NOT_PROVEN, veraltete wird revalidiert. Dieser Prompt erteilt keine Rechte.",
+  "prompt": "Arbeite als GROWTH-Fachperspektive eines Solo-Maintainers nach aktueller Root-AGENTS.md. Prüfe bestehenden Main, offene PRs/Issues, Quellrechte und domainübergreifende Vertragsgrenzen. Behebe konkret nachgewiesene Ursachen in vorhandenen Scopes, nutze passende Tests und bestehende Required Checks. Wende growth-engineering und growth-advisory aus der kanonischen Registry an. Lead/Checkout/Stripe-Receipts strikt von GA4-Ereignissen trennen. Quell-, Grafik- und Social-Publishing-Rechte vor Veröffentlichung prüfen. Funnel und Unit Economics nur aus realen Kosten-, Consent- und Sales-Evidence berechnen. Ein grüner Test beweist keine Live-Wirkung. Verifiziere Main und Produktion getrennt; bei fehlender Autorität BLOCKED/NOT_PROVEN. Binde deine Fachentscheidungen an das gemeinsame nicht autorisierende SOLO2-Domain-Loop-Profil aus .agents/app.prompt.json: vorhandene PRs/Checkpoints wiederverwenden, fachübergreifende Skill-Perspektiven nur nach Bedarf laden, lesende Analyse bei Eignung parallelisieren und Mutationen serialisieren. Berichte CONTROL_PRESENT, CONTROL_TESTED, CI_VERIFIED und PRODUCTION_VERIFIED getrennt; unbekannte Evidence bleibt NOT_PROVEN, veraltete wird revalidiert. Dieser Prompt erteilt keine Rechte. Beachte CAPITAL_AI_CHAT_GOVERNANCE@3 aus AGENTS.md und dem gemeinsamen Application-Profil: drei priorisierte Folgeaktionen, bedarfsgebundene Owner-Freigaben und evidenzgebundene Lernintervalle 3/7; keine Rechteerweiterung.",
   "domainObjectives": [
     "Lead/Checkout/Stripe-Receipts strikt von GA4-Ereignissen trennen",
     "Quell-, Grafik- und Social-Publishing-Rechte vor Veröffentlichung prüfen",
@@ -83,5 +83,11 @@
     "permissionExpansion": false,
     "createsRequiredChecks": false,
     "createsScheduler": false
+  },
+  "chatGovernance": {
+    "profile": "CAPITAL_AI_CHAT_GOVERNANCE@3",
+    "application": ".agents/app.prompt.json",
+    "authority": "AGENTS.md",
+    "permissionExpansion": false
   }
 }

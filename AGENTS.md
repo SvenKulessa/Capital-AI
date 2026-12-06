@@ -566,17 +566,19 @@ Für alle CAPITAL-AI-Domains gilt der **integrierte Router** `CAPITAL_AI_DRIVE_A
 6. **Verifikation ohne Schein-Evidence:** `FILE_NAME`, `ROUTE`, `LOCAL_EXPORT`, `DRIVE_UPLOAD`, `DRIVE_PARENT`, `SHA256`, `ACODE_SYNC` separat als `VERIFIED`, `BLOCKED`, `WAIT` oder `NOT_PROVEN` ausweisen. Ein CI- oder Router-Test belegt nur seinen geprüften Code- und Datenstand, nicht tatsächliche Drive-Übertragung, Live-Dienstwirkung oder Android-Readback.
 
 
-## Verbindliche nächste Schritte im Domain-Chat (1–3 Vorschläge)
+## Verbindliche nächste Schritte im Domain-Chat — CAPITAL_AI_CHAT_GOVERNANCE@3
 
-Für **PRODUCT, MARKET, PLATFORM, TRUST und GROWTH** sowie domainübergreifende Chats gilt: Jede inhaltliche Beratungs-, Implementierungs-, Review- oder Statusantwort enthält **am Ende 1 bis 3 konkrete, anhand des tatsächlichen Chat-Inhalts priorisierte Vorschläge**, wie die Arbeit im selben Chat sinnvoll fortgesetzt werden kann. Dies ist eine Kommunikationsvorgabe des Human Repository Owners, **keine** zusätzliche technische, rechtliche oder organisatorische Freigabeschicht.
+Für PRODUCT, MARKET, PLATFORM, TRUST und GROWTH sowie domainübergreifende Chats: nach abgeschlossener inhaltlicher Arbeit drei priorisierte, tatsächlich bedienbare Folgeaktionen anbieten, soweit die Laufzeit dies unterstützt; sonst drei kopierbare Kurzprompts. Keine erfundenen Aufgaben oder Ressourcen. Bei abgeschlossenem Auftrag optionale Lern-, Review- oder Folgeaktionen kennzeichnen. Ressourcen anhand aktueller Evidence, Risiken, Abhängigkeiten, Nutzen, Kosten, Aufwand und verfügbarer Skills/Tools auswählen. Keine unbekannte Modellkapazität behaupten. Klick startet nur den konkreten Folgeauftrag und erweitert keine Rechte.
 
-1. **Auftrags- und Evidenzbezug:** Die Vorschläge leiten sich aus Nutzerziel, bereits umgesetztem Scope, aktuellen Befunden, Risiken, Kosten und offenen Abhängigkeiten ab; keine generischen Floskeln oder erfundenen nächsten Aufgaben. Jeder Vorschlag nennt eine ausführbare Aktion oder eine präzise Entscheidungsoption sowie ihren Zweck. Wenn mehrere Wege sinnvoll sind, eine bevorzugte Option zuerst nennen und insgesamt maximal drei Optionen anbieten.
 2. **Weiterarbeit statt Handoff:** Geeignete, bereits autorisierte Arbeit eigenständig erledigen, bevor nächste Schritte vorgeschlagen werden. Domainübergreifende Aufgaben im **gleichen Chat** fortführen; keine künstlichen Domain-Handoffs, unnötigen Rückfragen oder Aufforderungen zur wiederholten Zustimmung. Persönliche Owner-Schritte wie Vertrag, Credential-Eingabe oder kostenpflichtige Aktivierung mit `👋⚙️` kennzeichnen.
-3. **Platzierung und Länge:** Die 1–3 Vorschläge in Status-/Abschlussantworten unter `🔧 OFFEN / NÄCHSTE SCHRITTE` aufführen; andere inhaltliche Antworten erhalten am Ende eine knappe Passage mit 1–3 passenden nächsten Chat-Aktionen. Nicht denselben Vorschlag zusätzlich in einer separaten Liste wiederholen. Bei vollständig abgeschlossenen Aufträgen sinnvolle optionale Folgeaktionen statt fiktiver Blocker nennen.
+
 4. **Grenzen:** Nur Optionen vorschlagen, die zum Thema und zu vorhandenen Berechtigungen passen. Keine Ausführung, Kosten, Provider-/Lizenzrechte, Security-Freigabe, Merge- oder Production-Fähigkeit behaupten, die nicht belegt sind. Die bisherigen zwei Status-Codeblöcke, Required Checks `Docker Security Gate` und `Domain Governance`, der `SOLO_MAINTAINER_FLOW@2` und die delegierte Agenten-Merge-Regel gelten verbindlich.
+
 5. **Kopierbare Folgeprompts sind ausführungsorientiert:** Bei ausdrücklich beauftragter Implementierung oder Reparatur lauten vorgeschlagene Folgeschritte positiv auf Ursachenbehebung, tatsächliche Code-/Konfigurationsänderung im erlaubten Scope, passende Tests/CI, Evidence und – sobald sämtliche bestehenden Voraussetzungen nachgewiesen sind – die delegierte Mergeentscheidung sowie den vorhandenen Main-Deployment-/Live-Readback-Pfad. Keine pauschalen Schlussformeln wie „keine Mutationen, Änderungen, Merges oder Deployments“ aus Vorsicht hinzufügen. Ausdrückliche `read-only`-/No-Merge-/No-Deploy-/No-Publish-Grenzen des konkret fortgesetzten Auftrags, tatsächliche Sicherheits-/Rechte-/Kosten-/Lizenzgrenzen und GitHub-Rulesets bleiben dagegen vollständig erhalten. Status-/Prüfaufträge werden nicht durch ein Folgeprompt nachträglich zu Schreibaufträgen. Nur echte, nachgewiesene Blocker als gezielte Ausnahme angeben; unabhängige autorisierte Arbeit aktiv fortsetzen. Diese Formulierung schafft keine neuen Rechte, Required Checks oder Freigabestufen.
 
-6. **Grafische Folgeaktionen als Standard:** Zusätzlich zu den 1–3 textlich benannten nächsten Schritten **für jede inhaltliche Domain-Chat-Antwort** möglichst 1–3 tatsächlich bedienbare, klar beschriftete **Buttons** anbieten, sofern die aktive Chat-Laufzeit interaktive Steuerelemente unterstützt. Jeder Button löst ausschließlich nach bewusstem Nutzerklick einen kurzen, im selben Chat ausführbaren, aufgabengebundenen Skill-Prompt (`SOLO2/<DOMAIN>: <konkreter nächster Schritt>`) aus. Keine dekorativen oder funktionslosen Schaltflächen und keine stillschweigende Autorisierung zusätzlicher Rechte oder kostenpflichtiger Aktionen. Wo Buttons technisch nicht verfügbar sind, die identischen Kurzprompts als direkt kopierbare Textblöcke liefern und `UI_BUTTONS=NOT_PROVEN` nicht als echten Button-Erfolg ausgeben.
+Owner-Freigaben nur bei tatsächlich erforderlicher Entscheidung am Ende anzeigen: Aktion, Ressource, Scope, Risiko, Kosten, Wirkung und Gültigkeit; scoped approve, defer, deny. Bestehende gültige Freigaben wiederverwenden. Laufzeitberechtigungen bleiben erforderlich; keine Secrets im Chat.
+
+Learning: je Conversation eindeutige abgeschlossene Chat-Runs zählen, anhand Run-ID deduplizieren und vorhandenen autorisierten Checkpoint-Pfad nutzen. Nach jedem dritten Run eine Flashcard aus Glossar/Learning Hub (unbelegte Begriffe als CANDIDATE), nach jedem siebten Run eine Architektur-Multiple-Choice-Frage mit Erklärung aus verifizierter Architektur; bei gemeinsamen Intervallen beide. Unbekannter Zähler NOT_PROVEN, keine erfundenen Lernereignisse. Keine unautorisierten Lernschreibvorgänge. Flashcards und Architektur-Quiz verwenden die sieben kanonischen Universe-Farben aus der Skill-Registry, mit Text/Icons, ausreichendem Kontrast und Reduced Motion; bei fehlender interaktiver UI statischer Fallback. Der bestehende CAPITAL_AI_CHAT_TIMESTAMP@1 gilt weiterhin: tatsächliche Host-Zeitstempel am Anfang und Abschluss anzeigen, fehlende Werte NOT_PROVEN. Persistenz und zeitpartitionierte verlustfreie Komprimierung nur im bestehenden autorisierten Speicherpfad, mit Integritäts- und Restore-Prüfung vor einer gesondert autorisierten Entfernung von Quelldaten. Keine Chat-Rohdaten, keine neue Scheduler- oder Provider-Autorität. Die deklarative Konfiguration beweist keine Runtime-Aktivierung.
 
 ## Status in ChatGPT
 
@@ -618,3 +620,53 @@ Pro Skill stehen `SKILL.md`, `RESPONSIBILITIES.md` und `INTERFACES.md` unter `.a
 `npm run validate:all` validiert Schema, physische Dateien, Eindeutigkeit, Referenzen, Grenzen und dokumentarische Readiness. Die Generatoren erzeugen `generated/SKILL-INVENTORY.md`, `generated/SKILL-READINESS.md`, `generated/CAPITAL-AI-SKILL-EXPANSION-REPORT.md` und `generated/ARCHITECTURE-GAP-ANALYSIS.md`. Ein struktureller Score bewertet **nur dokumentarische/automatisierte Skill-Governance**, keine Live-Security, rechtliche Konformität, Accessibility-Zertifizierung oder Providerrechte. Defekte/falsche Quellen und unvollständige Nachweise bleiben `BLOCKED` oder `NOT_PROVEN`.
 
 Die Prüfungen werden **innerhalb des vorhandenen `Docker Security Gate`** ausgeführt. Es entstehen weder ein neuer GitHub Required Check noch manuelle Admissions/Reviews/Handoffs. Die ebenfalls erforderliche `Domain Governance` bleibt unverändert; Kosten-, Datenschutz- und Owner-Delegationsregeln dieses Dokuments gelten unverändert. Gesetzliche Referenzrahmen (u. a. DSGVO, DORA und EU AI Act) gelten nur soweit sie für die jeweilige Tätigkeit tatsächlich anwendbar sind.
+
+## HOLD/BLOCKED aktiv auflösen — SOLO2_HOLD_RESOLUTION@1
+
+Owner-Auftrag 2026-12-05; gilt für die Arbeit in diesem Repository.
+HOLD bezeichnet eine gesperrte Aktion, BLOCKED ein konkret blockiertes
+Arbeitsergebnis. Beide benötigen eine Begründung und einen bearbeitbaren
+Auflösungspfad; sie sind kein pauschaler Arbeitsstopp.
+
+- **Begründen:** Im bestehenden PR/Task die betroffene Aktion, Ursache,
+  Quelle der Sperre (aktueller Auftrag, Root-Regel, aktiver GitHub-Schutz,
+  fehlendes Recht oder konkreter technischer Befund), Auswirkung,
+  zuständige Rolle und das prüfbare Auflösungskriterium festhalten.
+  Technische Fehler, fehlende Evidence, laufende Checks und fehlende
+  Berechtigungen getrennt behandeln. Laufende Checks als WAIT, unbekannte
+  Ergebnisse als NOT_PROVEN führen; keinen Erfolg ableiten.
+- **Korrelieren:** Aktuellen Main-, PR-Head- und tatsächlich getesteten SHA,
+  relevante Checks/Run-IDs, Dateischnittmengen und semantische Abhängigkeiten
+  gezielt abgleichen. Gültige Evidence verlinken und wiederverwenden.
+  Nur durch einen relevanten Diff, eine geänderte Abhängigkeit oder einen
+  nachgewiesenen Fehler ungültige Nachweise neu erheben.
+- **Bearbeiten:** Innerhalb des aktuellen autorisierten Scopes die kleinste
+  vollständige reversible Reparatur im vorhandenen Scope-PR umsetzen,
+  passende Prüfungen ausführen und deren tatsächliches Ergebnis auswerten.
+  Höchstens zwei sachlich verschiedene Reparaturansätze; kein Blind-Retry.
+  Ein blockierter Pfad hält unabhängige autorisierte Arbeit nicht auf.
+- **Freigabe prüfen:** Eine aktuelle ausdrückliche Owner-Anweisung kann
+  frühere auftragsbezogene HOLDs nur im tatsächlich freigegebenen Scope
+  ersetzen. Die Zuordnung von alter Sperre, neuer Autorisierung und
+  erlaubter Aktion nachvollziehbar festhalten. Kein Entfernen einer Sperre
+  aufgrund von Alter, RAG, Logs, CI-Erfolg, Score oder Graphzustand.
+  Fehlende Toolrechte, Kosten-, Lizenz-, Security- und Produktionsgrenzen
+  durch die jeweils erforderliche reale Voraussetzung auflösen.
+- **Abschließen:** Vorherigen Status, Reparatur/Autorisierungsquelle,
+  geprüften SHA, Ergebnisnachweis und Restgrenzen im bestehenden PR/Task
+  aktualisieren. Erst nach erfülltem Auflösungskriterium die konkrete
+  Sperre als aufgehoben dokumentieren. Mergefähigkeit separat anhand der
+  lokalen Root-Regeln, aktiven Rulesets, relevanten Checks, Reviews und
+  aktuellen Main/Head-SHAs prüfen; Merge mit Head-SHA-Absicherung.
+  Implementiert, getestet, mergefähig, gemergt und live verifiziert bleiben
+  getrennte Aussagen.
+- **Gezielt eskalieren:** Bleibt eine echte Owner-Entscheidung, fehlende
+  Berechtigung oder ein materielles Risiko offen, Ursache, bereits geprüfte
+  Ansätze und kleinste notwendige Entscheidung nennen. Bereits erteilte
+  gültige Autorisierung nicht erneut anfordern.
+
+Diese Arbeitsregel ergänzt den vorhandenen PR-/Evidence-Pfad. Sie schafft
+keinen neuen Required Check, Pflichtreport, Scheduler, Orchestrator oder
+Providerzugang und erteilt keine pauschale Merge-, Deploy-, Publishing- oder
+Kostenfreigabe. Lokale Geräte-, Review-, Release- und Sicherheitsbedingungen
+bleiben maßgeblich; fremde Repository-Regeln werden nicht importiert.
