@@ -115,6 +115,16 @@ before a repository-wide handoff may be considered verified. This module
 creates no authority, no worker service, and no new provider permission. The
 worker is not activated as an always-on Render process by this change.
 
+The existing read-only supervisor reader accepts repeated required-check names
+only through the same canonical workflow/head/job provenance verifier used by
+the provider adapter; pending runs cannot be hidden by later successes and
+other duplicate check names remain ambiguous. This does not grant merge rights.
+If an injected executor returns admission-level `WAIT`, the supervisor retains
+the current candidate without recording completion, waits through its existing
+stoppable 30-second path, and re-reads CI before another executor invocation.
+The executor must still revalidate current authority, base/head and provider
+evidence before every side effect. No privileged executor is activated here.
+
 ## Invoking on an explicitly trusted worker
 
 The entrypoint `scripts/growth-agent/run_reviewed_pr.py` defaults to read-only.

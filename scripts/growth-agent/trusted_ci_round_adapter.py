@@ -10,6 +10,7 @@ from __future__ import annotations
 from continuous_pr_supervisor import Candidate, CheckReadback
 from provider_adapters import (
     CHECK_SOURCES, REQUIRED, OPTIONAL_SKIP, GitHubRenderActions, TrustedAssessment,
+    required_workflow_group_verified,
 )
 
 
@@ -52,13 +53,15 @@ class TrustedCIReadback:
                 return CheckReadback(sha, "NOT_PROVEN")
             states = {}
             seen_ids = set()
+            required_groups = {name: [] for name in REQUIRED}
             for run in runs:
                 if not isinstance(run, dict):
                     return CheckReadback(sha, "NOT_PROVEN")
                 name, app = run.get("name"), run.get("app")
                 run_id = run.get("id")
                 if (not isinstance(name, str) or type(run_id) is not int or run_id <= 0
-                        or run_id in seen_ids or name in states or run.get("head_sha") != sha):
+                        or run_id in seen_ids or (name in states and name not in required_groups)
+                        or run.get("head_sha") != sha):
                     return CheckReadback(sha, "NOT_PROVEN")
                 seen_ids.add(run_id)
                 if name in CHECK_SOURCES and (
@@ -69,6 +72,9 @@ class TrustedCIReadback:
                         (not isinstance(app, dict)
                          or (app.get("slug"), app.get("id")) != CHECK_SOURCES[REQUIRED[0]])):
                     return CheckReadback(sha, "NOT_PROVEN")
+                previous = states.get(name)
+                if name in required_groups:
+                    required_groups[name].append(run)
                 status, conclusion = run.get("status"), run.get("conclusion")
                 if status in ("queued", "in_progress", "pending", "waiting", "requested"):
                     states[name] = "PENDING"
@@ -81,8 +87,18 @@ class TrustedCIReadback:
                                     else "FAILED")
                 else:
                     return CheckReadback(sha, "NOT_PROVEN")
+                # Do not let a later success hide an earlier pending/failing run.
+                if previous == "FAILED" or states[name] == "FAILED":
+                    states[name] = "FAILED"
+                elif previous == "PENDING":
+                    states[name] = "PENDING"
             if not all(name in states for name in REQUIRED):
                 return CheckReadback(sha, "NOT_PROVEN")
+            for name, group in required_groups.items():
+                if len(group) > 1 and not required_workflow_group_verified(
+                        self.http, name, group, sha,
+                        allow_pending=states[name] == "PENDING"):
+                    return CheckReadback(sha, "NOT_PROVEN")
             # Actual pending evidence, not absence of required evidence.
             # A proven failure is terminal for this head, even while other checks
             # remain queued. Do not spin a 30-second wait on a failed candidate.
