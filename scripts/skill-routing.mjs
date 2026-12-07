@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { skillSourceAudit } from './skill-bundles.mjs';
 import { advisoryTopology } from '../shared/domain-advisory-routing.mjs';
 import { parseChatCommand } from '../src/contracts/chatCommandRouting.mjs';
+import { classifyAdaptiveIntent } from '../src/contracts/adaptive-skill-intent.mjs';
 
 const defaultRegistry = JSON.parse(readFileSync(new URL('../.agents/skills/registry.json', import.meta.url), 'utf8'));
 
@@ -163,6 +164,7 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
   return {
     ...specialists,
     ...(commandRoute ? { commandRoute } : {}),
+    researchDepth: commandRoute?.researchDepth ?? (task.trim() ? classifyAdaptiveIntent(task).researchDepth : 'R1'),
     ...(resumeRoute ? { resumeRoute } : {}),
     ...(lifecycleRoute ? { lifecycleRoute } : {}),
     ...(sourceReviews ? { sourceReviews } : {}),
