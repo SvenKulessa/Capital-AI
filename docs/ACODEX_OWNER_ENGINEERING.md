@@ -33,7 +33,13 @@ python -B scripts/growth-agent/acodex_owner_worker.py --expected-head "$EXPECTED
 ```
 
 Die bestehende gespeicherte `gh`-Sitzung für `SvenKulessa` muss verfügbar sein.
-Der Starter wählt dieses Konto ausdrücklich mit `--user` und `--no-refresh`,
+Der Starter wählt dieses Konto ausdrücklich mit `--user` und, wenn vorhanden,
+`--no-refresh`. Stabile GH-CLI-Versionen 2.40.x bis 2.102.x ohne dieses Flag
+werden anhand der Hilfe und Versionsausgabe erkannt: Diese Versionen haben
+noch keinen automatischen Token-Refresh. Moderne Versionen ohne das Flag,
+unbekannte und Vorab-Builds werden vor dem Token-Lesen zurückgewiesen. Ein
+fehlgeschlagener Token-Aufruf wird nicht mit weniger Schutzoptionen wiederholt.
+Der Starter
 prüft tatsächliches Konto, Repository-ID und Leserecht und gibt den Token
 ausschließlich im Prozess-Environment an den vorhandenen Runner weiter.
 Geerbte Provider-Tokens, Konfigurationsüberschreibungen und Spiel-Credentials

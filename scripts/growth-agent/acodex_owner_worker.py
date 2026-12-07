@@ -73,6 +73,26 @@ def prepare_state():
         os.close(fd)
 
 
+def owner_token_args(env):
+    """Use the no-refresh flag, or stable pre-refresh GH CLI 2.40..2.102.
+
+    GitHub introduced auto-refresh in 2.103. Unknown builds and modern builds
+    without the safety flag stop before reading credentials. Never retry a
+    failed token command with fewer safety options.
+    """
+    help_text = command(["gh", "auth", "token", "--help"], env=env)
+    if not all(flag in help_text for flag in ("--hostname", "--user")):
+        raise ValueError("GH_OWNER_SELECTION_UNSUPPORTED")
+    args = ["gh", "auth", "token", "--hostname", "github.com", "--user", OWNER]
+    if "--no-refresh" in help_text:
+        return [*args, "--no-refresh"]
+    version_text = command(["gh", "--version"], env=env).splitlines()[0]
+    version = re.fullmatch(r"gh version (2)\.(\d+)\.(\d+)(?: \([^\r\n]*\))?", version_text)
+    if version is None or not (2, 40, 0) <= tuple(map(int, version.groups())) < (2, 103, 0):
+        raise ValueError("GH_NO_REFRESH_BEHAVIOR_NOT_PROVEN")
+    return args
+
+
 def owner_environment(home):
     """Select stored Owner credentials explicitly; never inherit game tokens.
 
@@ -83,8 +103,7 @@ def owner_environment(home):
         raise ValueError("OWNER_HOME_NOT_PRIVATE")
     gh_env = {"PATH": audit.SAFE_PATH, "HOME": str(home), "LC_ALL": "C",
               "GH_HOST": "github.com", "GH_PROMPT_DISABLED": "1"}
-    token = command(["gh", "auth", "token", "--hostname", "github.com",
-                     "--user", OWNER, "--no-refresh"], env=gh_env)
+    token = command(owner_token_args(gh_env), env=gh_env)
     if not token or any(char.isspace() for char in token):
         raise ValueError("OWNER_TOKEN_NOT_PROVEN")
     api_env = {**gh_env, "GH_TOKEN": token}

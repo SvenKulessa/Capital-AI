@@ -55,7 +55,7 @@ class OwnerWorkerTests(unittest.TestCase):
                 worker.verify_checkout(sha)
 
     def owner_responses(self, owner=worker.OWNER, repo_id=1293009324):
-        return ["test-owner-token", json.dumps({"login": owner}),
+        return ["--hostname --user --no-refresh", "test-owner-token", json.dumps({"login": owner}),
                 json.dumps({"id": repo_id, "full_name": worker.REPO,
                             "owner": {"login": worker.OWNER}, "permissions": {"pull": True}})]
 
@@ -79,8 +79,8 @@ class OwnerWorkerTests(unittest.TestCase):
                                      "PYTHONPATH": "/untrusted", "GH_CONFIG_DIR": "/game"}), \
              patch.object(worker, "command", side_effect=self.owner_responses()) as call:
             env = worker.owner_environment(Path("/private/owner"))
-        self.assertIn("--no-refresh", call.call_args_list[0].args[0])
-        self.assertEqual(call.call_args_list[0].args[0][-2], worker.OWNER)
+        self.assertIn("--no-refresh", call.call_args_list[1].args[0])
+        self.assertEqual(call.call_args_list[1].args[0][-2], worker.OWNER)
         for invocation in call.call_args_list:
             self.assertNotIn("game-token", str(invocation))
             self.assertNotIn("test-owner-token", str(invocation.args))
@@ -93,6 +93,39 @@ class OwnerWorkerTests(unittest.TestCase):
             with patch.object(worker.audit, "metadata", return_value="VERIFIED_METADATA"), \
                  patch.object(worker, "command", side_effect=responses), self.assertRaises(ValueError):
                 worker.owner_environment(Path("/private/owner"))
+
+    def test_stable_legacy_cli_keeps_owner_binding_without_unsupported_flag(self):
+        responses = self.owner_responses()
+        responses[:1] = ["--hostname --user", "gh version 2.83.2 (2025-12-10)"]
+        with patch.object(worker.audit, "metadata", return_value="VERIFIED_METADATA"), \
+             patch.object(worker, "command", side_effect=responses) as call:
+            env = worker.owner_environment(Path("/private/owner"))
+        args = call.call_args_list[2].args[0]
+        self.assertEqual(args, ["gh", "auth", "token", "--hostname", "github.com", "--user", worker.OWNER])
+        self.assertEqual(env["GITHUB_TOKEN"], "test-owner-token")
+
+    def test_unknown_or_refresh_capable_cli_without_flag_stops_before_token_read(self):
+        versions = ["gh version 2.103.0 (2026-10-21)", "gh version 3.0.0",
+                    "gh version 2.102.1-dev", "gh version 2.39.0", "unidentified build"]
+        for version in versions:
+            with self.subTest(version=version), \
+                 patch.object(worker, "command", side_effect=["--hostname --user", version]) as call, \
+                 self.assertRaises(ValueError):
+                worker.owner_token_args({})
+            self.assertEqual(call.call_count, 2)
+
+    def test_missing_owner_selection_never_reads_active_account_token(self):
+        with patch.object(worker, "command", return_value="--hostname") as call, self.assertRaises(ValueError):
+            worker.owner_token_args({})
+        self.assertEqual(call.call_count, 1)
+
+    def test_failed_modern_token_read_is_not_retried_without_no_refresh(self):
+        with patch.object(worker.audit, "metadata", return_value="VERIFIED_METADATA"), \
+             patch.object(worker, "command", side_effect=["--hostname --user --no-refresh", ValueError("failure")]) as call, \
+             self.assertRaises(ValueError):
+            worker.owner_environment(Path("/private/owner"))
+        self.assertEqual(call.call_count, 2)
+        self.assertIn("--no-refresh", call.call_args.args[0])
 
     def test_readonly_reuses_existing_cli_without_merge_or_scheduler(self):
         with patch.object(worker.sys, "prefix", "existing-venv"), \
