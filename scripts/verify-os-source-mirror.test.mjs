@@ -169,13 +169,13 @@ test('current source lock preserves 50 actual-image binary counts without granti
 });
 
 
-test('isolated mirror collector accepts current 34/50 and historical 21/34 snapshots without publishing', () => {
+test('isolated collector shares identity validation and never evaluates upstream recipe code', () => {
   const filename = new URL('./collect_os_source_mirror.sh', import.meta.url);
   const source = readFileSync(filename, 'utf8');
   const syntax = spawnSync('bash', ['-n', filename.pathname], { encoding: 'utf8', timeout: 5000 });
   assert.equal(syntax.status, 0, syntax.stderr);
-  assert.ok(source.includes("assert (len(lock['recipes']),len(inv['packages'])) in {(21,34),(34,50)}"));
-  assert.ok(source.includes("f\"community/{r['sourcePackage']}/APKBUILD\""));
+  assert.ok(source.includes('fetch-os-distfiles.mjs" "$LOCK" "$INVENTORY" "$MIRROR" --check'));
+  assert.ok(!source.includes('abuild fetch verify'));
   assert.ok(source.includes('archive "$commit" "' + '$' + '{recipe_path%/APKBUILD}"'));
   assert.ok(source.includes('if [[ $(id -u) -eq 0 ]]'));
   assert.ok(source.includes("data['sourceDeliveryProven']=False;data['redistributionApproved']=False"));

@@ -2,9 +2,11 @@ FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43dd
 LABEL org.opencontainers.image.source=https://github.com/SvenKulessa/Capital-AI
 # Use patched OpenSSL, zlib and libxml2 packages from stable Alpine 3.24.
 # One crypto-base layer supplies build, production-deps and runtime; no edge repositories.
-# Fail closed when patched OpenSSL or libxml2 (including CVE-2026-11979) is unavailable.
-RUN apk add --no-cache 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' 'zlib>=1.4-r0' 'libxml2>=2.13.9-r5' \
-    && apk info -v zlib libcrypto3 libssl3 libxml2
+# Fail closed when stable Alpine patches for CVE-2026-124709 / CVE-2026-107493 or CVE-2026-11979 are unavailable.
+# CVE-2026-140044: enforce the stable Alpine BusyBox package-family security floor.
+RUN apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' 'zlib>=1.4-r0' 'libxml2>=2.13.9-r5' \
+    'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
+    && apk info -v zlib libcrypto3 libssl3 libxml2 busybox busybox-binsh ssl_client
 
 FROM crypto-base AS build
 WORKDIR /app
@@ -67,6 +69,7 @@ COPY CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json ./CAPITAL-AI-GRO
 COPY CAPITAL-AI-PLATFORM/badge.svg ./CAPITAL-AI-PLATFORM/badge.svg
 COPY contracts ./contracts
 COPY packages/benchmark-core ./packages/benchmark-core
+COPY packages/eif-product ./packages/eif-product
 COPY apps/cads-github-app/marketplace-plans.production.json apps/cads-github-app/github-app-registration.production.example.json ./apps/cads-github-app/
 COPY documentary/evidence ./documentary/evidence
 COPY generated/documentary ./generated/documentary
@@ -104,6 +107,8 @@ COPY server/render-owner-dashboard.mjs server/render-owner-dashboard.test.mjs ./
 COPY server/openai-provider.mjs server/openai-provider.test.mjs server/growth-owner-evidence-api.mjs server/growth-owner-evidence-archive.mjs server/growth-owner-evidence-archive.test.mjs server/growth-owner-engine-readback.mjs server/growth-owner-engine-readback.test.mjs server/growth-provider-read.mjs server/growth-gsc-readback.mjs ./server/
 COPY scripts/growth/owner-engine-snapshot.mjs ./scripts/growth/
 COPY scripts/growth-agent/auto_loop.py ./scripts/growth-agent/auto_loop.py
+# Offline SWE-task metrics CLI exercised by the existing npm test suite.
+COPY scripts/swe-task-metrics.mjs ./scripts/swe-task-metrics.mjs
 COPY server/evidence-dashboard-readback.mjs server/acodex-p1-v2-archive.mjs server/evidence-dashboard-readback.test.mjs ./server/
 COPY server/google-analytics-mcp.mjs server/google-analytics-readback.mjs server/google-analytics-readback.test.mjs server/tinyfish-owner-readback.mjs ./server/
 COPY server/growth-ai-gateway.ts server/growth-ai-gateway.test.ts ./server/
@@ -140,8 +145,10 @@ COPY scripts/generate-jaja-3d.mjs ./scripts/generate-jaja-3d.mjs
 COPY scripts/export-mail-templates.mjs scripts/mail-templates.test.mjs ./scripts/
 COPY scripts/branding-assets.test.mjs scripts/license-evidence.mjs scripts/license-evidence.test.mjs scripts/social-tool-license-evidence.test.mjs scripts/validate-social-tool-license-evidence.mjs scripts/frontend-security.test.mjs scripts/product-accessibility-browser.mjs scripts/verify-browser-boundary.mjs scripts/validate-frontend-boundaries.mjs scripts/validate-contract-suites.mjs scripts/validate-growth-contracts.mjs scripts/validate-evidence-hardening.mjs scripts/generate-documentary.mjs scripts/benchmark-scoring-capacity.mjs ./scripts/
 COPY scripts/media ./scripts/media
+COPY scripts/growth/visual-export.mjs scripts/growth/visual-export-integration.test.mjs ./scripts/growth/
 COPY scripts/growth/growth-intelligence-image-drafts.mjs scripts/growth/growth-intelligence-image-drafts.test.mjs scripts/growth/growth-intelligence-drafts.mjs scripts/growth/growth-intelligence-drafts.test.mjs scripts/growth/next-round-planner.mjs scripts/growth/next-round-planner.test.mjs ./scripts/growth/
 COPY scripts/growth/product-channel-intelligence.mjs scripts/growth/product-channel-intelligence.test.mjs scripts/growth/product-market-research.mjs scripts/growth/product-market-research.test.mjs ./scripts/growth/
+COPY scripts/growth/adaptive-product-lifecycle.mjs scripts/growth/adaptive-product-lifecycle.test.mjs ./scripts/growth/
 COPY docs/product/MONETIZABLE-PRODUCT-REGISTRY.md ./docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
 # Offline branded-context drafts and tests (alongside canonical Growth image drafts).
 COPY scripts/growth/brand-kit-graph-drafts.mjs scripts/growth/brand-kit-graph-drafts.test.mjs ./scripts/growth/
@@ -193,7 +200,7 @@ COPY scripts/independent-review-manifest.mjs scripts/independent-review-manifest
 # The root npm test suite includes picomatch runtime isolation checks in this build stage.
 COPY scripts/picomatch-runtime-isolation.test.mjs ./scripts/
 COPY scripts/social-hub-navigation.test.mjs ./scripts/
-RUN --network=none node --test server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs \
+RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mjs server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs \
     && node --test src/components/buddyFrontendPrompt.test.mjs scripts/daily-dependency-watch.test.mjs scripts/static-legal-routes.test.mjs server/google-analytics-readback.test.mjs server/evidence-dashboard-readback.test.mjs server/repository-tool-catalog.test.mjs server/tool-update-discovery.test.mjs server/tool-catalog-assessment.test.mjs \
     && node --test scripts/mail-templates.test.mjs server/mta-sts.test.mjs server/well-known.test.mjs server/auth-security.test.mjs server/account-avatar.test.mjs scripts/supabase-auth-config.test.mjs scripts/seo-content-manifest.test.mjs scripts/seo-source-provenance-drift.test.mjs \
     && node --test scripts/seo-production-readback.test.mjs \
@@ -220,6 +227,14 @@ COPY deploy/runtime/package.json deploy/runtime/package-lock.json ./
 RUN npm ci --omit=dev --include=optional --ignore-scripts --no-audit --no-fund \
     && node --input-type=module -e "import sharp from 'sharp'; const raw=await sharp({create:{width:1,height:1,channels:4,background:'#000000'}}).png().toBuffer(); if(!raw.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'))) process.exit(1)" \
     && rm -rf /root/.npm
+# Exercise the exact existing runtime pin, without a new dependency or required check.
+COPY scripts/growth/visual-export.mjs scripts/growth/visual-export.test.mjs ./scripts/growth/
+RUN node --test scripts/growth/visual-export.test.mjs
+
+# Reuse the existing build source and development dependencies read-only; the runtime Sharp pin remains local to this stage.
+WORKDIR /app
+RUN --network=none --mount=from=build,source=/app,target=/app,ro NODE_PATH=/runtime/node_modules node --import tsx --test scripts/growth/visual-export-integration.test.mjs
+WORKDIR /runtime
 
 FROM crypto-base AS runtime
 ENV NODE_ENV=production PORT=10000

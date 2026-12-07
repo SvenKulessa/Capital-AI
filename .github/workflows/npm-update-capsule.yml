@@ -108,12 +108,21 @@ jobs:
           writeFileSync('security-reports/npm-update/direct-integrity-readback.json',JSON.stringify(evidence,null,2)+'\n');
           NODE
 
+      - name: Lockfile und Lizenznachweise früh abgleichen
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test scripts/nodemailer-lock-evidence.test.mjs
+          node scripts/nodemailer-lock-evidence.mjs
+          node --test --test-name-pattern='inventory must match lockfiles' scripts/verify-release-readiness.test.mjs
+
       - name: Installations- und Funktionsprüfung
         shell: bash
         run: |
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
           npm ci --prefix deploy/runtime --ignore-scripts --no-audit --no-fund
+          node scripts/nodemailer-lock-evidence.mjs --installed
           npm run lint
           npm test
           npm run build

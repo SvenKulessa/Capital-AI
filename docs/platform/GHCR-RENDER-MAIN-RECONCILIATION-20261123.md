@@ -435,3 +435,21 @@ offline engineering evidence, not the currently selected deployment goal.
 negative test on the existing Draft PR branch. No change to `main`,
 the Render service, package registry, rights ledger, provider credentials,
 customer records, checkout or billing.
+# 2026-12-07 — Main reconciliation and data-only source recovery
+
+Main observed at `808442e9846ee0fec5f03c904776a07d1651905d`; previous PR head `ce1bb36f3f115c6eadafd6ecf8b51ce457ef8ded`. The integration conflict in the Docker Security Gate test list is resolved by retaining both the native/font/coverage tests and the current detached-rights tests. The current Main's REST Owner-signature reader and publishing gates are preserved.
+
+The source collector previously invoked `abuild fetch verify`, which can evaluate upstream APKBUILD shell code. Collection now uses the existing checksum/recipe parser and image/inventory reconciler, reads declared files as data and fetches only named official mirrors plus the previously verified GNU/Debian renamed inputs. A successful transfer with a wrong SHA512 aborts before fallback or persistence. Existing valid bytes are reused. The independent whole-mirror verifier still runs after collection. This change creates no source-delivery or redistribution approval.
+
+Local validation includes 60 passing focused tests for the source collector, recipe verifier, detached rights, cutover plan, runtime license coverage, font provenance, native linkage, UnRAR inspection and ELF parser. The source checks include reuse, altered hashes, changed recipes, unsafe output paths and a fixture proving recipe hooks are never executed. Current pipeline results must be read at the new PR head after push; older green checks do not attest this reconciliation.
+
+| Held action or result | Concrete unresolved cause | Resolution evidence | Responsible scope |
+| --- | --- | --- | --- |
+| Merge of #913 | Existing explicit DRAFT_ONLY / no-merge Owner instruction | Actual scoped release of that hold plus current rules/reviews/CI | Owner / normal merge rules |
+| Registry publication | Exact current-SHA rights tag, legal/source/recipient evidence remain open | Real Owner signature and completed actual rights evidence | Owner / TRUST |
+| GHCR Render cutover | Current registry candidate, attestations, provider digest and rollback chain unproven | Existing digest-bound publishing/handoff and actual provider readback | PLATFORM / TRUST |
+| Current image native and notice evidence | Older reports were bound to older image identities | New image-bound readbacks inside existing Docker Security Gate | PLATFORM |
+| Private persistence and recipient access | Existing authenticated private writer and actual delivery receipts unavailable here | Authorized create-only transfer and independent byte readback; recipient-scoped source access | Existing storage host / Owner |
+
+No manual workflow dispatch, deployment, registry push, Owner signature or provider mutation is introduced. Historical receipts remain historical. The PR stays draft and its cutover HOLD remains binding. Reverting the reconciliation commit on this feature branch returns to the previous PR state without changing the existing production service.
+

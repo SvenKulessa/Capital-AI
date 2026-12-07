@@ -46,7 +46,9 @@ These calculations assume stable user count across horizon (not cohorts), no chu
 
 Input `marketSizing` stores the selected `BOTTOM_UP`, `TOP_DOWN` or `UNKNOWN` method, a 12-month reference period, estimated addressable customer denominator, assumed penetration percentage, and an evidence reference. `UNKNOWN` requires all numeric fields to be null. The only derived count is `addressableCustomers × penetrationPercent / 100` labelled `HYPOTHESIS_NOT_VERIFIED`, never observed TAM/SAM/SOM or a causal conversion estimate. No public revenue, product penetration or paid campaign decision may be justified by that count alone.
 
-## DeviceCare-KI pilot
+## PocketDefend pilot
+
+Owner-approved product display name (2026-11-27): **PocketDefend**. Keep `devicecare-ki` as the stable internal product ID and existing source repository URL until a separately verified compatible migration. Do not rename evidence keys, tenant identifiers, billing IDs, routes or historical records. The new brand is not proof of commercial readiness.
 
 Use `productId=devicecare-ki` and a **fresh verified GitHub source commit SHA** from `SvenKulessa/DeviceCare-KI`. A `SOURCE_RECORDED` capability permits a draft claim only; it does **not** prove its truth. Limit public-facing conceptual positioning to manually initiated, local, data-minimizing Android diagnostic features where source/test evidence is independently available. Do **not** claim proven malware protection, always-on detection, Play Store production availability, Play Integrity approval, medical/security effectiveness, or actual sales.
 
@@ -65,3 +67,8 @@ The n8n proposal is **internal orchestration only**; evaluate n8n's license and 
 ## Rollback
 
 Remove the new opportunity modules/tests and the minimal test-script wiring via a revert. No database, external resources, secrets or publishing state have changed. The existing Content Engine and social publishing adapter remain unaffected.
+
+
+## Distribution Opportunity Score @1 — 2026-11-28
+
+`evaluateDistributionOpportunity` in the existing opportunity module implements the seven owner-proposed weights (20/15/15/15/15/10/10). Inputs are explicitly source-recorded hypotheses or NOT_PROVEN; unknown criteria must be null and have no evidence reference. Full score is null until coverage reaches 100%, with separate weighted observed points and provisional covered score. No automatic ranking based solely on partial coverage. Rights, security and authorization are hard commercial gates: BLOCKED dominates, unknown yields HOLD, even complete source-recorded claims remain REVIEW_REQUIRED. No caller-supplied evidence is authenticated by this pure function; no publication, sales or spend authority. Existing CADS, product opportunity @1 and finance scenario math remain unchanged. Test fixtures are synthetic; actual product demand, security, legal rights and conversion remain unproven.

@@ -5,6 +5,8 @@ on:
     paths:
       - .github/workflows/trust-os-source-mirror.yml
       - scripts/collect_os_source_mirror.sh
+      - scripts/fetch-os-distfiles.mjs
+      - scripts/fetch-os-distfiles.test.mjs
       - docs/security/evidence/os-aports-recipe-lock-1b7ee312-20261113.json
       - docs/security/evidence/os-aports-recipe-lock-fa706af9-20261122.json
       - scripts/verify-os-source-mirror.mjs
@@ -57,8 +59,8 @@ jobs:
           set -euo pipefail
           cat > "$RUNNER_TEMP/SourceRunner.Dockerfile" <<'DOCKERFILE'
           FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
-          RUN apk add --no-cache alpine-sdk bash git python3 curl tar \
-              && adduser -D -u 10001 auditor && addgroup auditor abuild
+          RUN apk add --no-cache bash git python3 curl tar \
+              && adduser -D -u 10001 auditor
           USER auditor
           WORKDIR /work
           DOCKERFILE
