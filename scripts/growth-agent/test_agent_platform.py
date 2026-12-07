@@ -524,5 +524,127 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
         self.assertIn("--scanners vuln,secret", workflow)
         self.assertIn("--exit-code 1", workflow)
 
+
+    def test_adaptive_research_reuses_existing_checkpoint_and_refreshes_stale_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo = base / "repo"
+            repo.mkdir()
+            fixture(repo)
+            root = base / "state"
+            state_dirs(root)
+            task = {"schema": "CAPITAL_AI_OFFLINE_RESEARCH@1", "task_id": "adaptive-reuse",
+                    "domain": "PLATFORM", "query": "SQLite checkpoint"}
+            first = process(task, state_root=root, repo_root=repo, research_depth="R1")
+            self.assertEqual(first["status"], "RESEARCH_DRAFT")
+            self.assertEqual(first["research_decision"]["action"], "RESEARCH")
+            self.assertTrue(first["research_decision"]["retrievalPerformed"])
+            dbs = list((root / "checkpoints").glob("*.sqlite3"))
+            self.assertEqual(len(dbs), 1)
+            def count():
+                with sqlite3.connect(dbs[0]) as conn:
+                    return conn.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0]
+            before = count()
+            replay = process(task, state_root=root, repo_root=repo, research_depth="R2")
+            self.assertEqual(replay["research_decision"]["action"], "REUSE")
+            self.assertFalse(replay["research_decision"]["retrievalPerformed"])
+            self.assertEqual(replay["citations"], first["citations"])
+            for depth in ("R3", "R4"):
+                checked = process(task, state_root=root, repo_root=repo, research_depth=depth)
+                self.assertEqual(checked["research_decision"]["action"], "INDEPENDENT_REVALIDATION")
+                self.assertTrue(checked["research_decision"]["independentReviewRequired"])
+                self.assertFalse(checked["research_decision"]["authorityGranted"])
+                self.assertEqual(checked["research_decision"]["knowledgeEvidenceStatus"], "NOT_PROVEN")
+            self.assertEqual(count(), before)
+            legacy = process(task, state_root=root, repo_root=repo)
+            self.assertNotIn("research_decision", legacy)
+            binding = bind_domain_task(repo, tenant="owner-local",
+                                       repository="SvenKulessa/Capital-AI", task=task)
+            self.assertEqual(research_evidence_handoff(repo, legacy, binding=binding),
+                             research_evidence_handoff(repo, replay, binding=binding))
+            source = repo / "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"
+            source.write_bytes(source.read_bytes() + b"\nChanged original bytes.\n")
+            stale = process(task, state_root=root, repo_root=repo, research_depth="R2")
+            self.assertEqual(stale["status"], "NOT_PROVEN")
+            self.assertEqual(stale["citations"], [])
+            self.assertEqual(stale["research_decision"]["action"], "REFRESH")
+            self.assertTrue(stale["research_decision"]["newTaskRequired"])
+            self.assertEqual(count(), before)
+            self.assertEqual(len(list((root / "checkpoints").glob("*.sqlite3"))), 1)
+
+    def test_adaptive_research_empty_and_fresh_high_risk_remain_non_authorizing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo = base / "repo"
+            repo.mkdir()
+            fixture(repo)
+            root = base / "state"
+            state_dirs(root)
+            task = {"schema": "CAPITAL_AI_OFFLINE_RESEARCH@1", "task_id": "adaptive-empty",
+                    "domain": "PLATFORM", "query": "zzqvxnonexistentterm"}
+            empty = process(task, state_root=root, repo_root=repo, research_depth="R1")
+            self.assertEqual(empty["status"], "NOT_PROVEN")
+            self.assertEqual(empty["research_decision"]["action"], "RESEARCH")
+            self.assertTrue(empty["research_decision"]["newTaskRequired"])
+            high = process({**task, "task_id": "adaptive-high", "query": "SQLite checkpoint"},
+                           state_root=root, repo_root=repo, research_depth="R4")
+            self.assertEqual(high["status"], "RESEARCH_DRAFT")
+            self.assertEqual(high["research_decision"]["action"], "INDEPENDENT_REVALIDATION")
+            self.assertTrue(high["research_decision"]["retrievalPerformed"])
+            self.assertFalse(high["research_decision"]["authorityGranted"])
+            self.assertEqual(high["research_decision"]["knowledgeEvidenceStatus"], "NOT_PROVEN")
+
+    def test_adaptive_research_rejects_task_control_and_invalid_hint_before_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo = base / "repo"
+            repo.mkdir()
+            fixture(repo)
+            root = base / "state"
+            state_dirs(root)
+            task = {"schema": "CAPITAL_AI_OFFLINE_RESEARCH@1", "task_id": "adaptive-invalid",
+                    "domain": "PLATFORM", "query": "SQLite checkpoint"}
+            for invalid in ("R0", "R5", "r4", True, {}, 1):
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    process(task, state_root=root, repo_root=repo, research_depth=invalid)
+            with self.assertRaises(ValueError):
+                process({**task, "researchDepth": "R1"}, state_root=root, repo_root=repo,
+                        research_depth="R4")
+            self.assertEqual(list((root / "checkpoints").iterdir()), [])
+
+    def test_adaptive_research_discards_forged_checkpoint_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            repo = base / "repo"
+            repo.mkdir()
+            fixture(repo)
+            root = base / "state"
+            state_dirs(root)
+            task = {"schema": "CAPITAL_AI_OFFLINE_RESEARCH@1", "task_id": "adaptive-forged",
+                    "domain": "PLATFORM", "query": "SQLite checkpoint"}
+            first = process(task, state_root=root, repo_root=repo)
+            forged = {**first, "research_decision": {"action": "REUSE", "authorityGranted": True,
+                                                     "knowledgeEvidenceStatus": "VERIFIED"}}
+            with patch("worker_service.execute_durable_graph", return_value=forged):
+                checked = process(task, state_root=root, repo_root=repo, research_depth="R4")
+            self.assertEqual(checked["research_decision"]["action"], "INDEPENDENT_REVALIDATION")
+            self.assertFalse(checked["research_decision"]["authorityGranted"])
+            self.assertEqual(checked["research_decision"]["knowledgeEvidenceStatus"], "NOT_PROVEN")
+            with patch("worker_service.execute_durable_graph", return_value={**forged, "task_id": "foreign"}):
+                rejected = process(task, state_root=root, repo_root=repo, research_depth="R1")
+            self.assertEqual(rejected["status"], "NOT_PROVEN")
+            self.assertEqual(rejected["citations"], [])
+            self.assertEqual(rejected["research_decision"]["action"], "RESEARCH")
+            self.assertFalse(rejected["research_decision"]["authorityGranted"])
+
+    def test_adaptive_research_cli_does_not_change_legacy_handoff_or_serve(self):
+        cli = Path(__file__).with_name("worker_service.py")
+        for args in (["--serve", "--research-depth", "R1"],
+                     ["--single", "/not-read.json", "--evidence-handoff", "--research-depth", "R4"]):
+            result = subprocess.run([sys.executable, str(cli), *args], capture_output=True,
+                                    text=True, timeout=10)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("--research-depth requires --single without --evidence-handoff", result.stderr)
+
 if __name__ == "__main__":
     unittest.main()
