@@ -125,6 +125,41 @@ stoppable 30-second path, and re-reads CI before another executor invocation.
 The executor must still revalidate current authority, base/head and provider
 evidence before every side effect. No privileged executor is activated here.
 
+### Host-bound supervisor connection
+
+`TrustedReviewedPRAdapter` in `trusted_ci_round_adapter.py` binds the existing
+reader to `run_reviewed_pr.execute_reviewed_candidate`. It defaults to
+`enable_execution=False`; the original read-only bridge remains usable without
+host grants. No service, CLI flag, scheduler or production credential is created.
+
+The authenticated host adapter must explicitly inject a `TrustedHostBinding`,
+its existing scoped HTTP transport and a current `authority_reader(candidate,
+base_sha)` callback. The binding pins repository/name/ID, Linux boot ID, effective
+UID and the device/inode of the fixed `/var/lib/capital-ai-agent` root. These
+selectors alone are not authorization or proof of host provenance: never derive
+them or the callback from model output, PR text, graph state or a JSON `verified`
+field. The callback must consult actual current authorization under the verified
+root policy and provider rights. Missing, revoked or untyped authority fails closed.
+
+Before each graph callback, the binding and private directories are checked
+again, and the existing per-PR private assessment is re-read for its current
+expiry (at most 15 minutes), complete review flags and exact head/base. The
+existing `checkpoint_task_id` and `execute_durable` retain the single checkpoint
+store and repository lock. Host, rights or assessment drift before the merge
+therefore denies the effect. The existing technical review contract is retained.
+The same check is repeated at the actual SHA-bound GitHub PUT after the final
+provider reads, closing the intervening revocation/expiry window.
+This is not an additional Human Owner approval. Main deployment observation stays on
+its separate existing readback path; this bounded supervisor cycle ends at merge.
+
+Only an actual bound execution result can be recorded as MERGED/VERIFIED by
+the new adapter. WAIT is not recorded as completion. Offline fixture transports
+are used in tests; they are not live-host or provider evidence. The existing
+CLI's default remains read-only. Direct provider APIs, other hosts and external
+connectors are not retroactively fenced, and same-UID cooperating-process checks
+are not a hostile-process sandbox. Production activation and complete writer
+coverage require their own actual host/permission/readback evidence.
+
 ## Invoking on an explicitly trusted worker
 
 The entrypoint `scripts/growth-agent/run_reviewed_pr.py` defaults to read-only.

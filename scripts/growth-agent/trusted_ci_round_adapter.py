@@ -131,3 +131,47 @@ class TrustedCIReadback:
             raise ValueError("untrusted cycle result")
         # Caller owns private durable evidence; this class never writes files.
         self.record_result(candidate.pr_number, candidate.head_sha, result)
+
+
+class TrustedReviewedPRAdapter(TrustedCIReadback):
+    """Explicit host-only binding; the default remains the read-only bridge."""
+    def __init__(self, http, *, select_candidate, record_result,
+                 host_binding=None, authority_reader=None, enable_execution=False):
+        super().__init__(http, select_candidate=select_candidate, record_result=record_result)
+        from run_reviewed_pr import TrustedHostBinding
+        if enable_execution is True and (not isinstance(host_binding, TrustedHostBinding)
+                                         or not callable(authority_reader)):
+            raise ValueError("authenticated host binding and authority reader required")
+        self.host_binding, self.authority_reader = host_binding, authority_reader
+        self.enable_execution = enable_execution is True
+        self._execution_results = {}
+
+    def execute_one(self, candidate):
+        if not self.enable_execution:
+            return super().execute_one(candidate)
+        state = self.read_ci(candidate).state
+        if state == "PENDING":
+            return "WAIT"
+        if state == "FAILED":
+            return "BLOCKED"
+        if state != "READY":
+            return "NOT_PROVEN"
+        from run_reviewed_pr import execute_reviewed_candidate
+        result = execute_reviewed_candidate(candidate, http=self.http,
+                                            host_binding=self.host_binding,
+                                            authority_reader=self.authority_reader)
+        status = result.get("status")
+        if status in {"MERGED", "VERIFIED"}:
+            self._execution_results[candidate.key] = status
+        return status if status in {"MERGED", "VERIFIED", "BLOCKED", "NOT_PROVEN", "WAIT"} else "NOT_PROVEN"
+
+    def record_cycle(self, candidate, result):
+        if not self.enable_execution:
+            return super().record_cycle(candidate, result)
+        if (not isinstance(candidate, Candidate)
+                or result not in {"MERGED", "VERIFIED", "READ_ONLY_COMPLETE", "BLOCKED", "NOT_PROVEN"}):
+            raise ValueError("untrusted cycle result")
+        if result in {"MERGED", "VERIFIED"} and self._execution_results.get(candidate.key) != result:
+            raise ValueError("missing bound execution result")
+        self.record_result(candidate.pr_number, candidate.head_sha, result)
+        self._execution_results.pop(candidate.key, None)

@@ -203,6 +203,9 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         if not binding_valid(state):
             return event(state, "task_binding_denied", status="BLOCKED")
         raw = call("evidence", state)
+        kind = raw.get("failure_class")
+        if isinstance(kind, str) and kind in HARD_STOPS:
+            return event(state, "evidence_denied", evidence={}, status="BLOCKED", stop_reason=kind)
         filtered = {key: raw[key] for key in EVIDENCE_KEYS if key in raw}
         if authority.read_only:
             status = "READ_ONLY_COMPLETE" if state.get("status") == "ANALYZED" else "BLOCKED"
