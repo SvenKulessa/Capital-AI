@@ -269,13 +269,14 @@ export function buildRepositoryToolCatalog({ sourceSha, tree, pkg, lock, cargo, 
     const isWorkflow = /^\.github\/workflows\/[^/]+\.ya?ml$/.test(path);
     const isDeploy = /^deploy\/(?:Dockerfile[^/]*|render[^/]*\.ya?ml|compose[^/]*\.ya?ml)$/.test(path);
     const isGitHubApp = /^apps\/[^/]+\/server\.mjs$/.test(path);
-    if (!(isWeb || isDomainService || isPipelineTool || isBuddy || isBackend || isScript || isWorkflow || isDeploy || isGitHubApp)) continue;
+    const isProductPackage = /^packages\/(?:eif-product\/(?:index|cli|mcp|stdio)|benchmark-core\/(?:index|document-hygiene))\.mjs$/.test(path);
+    if (!(isWeb || isDomainService || isPipelineTool || isBuddy || isBackend || isScript || isWorkflow || isDeploy || isGitHubApp || isProductPackage)) continue;
     const kind = isWeb ? (/(?:Page|Dashboard|Panel|Builder|Chatbot)\.tsx$/.test(path) ? 'WEB_MODUL' : 'UI_KOMPONENTE') :
       isDomainService ? 'FRONTEND_SERVICE' : isPipelineTool ? 'PIPELINE_TOOL' : isBuddy ? 'ASSISTANT_MODULE' :
       isBackend ? 'API_MODUL' : isScript ? 'AUTOMATISIERUNG' : isWorkflow ? 'GITHUB_ACTION' :
       isDeploy ? 'DEPLOYMENT' : 'ANWENDUNG';
-    add(entry('file:' + path, displayName(path), kind, path, applicationArea(path), projectVersion,
-      'package.json (geerbte App-Version; keine Einzelversion)'));
+    add(entry('file:' + path, displayName(path), kind, path, applicationArea(path), isProductPackage?null:projectVersion,
+      isProductPackage?'First-party Paketquelle; separate Release-Version nicht nachgewiesen':'package.json (geerbte App-Version; keine Einzelversion)'));
   }
 
   for (const item of integrations) {

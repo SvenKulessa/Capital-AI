@@ -24,7 +24,7 @@ test('existing Resvg to pinned Sharp to real MediaKit receipt and responsive pre
     const report=JSON.parse(await readFile(join(dir,'visual-evidence.json'),'utf8'));
     assert.equal(report.assetCount,result.assetCount);
     for(const draft of report.drafts){
-      assert.equal(draft.sharpVersion,'0.35.5');assert.ok(draft.altText.length>0);
+      assert.equal(draft.sharpVersion,'0.35.6');assert.ok(draft.altText.length>0);
       assert.equal(draft.mediaKitReview,'REVIEW_REQUIRED');assert.equal(draft.publicPublishAllowed,false);
       const manifestPath=draft.assets[0].reference.replace(/\.svg$/,'-mediakit.json');
       const manifestBytes=await readFile(join(root,manifestPath));

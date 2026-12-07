@@ -18,7 +18,6 @@ A successful build, test or UI is not a production release. Provider rights and 
 | [CAPITAL-AI-MARKET]TRADING-FEE-REVENUE-SHARE | DRY_RUN_ONLY | — | — | Kraken Spot `AddOrder(validate=true)` ist als nicht ausführender Dry-Run vorbereitet; Live-Submit, persistente Idempotency/Audit und Revenue-Share-Abrechnung bleiben blockiert. |
 | [CAPITAL-AI-MARKET]OSS-PIPELINE-SIMULATION-ENGINE | INTEGRATED | 44% | 56% | Pipeline Builder integriert, nicht als bezahltes Paket mit SLA geschnitten. |
 | [CAPITAL-AI-PRODUCT]CADS-BENCHMARK-ENGINE | GITHUB_MARKETPLACE_BILLING_RUNTIME_IMPLEMENTED | — | — | Starter/Pro/Enterprise Paid-Marketplace-Runtime mit HMAC, GitHub-Subscription-Readback, idempotentem Supabase-Entitlement-Ledger und Cancellation-Cleanup ist implementiert. Externe GitHub-Admission, USD-Preise, echte Plan-IDs und Listing-Approval bleiben offen. |
-| [CAPITAL-AI-PRODUCT]AGENT-RACE | DRAFT_ONLY | — | — | Offline candidate; sandbox, real benchmark, VFD taxonomy, rights, demand and release evidence NOT_PROVEN. See `.agents/contracts/agent-race.json`. |
 | [CAPITAL-AI-PRODUCT]EIF | PRIVATE_DEMO_ONLY | — | — | Issue #895; offline CADS/CLI/MCP candidate. No listing, price, entitlement or publication; rights, pilot and production evidence outstanding. |
 | [CAPITAL-AI-MARKET]GHCR-DIGEST-BLUEPRINT-MARKETPLACE-APP | PLANNED | 26% | 74% | Digest-Pipeline dokumentiert, App und kommerzielle Evidence-Tiers fehlen. |
 | [CAPITAL-AI-MARKET]CPT-STAKE-TO-ACCESS | PLANNED | 24% | 76% | Tokenomics-Seite vorhanden, Stake-Gate und $CPT-Zahlung deaktiviert. |
@@ -35,6 +34,8 @@ A successful build, test or UI is not a production release. Provider rights and 
 | [CAPITAL-AI-PRODUCT]LEARNING-PORTAL | PARTIAL | 32% | 68% | Seite vorhanden, kein Curriculum-Commerce. |
 | [CAPITAL-AI-MARKET]MOBILE-SCORER-TERMINAL | PARTIAL | 31% | 69% | Server-Scorer und Mobile-Repo vorhanden, Store-Release und Billing fehlen. |
 | [CAPITAL-AI-PRODUCT]HERO-BUDDY-SUPPORT | INTEGRATED | 46% | 54% | Portal-Widget mit FAQ und Disclaimer, ohne Live-Handoff und Production-Freigabe. |
+
+**Historical game export (2026-12-06):** Agent Race was transferred to [NEXAFORGE PR2](https://github.com/SvenKulessa/NEXAFORGE/pull/2), merge `5b0e5498fc64bc88d0c29ad6a4014282a3a117f0`. It is no longer an active CAPITAL-AI product or distribution candidate. Game release, rights and production readiness remain NOT_PROVEN; this is a source-location reference only, not a publication grant.
 
 Orderbook and Market Depth stay owned by the 50-component MARKET program / Prompt 2 and are not duplicated here.
 
