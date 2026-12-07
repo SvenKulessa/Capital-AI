@@ -5,6 +5,7 @@ import test from 'node:test';
 import './chat-timing.test.mjs';
 import './chat-operations.test.mjs';
 import './chat-learning.test.mjs';
+import './chat-governance-host.test.mjs';
 import '../../contracts/governance/ruleset-reconciliation.test.mjs';
 import '../eif-product/index.test.mjs';
 import '../eif-product/handoff.test.mjs';
