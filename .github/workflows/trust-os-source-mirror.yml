@@ -9,6 +9,7 @@ on:
       - scripts/fetch-os-distfiles.test.mjs
       - docs/security/evidence/os-aports-recipe-lock-1b7ee312-20261113.json
       - docs/security/evidence/os-aports-recipe-lock-fa706af9-20261122.json
+      - docs/security/evidence/os-aports-recipe-lock-808442e9-20261207.json
       - scripts/verify-os-source-mirror.mjs
 
 permissions:
@@ -39,7 +40,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/os-mirror"
           case "$AUDIT_PR_NUMBER" in
             624) CI_RUN=43381125272; CI_ARTIFACT=docker-security-817214625057b79ca6c35babe766618ea21b7ec4 ;;
-            913) CI_RUN=44955707366; CI_ARTIFACT=docker-security-fa706af9aa698d702dc782f3f95a95c7f7572a22 ;;
+            913) CI_RUN=47752190883; CI_ARTIFACT=docker-security-808442e9846ee0fec5f03c904776a07d1651905d ;;
             *) echo 'UNAUTHORIZED_SOURCE_AUDIT_SCOPE'; exit 2 ;;
           esac
           gh run download "$CI_RUN" \
@@ -80,7 +81,7 @@ jobs:
             -v "$GITHUB_WORKSPACE:/repo:ro" \
             capital-ai-source-collector:local \
             /bin/bash /repo/scripts/collect_os_source_mirror.sh \
-              "/repo/docs/security/evidence/$(if [ "$AUDIT_PR_NUMBER" = 913 ]; then printf 'os-aports-recipe-lock-fa706af9-20261122.json'; else printf 'os-aports-recipe-lock-1b7ee312-20261113.json'; fi)" \
+              "/repo/docs/security/evidence/$(if [ "$AUDIT_PR_NUMBER" = 913 ]; then printf 'os-aports-recipe-lock-808442e9-20261207.json'; else printf 'os-aports-recipe-lock-1b7ee312-20261113.json'; fi)" \
               /work/os-source-inventory.json /work/mirror /work/reports
       - name: Hand back private report to unprivileged host upload
         if: always()
