@@ -358,5 +358,204 @@ class HygieneLifecycleTests(unittest.TestCase):
                 observer("final", task)
 
 
+class PolicyDecisionReceiptTests(unittest.TestCase):
+    def test_persistent_receipt_replay_and_scope(self):
+        import sqlite3
+        import uuid
+        receipt = dict(schema="CAPITAL_AI_OWNER_DECISION_RECEIPT@1", requestId=str(uuid.uuid4()),
+                       repository="SvenKulessa/Capital-AI", taskId="policy-test", pr=1049,
+                       head=SHA_HEAD, main=SHA_MAIN, sourceDigest="d"*64,
+                       issuedAt=100, expiresAt=200, decisions=[{"id":"SSR_INITIAL_TIME","option":"CHECK_HYDRATION"}],
+                       authority="DOCUMENTATION_ONLY", executionAllowed=False)
+        context = {k:receipt[k] for k in ("repository","taskId","pr","head","main","sourceDigest")}
+        context.update(owner_authenticated=True, allowed_options={"SSR_INITIAL_TIME":["CHECK_HYDRATION","DEFER"]})
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory)/"test.sqlite3")
+            for expected in ("RECORDED_DOCUMENTATION","DUPLICATE_DOCUMENTATION"):
+                with sqlite3.connect(path) as conn:
+                    result = loop.record_policy_decision(conn,receipt,context=context,task_id="policy-test",now=150)
+                    self.assertEqual(result["status"],expected)
+                    self.assertIs(result["executionAllowed"],False)
+            with sqlite3.connect(path) as conn:
+                for bad, ctx, now in [
+                    (dict(receipt,executionAllowed=True),context,150),
+                    (receipt,dict(context,owner_authenticated=False),150),
+                    (receipt,dict(context,head=SHA_MERGE),150),
+                    (receipt,context,201),
+                    (dict(receipt,decisions=[{"id":"SSR_INITIAL_TIME","option":"MERGE"}]),context,150),
+                    (dict(receipt,decisions=[{"id":"SSR_INITIAL_TIME","option":"DEFER"}]),context,150),
+                ]:
+                    with self.assertRaises(ValueError):
+                        loop.record_policy_decision(conn,bad,context=ctx,task_id="policy-test",now=now)
+                self.assertEqual(conn.execute("SELECT count(*) FROM policy_decision_receipts").fetchone()[0],1)
+
+class PolicyResumeReadbackTests(unittest.TestCase):
+    def test_readback_is_advisory_and_drift_fails_closed(self):
+        ctx = dict(repository="SvenKulessa/Capital-AI",pr=1049,head=SHA_HEAD,main=SHA_MAIN)
+        result = dict(ctx,status="SOURCE_CORRELATED",authority="ADVISORY_ONLY",executionAllowed=False,rulesDigest="d"*64,quality="NOT_PROVEN")
+        self.assertEqual(loop.correlate_resume_policy(ctx,lambda _:result)["status"],"SOURCE_CORRELATED")
+        self.assertEqual(loop.correlate_resume_policy(ctx,lambda _:dict(result,head=SHA_MERGE))["status"],"NOT_PROVEN")
+        self.assertEqual(loop.correlate_resume_policy(ctx,lambda _:dict(result,executionAllowed=True))["status"],"NOT_PROVEN")
+        self.assertIsNone(loop.correlate_resume_policy(ctx,None))
+
+
+class PolicyRecoveryTests(unittest.TestCase):
+    def test_lost_response_retry_across_connections_and_host_lock(self):
+        import sqlite3
+        import uuid
+        receipt = dict(schema="CAPITAL_AI_OWNER_DECISION_RECEIPT@1",requestId=str(uuid.uuid4()),
+                       repository="SvenKulessa/Capital-AI",taskId="policy-test",pr=1049,
+                       head=SHA_HEAD,main=SHA_MAIN,sourceDigest="d"*64,issuedAt=100,expiresAt=400,
+                       decisions=[{"id":"SSR_INITIAL_TIME","option":"CHECK_HYDRATION"}],
+                       authority="DOCUMENTATION_ONLY",executionAllowed=False)
+        ctx = {k:receipt[k] for k in ("repository","taskId","pr","head","main","sourceDigest")}
+        ctx.update(owner_authenticated=True,allowed_options={"SSR_INITIAL_TIME":["CHECK_HYDRATION","DEFER"]})
+        with tempfile.TemporaryDirectory() as d:
+            path = str(Path(d)/"state.sqlite3")
+            fd=os.open(path,os.O_CREAT|os.O_RDWR,0o600);os.close(fd)
+            original=loop.record_policy_on_host(path,receipt,context=ctx,now=101)
+            retry=dict(receipt,issuedAt=500,expiresAt=800)
+            recovered=loop.record_policy_on_host(path,retry,context=ctx,now=501)
+            self.assertEqual(recovered["status"],"DUPLICATE_DOCUMENTATION")
+            self.assertEqual(recovered["digest"],original["digest"])
+            self.assertEqual(recovered["receipt"],receipt)
+            with self.assertRaises(ValueError):
+                loop.record_policy_on_host(path,dict(retry,decisions=[{"id":"SSR_INITIAL_TIME","option":"DEFER"}]),context=ctx,now=501)
+            with self.assertRaises(ValueError):
+                loop.record_policy_on_host(path,retry,context=dict(ctx,owner_authenticated=False),now=501)
+            with sqlite3.connect(path) as conn:
+                self.assertEqual(conn.execute("SELECT count(*) FROM policy_decision_receipts").fetchone()[0],1)
+
+    def test_resume_evidence_history_deduplicates_and_preserves_drift(self):
+        import sqlite3
+        ctx=dict(repository="SvenKulessa/Capital-AI",pr=1049,head=SHA_HEAD,main=SHA_MAIN)
+        result=dict(ctx,status="SOURCE_CORRELATED",authority="ADVISORY_ONLY",executionAllowed=False,rulesDigest="d"*64,quality="NOT_PROVEN")
+        with tempfile.TemporaryDirectory() as d:
+            path=str(Path(d)/"state.sqlite3")
+            with sqlite3.connect(path) as conn:
+                a=loop.persist_resume_policy(conn,"task",result)
+            with sqlite3.connect(path) as conn:
+                b=loop.persist_resume_policy(conn,"task",result)
+                self.assertEqual(a["digest"],b["digest"])
+                self.assertEqual(b["status"],"DUPLICATE_DOCUMENTATION")
+                self.assertIsNone(loop.persist_resume_policy(conn,"task",{"status":"NOT_PROVEN","executionAllowed":False}))
+                loop.persist_resume_policy(conn,"task",dict(result,rulesDigest="e"*64))
+                with self.assertRaises(ValueError):
+                    loop.persist_resume_policy(conn,"task",dict(result,executionAllowed=True))
+                self.assertEqual(conn.execute("SELECT count(*) FROM policy_resume_history").fetchone()[0],2)
+
+
+class PolicyDurableIntegrationTests(unittest.TestCase):
+    def test_resume_keeps_sync_checkpoint_and_raw_improvement_observer(self):
+        import sqlite3
+        from langgraph.checkpoint.sqlite import SqliteSaver
+        task = "policy-resume"
+        ctx = dict(repository="SvenKulessa/Capital-AI", taskId=task, pr=1049,
+                   head=SHA_HEAD, main=SHA_MAIN)
+        advisory = dict(repository=ctx["repository"], pr=ctx["pr"], head=SHA_HEAD,
+                        main=SHA_MAIN, status="SOURCE_CORRELATED", authority="ADVISORY_ONLY",
+                        executionAllowed=False, rulesDigest="d"*64, quality="NOT_PROVEN")
+        auth = loop.Authority(allow_changes=True, allow_merge=True)
+        actions = Adapter()
+        observed = []
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d) / "state.sqlite3")
+            conn = sqlite3.connect(db, check_same_thread=False)
+            try:
+                graph = loop.build_graph(actions, auth, checkpointer=SqliteSaver(conn),
+                                         interrupt_after=["test"])
+                config = {"configurable": {"thread_id": task}, "recursion_limit": 24}
+                graph.invoke({"task_id": task, "attempts": 0, "history": []}, config,
+                             durability="sync")
+                self.assertTrue(graph.get_state(config).next)
+            finally:
+                conn.close()
+            os.chmod(db, 0o600)
+            def observer(state):
+                observed.append(state)
+                return {"status": "RECORDED", "cycle_id": None}
+            result = loop.execute_durable(actions, auth, task, db,
+                                          improvement_observer=observer,
+                                          policy_context=ctx,
+                                          policy_readback=lambda _: advisory)
+            self.assertEqual(result["status"], "MERGED")
+            self.assertEqual(actions.calls.count("merge"), 1)
+            self.assertEqual(result["improvement_handoff"]["status"], "RECORDED")
+            self.assertEqual(result["policy_resume_receipt"]["status"], "RECORDED_DOCUMENTATION")
+            self.assertEqual(len(observed), 1)
+            self.assertNotIn("policy_resume_evidence", observed[0])
+            self.assertNotIn("policy_resume_receipt", observed[0])
+            with sqlite3.connect(db) as conn:
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM policy_resume_history").fetchone()[0], 1)
+            resumed = loop.execute_durable(actions, auth, task, db,
+                                           policy_context=ctx,
+                                           policy_readback=lambda _: self.fail("completed replay"))
+            self.assertEqual(resumed["status"], "MERGED")
+            self.assertEqual(actions.calls.count("merge"), 1)
+            self.assertNotIn("policy_resume_evidence", resumed)
+
+
+    def test_policy_write_is_not_allowed_in_read_only_execution(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "state.sqlite3"
+            with self.assertRaisesRegex(ValueError, "policy documentation write not authorized"):
+                loop.execute_durable(Adapter(), loop.Authority(read_only=True),
+                                     "policy-denied", str(path), policy_receipt={})
+            self.assertFalse(path.exists())
+
+
+
+class GuardrailBoundaryTests(unittest.TestCase):
+    def test_repair_budget_rejects_three_and_non_integer(self):
+        for value in (3, True, 1.5):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                loop.Authority(max_repairs=value)
+
+    def test_adapter_nested_input_and_output_are_isolated(self):
+        a = Adapter()
+        original = valid_evidence()
+        def evidence(state):
+            return original
+        def merge(state):
+            state["evidence"]["checks"]["Docker Security Gate"] = "failure"
+            original["checks"]["Domain Governance"] = "failure"
+            return {"merged": True, "sha": SHA_MERGE,
+                    "expected_head_sha": SHA_HEAD}
+        a.evidence = evidence
+        a.merge = merge
+        result = loop.execute(a, loop.Authority(allow_changes=True, allow_merge=True),
+                              "guardrail:isolation")
+        self.assertEqual(result["status"], "MERGED")
+        self.assertEqual(result["evidence"]["checks"],
+                         {"Docker Security Gate": "success", "Domain Governance": "success"})
+
+    def test_invalid_merge_checkpoint_denies_adapter(self):
+        from langgraph.checkpoint.memory import InMemorySaver
+        for changes in ({"status": "BLOCKED"}, {"checks_passed": False},
+                        {"checks_passed": 1}, {"stop_reason": "SECURITY_STOP"}):
+            with self.subTest(changes=changes):
+                a = Adapter()
+                graph = loop.build_graph(a, loop.Authority(allow_changes=True, allow_merge=True),
+                                         checkpointer=InMemorySaver(), interrupt_after=["authorize"])
+                config = {"configurable": {"thread_id": "guardrail:merge"}}
+                graph.invoke({"task_id": "guardrail:merge", "attempts": 0, "history": []}, config)
+                updated = graph.update_state(config, changes, as_node="authorize")
+                result = graph.invoke(None, updated)
+                self.assertEqual(result["status"], "BLOCKED")
+                self.assertNotIn("merge", a.calls)
+
+    def test_invalid_implement_checkpoint_denies_adapter(self):
+        from langgraph.checkpoint.memory import InMemorySaver
+        a = Adapter()
+        graph = loop.build_graph(a, loop.Authority(allow_changes=True),
+                                 checkpointer=InMemorySaver(), interrupt_after=["analyze"])
+        config = {"configurable": {"thread_id": "guardrail:implement"}}
+        graph.invoke({"task_id": "guardrail:implement", "attempts": 0, "history": []}, config)
+        updated = graph.update_state(config, {"stop_reason": "SECURITY_STOP"}, as_node="analyze")
+        result = graph.invoke(None, updated)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertNotIn("implement", a.calls)
+
+
 if __name__ == "__main__":
     unittest.main()

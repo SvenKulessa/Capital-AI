@@ -5,6 +5,7 @@ Only explicitly injected trusted actions can cause side effects. Not a scheduler
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 import os
 import re
@@ -57,8 +58,8 @@ class Authority:
     max_repairs: int = 2
 
     def __post_init__(self):
-        if not 0 <= self.max_repairs <= 3:
-            raise ValueError("max_repairs must be between 0 and 3")
+        if type(self.max_repairs) is not int or not 0 <= self.max_repairs <= 2:
+            raise ValueError("max_repairs must be between 0 and 2")
 
 
 HARD_STOPS = frozenset({"SECURITY_STOP", "PERMISSION_STOP", "COST_STOP",
@@ -131,8 +132,8 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         if not callable(fn):
             return {}
         try:
-            outcome = fn(dict(state))
-            return outcome if isinstance(outcome, dict) else {}
+            outcome = fn(deepcopy(state))
+            return deepcopy(outcome) if isinstance(outcome, dict) else {}
         except Exception:
             # Deliberately never serialize error messages, provider payloads or secrets.
             return {}
@@ -147,7 +148,8 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         return event(state, "analyze", status="ANALYZED" if ok else "BLOCKED")
 
     def implement(state):
-        if authority.read_only or not authority.allow_changes:
+        if (authority.read_only or not authority.allow_changes
+                or state.get("status") != "ANALYZED" or state.get("stop_reason")):
             return event(state, "write_denied", status="BLOCKED")
         ok = call("implement", state).get("ok") is True
         return event(state, "implement", status="IMPLEMENTED" if ok else "BLOCKED")
@@ -212,7 +214,8 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
     def authorize(state):
         if (authority.read_only or not authority.allow_merge
                 or state.get("status") != "TESTED"
-                or not state.get("checks_passed")
+                or state.get("checks_passed") is not True
+                or state.get("stop_reason")
                 or not merge_evidence_verified(state.get("evidence"))):
             return event(state, "merge_not_authorized", status=(
                 state.get("status") if state.get("status") in {"BLOCKED", "READ_ONLY_COMPLETE", "TEST_FAILED", "NOT_PROVEN"}
@@ -222,6 +225,8 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
     def merge(state):
         # A resumed checkpoint must not inherit a revoked merge authorization.
         if (authority.read_only or not authority.allow_merge
+                or state.get("status") != "MERGE_READY"
+                or state.get("checks_passed") is not True or state.get("stop_reason")
                 or not merge_evidence_verified(state.get("evidence"))):
             return event(state, "merge_denied", status="BLOCKED")
         result = call("merge", state)
@@ -343,8 +348,164 @@ def execute(actions, authority: Authority, task_id: str, *, hygiene_observer=Non
 
 
 
+def record_policy_decision(conn, receipt, *, context, task_id, now):
+    """Trusted host only: document a decision in the private checkpoint DB.
+    No authorization, graph instruction, or automatic resume is derived from it.
+    The caller must independently authenticate the owner and current source binding.
+    """
+    import hashlib
+    import json
+    import uuid
+
+    keys = {"schema", "requestId", "repository", "taskId", "pr", "head", "main",
+            "sourceDigest", "issuedAt", "expiresAt", "decisions", "authority", "executionAllowed"}
+    if not isinstance(context, dict) or context.get("owner_authenticated") is not True:
+        raise ValueError("trusted owner context required")
+    if not isinstance(receipt, dict) or set(receipt) != keys:
+        raise ValueError("invalid decision receipt")
+    if (receipt["schema"] != "CAPITAL_AI_OWNER_DECISION_RECEIPT@1"
+            or receipt["repository"] != "SvenKulessa/Capital-AI"
+            or receipt["taskId"] != task_id or receipt["authority"] != "DOCUMENTATION_ONLY"
+            or receipt["executionAllowed"] is not False
+            or not _sha(receipt["head"]) or not _sha(receipt["main"])
+            or not isinstance(receipt["sourceDigest"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", receipt["sourceDigest"])
+            or type(receipt["pr"]) is not int or receipt["pr"] < 1
+            or any(receipt[k] != context.get(k) for k in ("repository", "taskId", "pr", "head", "main", "sourceDigest"))):
+        raise ValueError("decision binding mismatch")
+    if not isinstance(receipt["requestId"], str) or str(uuid.UUID(receipt["requestId"])) != receipt["requestId"]:
+        raise ValueError("invalid request id")
+    issued, expiry = receipt["issuedAt"], receipt["expiresAt"]
+    if any(type(v) is not int for v in (issued, expiry, now)) or not issued <= now <= expiry or not 0 < expiry-issued <= 300:
+        raise ValueError("stale decision")
+    allowed = context.get("allowed_options")
+    decisions = receipt["decisions"]
+    if not isinstance(allowed, dict) or not isinstance(decisions, list) or not 1 <= len(decisions) <= 16:
+        raise ValueError("invalid decision scope")
+    seen = set()
+    for row in decisions:
+        if not isinstance(row, dict) or set(row) != {"id", "option"}:
+            raise ValueError("invalid decision")
+        key, option = row["id"], row["option"]
+        if (not isinstance(key, str) or not re.fullmatch(r"[A-Z0-9_]{1,64}", key)
+                or not isinstance(option, str) or not re.fullmatch(r"[A-Z0-9_]{1,64}", option)
+                or key in seen or not isinstance(allowed.get(key), (list, tuple)) or option not in allowed[key]):
+            raise ValueError("unauthorized decision option")
+        seen.add(key)
+    raw = json.dumps(receipt, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    digest = hashlib.sha256(raw.encode("ascii")).hexdigest()
+    # Existing durable graph path owns the process lock. SQLite uniqueness also
+    # serializes direct trusted callers; mismatched replays fail closed.
+    with conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS policy_decision_receipts (request_id TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, payload TEXT NOT NULL)")
+        row = conn.execute("SELECT digest, payload FROM policy_decision_receipts WHERE request_id=?", (receipt["requestId"],)).fetchone()
+        if row is not None:
+            original = json.loads(row[1])
+            intent = lambda v: {k: value for k, value in v.items() if k not in ("issuedAt", "expiresAt")}
+            if (not isinstance(original, dict) or set(original) != keys
+                    or hashlib.sha256(row[1].encode("ascii")).hexdigest() != row[0]
+                    or intent(original) != intent(receipt)
+                    or type(original["issuedAt"]) is not int or type(original["expiresAt"]) is not int
+                    or original["issuedAt"] > now or not 0 < original["expiresAt"]-original["issuedAt"] <= 300):
+                raise ValueError("conflicting decision replay")
+            return {"status": "DUPLICATE_DOCUMENTATION", "digest": row[0], "receipt": original, "executionAllowed": False}
+        conn.execute("INSERT INTO policy_decision_receipts VALUES (?, ?, ?)", (receipt["requestId"], digest, raw))
+    return {"status": "RECORDED_DOCUMENTATION", "digest": digest, "receipt": receipt, "executionAllowed": False}
+
+
+def correlate_resume_policy(context, reader):
+    """Optional trusted host readback; project only bounded advisory fields."""
+    if not callable(reader):
+        return None
+    unknown = {"status": "NOT_PROVEN", "executionAllowed": False}
+    if (not isinstance(context, dict) or context.get("repository") != "SvenKulessa/Capital-AI"
+            or type(context.get("pr")) is not int or context["pr"] < 1
+            or not _sha(context.get("head")) or not _sha(context.get("main"))):
+        return unknown
+    expected = {k: context[k] for k in ("repository", "pr", "head", "main")}
+    try:
+        result = reader(dict(expected))
+        if (not isinstance(result, dict) or result.get("status") != "SOURCE_CORRELATED"
+                or result.get("authority") != "ADVISORY_ONLY" or result.get("executionAllowed") is not False
+                or any(result.get(k) != v for k,v in expected.items())
+                or not isinstance(result.get("rulesDigest"), str)
+                or not re.fullmatch(r"[0-9a-f]{64}", result["rulesDigest"])):
+            return unknown
+        quality = result.get("quality")
+        if quality not in ("NATIVE_CHECK_SUCCESS", "NATIVE_CHECK_FAILURE", "NOT_PROVEN"):
+            return unknown
+        return dict(expected, status="SOURCE_CORRELATED", rulesDigest=result["rulesDigest"],
+                    quality=quality, executionAllowed=False, authority="ADVISORY_ONLY")
+    except Exception:
+        return unknown
+
+
+def record_policy_on_host(db_path, receipt, *, context, now):
+    """Explicit local host candidate, same lock as durable graph; never runs graph."""
+    import fcntl
+    import sqlite3
+    import stat
+    from pathlib import Path
+    if not isinstance(context, dict) or context.get("owner_authenticated") is not True:
+        raise ValueError("trusted owner context required")
+    path = Path(db_path)
+    if not path.is_absolute() or path.suffix != ".sqlite3" or not path.is_file():
+        raise ValueError("existing private checkpoint required")
+    parent = path.parent.resolve(strict=True)
+    st = parent.stat()
+    if not stat.S_ISDIR(st.st_mode) or st.st_mode & 0o077 or st.st_uid != os.getuid():
+        raise ValueError("private checkpoint directory required")
+    if path.is_symlink() or path.with_name(path.name+".lock").is_symlink():
+        raise ValueError("checkpoint symlinks forbidden")
+    flags = os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+    lockfd = os.open(str(path)+".lock", flags|os.O_CREAT, 0o600)
+    try:
+        lockstat = os.fstat(lockfd)
+        if not stat.S_ISREG(lockstat.st_mode) or lockstat.st_mode & 0o077 or lockstat.st_uid != os.getuid() or lockstat.st_nlink != 1:
+            raise ValueError("invalid private lock")
+        fcntl.flock(lockfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fd = os.open(path, flags)
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_mode & 0o077 or st.st_uid != os.getuid() or st.st_nlink != 1:
+                raise ValueError("invalid private checkpoint")
+            conn = sqlite3.connect(path, timeout=5.0)
+            try:
+                return record_policy_decision(conn, receipt, context=context, task_id=context.get("taskId"), now=now)
+            finally:
+                conn.close()
+        finally:
+            os.close(fd)
+    finally:
+        os.close(lockfd)
+
+
+def persist_resume_policy(conn, task_id, evidence):
+    """Deduplicate advisory observations by task and canonical evidence."""
+    import hashlib
+    import json
+    if not isinstance(evidence, dict) or evidence.get("status") != "SOURCE_CORRELATED":
+        return None
+    if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
+        raise ValueError("invalid task")
+    if correlate_resume_policy(evidence, lambda _: evidence) != evidence:
+        raise ValueError("invalid advisory evidence")
+    raw = json.dumps(evidence, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    digest = hashlib.sha256(raw.encode("ascii")).hexdigest()
+    with conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS policy_resume_history (task_id TEXT NOT NULL, digest TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(task_id,digest))")
+        row = conn.execute("SELECT payload FROM policy_resume_history WHERE task_id=? AND digest=?", (task_id,digest)).fetchone()
+        if row is not None:
+            if row[0] != raw:
+                raise ValueError("resume evidence integrity mismatch")
+            return {"status":"DUPLICATE_DOCUMENTATION","digest":digest,"executionAllowed":False}
+        conn.execute("INSERT INTO policy_resume_history VALUES (?, ?, ?)",(task_id,digest,raw))
+    return {"status":"RECORDED_DOCUMENTATION","digest":digest,"executionAllowed":False}
+
+
 def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *,
-                    hygiene_observer=None, improvement_observer=None) -> LoopState:
+                    hygiene_observer=None, improvement_observer=None,
+                    policy_receipt=None, policy_context=None, policy_readback=None) -> LoopState:
     """Single-writer SQLite-backed LangGraph checkpoint and crash-safe continuation.
 
     A completed thread is returned without repeating actions; a pending checkpoint
@@ -359,6 +520,8 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
 
     if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
         raise ValueError("invalid task id")
+    if policy_receipt is not None and (authority.read_only or not authority.allow_changes):
+        raise ValueError("policy documentation write not authorized")
     path = Path(db_path)
     if not path.is_absolute() or path.suffix != ".sqlite3":
         raise ValueError("checkpoint path must be an absolute .sqlite3 file")
@@ -383,43 +546,63 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
             os.close(fd)
         conn = sqlite3.connect(path, check_same_thread=False, timeout=5.0)
         try:
+            if policy_receipt is not None:
+                import time
+                record_policy_decision(conn, policy_receipt, context=policy_context,
+                                       task_id=task_id, now=int(time.time()))
+            advisory = saved = None
+            def decorate(value):
+                if advisory is None:
+                    return value
+                return {**value, "policy_resume_evidence": advisory,
+                        "policy_resume_receipt": saved}
             saver = SqliteSaver(conn)
             graph = build_graph(actions, authority, checkpointer=saver, hygiene_observer=hygiene_observer)
             config = {"configurable": {"thread_id": task_id}, "recursion_limit": 24}
             snapshot = graph.get_state(config)
             if snapshot and snapshot.values:
                 # No automatic restart after a completed/blocked task.
-                result = (snapshot.values if not snapshot.next else
-                          graph.invoke(None, config, durability="sync"))
+                if not snapshot.next:
+                    result = snapshot.values
+                else:
+                    if callable(policy_readback):
+                        # Readback remains advisory, bound to the trusted task.
+                        if not isinstance(policy_context, dict) or policy_context.get("taskId") != task_id:
+                            advisory = {"status": "NOT_PROVEN", "executionAllowed": False}
+                        else:
+                            advisory = correlate_resume_policy(policy_context, policy_readback)
+                        if not authority.read_only and authority.allow_changes:
+                            saved = persist_resume_policy(conn, task_id, advisory)
+                    result = graph.invoke(None, config, durability="sync")
             else:
                 # Persist the completed superstep before another node can act.
                 # Async writes can leave a stale/terminal-looking snapshot on crash.
                 result = graph.invoke({"task_id": task_id, "attempts": 0, "history": []},
                                       config, durability="sync")
             if improvement_observer is None or authority.read_only or not authority.allow_changes:
-                return result
+                return decorate(result)
             # Re-read the durable terminal checkpoint; no WAIT/repair counts.
             # A trusted local observer may record a receipt, never grant graph authority.
             from improvement_handoff import TERMINAL
             if result.get("status") not in TERMINAL:
-                return result
+                return decorate(result)
             try:
                 import copy
                 terminal = graph.get_state(config)
                 if terminal.next or terminal.values != result:
-                    return result
+                    return decorate(result)
                 receipt = improvement_observer(copy.deepcopy(terminal.values))
                 status = receipt.get("status") if isinstance(receipt, dict) else None
                 cycle = receipt.get("cycle_id") if isinstance(receipt, dict) else None
                 if (status == "IMPROVEMENT_DUE" and isinstance(cycle, str)
                         and re.fullmatch(r"[a-f0-9]{64}", cycle)):
-                    return {**result, "improvement_handoff": {"status": status, "cycle_id": cycle}}
+                    return decorate({**result, "improvement_handoff": {"status": status, "cycle_id": cycle}})
                 if status == "RECORDED" and cycle is None:
-                    return {**result, "improvement_handoff": {"status": status, "cycle_id": None}}
+                    return decorate({**result, "improvement_handoff": {"status": status, "cycle_id": None}})
             except Exception:
                 # A completed merge cannot become a failed merge due to local learning I/O.
                 pass
-            return {**result, "improvement_handoff": {"status": "NOT_PROVEN", "cycle_id": None}}
+            return decorate({**result, "improvement_handoff": {"status": "NOT_PROVEN", "cycle_id": None}})
         finally:
             conn.close()
     finally:

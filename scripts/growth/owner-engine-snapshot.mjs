@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {projectMarketplaceCatalog} from './product-channel-intelligence.mjs';
 import {buildGrowthIntelligenceDraftBundle} from './growth-intelligence-drafts.mjs';
+import {buildPolicyReview,POLICY_REVIEW_SOURCES} from '../../packages/eif-product/policy-review.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const source=path=>readFileSync(new URL('../../'+path,import.meta.url));
 const isSha=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
@@ -33,11 +34,11 @@ export function projectOwnerEngineSnapshot({editionBytes,indexBytes,graphBytes,b
   };
 }
 export function buildOwnerEngineSnapshot(){
-  return projectOwnerEngineSnapshot({
+  return {...projectOwnerEngineSnapshot({
     editionBytes:source('src/features/home/homeEditorialEdition.json'),
     indexBytes:source('src/features/analysis/newsLifecycleIndex.json'),
     graphBytes:source('scripts/growth-agent/auto_loop.py'),
     bundle:buildGrowthIntelligenceDraftBundle()
-  });
+  }),policyReview:buildPolicyReview(Object.fromEntries(Object.entries(POLICY_REVIEW_SOURCES).map(([key,path])=>[key,source(path)])))};
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)process.stdout.write(JSON.stringify(buildOwnerEngineSnapshot())+'\n');
