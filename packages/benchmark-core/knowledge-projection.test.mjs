@@ -101,3 +101,47 @@ test('E09B1-11 Buffer subview offset and length preserved',()=>{let s=fixture(),
 test('E09B1-12 nested array accessor and sparse array fail closed',()=>{let s=fixture(),calls=0;Object.defineProperty(s.sources[p].purposes,'0',{enumerable:true,get(){calls++;return 'research';}});check(run(s),'BLOCKED','SNAPSHOT_ACCESSOR_OR_HIDDEN_FIELD');assert.equal(calls,0);s=fixture();delete s.sources[p].purposes[0];check(run(s),'BLOCKED','INVALID_SNAPSHOT_ARRAY');});
 test('E09B1-13 cyclic and excessive snapshot structure bounded',()=>{let s=fixture();s.scope.cycle=s.scope;check(run(s),'BLOCKED','SNAPSHOT_COMPLEXITY');s=fixture();s.sources[p].bytes=Buffer.alloc(180001);check(run(s),'BLOCKED','BYTE_LIMIT');});
 test('E09B1-14 static revoked and frozen valid snapshots preserve semantics',()=>{let s=fixture();s.sources[p].revoked=true;check(run(s),'DENIED','REVOKED_OR_UNKNOWN');s=fixture();Object.freeze(s.sources[p]);Object.freeze(s.scope);Object.freeze(s);check(run(s,Object.freeze({...req})),'REUSE_CANDIDATE');});
+
+// E09C: injected local fixtures exercise composition, not live IAM or license rights.
+const {createAuthenticatedKnowledgeReader}=await import('./knowledge-projection.mjs');
+function hostFixture(s=fixture()) {
+  const expiry=new Date(Date.now()+3600000).toISOString();
+  for(const entry of [s.bundle,s.handoff,...Object.values(s.records),...Object.values(s.sources),...Object.values(s.licenseTexts)]) entry.freshUntil=expiry;
+  const {authenticated:_,now:__,...scope}=s.scope;
+  const binding={...scope,actorId:'synthetic-owner',taskId:'synthetic-task',revisionDigest:h('synthetic revision')};
+  const calls={auth:0,bind:0,read:0,review:0,spdx:0};
+  const opts={
+    authorized:async()=>{calls.auth++;return true;},
+    resolveBinding:async()=>{calls.bind++;return {...binding};},
+    readSnapshot:async(_b,scope)=>{calls.read++;return {...s,scope};},
+    assessExpression:async expression=>{calls.spdx++;return {expression,status:expression==='MIT'?'REVIEW_REQUIRED':'MISSING_OR_INVALID'};},
+    reviewLicense:async({noticeRefs,...selector})=>{calls.review++;return {...selector,status:'VERIFIED',obligationsSatisfied:true,noticeTexts:Object.fromEntries(noticeRefs.map(r=>{const bytes=Buffer.from('synthetic notice');return [r,{kind:'NOTICE',bytes,digest:h(bytes),tenant:binding.tenant,repository:binding.repository,sourceSha:binding.sourceSha,revoked:false,freshUntil:expiry,redacted:true}];}))};}
+  };
+  return {s,binding,calls,opts,read:r=>createAuthenticatedKnowledgeReader(opts)(r??req)};
+}
+function noticeFixture(){let s=fixture();edit(s.records[l],x=>{x.obligations.notice=['preserve notice'];x.license.noticeRefs=['licenses/NOTICE'];});resign(s);return hostFixture(s);}
+test('E09C-01 missing host dependencies fail closed',async()=>{check(await createAuthenticatedKnowledgeReader()(req),'NOT_PROVEN','HOST_RESOLVERS_UNAVAILABLE');});
+test('E09C-02 authorization required before any resolution',async()=>{const f=hostFixture();f.opts.authorized=async()=>false;check(await f.read(),'DENIED','HOST_AUTHORIZATION_DENIED');assert.deepEqual(f.calls,{auth:0,bind:0,read:0,review:0,spdx:0});});
+test('E09C-03 missing independent binding prevents source read',async()=>{const f=hostFixture();f.opts.resolveBinding=async()=>null;check(await f.read(),'NOT_PROVEN','AUTHENTICATED_BINDING_MISSING');assert.equal(f.calls.read,0);});
+test('E09C-04 foreign repository blocked before source read',async()=>{const f=hostFixture();f.binding.repository='SvenKulessa/CAIDS';check(await f.read(),'DENIED','SCOPE_DENIED');assert.equal(f.calls.read,0);});
+test('E09C-05 snapshot cannot supply its own scope or receipt digest',async()=>{const f=hostFixture(),original=f.opts.readSnapshot;f.opts.readSnapshot=async(...a)=>{const s=await original(...a);return {...s,scope:{...s.scope,expectedBundleDigest:h('other')}};};check(await f.read(),'DENIED','HOST_SCOPE_BINDING_MISMATCH');assert.equal(f.calls.review,0);});
+test('E09C-06 reference-only positive fixture; no real rights or host implied',async()=>{const f=hostFixture();check(await f.read(),'REUSE_CANDIDATE','REFERENCE_ONLY');assert.deepEqual(f.calls,{auth:2,bind:2,read:1,review:1,spdx:1});});
+test('E09C-07 K07 required NOTICE without reference is not proven',async()=>{let s=fixture();edit(s.records[l],x=>x.obligations.notice=['preserve notice']);resign(s);const f=hostFixture(s);check(await f.read(),'NOT_PROVEN','NOTICE_EVIDENCE_MISSING');assert.equal(f.calls.review,0);});
+test('E09C-08 K08 invalid SPDX assessment never becomes permission',async()=>{let s=fixture();edit(s.records[l],x=>x.license.spdxExpression='INVALID SPDX');resign(s);const f=hostFixture(s);check(await f.read(),'NOT_PROVEN','SPDX_EXPRESSION_NOT_VALIDATED');assert.equal(f.calls.review,0);});
+test('E09C-09 K17 unreferenced license text denied',async()=>{const f=hostFixture();f.s.licenseTexts['licenses/extra']=f.s.licenseTexts['licenses/text-0.txt'];check(await f.read(),'BLOCKED','UNKNOWN_OR_MISSING_FIELD');assert.equal(f.calls.review,0);});
+test('E09C-10 missing original NOTICE denied even with positive review',async()=>{const f=noticeFixture(),review=f.opts.reviewLicense;f.opts.reviewLicense=async s=>({...await review(s),noticeTexts:{}});check(await f.read(),'BLOCKED','UNKNOWN_OR_MISSING_FIELD');});
+test('E09C-11 NOTICE bytes must match authority digest',async()=>{const f=noticeFixture(),review=f.opts.reviewLicense;f.opts.reviewLicense=async s=>{const r=await review(s);r.noticeTexts['licenses/NOTICE'].bytes=Buffer.from('tampered');return r;};check(await f.read(),'BLOCKED','NOTICE_DIGEST_MISMATCH');});
+test('E09C-12 revoked NOTICE blocked',async()=>{const f=noticeFixture(),review=f.opts.reviewLicense;f.opts.reviewLicense=async s=>{const r=await review(s);r.noticeTexts['licenses/NOTICE'].revoked=true;return r;};check(await f.read(),'DENIED','REVOKED_OR_UNKNOWN');});
+test('E09C-13 independently reviewed NOTICE fixture stays reference-only',async()=>{const f=noticeFixture();const out=await f.read();check(out,'REUSE_CANDIDATE');assert.doesNotMatch(JSON.stringify(out),/synthetic notice|synthetic-owner|synthetic-task/);});
+test('E09C-14 SPDX validity alone cannot grant rights',async()=>{const f=hostFixture();f.opts.reviewLicense=async()=>null;check(await f.read(),'NOT_PROVEN','LICENSE_REVIEW_UNAVAILABLE');});
+test('E09C-15 wrong purpose in review receipt denied',async()=>{const f=hostFixture(),review=f.opts.reviewLicense;f.opts.reviewLicense=async s=>({...await review(s),purpose:'commercial'});check(await f.read(),'DENIED','LICENSE_REVIEW_BINDING_MISMATCH');});
+test('E09C-16 authority revoked during read prevents disclosure',async()=>{const f=hostFixture();let n=0;f.opts.authorized=async()=>++n===1;check(await f.read(),'DENIED','HOST_AUTHORIZATION_DENIED');});
+test('E09C-17 changed revision during review forces refresh',async()=>{const f=hostFixture(),review=f.opts.reviewLicense;f.opts.reviewLicense=async s=>{const r=await review(s);f.binding.revisionDigest=h('revoked revision');return r;};check(await f.read(),'REVALIDATE','HOST_REVISION_CHANGED');});
+test('E09C-18 K19 changed current policy forces refresh',async()=>{const f=hostFixture(),review=f.opts.reviewLicense;f.opts.reviewLicense=async s=>{const r=await review(s);f.binding.policySha='d'.repeat(40);return r;};check(await f.read(),'REVALIDATE','HOST_REVISION_CHANGED');});
+test('E09C-19 K18 imported time cannot override host clock',async()=>{const f=hostFixture(),read=f.opts.readSnapshot;f.opts.readSnapshot=async(...a)=>{const s=await read(...a);return {...s,scope:{...s.scope,now:'2000-01-01T00:00:00.000Z'}};};check(await f.read(),'DENIED','HOST_SCOPE_BINDING_MISMATCH');});
+test('E09C-20 expired notice cannot survive final host time check',async()=>{const f=noticeFixture(),review=f.opts.reviewLicense;f.opts.reviewLicense=async s=>{const r=await review(s);r.noticeTexts['licenses/NOTICE'].freshUntil='2000-01-01T00:00:00.000Z';return r;};check(await f.read(),'REVALIDATE','STALE_EVIDENCE');});
+test('E09C-21 request TOCTOU fails closed after asynchronous resolution',async()=>{const f=hostFixture(),r={...req},read=f.opts.readSnapshot;f.opts.readSnapshot=async(...a)=>{r.maxContextBytes=1024;return read(...a);};check(await f.read(r),'BLOCKED','REQUEST_CHANGED_DURING_READ');});
+test('E09C-22 review callback cannot mutate copied source or escalate effect',async()=>{const f=hostFixture(),review=f.opts.reviewLicense;f.opts.reviewLicense=async s=>{f.s.sources[p].bytes.fill(0);return review(s);};check(await f.read(),'REUSE_CANDIDATE');});
+test('E09C-23 synchronous thenable accessor never executes',async()=>{const f=hostFixture();let calls=0;f.opts.readSnapshot=()=>Object.defineProperty({},'then',{enumerable:true,get(){calls++;throw Error('unexpected');}});check(await f.read(),'BLOCKED','SNAPSHOT_ACCESSOR_OR_HIDDEN_FIELD');assert.equal(calls,0);});
+test('E09C-24 no raw resolver errors disclosed',async()=>{const f=hostFixture();f.opts.reviewLicense=async()=>{throw Error('SYNTHETIC_SECRET_ERROR');};const out=await f.read();check(out,'NOT_PROVEN','HOST_OR_INPUT_ERROR');assert.doesNotMatch(JSON.stringify(out),/SYNTHETIC_SECRET_ERROR/);});
+test('E09C-25 native SPDX parser positive and invalid syntax',async()=>{const f=hostFixture();delete f.opts.assessExpression;check(await f.read(),'REUSE_CANDIDATE');let s=fixture();edit(s.records[l],x=>x.license.spdxExpression='INVALID SPDX');resign(s);const invalid=hostFixture(s);delete invalid.opts.assessExpression;check(await invalid.read(),'NOT_PROVEN','SPDX_EXPRESSION_NOT_VALIDATED');});

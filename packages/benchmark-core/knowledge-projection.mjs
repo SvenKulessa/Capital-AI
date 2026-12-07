@@ -203,3 +203,121 @@ export function createKnowledgeProjector({readSnapshot} = {}) {
     } catch(e) { return e instanceof Rejection?result(e.status,e.message):result('NOT_PROVEN','HOST_OR_INPUT_ERROR'); }
   };
 }
+
+// E09C: request-local host composition, never an HTTP endpoint or an authority.
+// Bind authorized to the existing owner host for this request. resolveBinding
+// MUST read the current authorized task/resource and an independent revisionDigest
+// covering grants, policy, source, revocation, claim and license review revisions.
+// readSnapshot and reviewLicense MUST be trusted original-evidence resolvers, not
+// workspace documents, caller JSON or callbacks selected by RAG. No default host.
+// The result is reference-only; actual retrieval needs its own current authorization.
+const bindingFields = ['tenant','repository','domain','purpose','sourceSha','policySha','threadId',
+  'profileSha256','profileBundleSha256','bundleRef','workPackageId','expectedBundleDigest','expectedHandoffDigest'];
+function validateBinding(raw, bundleRef) {
+  need(raw !== null && raw !== undefined,'AUTHENTICATED_BINDING_MISSING','NOT_PROVEN');
+  const b=copyPassive(raw);
+  keys(b,[...bindingFields,'actorId','taskId','revisionDigest']);
+  need(typeof b.tenant==='string' && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(b.tenant) &&
+    b.repository==='SvenKulessa/Capital-AI' && b.domain==='GROWTH' &&
+    ['research','commercial'].includes(b.purpose) && b.bundleRef===bundleRef,'SCOPE_DENIED','DENIED');
+  need(typeof b.sourceSha==='string' && sha.test(b.sourceSha) && typeof b.policySha==='string' && sha.test(b.policySha) &&
+    typeof b.threadId==='string' && /^offline-[a-f0-9]{40}$/.test(b.threadId) &&
+    typeof b.profileSha256==='string' && hex.test(b.profileSha256) &&
+    typeof b.profileBundleSha256==='string' && hex.test(b.profileBundleSha256) && text(b.workPackageId) &&
+    text(b.actorId) && b.actorId.length<=128 && text(b.taskId) && b.taskId.length<=128 &&
+    digest(b.expectedBundleDigest) && digest(b.expectedHandoffDigest) && digest(b.revisionDigest),
+    'HOST_BINDING_MISSING','NOT_PROVEN');
+  return Object.freeze(b);
+}
+const scopeAt=(b,now)=>Object.freeze({...Object.fromEntries(bindingFields.map(k=>[k,b[k]])),authenticated:true,now});
+// Default uses the existing SPDX engine, not another parser. Injection is solely
+// for trusted composition/testing; a syntax assessment is never a rights receipt.
+const assessExistingExpression=async expression=>(await import('../../shared/license-engine.mjs')).assessExpression(expression);
+// Reject synchronous accessors/proxies/thenables before awaiting. Trusted async
+// resolvers themselves must deserialize external data without invoking accessors.
+async function readHost(fn,...args) {
+  const value=fn(...args);
+  if(types.isPromise(value)) {
+    need(Object.getPrototypeOf(value)===Promise.prototype && !Object.hasOwn(value,'then') &&
+      !Object.hasOwn(value,'constructor'),'NON_PASSIVE_HOST_PROMISE');
+    return copyPassive(await value);
+  }
+  return copyPassive(value);
+}
+export function createAuthenticatedKnowledgeReader({authorized,resolveBinding,readSnapshot,reviewLicense,
+  assessExpression=assessExistingExpression}={}) {
+  const configured=[authorized,resolveBinding,readSnapshot,reviewLicense,assessExpression].every(f=>typeof f==='function');
+  return async function read(request) {
+    try {
+      const bound=copyPassive(request);
+      keys(bound,['bundleRef','query','maxContextBytes']);
+      const {bundleRef,query,maxContextBytes}=bound;
+      need(ref(bundleRef)&&typeof query==='string'&&query.length<=300&&query.isWellFormed()&&
+        Number.isInteger(maxContextBytes)&&maxContextBytes>=1024&&maxContextBytes<=8192,'INVALID_REQUEST');
+      Object.freeze(bound);
+      need(configured,'HOST_RESOLVERS_UNAVAILABLE','NOT_PROVEN');
+      need(await readHost(authorized)===true,'HOST_AUTHORIZATION_DENIED','DENIED');
+      const started=Date.now();
+      const binding=validateBinding(await readHost(resolveBinding,bundleRef),bundleRef);
+      const bindingDigest=hash(canonical(binding));
+      const scope=scopeAt(binding,new Date(started).toISOString());
+      const raw=await readHost(readSnapshot,binding,scope);
+      need(raw!==null&&raw!==undefined,'HOST_SCOPE_MISSING','NOT_PROVEN');
+      const snapshot=copyPassive(raw);
+      need(canonical(snapshot.scope)===canonical(scope),'HOST_SCOPE_BINDING_MISMATCH','DENIED');
+      const project=createKnowledgeProjector({readSnapshot:()=>snapshot});
+      // Validate original contracts/digests before asking the license authority.
+      // Neither this intermediate projection nor any source bytes leave the reader.
+      const preliminary=project(null,bound);
+      if(preliminary.status!=='REUSE_CANDIDATE') return preliminary;
+      const b=parse(snapshot.bundle.bytes);
+      const licenseRefs=b.manifest.licenseEvidenceRefs;
+      const licenses=licenseRefs.map(r=>({ref:r,record:parse(snapshot.records[r].bytes)}));
+      const textRefs=[...new Set(licenses.map(x=>x.record.license.sourceRef))];
+      keys(snapshot.licenseTexts,textRefs);
+      const notices=[];
+      for(const {ref:r,record:lic} of licenses) {
+        const expression=lic.license.spdxExpression;
+        const assessment=await readHost(assessExpression,expression);
+        need(assessment?.expression===expression && assessment.status==='REVIEW_REQUIRED',
+          'SPDX_EXPRESSION_NOT_VALIDATED','NOT_PROVEN');
+        const noticeRefs=lic.license.noticeRefs;
+        need(lic.obligations.notice.length===0||noticeRefs.length>0,'NOTICE_EVIDENCE_MISSING','NOT_PROVEN');
+        const sourceDigest=hash(snapshot.sources[lic.identity.subjectRef].bytes);
+        const selector=Object.freeze({bindingDigest,licenseDigest:b.integrity.refDigests[r],sourceDigest,
+          licenseTextDigest:lic.license.licenseTextDigest,purpose:binding.purpose,
+          obligationsDigest:hash(canonical(lic.obligations)),noticeRefs:Object.freeze([...noticeRefs])});
+        const rawReview=await readHost(reviewLicense,selector);
+        need(rawReview!==null&&rawReview!==undefined,'LICENSE_REVIEW_UNAVAILABLE','NOT_PROVEN');
+        const review=copyPassive(rawReview);
+        const receiptKeys=['bindingDigest','licenseDigest','sourceDigest','licenseTextDigest','purpose','obligationsDigest'];
+        keys(review,[...receiptKeys,'status','obligationsSatisfied','noticeTexts']);
+        need(receiptKeys.every(k=>review[k]===selector[k]),'LICENSE_REVIEW_BINDING_MISMATCH','DENIED');
+        need(review.status==='VERIFIED'&&review.obligationsSatisfied===true,'LICENSE_OBLIGATIONS_NOT_VERIFIED','NOT_PROVEN');
+        keys(review.noticeTexts,noticeRefs);
+        for(const noticeRef of noticeRefs) {
+          const n=review.noticeTexts[noticeRef];
+          keys(n,['kind','bytes','digest','tenant','repository','sourceSha','revoked','freshUntil','redacted']);
+          need(n.kind==='NOTICE'&&n.tenant===binding.tenant&&n.repository===binding.repository,'NOTICE_SCOPE_DENIED','DENIED');
+          need(n.revoked===false,'REVOKED_OR_UNKNOWN','DENIED');
+          need(n.redacted===true,'REDACTION_NOT_PROVEN','NOT_PROVEN');
+          need(n.sourceSha===binding.sourceSha&&date(n.freshUntil),'STALE_EVIDENCE','REVALIDATE');
+          need(digest(n.digest)&&hash(bytes(n.bytes))===n.digest,'NOTICE_DIGEST_MISMATCH');
+          notices.push(n.freshUntil);
+        }
+      }
+      // An authoritative resolver must revalidate current authorization and the
+      // complete revision here, not replay the previously read snapshot.
+      need(await readHost(authorized)===true,'HOST_AUTHORIZATION_DENIED','DENIED');
+      const current=validateBinding(await readHost(resolveBinding,bundleRef),bundleRef);
+      need(canonical(current)===canonical(binding),'HOST_REVISION_CHANGED','REVALIDATE');
+      const end=Date.now();
+      need(end>=started,'HOST_CLOCK_ROLLBACK','REVALIDATE');
+      need(notices.every(t=>Date.parse(t)>end),'STALE_EVIDENCE','REVALIDATE');
+      need(canonical(copyPassive(request))===canonical(bound),'REQUEST_CHANGED_DURING_READ');
+      snapshot.scope=scopeAt(current,new Date(end).toISOString());
+      // Recheck freshness with actual host time and disclose only digests.
+      return project(null,bound);
+    } catch(e) { return e instanceof Rejection?result(e.status,e.message):result('NOT_PROVEN','HOST_OR_INPUT_ERROR'); }
+  };
+}
