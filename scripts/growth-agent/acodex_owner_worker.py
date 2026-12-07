@@ -39,13 +39,17 @@ def command(args, *, env=None, cwd=ROOT, timeout=30):
 def verify_checkout(expected_head):
     if not isinstance(expected_head, str) or re.fullmatch(r"[a-f0-9]{40}", expected_head) is None:
         raise ValueError("EXACT_SOURCE_SHA_REQUIRED")
-    origin = command(["git", "config", "--get", "remote.origin.url"])
+    # Do not let inherited GIT_DIR/GIT_CONFIG/PATH select another repository
+    # or executable. Only the checkout's own origin participates in binding.
+    git_env = {"PATH": audit.SAFE_PATH, "LC_ALL": "C", "HOME": str(Path.home()),
+               "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+    origin = command(["git", "config", "--get", "remote.origin.url"], env=git_env)
     if origin not in (f"https://github.com/{REPO}", f"https://github.com/{REPO}.git",
                        f"git@github.com:{REPO}.git"):
         raise ValueError("REPOSITORY_IDENTITY_MISMATCH")
-    if command(["git", "rev-parse", "HEAD"]) != expected_head:
+    if command(["git", "rev-parse", "HEAD"], env=git_env) != expected_head:
         raise ValueError("SOURCE_SHA_MISMATCH")
-    if command(["git", "status", "--porcelain", "--untracked-files=no"]):
+    if command(["git", "status", "--porcelain", "--untracked-files=no"], env=git_env):
         raise ValueError("TRACKED_SOURCE_DIRTY")
 
 

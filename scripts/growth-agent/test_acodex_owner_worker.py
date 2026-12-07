@@ -59,6 +59,20 @@ class OwnerWorkerTests(unittest.TestCase):
                 json.dumps({"id": repo_id, "full_name": worker.REPO,
                             "owner": {"login": worker.OWNER}, "permissions": {"pull": True}})]
 
+    def test_source_probe_does_not_inherit_git_or_provider_overrides(self):
+        sha = "a" * 40
+        with patch.dict(os.environ, {"GIT_DIR": "/game", "GH_TOKEN": "game-token",
+                                     "PATH": "/untrusted", "GIT_CONFIG_COUNT": "1"}), \
+             patch.object(worker, "command", side_effect=[f"https://github.com/{worker.REPO}.git", sha, ""]) as call:
+            worker.verify_checkout(sha)
+        for invocation in call.call_args_list:
+            env = invocation.kwargs["env"]
+            self.assertEqual(env["PATH"], worker.audit.SAFE_PATH)
+            self.assertEqual(env["GIT_CONFIG_GLOBAL"], os.devnull)
+            self.assertNotIn("game-token", str(env))
+            self.assertNotIn("GIT_DIR", env)
+            self.assertNotIn("GIT_CONFIG_COUNT", env)
+
     def test_explicit_owner_selection_and_no_inherited_game_credentials(self):
         with patch.object(worker.audit, "metadata", return_value="VERIFIED_METADATA"), \
              patch.dict(os.environ, {"GH_TOKEN": "game-token", "RENDER_API_KEY": "game-render",
