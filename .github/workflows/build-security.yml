@@ -194,7 +194,9 @@ jobs:
           docker build --file Dockerfile.security --tag capital-ai-security .
           mkdir -p security-reports
           docker run --rm capital-ai-security --version | tee security-reports/trivy-version.txt
-          test "$(sed -n 's/^Version: //p' security-reports/trivy-version.txt | head -n1)" = "0.76.2"
+          expected_trivy_version="$(sed -nE 's/^FROM aquasec\/trivy:([0-9]+\.[0-9]+\.[0-9]+)@sha256:[a-f0-9]{64}$/\1/p' Dockerfile.security)"
+          test -n "$expected_trivy_version"
+          test "$(sed -n 's/^Version: //p' security-reports/trivy-version.txt)" = "$expected_trivy_version"
           mkdir -p "$RUNNER_TEMP/trivy-cache"
           chmod a+rwx "$RUNNER_TEMP/trivy-cache"
       - name: Dockerfile linten
