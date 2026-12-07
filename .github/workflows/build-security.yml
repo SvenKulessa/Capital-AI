@@ -156,6 +156,7 @@ jobs:
             scripts/percentage-parser.test.mjs \
             scripts/growth-google-authority.test.mjs \
             scripts/ga4-render-config-diagnostic.test.mjs \
+            scripts/rusti-snapshot-readback.test.mjs \
             server/security-headers.test.mjs \
             server/api-rate-policy.test.mjs \
             scripts/mcp-isolation.test.mjs \
