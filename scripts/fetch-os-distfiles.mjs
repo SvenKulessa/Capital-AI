@@ -27,7 +27,7 @@ function urls(file) {
 }
 function download(url, output) {
   execFileSync('curl', ['--fail', '--silent', '--show-error', '--location', '--proto', '=https',
-    '--proto-redir', '=https', '--connect-timeout', '10', '--max-time', '80', '--max-filesize', '200000000',
+    '--proto-redir', '=https', '--tlsv1.2', '--connect-timeout', '10', '--max-time', '80', '--max-filesize', '200000000',
     '--output', output, url], { timeout: 85000, stdio: ['ignore', 'ignore', 'pipe'], maxBuffer: 65536 });
 }
 
