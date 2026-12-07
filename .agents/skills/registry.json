@@ -1024,7 +1024,13 @@
         "skill telemetry",
         "routing evaluation",
         "rag evaluation",
-        "manuelle stopps"
+        "manuelle stopps",
+        "swe bench",
+        "swebench",
+        "swe task",
+        "fail to pass",
+        "pass to pass",
+        "resolved with critique"
       ]
     }
   },

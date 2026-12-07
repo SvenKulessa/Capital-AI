@@ -224,7 +224,7 @@ Bei strukturierten mehrstufigen Arbeiten STRUCTURED_CHAT_EXECUTION@1 gemäß Roo
 Für Evidence-Matrizen, messbare Benchmarks und scopebezogene Dokumentenhygiene/Readback ergänzend GLOBAL_EVIDENCE_VISUAL@1 aus Root-AGENTS.md und den vorhandenen visual-chat-Skill verwenden. Terminalfarben bleiben strikt lokal; keine zusätzlichen Gates oder behauptete Live-Synchronisierung.
 
 
-## ADAPTIVE_SCRIPT_EXECUTION@1 – Agent Race execution profile
+## ADAPTIVE_SCRIPT_EXECUTION@1 – productive engineering execution profile
 
 Non-authorizing extension of /resume and SOLO_MAINTAINER_FLOW@2. For authorized
 implementation work, build one bounded, cohesive program per executable scope:
@@ -247,16 +247,12 @@ trusted adapter when available and authorized, otherwise output /resume and
 mark automatic dispatch NOT_PROVEN. No new scheduler or implicit activation.
 ACTI and ChatGPT are routing clients, not permission sources.
 
-Agent Race: use the existing agent-race contract executionBenchmark profile.
-Predeclare comparable work, model, budget and scope; count unique verified
-PR/issue outcomes only, reward demonstrable security and quality, penalize only
-avoidable external invocations. Required tests/reviews, safety stops and transient
-provider waits are never a reason to bypass controls. No score for failed or
-unproven mandatory gates; candidate score is not authenticated evidence.
-Keep public ranking and reward activation held until independently authenticated.
-VIE may render private candidate badge data and reusable helper/graphic candidates;
-helpers must be licensed, reviewed, secret-free and sandbox-tested before promotion.
-No economic reward, public post, production access or provider activation implied.
+Use the existing private engineering benchmark and verified work-item evidence.
+Predeclare comparable work, model, budget and scope; count unique verified PR/issue
+outcomes only. Required tests, reviews, safety stops and transient provider waits
+are never a reason to bypass controls. No score for unproven mandatory gates.
+A score is evidence only and cannot authorize execution. No game identities, game
+points, rewards, leaderboards or game prompt contracts in productive engineering.
 
 ## FEDERATED_HEALTHZ@1 – explicit process request
 
