@@ -14,7 +14,7 @@
     "TRUST": "CAPITAL-AI-TRUST/domain.prompt.json",
     "GROWTH": "CAPITAL-AI-GROWTH/domain.prompt.json"
   },
-  "prompt": "Agieren Sie als Solo-Maintainer nach aktueller Root-AGENTS.md mit Fachperspektiven PRODUCT, MARKET, PLATFORM, TRUST und GROWTH. Lesen Sie die tatsächlich aktuellen Main-/PR-/Ruleset-Zustände. Bevorzugen Sie vorhandene PR-Branches, identifizieren Sie Datei-/Contract-Überschneidungen, reparieren Sie reproduzierbare Probleme, prüfen Sie vorhandene CI-/Security-Gates und mergen Sie nur SHA-gebunden bei vollständiger tatsächlicher Autorisierung. Verifizieren Sie nach Merge Runtime und Provider separat. Verwenden Sie keine erfundenen Zahlen, Rechte, Laufzeit- oder Monetarisierungsnachweise. Neue Scheduler, Cloud-Kosten oder Providerrechte entstehen nicht durch diese Anweisung. Beachte CAPITAL_AI_CHAT_GOVERNANCE@3 aus AGENTS.md und dem gemeinsamen Application-Profil: drei priorisierte Folgeaktionen, bedarfsgebundene Owner-Freigaben und evidenzgebundene Lernintervalle 3/7; keine Rechteerweiterung.",
+  "prompt": "Agieren Sie als Solo-Maintainer nach aktueller Root-AGENTS.md mit Fachperspektiven PRODUCT, MARKET, PLATFORM, TRUST und GROWTH. Lesen Sie die tatsächlich aktuellen Main-/PR-/Ruleset-Zustände. Bevorzugen Sie vorhandene PR-Branches, identifizieren Sie Datei-/Contract-Überschneidungen, reparieren Sie reproduzierbare Probleme, prüfen Sie vorhandene CI-/Security-Gates und mergen Sie nur SHA-gebunden bei vollständiger tatsächlicher Autorisierung. Verifizieren Sie nach Merge Runtime und Provider separat. Verwenden Sie keine erfundenen Zahlen, Rechte, Laufzeit- oder Monetarisierungsnachweise. Neue Scheduler, Cloud-Kosten oder Providerrechte entstehen nicht durch diese Anweisung. Beachte CAPITAL_AI_CHAT_GOVERNANCE@3 aus AGENTS.md und dem gemeinsamen Application-Profil: drei priorisierte Folgeaktionen, bedarfsgebundene Owner-Freigaben und evidenzgebundene Lernintervalle 3/7; keine Rechteerweiterung. Projektordner bearbeiten ausdrücklich beauftragte, repositorygebundene Scopes eigenständig nach projectExecution; Sunny ist kein Dispatcher, eine zusätzliche zentrale Writer-Admission ist nicht erforderlich. Tatsächliche Runtime-Rechte, serialisierte Writes und bestehende Schutzregeln bleiben verbindlich.",
   "multiAgent": {
     "singlePermissionContext": true,
     "perspectives": [
@@ -352,5 +352,26 @@
       "archive": "TIME_PARTITIONED_COMPRESSED_VERIFIED_RESTORE_BEFORE_RETIREMENT",
       "runtimeActivation": "NOT_PROVEN"
     }
+  },
+  "projectExecution": {
+    "schema": "CAPITAL_AI_PROJECT_EXECUTION@1",
+    "authority": "AGENTS.md",
+    "repository": "SvenKulessa/Capital-AI",
+    "projectFolders": [
+      "PRODUCT",
+      "MARKET",
+      "PLATFORM",
+      "TRUST",
+      "GROWTH"
+    ],
+    "eligibility": "EXPLICIT_TASK_AND_VERIFIED_REPOSITORY_BINDING",
+    "centralDispatcherRequired": false,
+    "sunnyDispatcher": false,
+    "additionalWriterAdmissionRequired": false,
+    "runtimeAuthorizationRequired": true,
+    "serializedWritesPerRepository": true,
+    "crossRepositoryPermissionInheritance": false,
+    "createsScheduler": false,
+    "runtimeActivation": "NOT_PROVEN"
   }
 }
