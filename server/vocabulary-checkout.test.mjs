@@ -41,6 +41,17 @@ const env={
   PUBLIC_BASE_URL:'https://capital-ai.online',
 };
 
+function withCharge(session) {
+  const livemode = session.livemode ?? false;
+  const id = session.payment_intent || 'pi_fixture';
+  const amount = session.amount_total;
+  return {...session, livemode, payment_intent: amount === 0 ? null : {
+    id, status:'succeeded', livemode, currency:'eur', amount_received:amount,
+    latest_charge:{id:'ch_fixture',payment_intent:id,livemode,currency:'eur',amount,
+      amount_captured:amount,paid:true,captured:true,refunded:false,amount_refunded:0,disputed:false},
+  }};
+}
+
 function checkoutLineItems({ sku = 'learning-portal', id, product } = {}) {
   const legacy = sku === 'market-vocabulary';
   const value = legacy ? 1900 : 2500;
@@ -157,7 +168,7 @@ test('validated paid Stripe session is persisted as entitlement', async () => {
     const parsed=new URL(url);
     if(parsed.origin==='https://api.stripe.com'){
       if (parsed.pathname.endsWith('/line_items')) return Response.json(checkoutLineItems({sku:'market-vocabulary'}));
-      return new Response(JSON.stringify({
+      return new Response(JSON.stringify(withCharge({
         id:'cs_test_paid_123',
         mode:'payment', status:'complete', amount_subtotal:1900,
         payment_status:'paid',
@@ -167,7 +178,7 @@ test('validated paid Stripe session is persisted as entitlement', async () => {
         amount_total:1900,
         customer:'cus_123',
         payment_intent:'pi_123',
-      }),{status:200,headers:{'content-type':'application/json'}});
+      })),{status:200,headers:{'content-type':'application/json'}});
     }
     if(parsed.pathname.endsWith('/capital_ai_grant_vocabulary_entitlement')){
       granted=true;
@@ -528,7 +539,7 @@ test('purchase evidence requires a verified live learning payment belonging to t
     [{payment_status:'unpaid'}, false], [{client_reference_id:'another-user'}, false], [{amount_total:2400}, false]]) {
     let grants = 0;
     const checkout = createVocabularyCheckout({ env, auth: auth(userId), fetchImpl: async url => {
-      if (new URL(url).origin === 'https://api.stripe.com') return Response.json(new URL(url).pathname.endsWith('/line_items') ? checkoutLineItems() : {...base, ...patch});
+      if (new URL(url).origin === 'https://api.stripe.com') return Response.json(new URL(url).pathname.endsWith('/line_items') ? checkoutLineItems() : withCharge({...base, ...patch}));
       if (String(url).includes('capital_ai_grant_vocabulary_entitlement')) { grants++; return Response.json({}); }
       return Response.json({quantProEntitled: true});
     }});
@@ -593,12 +604,12 @@ test('live and test fixture receipts grant only their configured 25 EUR or legac
       fetchImpl: async url => {
         const path = new URL(url).pathname;
         if (path.endsWith('/line_items')) return Response.json(items);
-        if (path.includes('/checkout/sessions/')) return Response.json({
+        if (path.includes('/checkout/sessions/')) return Response.json(withCharge({
           id:'cs_test_q1', status:'complete', mode:'payment', livemode:fixture.live,
           metadata:{sku:fixture.sku,user_id:userId}, client_reference_id:userId,
           payment_status:'paid', amount_subtotal:amount, amount_total:amount,
           currency:'eur',
-        });
+        }));
         if (path.endsWith('/capital_ai_grant_vocabulary_entitlement')) {
           grants++; return Response.json({quantProEntitled:true});
         }
@@ -614,5 +625,93 @@ test('live and test fixture receipts grant only their configured 25 EUR or legac
     assert.equal(grants, Number(fixture.approved));
     assert.equal(res.payload.entitled, fixture.approved);
     assert.equal(Boolean(res.payload.purchase), fixture.approved && fixture.live && !legacy);
+  }
+});
+
+
+test('production Learning fulfillment requires complete persistent catalog identity but preserves Legacy', async () => {
+  const userId = '11111111-1111-4111-8111-111111111111';
+  for (const fixture of [
+    { production:true, price:'', product:'', blocked:true },
+    { production:true, price:'price_test_learning_fixture', product:'', blocked:true },
+    { production:true, price:'', product:'prod_test_learning_fixture', blocked:true },
+    { production:true, price:'price_test_learning_fixture', product:'prod_test_learning_fixture', blocked:false },
+    { production:false, price:'', product:'', blocked:false },
+    { production:true, price:'', product:'', legacy:true, blocked:false },
+  ]) {
+    const sku = fixture.legacy ? 'market-vocabulary' : 'learning-portal';
+    const amount = fixture.legacy ? 1900 : 2500;
+    let grants = 0, lineReads = 0;
+    const handler = createVocabularyCheckout({
+      env: { ...env, NODE_ENV: fixture.production ? 'production' : 'test',
+        STRIPE_LEARNING_PORTAL_PRICE_ID: fixture.price, STRIPE_LEARNING_PORTAL_PRODUCT_ID: fixture.product },
+      auth: auth(userId),
+      fetchImpl: async url => {
+        const path = new URL(url).pathname;
+        if (path.endsWith('/line_items')) { lineReads++; return Response.json(checkoutLineItems({sku})); }
+        if (path.includes('/checkout/sessions/')) return Response.json(withCharge({
+          id:'cs_test_catalog_guard', status:'complete', mode:'payment', livemode:false,
+          metadata:{sku,user_id:userId}, client_reference_id:userId,
+          payment_status:'paid', amount_subtotal:amount, amount_total:amount, currency:'eur',
+        }));
+        if (path.endsWith('/capital_ai_grant_vocabulary_entitlement')) {
+          grants++; return Response.json({quantProEntitled:true});
+        }
+        if (path.endsWith('/capital_ai_get_vocabulary_access'))
+          return Response.json({quantProEntitled:grants > 0});
+        throw Error('unexpected provider route');
+      },
+    });
+    const res = response();
+    await handler.handle(request(), res, new URL('https://capital-ai.online/api/billing/vocabulary/entitlement?session_id=cs_test_catalog_guard'), json);
+    assert.equal(res.status, fixture.blocked ? 503 : 200);
+    assert.equal(grants, fixture.blocked ? 0 : 1);
+    assert.equal(lineReads, fixture.blocked ? 0 : 1);
+    if (fixture.blocked) assert.equal(res.payload.error, 'vocabulary_entitlement_unavailable');
+    else assert.equal(res.payload.entitled, true);
+  }
+});
+
+test('paid Learning and Legacy grants reject refunded, disputed and unbound charges; replay rechecks provider', async () => {
+  const userId = '11111111-1111-4111-8111-111111111111';
+  for (const sku of ['learning-portal','market-vocabulary']) {
+    const amount = sku === 'learning-portal' ? 2500 : 1900;
+    const good = () => withCharge({id:'cs_test_refund_fixture', mode:'payment',status:'complete',
+      livemode:false,metadata:{sku,user_id:userId},client_reference_id:userId,currency:'eur',
+      amount_subtotal:amount,amount_total:amount,payment_status:'paid'});
+    let session = good(), grants = 0, lastGrant;
+    const handler = createVocabularyCheckout({env,auth:auth(userId),fetchImpl:async(url,options)=>{
+      const parsed = new URL(url);
+      if (parsed.pathname.endsWith('/line_items')) return Response.json(checkoutLineItems({sku}));
+      if (parsed.pathname.includes('/checkout/sessions/')) {
+        assert.equal(parsed.searchParams.get('expand[]'),'payment_intent.latest_charge');
+        return Response.json(session);
+      }
+      if (parsed.pathname.endsWith('/capital_ai_grant_vocabulary_entitlement')) {
+        grants++;lastGrant=JSON.parse(options.body);return Response.json({quantProEntitled:true});
+      }
+      if (parsed.pathname.endsWith('/capital_ai_get_vocabulary_access')) return Response.json({quantProEntitled:false});
+      throw Error('unexpected route');
+    }});
+    const invoke=async()=>{const res=response();await handler.handle(request(),res,
+      new URL('https://capital-ai.online/api/billing/vocabulary/entitlement?session_id=cs_test_refund_fixture'),json);
+      assert.equal(res.status,200);return res.payload;};
+    assert.equal((await invoke()).sessionId,session.id);
+    assert.equal(grants,1);assert.equal(lastGrant._stripe_payment_intent_id,'pi_fixture');
+    for (const mutate of [
+      s=>{s.payment_intent.latest_charge.refunded=true;s.payment_intent.latest_charge.amount_refunded=amount;},
+      s=>{s.payment_intent.latest_charge.amount_refunded=1;},
+      s=>{s.payment_intent.latest_charge.disputed=true;},
+      s=>{s.payment_intent.latest_charge.payment_intent='pi_other';},
+      s=>{s.payment_intent.latest_charge.livemode=true;},
+      s=>{s.payment_intent.latest_charge.amount_captured=amount-1;},
+      s=>{delete s.payment_intent.latest_charge.amount_refunded;},
+      s=>{s.payment_intent=null;},
+      s=>{s.payment_intent='pi_unexpanded';},
+      s=>{s.id='cs_other';},
+    ]) {
+      session=good();mutate(session);
+      const result=await invoke();assert.equal(result.sessionId,null);assert.equal(result.purchase,null);assert.equal(grants,1);
+    }
   }
 });

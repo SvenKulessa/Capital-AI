@@ -15,13 +15,15 @@ import stat
 import time
 from pathlib import Path
 
-from agent_platform import DOMAINS, build_research_graph
+from agent_platform import (DOMAINS, build_research_graph, readback_research_result,
+                            research_evidence_handoff, unproven_research_result)
 from domain_profile_binding import bind_domain_task
+from offline_task_input import MAX_TASK_BYTES, decode_offline_task, valid_research_query
 from checkpoint_store import execute_durable_graph
-from acode_failure_event import research_task, SCHEMA as ACOPY_SCHEMA
+from acode_failure_event import research_task, SCHEMA as ACOPY_SCHEMA, script_receipt_task, SCRIPT_RECEIPT_SCHEMA
 
 ROOT = Path("/var/lib/capital-ai-agent")
-MAX_TASK_SIZE = 2048
+MAX_TASK_SIZE = MAX_TASK_BYTES
 STOP = False
 
 
@@ -63,16 +65,17 @@ def load_task(path: Path, inbox: Path) -> dict:
         raw = os.read(fd, MAX_TASK_SIZE + 1)
     finally:
         os.close(fd)
-    task = json.loads(raw)
+    task = decode_offline_task(raw)
     if isinstance(task, dict) and task.get("schema") == ACOPY_SCHEMA:
         task = research_task(task)
+    elif isinstance(task, dict) and task.get("schema") == SCRIPT_RECEIPT_SCHEMA:
+        task = script_receipt_task(task)
     if (not isinstance(task, dict) or set(task) != {"schema", "task_id", "domain", "query"}
             or task["schema"] != "CAPITAL_AI_OFFLINE_RESEARCH@1"
             or not isinstance(task["task_id"], str)
             or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task["task_id"])
             or task["domain"] not in DOMAINS
-            or not isinstance(task["query"], str)
-            or not 1 <= len(task["query"]) <= 300):
+            or not valid_research_query(task["query"])):
         raise ValueError("unsupported research contract")
     return task
 
@@ -89,13 +92,19 @@ def process(task: dict, *, state_root: Path, repo_root: Path) -> dict:
     )
     initial = {"task_id": binding.thread_id, "domain": binding.domain,
                "query": binding.query}
-    return execute_durable_graph(
+    result = execute_durable_graph(
         lambda saver: build_research_graph(repo_root, checkpointer=saver,
                                            expected_bundle_sha256=binding.bundle_sha256),
         binding.thread_id,
         str(state_root / "checkpoints" / (binding.thread_id + ".sqlite3")), initial,
         enforce_offline_binding=True,
     )
+    # A recovered checkpoint is untrusted until the host-bound task and all
+    # returned citations are revalidated. Never copy rejected state into output.
+    try:
+        return readback_research_result(repo_root, result, binding=binding)
+    except (OSError, UnicodeError, ValueError, KeyError, TypeError):
+        return unproven_research_result(binding)
 
 
 def _stop(_sig, _frame):
@@ -108,9 +117,12 @@ def main():
     parser.add_argument("--serve", action="store_true", help="Offline inbox scanner; no network calls")
     parser.add_argument("--single", metavar="TASK_FILE", help="Run one synthetic/local offline task")
     parser.add_argument("--synthetic-root", help="Test-only private state path, never in --serve")
+    parser.add_argument("--evidence-handoff", action="store_true", help="Single-task reference-only owner handoff")
     args = parser.parse_args()
     if args.serve == bool(args.single):
         parser.error("specify exactly one of --serve or --single")
+    if args.evidence_handoff and not args.single:
+        parser.error("--evidence-handoff requires --single")
     if args.serve and args.synthetic_root:
         parser.error("--serve cannot override production root")
     if args.serve and os.environ.get("CAPITAL_AI_OFFLINE_WORKER_ENABLED") != "true":
@@ -127,9 +139,15 @@ def main():
     if args.single:
         task = load_task(Path(args.single), root / "inbox")
         result = process(task, state_root=root, repo_root=repo_root)
+        if args.evidence_handoff:
+            binding = bind_domain_task(repo_root, tenant="owner-local",
+                                       repository="SvenKulessa/Capital-AI", task=task)
+            print(json.dumps(research_evidence_handoff(repo_root, result, binding=binding), sort_keys=True))
+            return
         print(json.dumps({"status": result.get("status"), "domain": result.get("domain"),
                           "sources": len(result.get("citations", [])),
-                          "agents": result.get("agent_route", [])}, sort_keys=True))
+                          "agents": result.get("agent_route", []),
+                          "retrieval_metrics": result.get("retrieval_metrics", {})}, sort_keys=True))
         return
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
@@ -145,7 +163,8 @@ def main():
                 if task_hash not in seen:
                     state = process(task, state_root=root, repo_root=repo_root)
                     seen.add(task_hash)
-                    print(json.dumps({"event": "offline_research", "status": state.get("status")}), flush=True)
+                    print(json.dumps({"event": "offline_research", "status": state.get("status"),
+                                      "retrieval_metrics": state.get("retrieval_metrics", {})}), flush=True)
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 print(json.dumps({"event": "invalid_offline_task", "status": "BLOCKED"}), flush=True)
         time.sleep(3)

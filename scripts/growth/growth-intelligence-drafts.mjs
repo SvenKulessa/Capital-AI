@@ -3,8 +3,8 @@ import { readFileSync, readSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildGrowthIntelligenceContentDrafts, xAcquisitionDraftOverview, forecastXAcquisitionBudget, buildXAcquisitionCandidate } from '../../src/contracts/growthIntelligenceContent.ts';
 
-import { buildProductChannelIntelligence } from './product-channel-intelligence.mjs';
-import { buildResearchRound, buildSmartcopyPilot } from './product-market-research.mjs';
+import { buildProductChannelIntelligence, projectMarketplaceCatalog } from './product-channel-intelligence.mjs';
+import { buildResearchRound, buildSmartcopyPilot, projectDistributionReview } from './product-market-research.mjs';
 import { planContentCampaign } from '../../src/contracts/contentEngine.ts';
 import { buildDraftContentSocialPackage } from '../../src/contracts/contentSocialPackage.ts';
 import { readViralJsonFile } from './viral-content-engine.mjs';
@@ -32,6 +32,7 @@ export function buildGrowthIntelligenceDraftBundle(dataInput) {
   const sourceBytes = readFileSync(fileURLToPath(sourceUrl));
   const rawPlan = JSON.parse(sourceBytes.toString('utf8'));
   const drafts = buildGrowthIntelligenceContentDrafts(rawPlan);
+  const productToMarket = buildProductChannelIntelligence();
   return {
     contractVersion: 'CAPITAL_AI_GROWTH_INTELLIGENCE_DRAFT_BUNDLE@1',
     sourcePath: GROWTH_INTELLIGENCE_PLAN_PATH,
@@ -56,7 +57,7 @@ export function buildGrowthIntelligenceDraftBundle(dataInput) {
       plannedScenes: drafts.filter(d=>d.visualScene!==null).length, actualMediaAssets: 0,
       publicPublishAllowed: false, toolRadar: { cadence: 'EXISTING_DAILY_DEPENDENCY_WATCH', state: 'SCHEDULED_SOURCE_ONLY', automaticInstall: false } },
     xAcquisition: xAcquisitionDraftOverview(drafts),
-    productToMarket: buildProductChannelIntelligence(),
+    productToMarket,
     ...(dataInput === undefined ? {} : { growthDataLayer: projectGrowthDataLayer(dataInput) }),
   };
 }
@@ -98,6 +99,11 @@ export function runProductMarketResearch(input, ledger) {
   return {research,pilot,publicationState:'DRAFT_ONLY',publicPublishAllowed:false};
 }
 
+export function runDistributionReview(input){
+  if(!input||Object.keys(input).sort().join(',')!=='asOf,expectedMainSha,inventory,previousCatalog')throw Error('DISTRIBUTION_REVIEW_INPUT');
+  return projectDistributionReview({...input,currentCatalog:projectMarketplaceCatalog(buildProductChannelIntelligence())});
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args=process.argv.slice(2);
   if(args.length===0) process.stdout.write(JSON.stringify(buildGrowthIntelligenceDraftBundle(), null, 2) + '\n');
@@ -111,6 +117,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       process.stderr.write('X_ACQUISITION_PLANNING_REJECTED\n');
       process.exitCode=1;
     }
+  }
+  else if(args.length===2 && args[0]==='--distribution-review') {
+    try {
+      const start=performance.now();
+      const review=runDistributionReview(readViralJsonFile(args[1],{ledger:true}));
+      process.stdout.write(JSON.stringify({review,telemetry:{localElapsedMs:Math.round((performance.now()-start)*100)/100,providerCalls:0,additionalProviderCostEur:0}})+'\n');
+    }catch{process.stderr.write('DISTRIBUTION_REVIEW_REJECTED\n');process.exitCode=1;}
   }
   else if(args.length===3 && args[0]==='--product-research') {
     try {

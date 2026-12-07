@@ -6,6 +6,51 @@ import { advisoryTopology } from '../shared/domain-advisory-routing.mjs';
 
 const defaultRegistry = JSON.parse(readFileSync(new URL('../.agents/skills/registry.json', import.meta.url), 'utf8'));
 
+
+const resumeCommand = /^(?:SOLO2[ \t]+)?\/resume(?=$|[ \t\r\n·])/i;
+const resumePhases = Object.freeze(["CONTEXT_RECOVERY","GOVERNANCE_SYNC","RAG_RETRIEVAL","TASK_CONSOLIDATION","LANGGRAPH_ROUTING","RESEARCH_DECISION","ARCHITECTURE_IMPLEMENTATION","TRUST_QUALITY_TESTS","CI_MERGE_EXISTING_DEPLOY_READBACK","COMMERCIAL_READINESS","EVIDENCE_CHECKPOINT","RETROBENCHMARK","ADAPTIVE_PROMPT","RESUME_OR_STOP"]);
+const resumeProfile = Object.freeze({"schema":"CAPITAL_AI_ADAPTIVE_CHAT_RESUME@1","command":"/resume","kind":"NON_AUTHORIZING_CONTEXT","masterPrompt":".ai/prompts/000-execution-first.prompt.md","authority":"AGENTS.md","skillRouter":"scripts/skill-routing.mjs","domainLoop":"solo2DomainLoop","permissionExpansion":false,"runtimeActivation":"NOT_PROVEN"});
+
+// Only an explicit leading chat command selects this non-executing route.
+// A caller must recover trusted chat context and revalidate authority before
+// handing any task to the existing LangGraph or RAG adapters.
+function selectResumeRoute(task, { domain, app } = {}) {
+  if (typeof task !== 'string' || task.length > 8192) {
+    throw new TypeError('task must be a string of at most 8192 characters');
+  }
+  const match = resumeCommand.exec(task.trim());
+  if (!match) return null;
+  if (domain !== undefined && !Object.hasOwn(defaultRegistry.domains, domain)) {
+    throw new RangeError('unknown primary domain');
+  }
+  const profile = app ?? JSON.parse(readFileSync(new URL('../.agents/app.prompt.json', import.meta.url), 'utf8'));
+  const route = profile.resumeRouting;
+  const loop = profile.solo2DomainLoop;
+  if (profile.authority?.source !== 'AGENTS.md' ||
+      profile.authority?.permissionExpansion !== false ||
+      loop?.permissionExpansion !== false ||
+      loop?.orchestrator !== 'scripts/growth-agent/auto_loop.py' ||
+      loop?.offlineResearch !== 'scripts/growth-agent/agent_platform.py' ||
+      loop?.durableCheckpoints !== 'scripts/growth-agent/checkpoint_store.py' ||
+      !route || Object.keys(route).length !== Object.keys(resumeProfile).length + 1 ||
+      Object.entries(resumeProfile).some(([key, value]) => route[key] !== value) ||
+      !Array.isArray(route.phases) || route.phases.length !== resumePhases.length ||
+      resumePhases.some((phase, index) => route.phases[index] !== phase)) {
+    throw new TypeError('invalid non-authorizing resume route');
+  }
+  return {
+    ...resumeProfile, phases: [...resumePhases],
+    primaryDomain: domain ?? null,
+    status: 'CONTEXT_REVALIDATION_REQUIRED',
+    contextRequired: true,
+    orchestrator: loop.orchestrator,
+    offlineResearch: loop.offlineResearch,
+    durableCheckpoints: loop.durableCheckpoints,
+    executionStarted: false,
+    scope: 'ADVISORY_RESUME_ROUTE_NO_EXECUTION_OR_AUTHORIZATION'
+  };
+}
+
 function normalizeSkillText(value) {
   return value.toLowerCase()
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
@@ -50,9 +95,33 @@ function selectSpecialists(task, { domain, registry } = {}) {
   };
 }
 
+
+// Non-authorizing lifecycle routing: canonical terms and phase IDs, not tool commands.
+function selectLifecycleRoute(task, {domain} = {}) {
+  if(typeof task!=='string'||task.length>8192) throw new TypeError('task must be a string of at most 8192 characters');
+  const contract=JSON.parse(readFileSync(new URL('../contracts/growth/IDEA_TO_REVENUE_LIFECYCLE@1.json',import.meta.url),'utf8'));
+  const catalog=JSON.parse(readFileSync(new URL('../shared/researched-vocabulary.json',import.meta.url),'utf8'));
+  const terms=new Map(catalog.map(t=>[t.id,t]));
+  const phaseIds=contract.phases.map(p=>p.id);
+  if(contract.authority!=='AGENTS.md'||contract.permissionExpansion!==false||contract.publicPublishAllowed!==false||contract.liveSalesAllowed!==false||phaseIds.join(',')!=='P1,P2,P3,P4,P5,P6,P7'||
+    contract.terminology.some(t=>!terms.has(t.vocabularyId)||!t.phases.length||t.phases.some(p=>!phaseIds.includes(p)))) throw new TypeError('invalid lifecycle contract');
+  const padded=' '+normalizeSkillText(task)+' ';
+  const matched=contract.terminology.filter(t=>{
+    const term=terms.get(t.vocabularyId);
+    return [term.term,t.seo,...term.thesaurus].some(v=>{
+      const n=normalizeSkillText(v);return n.length>=3&&n!=='sql'&&n!=='raci'&&padded.includes(' '+n+' ');
+    });
+  });
+  const change=/\b(?:implementiere|entwickle|neue idee|neues produkt|monetarisierung|monetarisieren|product lifecycle|produktlebenszyklus|revenue assurance)\b/.test(padded);
+  if(!change&&!matched.length)return null;
+  return {schema:contract.schema,status:'ASSESSMENT_REQUIRED',phase:'P1',domain:domain??null,phaseIds,termIds:matched.map(t=>t.vocabularyId),phaseHints:phaseIds.filter(p=>matched.some(t=>t.phases.includes(p))),skill:'revenue-engineering',executionStarted:false,permissionExpansion:false,commercialActivation:false};
+}
+
 // Advisory plan only: no agent spawning, tool calls or permission changes.
 function selectSkillPlan(task, { domain, relatedDomains = [], registry = defaultRegistry, asOf } = {}) {
   const specialists = selectSpecialists(task, { domain, registry });
+  const resumeRoute = selectResumeRoute(task, { domain });
+  const lifecycleRoute = selectLifecycleRoute(task, { domain });
   if (!domain) throw new RangeError('primary domain required for a skill plan');
   const routing = registry.taskSkillRouting;
   if (routing?.version !== 'CAPITAL_AI_TASK_SKILL_ROUTING@1' || !routing.signals ||
@@ -89,6 +158,8 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
     : undefined;
   return {
     ...specialists,
+    ...(resumeRoute ? { resumeRoute } : {}),
+    ...(lifecycleRoute ? { lifecycleRoute } : {}),
     ...(sourceReviews ? { sourceReviews } : {}),
     status: extra.length || specialists.skills.length || advisoryDomains.length > 1 ? 'MATCHED' : 'REVIEW_REQUIRED',
     advisoryDomains,
@@ -101,7 +172,7 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
   };
 }
 
-export { normalizeSkillText, selectSpecialists, selectSkillPlan };
+export { normalizeSkillText, selectSpecialists, selectSkillPlan, selectResumeRoute, selectLifecycleRoute };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
@@ -127,7 +198,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       }
       const task = args.join(' ').trim();
       if (!task) throw new TypeError('Aufgabentext fehlt');
-      process.stdout.write(JSON.stringify((plan ? selectSkillPlan : selectSpecialists)(task, { domain, relatedDomains, registry: defaultRegistry }), null, 2) + '\n');
+      const resume = selectResumeRoute(task, { domain });
+      if (resume && (!plan || !domain)) {
+        process.stdout.write(JSON.stringify(resume, null, 2) + '\n');
+      } else {
+        process.stdout.write(JSON.stringify((plan ? selectSkillPlan : selectSpecialists)(task, { domain, relatedDomains, registry: defaultRegistry }), null, 2) + '\n');
+      }
     } catch (error) {
       process.stderr.write(error.message + '\n');
       process.exitCode = 2;
