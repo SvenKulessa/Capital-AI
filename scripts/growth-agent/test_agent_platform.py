@@ -542,8 +542,11 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             dbs = list((root / "checkpoints").glob("*.sqlite3"))
             self.assertEqual(len(dbs), 1)
             def count():
-                with sqlite3.connect(dbs[0]) as conn:
+                conn = sqlite3.connect(dbs[0])
+                try:
                     return conn.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0]
+                finally:
+                    conn.close()
             before = count()
             replay = process(task, state_root=root, repo_root=repo, research_depth="R2")
             self.assertEqual(replay["research_decision"]["action"], "REUSE")
