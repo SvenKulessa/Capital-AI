@@ -5,6 +5,7 @@ Only explicitly injected trusted actions can cause side effects. Not a scheduler
 """
 from __future__ import annotations
 
+from contextlib import contextmanager, ExitStack
 from dataclasses import dataclass
 import os
 import re
@@ -202,6 +203,9 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         if not binding_valid(state):
             return event(state, "task_binding_denied", status="BLOCKED")
         raw = call("evidence", state)
+        kind = raw.get("failure_class")
+        if isinstance(kind, str) and kind in HARD_STOPS:
+            return event(state, "evidence_denied", evidence={}, status="BLOCKED", stop_reason=kind)
         filtered = {key: raw[key] for key in EVIDENCE_KEYS if key in raw}
         if authority.read_only:
             status = "READ_ONLY_COMPLETE" if state.get("status") == "ANALYZED" else "BLOCKED"
@@ -343,7 +347,86 @@ def execute(actions, authority: Authority, task_id: str, *, hygiene_observer=Non
 
 
 
+# Stable repository identity, not a task/PR/branch-derived lock name.
+_REPOSITORY_WRITE_LOCK = "repo-1293009324.write.lock"
+
+
+class RepositoryWriteBusy(RuntimeError):
+    """Another task on the same trusted state directory owns the write scope."""
+
+
+@contextmanager
+def _repository_write_scope(db_path: str):
+    """Host-local exclusive scope, shared by every durable writer in this directory.
+
+    All production writers must use the existing canonical host state directory.
+    This is not a distributed lease or authority to write to a provider.
+    Never unlink the lock: a second inode would defeat flock exclusion.
+    """
+    import fcntl
+    import stat
+    from pathlib import Path
+
+    path = Path(db_path)
+    if not path.is_absolute() or path.suffix != ".sqlite3":
+        raise ValueError("checkpoint path must be an absolute .sqlite3 file")
+    directory = path.parent
+    if directory.resolve(strict=True) != directory:
+        raise ValueError("repository write directory must be canonical")
+    # Linux trusted host only. Missing filesystem capabilities fail closed.
+    dirfd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        parent = os.fstat(dirfd)
+        if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid != os.geteuid()
+                or stat.S_IMODE(parent.st_mode) != 0o700):
+            raise ValueError("repository write directory must be owner-private")
+        flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
+        fd = os.open(_REPOSITORY_WRITE_LOCK, flags, 0o600, dir_fd=dirfd)
+        try:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
+                raise ValueError("repository write lock must be a private regular file")
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise RepositoryWriteBusy("repository write scope busy") from None
+            current = os.stat(_REPOSITORY_WRITE_LOCK, dir_fd=dirfd, follow_symlinks=False)
+            live_parent = directory.stat()
+            if ((current.st_dev, current.st_ino, current.st_nlink) != (info.st_dev, info.st_ino, 1)
+                    or (live_parent.st_dev, live_parent.st_ino) != (parent.st_dev, parent.st_ino)):
+                raise ValueError("repository write lock identity changed")
+            yield
+        finally:
+            # Close releases only our open-file-description lock, including on exceptions.
+            os.close(fd)
+    finally:
+        os.close(dirfd)
+
+
 def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *,
+                    hygiene_observer=None, improvement_observer=None) -> LoopState:
+    """Serialize mutating invocations before the existing per-thread checkpoint lock.
+
+    WAIT here is an admission result, not a persisted graph checkpoint. Existing
+    authority, exact-SHA checks, repair limits and recovery remain unchanged.
+    """
+    if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
+        raise ValueError("invalid task id")
+    kwargs = dict(hygiene_observer=hygiene_observer, improvement_observer=improvement_observer)
+    if authority.read_only or not (authority.allow_changes or authority.allow_merge):
+        return _execute_durable_thread(actions, authority, task_id, db_path, **kwargs)
+    # Capture only contention during acquisition, not an exception from graph code.
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(_repository_write_scope(db_path))
+        except RepositoryWriteBusy:
+            return {"task_id": task_id, "status": "WAIT", "stop_reason": "REPOSITORY_WRITE_BUSY",
+                    "attempts": 0, "history": []}
+        return _execute_durable_thread(actions, authority, task_id, db_path, **kwargs)
+
+
+def _execute_durable_thread(actions, authority: Authority, task_id: str, db_path: str, *,
                     hygiene_observer=None, improvement_observer=None) -> LoopState:
     """Single-writer SQLite-backed LangGraph checkpoint and crash-safe continuation.
 
