@@ -146,6 +146,17 @@ class TrustedReviewedPRAdapter(TrustedCIReadback):
         self.enable_execution = enable_execution is True
         self._execution_results = {}
 
+    @classmethod
+    def from_queue(cls, http, *, read_queue, record_result, host_binding,
+                   authority_reader, enable_execution=False):
+        from queue_candidate_selector import QueueCandidateSelector
+        selector = QueueCandidateSelector(http, read_queue=read_queue,
+                                          host_binding=host_binding,
+                                          authority_reader=authority_reader)
+        return cls(http, select_candidate=selector, record_result=record_result,
+                   host_binding=host_binding, authority_reader=authority_reader,
+                   enable_execution=enable_execution)
+
     def execute_one(self, candidate):
         if not self.enable_execution:
             return super().execute_one(candidate)
