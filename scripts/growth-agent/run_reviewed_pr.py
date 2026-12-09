@@ -224,6 +224,8 @@ def main(*, improvement_observer=None):
     parser.add_argument("--merge", action="store_true")
     parser.add_argument("--observe-existing-deploy", action="store_true")
     args = parser.parse_args()
+    if args.merge:
+        parser.error("Authenticated host execution required; use execute_reviewed_candidate")
     if args.observe_existing_deploy and not args.merge:
         parser.error("deployment observation requires a merged PR")
     token = os.environ.get("GITHUB_TOKEN", "")
