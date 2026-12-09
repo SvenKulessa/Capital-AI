@@ -1,0 +1,130 @@
+"""CAP-146 candidate validation only. Never grants authority or starts a worker."""
+import argparse
+import hashlib
+import hmac
+import json
+from pathlib import Path
+import re
+import sys
+
+CONTRACT = "contracts/platform/AUTONOMOUS_OPERATING_CONTRACT@1.json"
+SCHEMA = "contracts/platform/AUTONOMOUS_OPERATING_CONTRACT@1.schema.json"
+SHA = re.compile(r"[0-9a-f]{40}\Z")
+DIGEST = re.compile(r"[0-9a-f]{64}\Z")
+REPOSITORY = "SvenKulessa/Capital-AI"
+
+
+def _pairs(items):
+    result = {}
+    for key, value in items:
+        if key in result:
+            raise ValueError("duplicate JSON field")
+        result[key] = value
+    return result
+
+
+def _invalid_constant(value):
+    raise ValueError("nonfinite JSON value")
+
+
+def load_json(path):
+    with Path(path).open("rb") as stream:
+        raw = stream.read(262145)
+    if len(raw) > 262144:
+        raise ValueError("contract input too large")
+    return json.loads(raw, object_pairs_hook=_pairs, parse_constant=_invalid_constant)
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                    ensure_ascii=True, allow_nan=False).encode()).hexdigest()
+
+
+def _same(a, b):
+    # JSON boolean is not a JSON number.
+    return json.dumps(a, sort_keys=True, separators=(",", ":"), allow_nan=False) == json.dumps(
+        b, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _closed_validate(value, schema, root=False):
+    """Implement only the exact closed const/object subset used by this schema.
+
+    Reject unsupported schema keywords rather than silently ignoring them.
+    This is not a general-purpose Draft 2020-12 implementation.
+    """
+    if type(schema) is not dict:
+        raise ValueError("invalid schema")
+    keys = set(schema)
+    if root:
+        if schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
+            raise ValueError("schema dialect mismatch")
+        if type(schema.get("title")) is not str:
+            raise ValueError("schema title missing")
+        keys -= {"$schema", "title"}
+    if keys == {"const"} or keys == {"type", "const"} and schema["type"] == "array":
+        if not _same(value, schema["const"]):
+            raise ValueError("contract constant mismatch")
+        if schema.get("type") == "array" and type(value) is not list:
+            raise ValueError("expected array")
+        return
+    if (keys != {"type", "additionalProperties", "required", "properties"}
+            or schema["type"] != "object" or schema["additionalProperties"] is not False
+            or type(schema["properties"]) is not dict or type(schema["required"]) is not list
+            or len(schema["required"]) != len(schema["properties"])
+            or set(schema["required"]) != set(schema["properties"])
+            or type(value) is not dict or set(value) != set(schema["properties"])):
+        raise ValueError("closed object mismatch")
+    for key, child in schema["properties"].items():
+        _closed_validate(value[key], child)
+
+
+def validate_candidate(contract, schema, *, expected_digest, expected_schema_digest, expected_source):
+    """Expected inputs must originate from the trusted caller, not this contract."""
+    if not isinstance(expected_digest, str) or not DIGEST.fullmatch(expected_digest):
+        raise ValueError("missing trusted digest")
+    if not isinstance(expected_schema_digest, str) or not DIGEST.fullmatch(expected_schema_digest):
+        raise ValueError("missing trusted schema digest")
+    if not hmac.compare_digest(digest(contract), expected_digest) or not hmac.compare_digest(
+            digest(schema), expected_schema_digest):
+        raise ValueError("digest mismatch")
+    _closed_validate(contract, schema, root=True)
+    if (type(expected_source) is not dict
+            or set(expected_source) != {"base_sha", "root_blob", "app_blob", "trust_blob"}
+            or any(not isinstance(v, str) or not SHA.fullmatch(v) for v in expected_source.values())
+            or contract.get("source") != expected_source):
+        raise ValueError("source binding mismatch")
+    if (contract.get("repository") != REPOSITORY
+            or contract.get("schema") != "CAPITAL_AI_AUTONOMOUS_OPERATING_CONTRACT@1"
+            or type(contract.get("version")) is not int or contract["version"] != 1
+            or contract.get("activation") is not False or contract.get("authority_granted") is not False
+            or contract.get("projection_status") != "PARTIAL_REQUIREMENTS_PROJECTION"
+            or not _same(contract.get("parts"), [1, 2, 3, 4, 5, 6])
+            or not _same(contract.get("limits"), {"sessions": 3, "repository_writers": 1,
+                                                "repairs": 2, "minutes": 30, "budget_delta_eur": 0})
+            or contract.get("watchdog") != {"name": "SUNNY", "advisory_only": True}
+            or contract.get("rollback") != {"mode": "disable_candidate_and_restore_reviewed_baseline",
+                                            "baseline_sha": expected_source["base_sha"]}):
+        raise ValueError("security invariant mismatch")
+    return {"status": "PARTIAL_VALIDATED", "authority_granted": False, "activation": False,
+            "contract_digest": expected_digest, "schema_digest": expected_schema_digest}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    args = parser.parse_args()
+    # CLI inspection never substitutes self-derived digests for trusted admission.
+    try:
+        contract, schema = load_json(args.root / CONTRACT), load_json(args.root / SCHEMA)
+        _closed_validate(contract, schema, root=True)
+        print(json.dumps({"status": "INSPECTION_ONLY", "contract_digest": digest(contract),
+                          "schema_digest": digest(schema), "activation": False,
+                          "authority_granted": False}, sort_keys=True))
+    except (OSError, ValueError, TypeError, RecursionError):
+        print('{"status":"BLOCKED","activation":false}', file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

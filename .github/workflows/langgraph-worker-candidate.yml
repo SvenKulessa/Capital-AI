@@ -9,6 +9,9 @@ on:
       - 'scripts/growth-agent/auto_loop.py'
       - 'scripts/growth-agent/execution_telemetry.py'
       - 'scripts/growth-agent/test_execution_telemetry.py'
+      - 'contracts/platform/AUTONOMOUS_OPERATING_CONTRACT@1*.json'
+      - 'scripts/growth-agent/operating_contract.py'
+      - 'scripts/growth-agent/test_operating_contract.py'
       - 'scripts/growth-agent/provider_adapters.py'
       - 'scripts/growth-agent/healthz_receipt.py'
       - 'scripts/growth-agent/test_provider_adapters.py'
@@ -53,6 +56,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Validate inactive operating contract candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s scripts/growth-agent -p test_operating_contract.py -v
+          python3 -B scripts/growth-agent/operating_contract.py
       - name: Verify synthetic signed Acode job and receipt roundtrip
         shell: bash
         run: |
