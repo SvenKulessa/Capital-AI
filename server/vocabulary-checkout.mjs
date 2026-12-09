@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createEnterpriseTrial } from './enterprise-trial.mjs';
 import { readFile } from 'node:fs/promises';
-import { boundedJson, secureUrl } from './http-security.mjs';
+import { handleVocabularyGame } from './vocabulary-game.mjs';
+import { boundedJson, readJson, secureUrl } from './http-security.mjs';
 
 const DEFAULT_VOCABULARY_PRODUCT_ID = 'prod_VNTsrtlf2ZL8ja';
 const DEFAULT_LEGACY_PRICE_ID = 'price_1UMiuIPKr4joNbEclpn8AwFW';
@@ -69,7 +70,7 @@ async function rpc(fetchImpl, config, name, body) {
     payload = await boundedRpcErrorJson(response);
   } else if (response.status !== 204) {
     try {
-      payload = await boundedJson(response);
+      payload = await boundedJson(response, name === 'capital_ai_vocabulary_game' ? 262144 : undefined);
     } catch {
       payload = null;
     }
@@ -133,6 +134,25 @@ export function verifyLearningPurchasedLineItems(items, {
   return true;
 }
 
+// Verify the current provider charge, not only the original paid session.
+export function verifyLearningUnreversedPayment(session) {
+  const total = session.amount_total;
+  if (total === 0) return session.payment_status === 'no_payment_required' &&
+    session.amount_subtotal === 2500 && session.total_details?.amount_discount === 2500 &&
+    session.payment_intent == null;
+  const intent = session.payment_intent;
+  const charge = intent?.latest_charge;
+  return Number.isSafeInteger(total) && total > 0 && session.payment_status === 'paid' &&
+    typeof session.livemode === 'boolean' &&
+    /^pi_[A-Za-z0-9_]{1,250}$/.test(intent?.id || '') && intent.status === 'succeeded' &&
+    intent.livemode === session.livemode && intent.currency === 'eur' && intent.amount_received === total &&
+    /^ch_[A-Za-z0-9_]{1,250}$/.test(charge?.id || '') &&
+    charge.payment_intent === intent.id && charge.livemode === session.livemode &&
+    charge.currency === 'eur' && charge.amount === total && charge.amount_captured === total &&
+    charge.paid === true && charge.captured === true &&
+    charge.refunded === false && charge.amount_refunded === 0 && charge.disputed === false;
+}
+
 export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch, auth } = {}) {
   const trialCampaign=createEnterpriseTrial({env,fetchImpl});
   const secret = env.STRIPE_SECRET_KEY || '';
@@ -182,7 +202,7 @@ export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch,
 
   async function validateAndGrant(userId, sessionId) {
     if (!secret || !supabase || !sessionId.startsWith('cs_')) return null;
-    const session = await stripe(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
+    const session = await stripe(`/checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=payment_intent.latest_charge`);
     const total = session.amount_total;
     const discount = session.total_details?.amount_discount ?? 0;
     const learningPaid = session.metadata?.sku === SKU && session.mode === 'payment' && session.status === 'complete' &&
@@ -198,7 +218,13 @@ export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch,
       session.metadata?.user_id === userId &&
       session.currency === 'eur' && session.mode !== 'subscription';
 
-    if (!valid) return null;
+    if (!valid || session.id !== sessionId) return null;
+
+    // A valid production Learning purchase must bind both persistent catalog IDs.
+    // Throw for retryable configuration failure; historical Legacy stays independent.
+    if (env.NODE_ENV === 'production' && learningPaid && (!priceId || !learningProductId)) {
+      throw new Error('LEARNING_PRICE_NOT_CONFIGURED');
+    }
 
     // Checkout session metadata and totals do not prove the purchased Stripe Price.
     // The provider's own line-item readback also rejects duplicates and extra SKUs.
@@ -208,11 +234,15 @@ export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch,
       legacyPriceId, legacyProductId: productId,
     })) return null;
 
+    // Partial refunds also block a new grant pending a separate license policy.
+    // This check does not revoke an entitlement already recorded in the database.
+    if (!verifyLearningUnreversedPayment(session)) return null;
+
     await rpc(fetchImpl, supabase, 'capital_ai_grant_vocabulary_entitlement', {
       _user_id: userId,
       _stripe_checkout_session_id: session.id,
       _stripe_customer_id: stripeId(session.customer, 'cus_') || null,
-      _stripe_payment_intent_id: stripeId(session.payment_intent, 'pi_') || null,
+      _stripe_payment_intent_id: stripeId(session.payment_intent?.id, 'pi_') || null,
     });
     return { sessionId: session.id, purchase: learningPaid && session.livemode === true ? {
       transactionId: createHmac('sha256', secret).update('learning-analytics:' + session.id).digest('hex'),
@@ -426,16 +456,32 @@ export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch,
         return true;
       }
 
-      if (url.pathname === '/api/learning/favorites' && ['GET', 'POST', 'DELETE'].includes(req.method)) {
+      if (/^\/api\/learning\/word-game(?:\/[a-z]+)?$/.test(url.pathname)) {
         if (req.method !== 'GET' && !auth?.sameOrigin?.(req)) return json(res, 403, { error: 'forbidden_origin' }), true;
         const user = await requireUser(req, res, json);
         if (!user) return true;
         if (!supabase) return json(res, 503, { error: 'learning_unavailable' }), true;
         try {
+          await handleVocabularyGame({ req, res, url, json, userId: user.userId, readJson,
+            store: body => rpc(fetchImpl, supabase, 'capital_ai_vocabulary_game', body) });
+        } catch { json(res, 503, { error: 'game_progress_unavailable' }); }
+        return true;
+      }
+
+      if (url.pathname === '/api/learning/favorites' && ['GET', 'POST', 'DELETE'].includes(req.method)) {
+        if (req.method !== 'GET' && !auth?.sameOrigin?.(req)) return json(res, 403, { error: 'forbidden_origin' }), true;
+        const user = await requireUser(req, res, json);
+        if (!user) return true;
+        // Account-bound dashboard clients supply the previously verified subject.
+        // Existing public glossary clients retain their current session-only contract.
+        const expected = req.headers?.['x-capital-ai-expected-user'];
+        if (expected !== undefined && expected !== user.userId) return json(res, 409, { error: 'session_changed' }), true;
+        if (!supabase) return json(res, 503, { error: 'learning_unavailable' }), true;
+        try {
           const id = url.searchParams.get('id');
           if (req.method !== 'GET' && (!id || !/^[a-z0-9_-]{1,120}$/.test(id))) return json(res, 400, { error: 'invalid_term' }), true;
           const favorites = await rpc(fetchImpl, supabase, 'capital_ai_learning_favorites', { _user_id: user.userId, _term_id: id, _action: req.method });
-          json(res, 200, { favorites });
+          json(res, 200, { favorites, userId: user.userId });
         } catch { json(res, 503, { error: 'favorites_unavailable' }); }
         return true;
       }

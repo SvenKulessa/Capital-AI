@@ -5,6 +5,21 @@ on:
     branches: [main]
   # Manual post-merge verification. This mode never creates or updates a branch/PR.
   workflow_dispatch:
+    inputs:
+      ruleset_mode:
+        description: 'Existing App ruleset reconciliation; off by default'
+        type: choice
+        options: ['off', 'plan', 'apply']
+        default: 'off'
+      ruleset_repository:
+        description: 'Exact target repository'
+        type: choice
+        options: [PocketDefend, NEXAFORGE]
+        default: PocketDefend
+      ruleset_plan_digest:
+        description: 'Exact approved digest from plan mode (apply only)'
+        type: string
+        required: false
 permissions:
   contents: read
   pull-requests: read
@@ -13,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate_app:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.ruleset_mode == 'off'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -54,6 +69,39 @@ jobs:
           gh api "repos/$REPOSITORY/pulls?state=open&per_page=1" --jq 'length' >/dev/null
           echo 'APP_TOKEN_VERIFIED: repository-scoped token issued with requested Contents/Pull requests write permissions; read-only repository and PR API requests succeeded.' >> "$GITHUB_STEP_SUMMARY"
           echo 'No git push, PR creation, merge or deployment was attempted in this validation job.' >> "$GITHUB_STEP_SUMMARY"
+  reconcile_rulesets:
+    # No admin token is minted for pull_request, merge, or branch-controlled code.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'SvenKulessa/Capital-AI' && github.actor == 'SvenKulessa' && github.triggering_actor == 'SvenKulessa' && (inputs.ruleset_mode == 'plan' || inputs.ruleset_mode == 'apply')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout trusted workflow main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Test ruleset admission and idempotence
+        run: node --test contracts/governance/ruleset-reconciliation.test.mjs
+      - name: Request already granted Administration Write for one repository
+        id: ruleset_app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ vars.CAPITAL_AI_MILESTONE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CAPITAL_AI_MILESTONE_APP_PRIVATE_KEY }}
+          owner: SvenKulessa
+          repositories: ${{ inputs.ruleset_repository }}
+          permission-administration: write
+      - name: Reconcile exact scope and verify independent provider readback
+        env:
+          GH_TOKEN: ${{ steps.ruleset_app.outputs.token }}
+          APP_SLUG: ${{ steps.ruleset_app.outputs.app-slug }}
+          INSTALLATION_ID: ${{ steps.ruleset_app.outputs.installation-id }}
+          RULESET_MODE: ${{ inputs.ruleset_mode }}
+          RULESET_REPOSITORY: ${{ inputs.ruleset_repository }}
+          RULESET_PLAN_DIGEST: ${{ inputs.ruleset_plan_digest }}
+        run: node scripts/reconcile-repository-rulesets.mjs >> "$GITHUB_STEP_SUMMARY"
   audit:
     if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
     runs-on: ubuntu-26.04
@@ -110,8 +158,6 @@ jobs:
           NEWS_MILESTONE_PR: ${{ steps.milestones.outputs.news }}
           GITHUB_MERGED_MAIN_SHA: ${{ github.event.pull_request.merge_commit_sha }}
           SOCIAL_BATCH_EXTERNAL_WORKERS: ${{ vars.SOCIAL_BATCH_EXTERNAL_WORKERS }}
-          OPENAI_API_KEY: ${{ secrets.SOCIAL_CONTENT_OPENAI_API_KEY }}
-          SOCIAL_CONTENT_OPENAI_MODEL: ${{ vars.SOCIAL_CONTENT_OPENAI_MODEL }}
           FIRECRAWL_API_KEY: ${{ secrets.SOCIAL_CONTENT_FIRECRAWL_API_KEY }}
         shell: bash
         run: |

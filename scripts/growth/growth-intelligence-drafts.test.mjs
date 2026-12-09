@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   GROWTH_INTELLIGENCE_PLAN_PATH,
@@ -227,8 +230,22 @@ test('product research uses real Content Engine and Social package, never publis
   assert.ok(r.pilot.drafts.every(d=>d.contentPlan.cadsQuality.technicalStatus==='PASS'&&d.socialPackage.approvals.length===0&&d.socialPackage.deliveries.length===0));
   assert.ok(r.pilot.manualChannelPreparation.some(c=>c.id==='showHN'));
   assert.equal(r.pilot.conversionPlan.metrics.revenueCents,null);
+  const validation=r.research.products.find(p=>p.productId==='ai-smartcopy').validation;
+  assert.equal(validation.researchPlan.length,3);
+  assert.equal(validation.decision.recommendation,'VALIDATE');
+  assert.ok(validation.productApprovals.every(p=>p.researchGrantsApproval===false));
   assert.equal(runProductMarketResearch({records},{...ledger,reviewGrants:[]}).pilot,null);
   assert.throws(()=>runProductMarketResearch({records,reviewGrants:ledger.reviewGrants},ledger));
+});
+
+test('existing research entrypoint carries aggregate willingness to pay for registered products',()=>{
+  const record={productId:'ai-smartcopy',kind:'WILLINGNESS_TO_PAY',entityId:'synthetic-survey',sourceUrl:'https://capital-ai.online/',observedOn:'2026-11-28',summary:'Synthetic integration fixture, no real respondents.',study:{studyId:'synthetic-price-study',segmentId:'mobile-developers',productVersion:'private-rc',method:'PRICE_SURVEY',recruitment:'Synthetic fixture',limitations:'Not market evidence',consentRef:'synthetic-consent',sampleSize:10,positiveResponses:2,priceCents:499,currency:'EUR',billing:'one_time'}};
+  const result=runProductMarketResearch({records:[record]},{asOf:'2026-11-28',reviewGrants:[{digest:researchDigest(record),reviewRef:'synthetic-independent-review'}]});
+  const v=result.research.products.find(p=>p.productId==='ai-smartcopy').validation;
+  assert.equal(v.willingnessToPay.studies[0].positiveRate,0.2);
+  assert.equal(v.willingnessToPay.validatedPriceCents,null);
+  assert.equal(v.ownerApprovalReadback,'NOT_PROVEN_NOT_IMPORTED');
+  assert.equal(result.pilot,null);assert.equal(result.publicPublishAllowed,false);
 });
 
 test('Growth visual plans cover the seven source-bound campaigns without creating or publishing media',()=>{
@@ -236,4 +253,102 @@ test('Growth visual plans cover the seven source-bound campaigns without creatin
   assert.equal(bundle.visualIntelligence.plannedScenes,7);
   assert.equal(bundle.visualIntelligence.actualMediaAssets,0);
   for(const draft of bundle.drafts){const v=draft.visualScene;assert.ok(v);assert.equal(v.contentId,draft.contentId);assert.equal(v.publicationAllowed,false);assert.equal(v.dataMode,'SCHEMATIC');assert.equal(v.actualMediaAssets,0);assert.equal(v.sceneSha256,createHash('sha256').update(JSON.stringify({sourceSha:v.sourceSha,scene:v.scene})).digest('hex'));}
+});
+
+test('direct Instagram signs both fixed Meta GETs and rejects invalid app secret',async()=>{
+  const secret='synthetic-app-secret';
+  const {createHmac}=await import('node:crypto');
+  const proof=createHmac('sha256',secret).update(fakeToken).digest('hex');
+  let calls=0;
+  const input={identity:'1234',token:fakeToken,appSecret:secret,version:'v27.0',startDate:'2026-11-17',endDate:'2026-11-18'};
+  const readers=createGrowthProviderReaders({fetchImpl:async(url,options)=>{
+    const target=new URL(url);
+    assert.equal(target.origin,'https://graph.facebook.com');
+    assert.equal(target.pathname,++calls===1?'/v27.0/1234':'/v27.0/1234/insights');
+    assert.equal(target.searchParams.get('appsecret_proof'),proof);
+    assert.equal(options.method,'GET');
+    assert.equal(options.redirect,'error');
+    assert.equal(options.headers.Authorization,'Bearer '+fakeToken);
+    assert.ok(!url.includes(secret)&&!url.includes(fakeToken));
+    return calls===1?jsonResponse({id:'1234'}):jsonResponse({data:[
+      {name:'reach',period:'day',total_value:{value:15}},
+      {name:'accounts_engaged',period:'day',total_value:{value:2}}]});
+  }});
+  assert.deepEqual(await readers.INSTAGRAM(input),{reach:15,accounts_engaged:2});
+  assert.equal(calls,2);
+  await assert.rejects(()=>readers.INSTAGRAM({...input,appSecret:''}),/AUTH_REQUIRED/);
+  assert.equal(calls,2);
+});
+test('direct Instagram Meta HTTP 400 errors are isolated and sanitized',async()=>{
+  for(const [code,status] of [[190,'AUTH_REQUIRED'],[10,'AUTH_REQUIRED'],[200,'AUTH_REQUIRED'],[4,'RATE_LIMITED'],[100,'PROVIDER_UNAVAILABLE']]){
+    const result=await collectGrowthProviderData({includeDraftBundle:false,env:{
+      GROWTH_INSTAGRAM_READ_ENABLED:'true',GROWTH_INSTAGRAM_ACCOUNT_ID:'1234',
+      GROWTH_INSTAGRAM_READ_TOKEN:fakeToken,GROWTH_INSTAGRAM_READ_APP_SECRET:'synthetic-app-secret',
+      SOCIAL_META_GRAPH_API_VERSION:'v27.0',
+    },now:()=>Date.parse(asOf),fetchImpl:async(url)=>{
+      assert.match(url,/appsecret_proof=[a-f0-9]{64}/);
+      return jsonResponse({error:{code,message:'private-provider-detail'}},400);
+    }});
+    assert.equal(result.transport.find(s=>s.source==='INSTAGRAM').status,status);
+    assert.equal(result.growthDataLayer.sources.find(s=>s.source==='INSTAGRAM').metrics,null);
+    assert.doesNotMatch(JSON.stringify(result),/private-provider-detail|synthetic-app-secret|synthetic-test-token/);
+    assert.equal(result.publicPublishAllowed,false);
+  }
+});
+
+test('GIE draft bundle excludes exported game products and keeps independent engineering products',()=>{const b=buildGrowthIntelligenceDraftBundle();assert.equal(Object.hasOwn(b,'agentRaceDistribution'),false);assert.ok(b.productToMarket.products.every(p=>!['agent-race','nexaforge','find-pippi'].includes(p.id)));for(const id of ['eif','solo2-rag','loop-agent','learning-portal','ai-smartcopy'])assert.ok(b.productToMarket.products.some(p=>p.id===id),id);assert.equal(b.publicPublishAllowed,false);assert.equal(b.providerCalls,0);assert.equal(b.campaignSpend,0);});
+
+import {runDistributionReview} from './growth-intelligence-drafts.mjs';
+test('existing Growth entrypoint builds its own canonical catalog and denies imported current authority',()=>{
+ const input={asOf:'2026-12-02',previousCatalog:null,inventory:null,expectedMainSha:null};
+ const a=runDistributionReview(input);assert.equal(a.metrics.added,a.metrics.channels);assert.equal(a.sourceAuthentication,'NOT_PROVEN');assert.equal(a.publicPublishAllowed,false);
+ assert.deepEqual(runDistributionReview(input),a);
+ assert.throws(()=>runDistributionReview({...input,currentCatalog:{publicationAllowed:true}}));
+});
+
+test('distribution CLI reads private input, preserves deterministic drafts and sanitizes denied files',()=>{
+  const directory=mkdtempSync(join(tmpdir(),'capital-ai-distribution-'));
+  const inputPath=join(directory,'input.json');
+  const cli=fileURLToPath(new URL('./growth-intelligence-drafts.mjs',import.meta.url));
+  const input={asOf:'2026-12-03',previousCatalog:null,inventory:null,expectedMainSha:null};
+  const run=path=>spawnSync(process.execPath,['--import','tsx',cli,'--distribution-review',path],{
+    encoding:'utf8',timeout:15000,maxBuffer:2*1024*1024,
+  });
+  const write=value=>writeFileSync(inputPath,JSON.stringify(value),{mode:0o600});
+  const denied=path=>{
+    const result=run(path);
+    assert.equal(result.error,undefined);
+    assert.equal(result.status,1);
+    assert.equal(result.stdout,'');
+    assert.equal(result.stderr,'DISTRIBUTION_REVIEW_REJECTED\n');
+    assert.doesNotMatch(result.stderr,/synthetic-private-marker|input\.json|Error:/);
+  };
+  try{
+    write(input);
+    const first=run(inputPath),second=run(inputPath);
+    assert.equal(first.error,undefined);
+    assert.equal(first.status,0,first.stderr);
+    assert.equal(second.status,0,second.stderr);
+    const a=JSON.parse(first.stdout),b=JSON.parse(second.stdout);
+    assert.deepEqual(a.review,runDistributionReview(input));
+    assert.deepEqual(a.review,b.review);
+    assert.equal(a.review.state,'DRAFT_ONLY');
+    assert.equal(a.review.publicPublishAllowed,false);
+    assert.equal(a.review.liveSalesAllowed,false);
+    assert.equal(a.telemetry.providerCalls,0);
+    assert.equal(a.telemetry.additionalProviderCostEur,0);
+    assert.ok(Number.isFinite(a.telemetry.localElapsedMs)&&a.telemetry.localElapsedMs>=0);
+    chmodSync(inputPath,0o644);
+    denied(inputPath);
+    chmodSync(inputPath,0o600);
+    const linkPath=join(directory,'linked.json');
+    symlinkSync(inputPath,linkPath);
+    denied(linkPath);
+    write({...input,currentCatalog:{publicationAllowed:true},secret:'synthetic-private-marker'});
+    denied(inputPath);
+    write({...input,previousCatalog:{catalogSha256:'0'.repeat(64)}});
+    denied(inputPath);
+  }finally{
+    rmSync(directory,{recursive:true,force:true});
+  }
 });

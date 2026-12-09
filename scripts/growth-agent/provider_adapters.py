@@ -11,6 +11,7 @@ from hashlib import sha256
 import os
 import re
 from urllib.error import HTTPError, URLError
+from healthz_receipt import request_receipt
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 REPO = "SvenKulessa/Capital-AI"
@@ -99,7 +100,7 @@ class SafeHTTP:
             raise RuntimeError("TRUSTED_PROVIDER_REQUEST_NOT_PROVEN") from None
 
     def github(self, path, *, method="GET", body=None):
-        if not isinstance(path, str) or re.fullmatch(r"/(?:pulls/[0-9]+(?:/merge)?|branches/main|actions/runs/[1-9][0-9]{0,19}|commits/[a-f0-9]{40}/check-runs\?per_page=100)", path) is None:
+        if not isinstance(path, str) or re.fullmatch(r"/(?:pulls/[0-9]+(?:/merge)?|branches/main|actions/runs/[1-9][0-9]{0,19}(?:/jobs\?per_page=100)?|commits/[a-f0-9]{40}/check-runs\?per_page=100)", path) is None:
             raise ValueError("invalid or unapproved GitHub path")
         return self._request("https://api.github.com/repos/" + REPO + path,
                              token=self._github_token, method=method, body=body)
@@ -112,6 +113,94 @@ class SafeHTTP:
 
     def health(self):
         return self._request("https://capital-ai.online/healthz")
+
+
+def pr_check_scope(run, pr):
+    """Require a unique provider association to the exact PR identity."""
+    links = run.get("pull_requests")
+    if not isinstance(links, list) or len(links) != 1:
+        return False
+    link = links[0]
+    if not isinstance(link, dict) or type(link.get("number")) is not int or link["number"] != pr.get("number"):
+        return False
+    for side in ("head", "base"):
+        actual, expected = link.get(side), pr.get(side)
+        if not isinstance(actual, dict) or not isinstance(expected, dict):
+            return False
+        if not sha(expected.get("sha")) or not expected.get("ref"):
+            return False
+        if (actual.get("sha"), actual.get("ref")) != (expected["sha"], expected["ref"]):
+            return False
+        if (actual.get("repo") or {}).get("id") != 1293009324 or (expected.get("repo") or {}).get("id") != 1293009324:
+            return False
+    return True
+
+
+CODEQL_ANALYZERS = frozenset(("Analyze (actions)", "Analyze (javascript-typescript)",
+                              "Analyze (python)", "Analyze (rust)"))
+
+def codeql_job_scope(http, run, pr):
+    """Narrow fallback for GitHub dynamic analyzers with an empty PR list."""
+    if http is None or run.get("pull_requests") != [] or run.get("name") not in CODEQL_ANALYZERS:
+        return False
+    app = run.get("app") or {}
+    match = ACTIONS_CHECK_URL.fullmatch(run.get("details_url") or "")
+    rid = run.get("id")
+    suite = (run.get("check_suite") or {}).get("id")
+    head = pr["head"]["sha"]
+    number = pr.get("number")
+    if (type(number) is not int or number < 1 or not sha(head)
+            or pr["base"].get("ref") != "main"
+            or any((pr[side].get("repo") or {}).get("id") != 1293009324 for side in ("head", "base"))
+            or (app.get("slug"), app.get("id")) != ("github-actions", 15368)
+            or run.get("head_sha") != head or type(rid) is not int
+            or type(suite) is not int or suite <= 0 or not match or int(match[2]) != rid):
+        return False
+    workflow = http.github(f"/actions/runs/{int(match[1])}")
+    if (workflow.get("id") != int(match[1]) or workflow.get("workflow_id") != 371667033
+            or workflow.get("path") != "dynamic/github-code-scanning/codeql"
+            or workflow.get("event") != "dynamic"
+            or workflow.get("head_branch") != f"refs/pull/{number}/head"
+            or workflow.get("head_sha") != head or workflow.get("check_suite_id") != suite
+            or workflow.get("pull_requests") != []
+            or any((workflow.get(k) or {}).get("id") != 1293009324 for k in ("repository", "head_repository"))):
+        return False
+    data = http.github(f"/actions/runs/{workflow['id']}/jobs?per_page=100")
+    jobs = data.get("jobs")
+    if (not isinstance(jobs, list) or not 1 <= len(jobs) <= 100
+            or type(data.get("total_count")) is not int or data["total_count"] != len(jobs)
+            or any(not isinstance(j, dict) for j in jobs)):
+        return False
+    matches = [j for j in jobs if j.get("id") == rid or j.get("check_run_url") ==
+               f"https://api.github.com/repos/{REPO}/check-runs/{rid}"]
+    if len(matches) != 1:
+        return False
+    j = matches[0]
+    return (j.get("id") == rid and j.get("run_id") == workflow["id"]
+            and j.get("head_sha") == head and j.get("name") == run["name"]
+            and j.get("check_run_url") == f"https://api.github.com/repos/{REPO}/check-runs/{rid}"
+            and j.get("status") == run.get("status") and j.get("conclusion") == run.get("conclusion"))
+
+
+def scoped_check_runs(runs, pr, *, http=None):
+    """Foreign PRs cannot supply evidence; ambiguous required checks deny."""
+    result = []
+    ids = set()
+    for run in runs:
+        if not isinstance(run, dict) or run.get("head_sha") != pr["head"]["sha"]:
+            raise ValueError("invalid check head")
+        rid = run.get("id")
+        if type(rid) is not int or rid <= 0 or rid in ids:
+            raise ValueError("repeated GitHub check ID")
+        ids.add(rid)
+        links = run.get("pull_requests")
+        if pr_check_scope(run, pr) or codeql_job_scope(http, run, pr):
+            result.append(run)
+        elif isinstance(links, list) and len(links) == 1 and isinstance(links[0], dict) and type(links[0].get("number")) is int and links[0]["number"] != pr["number"]:
+            continue
+        else:
+            raise ValueError("unproven PR check association")
+    return result
 
 
 def required_workflow_group_verified(http, name, runs, head_sha, *, allow_pending=False):
@@ -161,7 +250,7 @@ class GitHubRenderActions:
     """
     def __init__(self, http, *, pr_number, assessment: TrustedAssessment,
                  executor=None, enable_merge=False, approved_head_sha=None,
-                 approved_base_sha=None):
+                 approved_base_sha=None, healthz_runner=None):
         if type(pr_number) is not int or not 1 <= pr_number <= 999999:
             raise ValueError("invalid PR number")
         if not isinstance(assessment, TrustedAssessment):
@@ -176,6 +265,9 @@ class GitHubRenderActions:
         self.approved_head_sha = approved_head_sha
         self.approved_base_sha = approved_base_sha
         self._head = None
+        if healthz_runner is not None and not callable(healthz_runner):
+            raise TypeError('trusted healthz runner required')
+        self.healthz_runner = healthz_runner
 
     def _pr(self):
         result = self.http.github(f"/pulls/{self.number}")
@@ -221,6 +313,16 @@ class GitHubRenderActions:
                 or type(data.get("total_count")) is not int
                 or data["total_count"] != len(runs)):
             raise ValueError("incomplete GitHub check coverage")
+        if self.enable_merge or self.executor is not None:
+            pr = self._pr()
+            if pr.get("head", {}).get("sha") != head_sha:
+                raise ValueError("stale PR check scope")
+            try:
+                runs = scoped_check_runs(runs, pr, http=self.http)
+            except ValueError as exc:
+                if str(exc) == "repeated GitHub check ID":
+                    raise
+                return ({}, False, [], False, "unproven_pr_scope") if include_progress else ({}, False, [])
         by_name = {}
         required_runs = {name: [] for name in REQUIRED_WORKFLOWS}
         ids = set()
@@ -351,6 +453,13 @@ class GitHubRenderActions:
                                   body={"sha": evidence["head_sha"], "merge_method": "squash"})
         if not isinstance(result, dict) or result.get("merged") is not True or not sha(result.get("sha")):
             return {}
+        # A successful PUT response is not a verified remote state.
+        observed = self._pr()
+        if (observed.get("merged") is not True or observed.get("state") != "closed"
+                or observed.get("merge_commit_sha") != result["sha"]
+                or observed.get("head", {}).get("sha") != evidence["head_sha"]
+                or observed.get("base", {}).get("ref") != "main"):
+            return {}
         return {"merged": True, "sha": result["sha"], "expected_head_sha": evidence["head_sha"]}
 
     def observe_deployment(self, state):
@@ -384,11 +493,20 @@ class GitHubRenderActions:
         # Deployment may have changed between observation and health readback.
         if self.observe_deployment(state).get("deployed_sha") != target:
             return {}
-        response = self.http.health()
+        # The trusted host opts in explicitly; no network authority is created by graph state.
+        receipt = (request_receipt(self.healthz_runner, target)
+                   if self.healthz_runner is not None else None)
+        outcome = {"healthz_receipt": receipt} if receipt is not None else {}
+        try:
+            response = self.http.health()
+        except Exception:
+            return outcome
         if not isinstance(response, dict):
-            return {}
+            return outcome
         identity = response.get("runtimeIdentity") or {}
-        if (response.get("status") == "ok" and response.get("ingress") == "fail_closed"
-                and identity.get("sourceSha") == target):
-            return {"verified": True, "deployed_sha": target}
-        return {}
+        if (isinstance(identity, dict) and response.get("status") == "ok"
+                and response.get("ingress") == "fail_closed"
+                and identity.get("sourceSha") == target
+                and self.observe_deployment(state).get("deployed_sha") == target):
+            return {**outcome, "verified": True, "deployed_sha": target}
+        return outcome

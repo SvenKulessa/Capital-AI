@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import skillRegistry from '../../../.agents/skills/registry.json' with { type: 'json' };
-import { buildChatFollowUps, classifyChatDomain } from '../chatNextStepPrompts';
+import { buildChatFollowUps, classifyChatDomain, serializeChatFollowUp, CHAT_BRAND } from '../chatNextStepPrompts';
 import { ChatNextStepActions } from '../../components/ChatNextStepActions';
 import { openHeroBuddy, takePendingHeroBuddyOpen } from '../../components/heroBuddyEvents';
 
@@ -145,4 +145,69 @@ test('lazy JaJa open events are replayed once, including a click before module m
   openHeroBuddy();
   assert.equal(takePendingHeroBuddyOpen(), true);
   assert.equal(takePendingHeroBuddyOpen(), false);
+});
+
+
+test('Universe-7 role identity and JSON copy are deterministic and non-authorizing', () => {
+  for (const domain of ['PRODUCT','MARKET','PLATFORM','TRUST','GROWTH'] as const) {
+    const steps = buildChatFollowUps('Prüfe token=example-not-a-real-secret und Architektur',domain);
+    assert.equal(steps[0].brand.profileId,CHAT_BRAND.domains[domain].id);
+    assert.equal(steps[1].brand.role,'QUALITY');
+    assert.equal(steps[1].brand.accent,CHAT_BRAND.palette.green);
+    const json = JSON.parse(serializeChatFollowUp(steps[0]));
+    assert.equal(json.schema,'CAPITAL_AI_CHAT_FOLLOWUP@1');
+    assert.equal(json.domain,domain);
+    assert.equal(json.permissionExpansion,false);
+    assert.equal(json.executionStatus,'NOT_PROVEN');
+    assert.deepEqual(json.skillIds,steps[0].skills);
+    assert.equal(json.prompt,steps[0].prompt);
+    assert.ok(!json.prompt.includes('example-not-a-real-secret'));
+    const html = renderToStaticMarkup(React.createElement(ChatNextStepActions,{task:'Architektur prüfen',domain}));
+    assert.match(html,new RegExp('data-brand-profile="'+CHAT_BRAND.domains[domain].id+'"'));
+    assert.match(html,/Maschinenlesbare Prompts/);
+    assert.match(html,/data-agent-role="QUALITY"/);
+    for (const color of Object.values(CHAT_BRAND.palette)) assert.ok(html.includes(color));
+  }
+});
+
+
+test('optimized copy-only follow-ups keep canonical slash commands and familiar bounded focus labels', () => {
+  const normal = buildChatFollowUps('Implementiere Chat Layout mit Negativtests', 'PRODUCT');
+  assert.match(normal[0].prompt, /^\/solo2 · /);
+  assert.match(normal[1].prompt, /^\/audit \/quality · /);
+  assert.match(normal[2].prompt, /^\/audit \/verify · /);
+  const resumed = buildChatFollowUps('SOLO2 /RACE3 /RESUME /SECURITY · CHECKPOINT=V1', 'TRUST');
+  assert.match(resumed[0].prompt, /^\/resume \/security · /);
+  const plan = buildChatFollowUps('/resume /plan /implement · MERGE=HOLD', 'PLATFORM');
+  assert.match(plan[0].prompt, /^\/plan \/resume · /);
+  assert.match(plan[0].prompt, /ohne Implementation/);
+  assert.match(plan[0].prompt, /MERGE=HOLD/);
+  assert.ok(!plan[0].prompt.includes('regulär squash-mergen'));
+  const audit = buildChatFollowUps('/solo2 /audit repariere OAuth', 'TRUST');
+  assert.match(audit[0].prompt, /^\/audit \/security · /);
+  assert.match(audit[0].prompt, /ausschließlich read-only/);
+  const health = buildChatFollowUps('/healthz RuntimeIdentity', 'PLATFORM');
+  assert.match(health[0].prompt, /^\/healthz · /);
+  for (const step of [...normal,...resumed,...plan,...audit,...health]) {
+    assert.match(step.prompt, /Slash-Labels vergeben keine Rechte/);
+    assert.equal(JSON.parse(serializeChatFollowUp(step)).permissionExpansion, false);
+  }
+});
+
+
+test('follow-up copying preserves machine restrictions and fails read-only on a truncated owner scope', () => {
+  const plan = buildChatFollowUps('/resume /implement · PLAN_ONLY · MERGE=HOLD', 'PLATFORM');
+  assert.match(plan[0].prompt, /^\/plan \/resume · /);
+  assert.ok(plan.every(s => !s.prompt.includes('regulär squash-mergen')));
+  const read = buildChatFollowUps('/resume /implement · MODE=READ_ONLY · MERGE=HOLD', 'PLATFORM');
+  assert.match(read[0].prompt, /^\/audit \/resume · /);
+  assert.match(read[0].prompt, /ausschließlich read-only/);
+  const held = buildChatFollowUps('/solo2 Implementiere den Router · MERGE=HOLD · BUILD=HOLD · TESTS=HOLD', 'PLATFORM');
+  assert.match(held[0].prompt, /^\/solo2 · /);
+  assert.ok(!held[0].prompt.includes('regulär squash-mergen'));
+  assert.match(held[0].prompt, /ausschließlich nachweislich zulässige Tests und CI-Schritte/);
+  const long = buildChatFollowUps('/solo2 Implementiere Router ' + 'x'.repeat(800) + ' · MERGE=HOLD', 'PLATFORM');
+  assert.match(long[0].prompt, /^\/audit · /);
+  assert.match(long[0].prompt, /Eingabe gekürzt/);
+  assert.ok(long.every(s => !s.prompt.includes('regulär squash-mergen')));
 });

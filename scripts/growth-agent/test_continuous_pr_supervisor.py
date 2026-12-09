@@ -55,6 +55,47 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(adapter.recorded, [(a.key, "BLOCKED"), (b.key, "READ_ONLY_COMPLETE")])
         self.assertNotIn(("execute", a.key), adapter.actions)
 
+    def test_executor_wait_rechecks_ci_without_recording_or_deduplicating_early(self):
+        a = Candidate(100, HEAD_A)
+        adapter = Adapter([a])
+        attempts, sleeps = [], []
+        def execute(candidate):
+            attempts.append(candidate.key)
+            return "WAIT" if len(attempts) == 1 else "MERGED"
+        adapter.execute_one = execute
+        def sleep(seconds):
+            self.assertEqual(adapter.recorded, [])
+            sleeps.append(seconds)
+        self.assertEqual(serve(adapter, stop_requested=lambda: False,
+                               sleep=sleep, max_cycles=1), 1)
+        self.assertEqual(sleeps, [30])
+        self.assertEqual(attempts, [a.key, a.key])
+        self.assertEqual(sum(x[0] == "read" for x in adapter.actions), 2)
+        self.assertEqual(adapter.recorded, [(a.key, "MERGED")])
+
+    def test_executor_wait_is_stoppable_without_completion(self):
+        a = Candidate(100, HEAD_A)
+        adapter = Adapter([a], executions={a.key: "WAIT"})
+        stopped = [False]
+        def sleep(seconds):
+            self.assertEqual(seconds, 30)
+            stopped[0] = True
+        self.assertEqual(serve(adapter, stop_requested=lambda: stopped[0], sleep=sleep), 0)
+        self.assertEqual(adapter.recorded, [])
+        self.assertEqual(sum(x[0] == "execute" for x in adapter.actions), 1)
+
+    def test_executor_wait_then_stale_or_failed_readback_never_reexecutes(self):
+        for state in ("FAILED", "NOT_PROVEN"):
+            with self.subTest(state=state):
+                a = Candidate(100, HEAD_A)
+                adapter = Adapter([a], {a.key: ["READY", state]}, {a.key: "WAIT"})
+                sleeps = []
+                self.assertEqual(serve(adapter, stop_requested=lambda: False,
+                                       sleep=sleeps.append, max_cycles=1), 1)
+                self.assertEqual(sleeps, [30])
+                self.assertEqual(sum(x[0] == "execute" for x in adapter.actions), 1)
+                self.assertEqual(adapter.recorded, [(a.key, "BLOCKED" if state == "FAILED" else "NOT_PROVEN")])
+
     def test_stop_while_waiting_cancels_without_execution_or_completion(self):
         a = Candidate(100, HEAD_A)
         adapter = Adapter([a], {a.key: ["PENDING", "READY"]})

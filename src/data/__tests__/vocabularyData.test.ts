@@ -72,7 +72,7 @@ test('researched glossary additions include primary sources, complete lessons an
     assert.ok(term.shortDefinition && term.detailedExplanation && term.formulaOrRule && term.keyTakeaway);
     assert.equal(term.thesaurus.length,3);
     assert.ok(term.sources.length>0);
-    for(const source of term.sources) assert.ok(['arrow.apache.org', 'arxiv.org', 'cheatsheetseries.owasp.org', 'data.ecb.europa.eu', 'developer.mozilla.org', 'digital-strategy.ec.europa.eu', 'docs.github.com', 'docs.nestjs.com', 'duckdb.org', 'eur-lex.europa.eu', 'fastapi.tiangolo.com', 'github.com', 'learn.microsoft.com', 'nextjs.org', 'parquet.apache.org', 'react.dev', 'rpc.cfainstitute.org', 'scikit-learn.org', 'spark.apache.org', 'superset.apache.org', 'svelte.dev', 'vite.dev', 'vuejs.org', 'www.bafin.de', 'www.bis.org', 'www.cfainstitute.org', 'www.ecb.europa.eu', 'www.esma.europa.eu', 'www.fca.org.uk', 'www.finra.org', 'www.gesetze-im-internet.de', 'www.gnu.org', 'www.postgresql.org', 'www.rabbitmq.com', 'www.rfc-editor.org', 'www.typescriptlang.org'].includes(new URL(source.url).hostname));
+    for(const source of term.sources) assert.ok(['arrow.apache.org', 'arxiv.org', 'cheatsheetseries.owasp.org', 'data.ecb.europa.eu', 'developer.mozilla.org', 'digital-strategy.ec.europa.eu', 'docs.github.com', 'docs.nestjs.com', 'duckdb.org', 'eur-lex.europa.eu', 'fastapi.tiangolo.com', 'github.com', 'learn.microsoft.com', 'nextjs.org', 'parquet.apache.org', 'react.dev', 'rpc.cfainstitute.org', 'scikit-learn.org', 'spark.apache.org', 'superset.apache.org', 'svelte.dev', 'vite.dev', 'vuejs.org', 'www.bafin.de', 'www.bis.org', 'www.cfainstitute.org', 'www.ecb.europa.eu', 'www.esma.europa.eu', 'www.fca.org.uk', 'www.finra.org', 'www.gesetze-im-internet.de', 'www.gnu.org', 'www.postgresql.org', 'www.rabbitmq.com', 'www.rfc-editor.org', 'www.typescriptlang.org', 'asq.org', 'www.lean.org', 'www.iiba.org', 'production.iiba.org', 'www.ibm.com', 'stripe.com', 'trailhead.salesforce.com', 'www.salesforce.com', 'support.google.com', 'www.hubspot.com', 'developers.google.com', 'sourceware.org'].includes(new URL(source.url).hostname));
   }
 });
 
@@ -84,7 +84,7 @@ test('simple video lesson uses an actual Elite glossary term and no repository i
 });
 
 test('architecture, governance and OCC-v2 skills reach glossary and SEO from the same source', () => {
-  assert.equal(ARCHITECTURE_GOVERNANCE_VOCABULARY.length, 20);
+  assert.equal(ARCHITECTURE_GOVERNANCE_VOCABULARY.length, 52);
   const glossary = new Map(VOCABULARY_TERMS.map(term => [term.id, term]));
   const metadata = new Map(vocabularyMetadata.map(entry => [entry.id, entry]));
   for (const item of ARCHITECTURE_GOVERNANCE_VOCABULARY) {
@@ -100,16 +100,30 @@ test('architecture, governance and OCC-v2 skills reach glossary and SEO from the
     assert.ok(term?.searchTags.length);
     assert.ok(term?.practicalExample);
     assert.ok(term?.sources?.length);
-    assert.ok(['Elite','Enterprise'].includes(vocabularySkillLevel(term!)));
+    assert.ok(['Elite','Enterprise','Quant'].includes(vocabularySkillLevel(term!)));
   }
   const expected = new Map([
     ['learning-governance-as-code', 'Enterprise'],
     ['learning-kappa-architecture', 'Enterprise'],
     ['learning-langgraph-architecture', 'Elite'],
     ['learning-occ-v2', 'Enterprise'],
+    ['learning-subshell', 'Enterprise'],
+    ['learning-probe', 'Enterprise'],
   ]);
   for (const [id, level] of expected) {
     assert.equal(vocabularySkillLevel(glossary.get(id)!), level);
   }
   assert.ok(ARCHITECTURE_GOVERNANCE_VOCABULARY.every(term => term.sources.every(source => source.url.startsWith('https://'))));
+});
+
+test('runtime additions include flashcard content and three searchable equivalents', () => {
+  for (const [id, expected] of [['learning-subshell', 'Untershell'], ['learning-probe', 'Diagnoseprüfung']]) {
+    const term = VOCABULARY_TERMS.find(item => item.id === id);
+    assert.ok(term);
+    assert.equal(term.category, 'MOBILE_RUNTIME');
+    assert.ok(term.shortDefinition && term.detailedExplanation && term.practicalExample && term.keyTakeaway);
+    assert.ok(term.thesaurus.includes(expected));
+    assert.ok(term.searchTags.includes(expected));
+    assert.equal(vocabularyMetadata.find(item => item.id === id)?.description, term.shortDefinition);
+  }
 });

@@ -83,16 +83,96 @@ test('roadmap UI makes strategic priorities visible before filtered work package
   assert.ok(panel.indexOf('roadmap-strategy-heading') < panel.indexOf('Roadmap Statusfilter'));
 });
 
-test('AGENTS.md mandates 1–3 evidence-based next-chat suggestions in every domain without new gates', () => {
+test('AGENTS.md mandates three evidence-based next-chat actions without new gates', () => {
   const agents = readFileSync(new URL('../../../AGENTS.md', import.meta.url), 'utf8');
-  assert.match(agents, /## Verbindliche nächste Schritte im Domain-Chat \(1–3 Vorschläge\)/);
+  assert.match(agents, /CAPITAL_AI_CHAT_GOVERNANCE@3/);
   assert.match(agents, /PRODUCT, MARKET, PLATFORM, TRUST und GROWTH/);
-  assert.match(agents, /am Ende 1 bis 3 konkrete/);
-  assert.match(agents, /🔧 OFFEN \/ NÄCHSTE SCHRITTE/);
-  assert.match(agents, /keine.*zusätzliche technische, rechtliche oder organisatorische Freigabeschicht/);
+  assert.match(agents, /drei priorisierte, tatsächlich bedienbare Folgeaktionen/);
+  assert.match(agents, /drei kopierbare Kurzprompts/);
+  assert.match(agents, /Klick startet nur den konkreten Folgeauftrag und erweitert keine Rechte/);
   assert.match(agents, /👋⚙️/);
   assert.match(agents, /Docker Security Gate/);
   assert.match(agents, /Domain Governance/);
+  assert.match(agents, /CAPITAL_AI_CHAT_TIMESTAMP@1/);
+  const app = JSON.parse(readFileSync(new URL('../../../.agents/app.prompt.json', import.meta.url), 'utf8'));
+  const g = app.chatGovernance;
+  assert.match(app.prompt, /3\/5\/7-Intervalle/);
+  assert.match(app.prompt, /ACOPY LOCAL_INBOX_ONLY/);
+  assert.match(app.prompt, /CAPITAL_AI_ACODE_SHARED_DELIVERY@1/);
+  assert.match(app.prompt, /ACODEX_ON_DEMAND_SYNC@1/);
+  assert.match(app.prompt, /keine Rohchats oder Secrets/);
+  assert.doesNotMatch(app.prompt, /Lernintervalle 3\/7/);
+  assert.equal(g.actionCenter.count, 3);
+  assert.equal(g.permissionExpansion, false);
+  assert.equal(g.createsRequiredChecks, false);
+  assert.equal(g.createsScheduler, false);
+  assert.equal(g.learning.flashcardInterval, 3);
+  assert.equal(g.learning.quizInterval, 7);
+  assert.equal(g.learning.presentation.flashcard,'MULTIPLE_CHOICE');
+  assert.equal(g.learning.presentation.flashcardOptions,4);
+  assert.equal(g.learning.presentation.flashcardCorrectOptions,1);
+  assert.equal(g.learning.presentation.flashcardFeedback,'AFTER_SELECTION_WITH_EXPLANATION_AND_PRACTICE');
+  assert.equal(g.learning.presentation.flashcardFallback,'QUESTION_AND_SEPARATE_SOLUTION');
+  assert.equal(g.learning.coincident,'SHOW_ALL_DUE');
+  assert.match(agents,/exakt vier unterschiedlichen Antwortmöglichkeiten A–D/);
+  assert.deepEqual(g.operationMode.modes, ['ACTIVE_CONSERVATIVE','READ_ONLY','PLAN_ONLY','READ_ONLY_SHADOW']);
+  assert.equal(g.operationMode.selection,'ONCE_AT_CONVERSATION_START');
+  assert.equal(g.operationMode.permissionExpansion,false);
+  assert.equal(g.operationMode.runtimeActivation,'NOT_PROVEN');
+  assert.match(agents,/Einmal je Conversation zu Beginn/);
+  assert.deepEqual(g.prOverview, {
+    "interval": 5,
+    "counterRef": "chatGovernance.learning",
+    "scope": "CONVERSATION",
+    "deduplicateBy": "RUN_ID",
+    "placement": "DIRECTLY_BELOW_TIMESTAMP",
+    "source": "AUTHORIZED_LIVE_GITHUB",
+    "fields": [
+      "prNumber",
+      "url",
+      "draft",
+      "mergeState",
+      "priorityIfVerified",
+      "headSha",
+      "ci",
+      "holdCauseIfVerified"
+    ],
+    "unknown": "NOT_PROVEN",
+    "pagination": "DISCLOSE_INCOMPLETE",
+    "comparison": {
+      "contract": "CAPITAL_AI_CHAT_RUN_GOVERNANCE@2",
+      "baseline": "PREVIOUS_FIFTH_VERIFIED_COMPLETION_OR_INITIAL_BASELINE",
+      "binding": "SAME_OWNER_REPOSITORY_CONVERSATION_DELIVERY",
+      "snapshotTime": "AT_OR_BEFORE_COMPLETION",
+      "terminalEvidence": "AUTHENTICATED_PR_READBACK",
+      "coverage": "BOUNDARY_MEMBERSHIP_ONLY",
+      "missing": "NOT_PROVEN",
+      "permissionExpansion": false
+    },
+    "permissionExpansion": false
+  });
+  assert.deepEqual(g.protectionReadback, {
+    "classicAndRulesetsSeparate": true,
+    "unreadable": "NOT_PROVEN",
+    "fallback": [
+      "BRANCH_METADATA",
+      "RULESET_LIST_WITH_PARENTS",
+      "RULESET_DETAILS_AND_TARGETS",
+      "NATIVE_PR_MERGEABILITY"
+    ],
+    "missingMergeCriticalEvidence": "BLOCK",
+    "permissionExpansion": false,
+    "bypassAllowed": false
+  });
+  assert.match(agents, /Nach jedem fünften eindeutig verifiziert abgeschlossenen Chat-Run je Conversation/);
+  assert.match(agents, /direkt unter der Zeiterfassung der Antwort anzeigen/);
+  assert.match(agents, /HTTP 403 oder ein vom Connector nicht unterstützter Endpunkt bedeutet `NOT_PROVEN`/);
+  assert.match(agents, /Fehlende mergekritische Schutz-Evidence blockiert/);
+  assert.equal(g.learning.unknownCounter, 'NOT_PROVEN');
+  assert.equal(g.learning.presentation.paletteRef, '.agents/skills/registry.json#promptContracts.presentation.palette');
+  assert.equal(g.benchmark.hostEventsOnly, true);
+  assert.equal(g.benchmark.runtimeActivation, 'NOT_PROVEN');
+  assert.equal(g.runtimeActivation, 'NOT_PROVEN');
 });
 
 test('SEO roadmap is consolidated into one chronological GROWTH work package', () => {
@@ -152,3 +232,5 @@ test('Control Center roadmap reads GitHub main on a 90-minute bounded refresh wh
   assert.match(panel, /selectedOwners\.includes\(item\.owner\)/);
   assert.match(panel, /selectedStates\.includes\(item\.evidenceState\)/);
 });
+
+test('repository ruleset targets bind observed GitHub Actions checks and no bypass',()=>{const p=JSON.parse(readFileSync(new URL('../../../contracts/governance/pocketdefend-main-ruleset.json',import.meta.url),'utf8'));const n=JSON.parse(readFileSync(new URL('../../../contracts/governance/nexaforge-main-ruleset.json',import.meta.url),'utf8'));for(const r of [p,n]){assert.deepEqual(r.conditions.ref_name.include,['refs/heads/main']);assert.deepEqual(r.bypass_actors,[]);assert.equal(r.enforcement,'active');assert.ok(r.rules.some((x: {type:string})=>x.type==='pull_request'));}assert.deepEqual(p.rules.find((x: {type:string})=>x.type==='required_status_checks').parameters.required_status_checks,[{context:'verify',integration_id:15368},{context:'Rethink read-only audit — synthetic positive/negative tests',integration_id:15368}]);assert.deepEqual(n.rules.find((x: {type:string})=>x.type==='required_status_checks').parameters.required_status_checks,[{context:'game-offline-verification',integration_id:15368}]);});

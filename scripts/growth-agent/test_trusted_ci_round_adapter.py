@@ -6,7 +6,7 @@ import unittest
 
 from continuous_pr_supervisor import Candidate, serve
 from trusted_ci_round_adapter import TrustedCIReadback
-from provider_adapters import CHECK_SOURCES, GitHubRenderActions, REPO, TrustedAssessment
+from provider_adapters import CHECK_SOURCES, GitHubRenderActions, REPO, TrustedAssessment, REQUIRED_WORKFLOWS
 
 HEAD = "a" * 40
 MAIN = "b" * 40
@@ -58,6 +58,35 @@ class FakeActions:
                  "Domain Governance": "success"}, True, [1, 2])
 
 
+class CanonicalHTTP(HTTP):
+    """Fixture provider responses; real reader and workflow verifier, no network."""
+    def __init__(self):
+        super().__init__([*all_green(), check("Domain Governance", 5)])
+        self.overrides = {}
+        for run in self.runs:
+            if run["name"] in REQUIRED_WORKFLOWS:
+                run["details_url"] = (f"https://github.com/{REPO}/actions/runs/"
+                                      f"{100 + run['id']}/job/{run['id']}")
+
+    def github(self, path):
+        if path == "/pulls/17":
+            return {"number": 17, "state": "open", "draft": False,
+                    "head": {"sha": HEAD, "ref": "capital-ai-platform/fixture-20261207",
+                             "repo": {"full_name": REPO}},
+                    "base": {"ref": "main", "sha": MAIN}}
+        if path == "/branches/main":
+            return {"commit": {"sha": MAIN}}
+        if path.startswith("/actions/runs/"):
+            self.paths.append(path)
+            number = int(path.rsplit("/", 1)[-1])
+            run = next(r for r in self.runs if 100 + r["id"] == number)
+            workflow_id, workflow_path = REQUIRED_WORKFLOWS[run["name"]]
+            return {"id": number, "workflow_id": workflow_id, "path": workflow_path,
+                    "head_sha": HEAD, "event": "pull_request", "status": run["status"],
+                    "conclusion": run["conclusion"], **self.overrides}
+        return super().github(path)
+
+
 class TrustedCIReadbackTests(unittest.TestCase):
     def adapter(self, http, **kwargs):
         log = []
@@ -77,6 +106,49 @@ class TrustedCIReadbackTests(unittest.TestCase):
         self.assertEqual(logs, [(17, HEAD, "READ_ONLY_COMPLETE")])
         self.assertTrue(all(x == "/commits/" + HEAD + "/check-runs?per_page=100"
                             for x in http.paths))
+
+    def test_repeated_canonical_workflows_use_real_verifier_without_write_authority(self):
+        http = CanonicalHTTP()
+        adapter, log = self.adapter(http)
+        self.assertEqual(adapter.read_ci(CANDIDATE).state, "READY")
+        self.assertEqual(adapter.execute_one(CANDIDATE), "READ_ONLY_COMPLETE")
+        self.assertEqual(log, [])
+        self.assertIn("/actions/runs/105", http.paths)
+
+    def test_repeated_workflow_pending_is_not_hidden_by_success_in_either_order(self):
+        for reverse in (False, True):
+            http = CanonicalHTTP()
+            http.runs[-1].update(status="in_progress", conclusion=None)
+            if reverse:
+                http.runs.reverse()
+            adapter, _ = self.adapter(http)
+            self.assertEqual(adapter.read_ci(CANDIDATE).state, "PENDING")
+
+    def test_repeated_workflows_fail_closed_on_unverified_or_failed_runs(self):
+        cases = [
+            {"app": {"slug": "unknown", "id": 12}},
+            {"head_sha": MAIN}, {"id": 2}, {"conclusion": "failure"},
+            {"conclusion": "cancelled"},
+            {"status": "in_progress", "conclusion": "success"},
+            {"details_url": f"https://github.com/{REPO}/actions/runs/102/job/5"},
+            {"details_url": "https://example.invalid/actions/runs/105/job/5"},
+        ]
+        for change in cases:
+            with self.subTest(change=change):
+                http = CanonicalHTTP()
+                http.runs[-1].update(change)
+                self.assertEqual(self.adapter(http)[0].read_ci(CANDIDATE).state, "NOT_PROVEN")
+        for change in ({"workflow_id": 1}, {"head_sha": MAIN}, {"event": "push"},
+                       {"path": ".github/workflows/other.yml"}):
+            with self.subTest(workflow=change):
+                http = CanonicalHTTP()
+                http.overrides = change
+                self.assertEqual(self.adapter(http)[0].read_ci(CANDIDATE).state, "NOT_PROVEN")
+
+    def test_duplicate_optional_check_names_remain_ambiguous(self):
+        http = CanonicalHTTP()
+        http.runs.append(check("CodeQL", 6))
+        self.assertEqual(self.adapter(http)[0].read_ci(CANDIDATE).state, "NOT_PROVEN")
 
     def test_current_same_repository_dependabot_is_observable_without_merge_authority(self):
         class DependabotHTTP(HTTP):

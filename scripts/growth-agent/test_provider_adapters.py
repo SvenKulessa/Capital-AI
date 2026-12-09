@@ -42,12 +42,16 @@ class FakeHTTP:
         ]
         for check in self.checks:
             check["head_sha"] = HEAD
+            check["pull_requests"] = [self.identity()]
             check["details_url"] = (f"https://github.com/SvenKulessa/Capital-AI/actions/runs/"
                                     f"{100 + check['id']}/job/{check['id']}")
             if check["name"] == "CodeQL":
                 check["app"] = {"slug": "github-advanced-security", "id": 57789}
             else:
                 check["app"] = {"slug": "github-actions", "id": 15368}
+
+    def identity(self):
+        return {"number": 42, "head": {"sha": self.head, "ref": "capital-ai-platform/execution-first-20261115", "repo": {"id": 1293009324}}, "base": {"sha": self.base, "ref": "main", "repo": {"id": 1293009324}}}
 
     def github(self, path, *, method="GET", body=None):
         self.calls.append((method, path))
@@ -63,8 +67,8 @@ class FakeHTTP:
                     "draft": False, "mergeable": self.mergeable,
                     "mergeable_state": self.merge_state, "changed_files": 2,
                     "head": {"sha": self.head, "ref": "capital-ai-platform/execution-first-20261115",
-                             "repo": {"full_name": "SvenKulessa/Capital-AI"}},
-                    "base": {"ref": "main", "sha": self.base}}
+                             "repo": {"full_name": "SvenKulessa/Capital-AI", "id": 1293009324}},
+                    "base": {"ref": "main", "sha": self.base, "repo": {"id": 1293009324}}}
         if path == "/branches/main":
             return {"commit": {"sha": self.main}}
         if path in ("/actions/runs/101", "/actions/runs/102", "/actions/runs/105"):
@@ -97,6 +101,26 @@ class ProviderAdapterTests(unittest.TestCase):
                                    approved_head_sha=HEAD if merge else None,
                                    approved_base_sha=MAIN if merge else None)
 
+    def test_foreign_pr_success_never_supplies_required_check(self):
+        c = FakeHTTP()
+        c.checks[0]["pull_requests"][0]["number"] = 1124
+        self.assertFalse(self.adapter(c)._checks(HEAD)[1])
+        self.assertEqual(c.mutation_count, 0)
+
+    def test_merge_response_without_independent_readback_is_not_success(self):
+        c = FakeHTTP()
+        adapter = self.adapter(c)
+        evidence = adapter.evidence({})
+        original = c.github
+        def github(path, **kwargs):
+            result = original(path, **kwargs)
+            if kwargs.get("method") == "PUT":
+                c.merged = False
+            return result
+        c.github = github
+        self.assertEqual(adapter.merge({"evidence": evidence}), {})
+        self.assertEqual(c.mutation_count, 1)
+
     def test_real_graph_integration_with_trusted_fake_transport(self):
         client = FakeHTTP()
         a = self.adapter(client)
@@ -107,6 +131,39 @@ class ProviderAdapterTests(unittest.TestCase):
         self.assertEqual(client.mutation_count, 1)
         self.assertEqual(state["merge_sha"], MERGE)
         self.assertIn(("health", "/healthz"), client.calls)
+
+    def test_federated_receipt_returns_in_real_graph_without_promoting_signature(self):
+        from datetime import datetime, timezone
+        from healthz_receipt import SCHEMA
+        calls = []
+        def runner(request_id, target):
+            calls.append((request_id, target))
+            return {"schema": SCHEMA, "requestId": request_id, "expectedMainSha": target,
+                    "observedAt": datetime.now(timezone.utc).isoformat(),
+                    "readOnly": True, "permissionExpansion": False,
+                    "signedRuntimeIdentity": "NOT_PROVEN", "status": "HTTP_SHA_CLAIM_MATCH_ONLY",
+                    "reason": "HTTP_OK", "runtimeSha": target, "httpStatus": 200,
+                    "buildBound": False, "workflowRunId": 123, "secret": "not retained"}
+        client = FakeHTTP()
+        a = GitHubRenderActions(client, pr_number=42, assessment=GOOD, enable_merge=True,
+                                approved_head_sha=HEAD, approved_base_sha=MAIN, healthz_runner=runner)
+        loop = sys.modules["auto_loop"]
+        state = loop.execute(a, loop.Authority(allow_changes=True, allow_merge=True,
+                                               observe_existing_deploy=True), "receipt-42")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(state["healthz_receipt"]["requestId"], calls[0][0])
+        self.assertEqual(state["healthz_receipt"]["signedRuntimeIdentity"], "NOT_PROVEN")
+        self.assertNotIn("secret", state["healthz_receipt"])
+        client.health_sha = MAIN
+        outcome = a.verify_runtime({"merge_sha": MERGE, "observed_sha": MERGE})
+        self.assertNotIn("verified", outcome)
+        self.assertEqual(outcome["healthz_receipt"]["status"], "HTTP_SHA_CLAIM_MATCH_ONLY")
+
+    def test_federated_foreign_receipt_is_not_proven(self):
+        from healthz_receipt import request_receipt
+        value = request_receipt(lambda request_id, target: {"requestId": "foreign"}, MERGE)
+        self.assertEqual(value["status"], "NOT_PROVEN_TRANSPORT")
+        self.assertIsNone(value["workflowRunId"])
 
     def test_repair_executor_requires_current_approved_scope_even_without_merge(self):
         class Executor:
