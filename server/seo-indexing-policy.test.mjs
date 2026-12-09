@@ -218,7 +218,7 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
     assert.match(negotiated.headers.get('vary'), /Accept/);
     const negotiatedBody = await negotiated.text();
     assert.equal(negotiatedBody, await (await fetch(origin + '/index.md')).text());
-    for (const accept of ['text/markdown;q=0', 'text/markdown;q=bad', 'text/markdown;q=0.2,text/html;q=0.8', 'text/markdown;q=1;q=0', '*/*']) {
+    for (const accept of ['text/markdown;q=0', 'text/markdown;q=bad', 'text/markdown;q=1=0', 'text/markdown;q=0.2,text/html;q=0.8', 'text/markdown;q=1;q=0', '*/*']) {
       const rejected = await fetch(origin + '/', { headers: { Accept: accept } });
       assert.match(rejected.headers.get('content-type'), /^text\/html/, accept);
       await rejected.arrayBuffer();
