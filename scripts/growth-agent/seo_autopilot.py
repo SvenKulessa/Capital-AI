@@ -1,7 +1,7 @@
 """Bounded SEO evidence projection; no scheduler, permissions or provider writes."""
 import re
 
-def project_seo_phases(report, expected_sha=None):
+def project_seo_phases(report, expected_sha=None, *, trusted_deployment=False):
     report = report if isinstance(report, dict) else {}
     runtime = report.get("runtimeIdentity")
     runtime = runtime if isinstance(runtime, dict) else {}
@@ -14,7 +14,7 @@ def project_seo_phases(report, expected_sha=None):
     def status(value):
         return value if value in ("PASS", "FAIL") else "NOT_PROVEN"
     return {"E02": status(md.get("status")), "E03": status(report.get("seoStatus")),
-            "E06": "VERIFIED" if bound and md.get("status") == "PASS" and report.get("seoStatus") == "PASS" else "NOT_PROVEN"}
+            "E06": ("VERIFIED" if trusted_deployment is True else "SOURCE_SHA_MATCH") if bound and md.get("status") == "PASS" and report.get("seoStatus") == "PASS" else "NOT_PROVEN"}
 
 def kpi_status(report):
     if not isinstance(report, dict) or report.get("schema") != "CAPITAL_AI_SEO_AGGREGATE@1" or report.get("property") != "properties/548187678" or report.get("gscProperty") != "sc-domain:capital-ai.online":
@@ -22,8 +22,17 @@ def kpi_status(report):
     windows = report.get("windows")
     if not isinstance(windows, list) or len(windows) != 2:
         return "NOT_PROVEN"
+    from datetime import date, timedelta
+    ranges = []
     for row, label in zip(windows, ("current", "previous")):
         if not isinstance(row, dict) or row.get("label") != label:
+            return "NOT_PROVEN"
+        try:
+            start, end = date.fromisoformat(row["startDate"]), date.fromisoformat(row["endDate"])
+            if (end-start).days != 27:
+                return "NOT_PROVEN"
+            ranges.append((start,end))
+        except (KeyError, ValueError, TypeError):
             return "NOT_PROVEN"
         for key, fields in (("gsc", ("clicks","impressions","ctr","position")), ("ga4", ("sessions","engagedSessions","keyEvents"))):
             values = row.get(key)
@@ -37,17 +46,19 @@ def kpi_status(report):
                     return "NOT_PROVEN"
                 if field == "ctr" and v > 1:
                     return "NOT_PROVEN"
-    return "MEASURED"
+        if row["gsc"]["clicks"] > row["gsc"]["impressions"] or row["ga4"]["engagedSessions"] > row["ga4"]["sessions"]:
+            return "NOT_PROVEN"
+    return "MEASURED" if ranges[1][1] + timedelta(days=1) == ranges[0][0] else "NOT_PROVEN"
 
 def audit_seo(root, *, public_reads=False, google_reads=False, expected_sha=None):
     """Fixed existing readers only. Never return raw subprocess/provider output."""
     import json
     import subprocess
-    from pathlib import Path
     def read(command, payload=None):
         try:
             r = subprocess.run(command, cwd=root, input=payload, text=True, capture_output=True, timeout=600, check=False)
-            if r.returncode not in (0,1) or len(r.stdout) > 1048576:
+            if (r.returncode not in (0,1) or (payload is not None and r.returncode != 0)
+                    or len(r.stdout) > 1048576):
                 return {}
             result = json.loads(r.stdout)
             return result if isinstance(result, dict) else {}

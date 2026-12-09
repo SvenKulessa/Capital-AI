@@ -270,7 +270,8 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         extra = {}
         if isinstance(seo_report, dict):
             from seo_autopilot import project_seo_phases
-            extra["seo_phases"] = project_seo_phases(seo_report, state.get("merge_sha"))
+            extra["seo_phases"] = project_seo_phases(seo_report, state.get("merge_sha"), trusted_deployment=ok)
+            extra["seo_phases"]["E05"] = "CI_VERIFIED" if state.get("checks_passed") is True and merge_evidence_verified(state.get("evidence")) else "NOT_PROVEN"
             if extra["seo_phases"]["E06"] != "VERIFIED":
                 ok = False
         return event(state, "verify_runtime", status="VERIFIED" if ok else "NOT_PROVEN",

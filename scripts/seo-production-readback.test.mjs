@@ -276,3 +276,17 @@ test('Markdown readback is bounded and fails closed on missing response', async 
   assert.equal(result.checks.length,4);
   assert.ok(!JSON.stringify(result).includes('private-error'));
 });
+
+test('Markdown readback checks exact negotiated body, canonical, noindex and q=0 HTML', async () => {
+  const {markdownReadback} = await import('./seo-production-readback.mjs');
+  const body = '---\ndescription: public\nlast_updated: "2026-10-14"\n---\n[Map](/sitemap.md)';
+  const fake = async (url,options) => {
+    assert.equal(options.method,'GET'); assert.equal(options.redirect,'manual');
+    assert.equal(options.headers.Authorization,undefined);
+    if(options.headers.Accept.includes('q=0')) return new Response('<html></html>',{headers:{'content-type':'text/html',vary:'Accept'}});
+    return new Response(body,{headers:{'content-type':'text/markdown',vary:'Accept','x-robots-tag':'noindex, nofollow',link:'<https://capital-ai.online/>; rel="canonical"'}});
+  };
+  assert.equal((await markdownReadback({fetchImpl:fake})).status,'PASS');
+  const bad = async (url,options) => new URL(url).pathname==='/.md' ? new Response(body+' /profile',{headers:{'content-type':'text/markdown',vary:'Accept'}}) : fake(url,options);
+  assert.equal((await markdownReadback({fetchImpl:bad})).status,'FAIL');
+});

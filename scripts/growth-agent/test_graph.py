@@ -106,10 +106,6 @@ class GrowthGraphTests(unittest.TestCase):
                 self.assertTrue(all(item["status"] == "VERIFIED" for index, item in enumerate(findings) if index != 1))
                 self.assertNotIn("sentinel-private", json.dumps(findings))
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class SeoAutopilotTests(unittest.TestCase):
     def test_opt_in_and_sha_binding(self):
         from seo_autopilot import audit_seo, project_seo_phases
@@ -119,7 +115,8 @@ class SeoAutopilotTests(unittest.TestCase):
         sha = "a" * 40
         report = {"markdown":{"status":"PASS"}, "seoStatus":"PASS",
                   "runtimeIdentity":{"sourceSha":sha,"status":"RUNTIME_VERIFIED","evidence":"RENDER_DEPLOYMENT_ENVIRONMENT"}}
-        self.assertEqual(project_seo_phases(report, sha)["E06"], "VERIFIED")
+        self.assertEqual(project_seo_phases(report, sha)["E06"], "SOURCE_SHA_MATCH")
+        self.assertEqual(project_seo_phases(report, sha, trusted_deployment=True)["E06"], "VERIFIED")
         self.assertEqual(project_seo_phases(report, "b"*40)["E06"], "NOT_PROVEN")
         self.assertEqual(project_seo_phases(report, None)["E06"], "NOT_PROVEN")
 
@@ -127,3 +124,14 @@ class SeoAutopilotTests(unittest.TestCase):
         from seo_autopilot import kpi_status
         for report in (None, {}, {"schema":"CAPITAL_AI_SEO_AGGREGATE@1","windows":[]}):
             self.assertEqual(kpi_status(report), "NOT_PROVEN")
+
+    def test_graph_opt_in_does_not_duplicate_google_calls_or_leak_data(self):
+        with tempfile.TemporaryDirectory() as root:
+            with patch("seo_autopilot.audit_seo", return_value={"E02":"PASS","E03":"PASS","E04":"MEASURED","E05":"NOT_PROVEN","E06":"SOURCE_SHA_MATCH"}) as audit:
+                plan = graph.build_graph().invoke({"repo_root":root,"seo_autopilot":True,"google_reads":True,"findings":[]})["plan"]
+                audit.assert_called_once()
+                self.assertEqual(plan["seoAutopilot"]["E04"],"MEASURED")
+                self.assertFalse(plan["execution"]["automaticWrites"])
+
+if __name__ == "__main__":
+    unittest.main()

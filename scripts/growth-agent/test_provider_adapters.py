@@ -95,6 +95,16 @@ class FakeHTTP:
 
 
 class ProviderAdapterTests(unittest.TestCase):
+    def test_seo_reader_only_after_verified_runtime(self):
+        client = FakeHTTP()
+        calls = []
+        adapter = GitHubRenderActions(client, pr_number=42, assessment=GOOD,
+                                      seo_reader=lambda: calls.append("read") or {"seoStatus":"PASS"})
+        self.assertEqual(adapter.verify_runtime({"merge_sha":MERGE,"observed_sha":"d"*40}), {})
+        self.assertEqual(calls, [])
+        self.assertEqual(adapter.verify_runtime({"merge_sha":MERGE,"observed_sha":MERGE})["seo_report"], {"seoStatus":"PASS"})
+        self.assertEqual(calls, ["read"])
+
     def adapter(self, client=None, assessment=GOOD, merge=True):
         return GitHubRenderActions(client or FakeHTTP(), pr_number=42,
                                    assessment=assessment, enable_merge=merge,

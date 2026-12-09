@@ -78,6 +78,9 @@ def privacy_agent(state: GrowthState) -> dict:
 
 
 def google_agent(state: GrowthState) -> dict:
+    # SEO mode reads its dimension-free aggregate once in the joined phase.
+    if state.get("seo_autopilot") is True:
+        return {"findings":[finding("google","NOT_PROVEN","SEO aggregate status is reported separately in seoAutopilot.E04.")]}
     # Credentials stay in the trusted worker's inherited environment, never state/output.
     if not state.get("google_reads"):
         return {"findings": [finding("google", "NOT_PROVEN", "Live Google reads are opt-in; project aifinancial-500208, GA4 548187678 and GSC sc-domain:capital-ai.online access not verified.")]}
@@ -166,6 +169,10 @@ def plan_agent(state: GrowthState) -> dict:
     phases = audit_seo(state["repo_root"], public_reads=state.get("public_reads") is True,
                        google_reads=state.get("google_reads") is True,
                        expected_sha=state.get("expected_deployed_sha")) if state.get("seo_autopilot") is True else None
+    if phases is not None:
+        local = [f["status"] for f in findings if f["agent"] in ("seo","privacy") and f["status"].startswith("LOCAL_TEST_")]
+        phases["localRegression"] = ("LOCAL_TEST_FAILED" if "LOCAL_TEST_FAILED" in local else
+                                     "LOCAL_TEST_PASSED" if len(local) == 2 else "NOT_PROVEN")
     return {"plan": {
         **({"seoAutopilot": phases} if phases is not None else {}),
         "schema": "CAPITAL_AI_LOCAL_GROWTH_GRAPH@1",

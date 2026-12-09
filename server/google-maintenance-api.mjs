@@ -431,10 +431,12 @@ export function createGoogleMaintenance({ env = process.env, fetchImpl = fetch, 
     }
     if (name === 'seo_aggregate_report') {
       exact(input, []);
-      await property();
+      const boundProperty = await property();
       await call('gsc_get_expected_site');
-      await learningStream();
-      // Common finalized windows in Pacific time, with a conservative three-day lag.
+      const stream = await learningStream();
+      const streamId = stream.name.split('/').at(-1);
+      // Common calendar dates, not identical UTC boundaries. GSC uses Pacific
+      // time; GA4 uses its verified property time zone. Leave a three-day lag.
       const day = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Los_Angeles', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date(now()));
       const part = key => day.find(x => x.type === key).value;
       const midnight = Date.UTC(Number(part('year')), Number(part('month')) - 1, Number(part('day')));
@@ -456,7 +458,10 @@ export function createGoogleMaintenance({ env = process.env, fetchImpl = fetch, 
         });
         const ga = await request(DATA_ORIGIN, '/v1beta/' + PROPERTY + ':runReport', {
           method:'POST', body:{dateRanges:[{startDate,endDate}], metrics:[{name:'sessions'},{name:'engagedSessions'},{name:'keyEvents'}],
-            dimensionFilter:{filter:{fieldName:'sessionDefaultChannelGroup',stringFilter:{matchType:'EXACT',value:'Organic Search'}}},limit:'1'}
+            dimensionFilter:{andGroup:{expressions:[
+              {filter:{fieldName:'sessionDefaultChannelGroup',stringFilter:{matchType:'EXACT',value:'Organic Search'}}},
+              {filter:{fieldName:'streamId',stringFilter:{matchType:'EXACT',value:streamId}}}
+            ]}},limit:'1'}
         });
         const rows = r => {
           if (r.rows === undefined) return [];
@@ -480,7 +485,8 @@ export function createGoogleMaintenance({ env = process.env, fetchImpl = fetch, 
         windows.push({label,startDate,endDate,gsc:search,ga4:analytics});
       }
       return {schema:'CAPITAL_AI_SEO_AGGREGATE@1',property:PROPERTY,gscProperty:GSC_PROPERTY,windows,
-        ga4Scope:'ORGANIC_SEARCH',gscScope:'WEB_FINAL',revenueEvidence:'NOT_PROVEN'};
+        ga4Scope:'ORGANIC_SEARCH_VERIFIED_WEB_STREAM',gscScope:'WEB_FINAL_DOMAIN',
+        dateBoundaries:{gsc:'America/Los_Angeles',ga4:boundProperty.timeZone},revenueEvidence:'NOT_PROVEN'};
     }
     if (name === 'gsc_country_report') {
       exact(input, ['days']);
