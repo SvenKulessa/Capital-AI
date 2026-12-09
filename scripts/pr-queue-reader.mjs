@@ -2,7 +2,30 @@ import {projectQueue} from './pr-queue.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 const REPO='SvenKulessa/Capital-AI', SHA=/^[a-f0-9]{40}$/;
-const fail=()=>{throw new Error('INCOMPLETE_OR_STALE_READBACK')};
+const codes = new Set([
+  'CONFIG_INVALID', 'MAIN_REF_INVALID', 'MAIN_DRIFT', 'PR_IDENTITY_INVALID',
+  'PR_SNAPSHOT_DRIFT', 'PAGINATION_INCOMPLETE', 'FILE_LIST_INCOMPLETE',
+  'CHECK_HEAD_MISMATCH', 'REVIEW_UNAVAILABLE', 'REVIEW_PAGINATION_INVALID',
+  'HTTP_READ_FAILED', 'HTTP_TIMEOUT', 'HTTP_RESPONSE_INVALID', 'ARTIFACT_WRITE_FAILED',
+]);
+const endpoints = new Set(['MAIN_REF', 'OPEN_PRS', 'PR_DETAIL', 'PR_FILES', 'COMPARE', 'CHECK_RUNS', 'REVIEW_THREADS']);
+class QueueReadError extends Error {
+  constructor(code, endpoint, status) {
+    super(code);
+    this.code = code;
+    this.endpoint = endpoint;
+    this.status = status;
+  }
+}
+const fail = (code, endpoint, status) => { throw new QueueReadError(code, endpoint, status); };
+export function diagnostic(error) {
+  const known = error instanceof QueueReadError;
+  return {
+    code: known && codes.has(error.code) ? error.code : 'UNCLASSIFIED',
+    endpoint: known && endpoints.has(error.endpoint) ? error.endpoint : null,
+    httpStatus: known && Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? error.status : null,
+  };
+}
 // Only provider-associated checks for this exact PR identity are evidence.
 // Unassociated, cross-PR and ambiguous checks cannot grant clearance.
 export function scopedChecks(checks,p){
@@ -16,37 +39,145 @@ export function scopedChecks(checks,p){
       p.base.ref==='main' && typeof p.head.ref==='string' && p.head.ref.length>0));
 }
 export async function collectQueue(api, threads){
-  const main=async()=>{const s=(await api('/git/ref/heads/main')).object?.sha;if(!SHA.test(s??''))fail();return s};
-  const pages=async(path,key=null)=>{const all=[];for(let i=1;i<=30;i++){const v=await api(path+(path.includes('?')?'&':'?')+'per_page=100&page='+i);const a=key?v[key]:v;if(!Array.isArray(a)||a.length>100)fail();all.push(...a);if(a.length<100){if(key&&v.total_count!==all.length)fail();return all}}fail()};
-  const list=()=>pages('/pulls?state=open&base=main');
+  const main = async () => {
+    const sha = (await api('/git/ref/heads/main', 'MAIN_REF'))?.object?.sha;
+    if (!SHA.test(sha ?? '')) fail('MAIN_REF_INVALID', 'MAIN_REF');
+    return sha;
+  };
+  const pages = async (path, endpoint, key = null) => {
+    const all = [];
+    for (let page = 1; page <= 30; page++) {
+      const value = await api(path + (path.includes('?') ? '&' : '?') + 'per_page=100&page=' + page, endpoint);
+      const rows = key ? value?.[key] : value;
+      if (!Array.isArray(rows) || rows.length > 100) fail('PAGINATION_INCOMPLETE', endpoint);
+      all.push(...rows);
+      if (rows.length < 100) {
+        if (key && value.total_count !== all.length) fail('PAGINATION_INCOMPLETE', endpoint);
+        return all;
+      }
+    }
+    fail('PAGINATION_INCOMPLETE', endpoint);
+  };
+  const list = () => pages('/pulls?state=open&base=main', 'OPEN_PRS');
   const identity=p=>JSON.stringify([p.number,p.head?.sha,p.head?.ref,p.head?.repo?.id,p.base?.sha,p.base?.ref,p.base?.repo?.id,p.draft,p.state,p.head?.repo?.full_name,p.changed_files,p.mergeable,p.mergeable_state,p.labels?.map(l=>l.name).sort(),p.title,p.body]);
   const mainSha=await main(), initial=await list(), prs=[], observed=new Map();
   for(const entry of initial){
-    const n=entry.number;if(!Number.isSafeInteger(n)||n<1||observed.has(n))fail();
-    const p=await api('/pulls/'+n), head=p.head?.sha;
-    if(p.number!==n||head!==entry.head?.sha||!SHA.test(head??''))fail();
-    const files=await pages('/pulls/'+n+'/files');
-    if(files.length!==p.changed_files||files.some(f=>typeof f.filename!=='string'))fail();
-    const comparison=await api('/compare/'+mainSha+'...'+head);
-    const checks=await pages('/commits/'+head+'/check-runs?filter=all','check_runs');
-    if(checks.some(c=>c.head_sha!==head))fail();
+    const n=entry?.number;if(!Number.isSafeInteger(n)||n<1||observed.has(n))fail('PR_IDENTITY_INVALID', 'OPEN_PRS');
+    const p=await api('/pulls/'+n, 'PR_DETAIL'), head=p?.head?.sha;
+    if(p?.number!==n||!SHA.test(head??''))fail('PR_IDENTITY_INVALID', 'PR_DETAIL');
+    if(head!==entry.head?.sha)fail('PR_SNAPSHOT_DRIFT', 'PR_DETAIL');
+    const files=await pages('/pulls/'+n+'/files', 'PR_FILES');
+    if(files.length!==p.changed_files||files.some(f=>typeof f?.filename!=='string'))fail('FILE_LIST_INCOMPLETE', 'PR_FILES');
+    const comparison=await api('/compare/'+mainSha+'...'+head, 'COMPARE');
+    const checks=await pages('/commits/'+head+'/check-runs?filter=all', 'CHECK_RUNS', 'check_runs');
+    if(checks.some(c=>c?.head_sha!==head))fail('CHECK_HEAD_MISMATCH', 'CHECK_RUNS');
     const unresolvedThreads=await threads(n);
-    if(!Number.isSafeInteger(unresolvedThreads)||unresolvedThreads<0)fail();
+    if(!Number.isSafeInteger(unresolvedThreads)||unresolvedThreads<0)fail('REVIEW_UNAVAILABLE', 'REVIEW_THREADS');
     // PR text can signal a HOLD, never grant clearance. Unknown hold authority stays null.
     const hold=/\bHOLD\b/i.test([p.title,p.body,...(p.labels??[]).map(l=>l.name)].join('\n'))?true:null;
-    const end=await api('/pulls/'+n);if(identity(p)!==identity(end))fail();
+    const end=await api('/pulls/'+n, 'PR_DETAIL');
+    if (!end || identity(p)!==identity(end)) fail('PR_SNAPSHOT_DRIFT', 'PR_DETAIL');
     observed.set(n,identity(p));
     prs.push({number:n,head,observedHead:end.head.sha,base:p.base.sha,filesComplete:true,files:files.flatMap(f=>[f.filename,...(f.previous_filename?[f.previous_filename]:[])]),draft:p.draft,sameRepo:p.head.repo?.full_name===REPO,open:p.state==='open',behind:comparison.behind_by,mergeable:p.mergeable,mergeState:p.mergeable_state,hold,unresolvedThreads,checksComplete:true,checkRef:head,checks:scopedChecks(checks,p)});
   }
-  const final=await list();if(final.length!==initial.length||new Set(final.map(p=>p.number)).size!==final.length)fail();
-  for(const p of final){if(!observed.has(p.number)||identity(await api('/pulls/'+p.number))!==observed.get(p.number))fail()}
-  return projectQueue({mainSha,endMainSha:await main(),complete:true,prs});
+  const final = await list();
+  const finalNumbers = final.map(p => p?.number);
+  if (new Set(finalNumbers).size !== final.length || finalNumbers.some(n => !Number.isSafeInteger(n) || n < 1)) {
+    fail('PR_IDENTITY_INVALID', 'OPEN_PRS');
+  }
+  if (final.length !== initial.length) fail('PR_SNAPSHOT_DRIFT', 'OPEN_PRS');
+  for (const n of finalNumbers) {
+    if (!observed.has(n)) fail('PR_SNAPSHOT_DRIFT', 'OPEN_PRS');
+    const current = await api('/pulls/' + n, 'PR_DETAIL');
+    if (!current || identity(current) !== observed.get(n)) fail('PR_SNAPSHOT_DRIFT', 'PR_DETAIL');
+  }
+  const endMainSha = await main();
+  if (mainSha !== endMainSha) fail('MAIN_DRIFT', 'MAIN_REF');
+  return projectQueue({mainSha,endMainSha,complete:true,prs});
 }
-async function run(){
-  if(process.env.REPOSITORY!==REPO||!process.env.GH_TOKEN)fail();
-  const request=async(url,body)=>{const res=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'},body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(15000)});if(!res.ok)fail();return res.json()};
-  const api=path=>request('https://api.github.com/repos/'+REPO+path);
-  const threads=async n=>{let cursor=null,count=0;for(let i=0;i<30;i++){const v=await request('https://api.github.com/graphql',{query:'query($n:Int!,$cursor:String){repository(owner:"SvenKulessa",name:"Capital-AI"){pullRequest(number:$n){reviewThreads(first:100,after:$cursor){nodes{isResolved} pageInfo{hasNextPage endCursor}}}}}',variables:{n,cursor}});const t=v.data?.repository?.pullRequest?.reviewThreads;if(v.errors||!Array.isArray(t?.nodes)||t.nodes.some(x=>typeof x.isResolved!=='boolean'))fail();count+=t.nodes.filter(x=>!x.isResolved).length;if(t.pageInfo?.hasNextPage===false)return count;if(!t.pageInfo?.endCursor||t.pageInfo.endCursor===cursor)fail();cursor=t.pageInfo.endCursor}fail()};
-  const report=await collectQueue(api,threads);await mkdir('correlation',{recursive:true});await writeFile('correlation/pr-queue.json',JSON.stringify(report,null,2)+'\n');
+
+export async function collectStableQueue(api, threads, {now = () => performance.now(), onRetry = () => {}} = {}) {
+  const start = now();
+  try {
+    return await collectQueue(api, threads);
+  } catch (error) {
+    const code = diagnostic(error).code;
+    // One fresh snapshot only, never reuse partial evidence or retry permission/schema failures.
+    if (!['PR_SNAPSHOT_DRIFT', 'MAIN_DRIFT'].includes(code) || now() - start >= 120_000) throw error;
+    onRetry(diagnostic(error));
+    return collectQueue(api, threads);
+  }
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)run().catch(()=>{console.error('PR_QUEUE_READBACK_FAILED');process.exitCode=1});
+
+export function githubRequest(token, fetchImpl = fetch) {
+  return async (url, endpoint, body) => {
+    let response;
+    const signal = AbortSignal.timeout(15_000);
+    try {
+      response = await fetchImpl(url, {
+        method: body ? 'POST' : 'GET',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        redirect: 'error',
+        signal,
+      });
+    } catch (error) {
+      fail(signal.aborted || error?.name === 'TimeoutError' ? 'HTTP_TIMEOUT' : 'HTTP_READ_FAILED', endpoint);
+    }
+    if (!response.ok) fail('HTTP_READ_FAILED', endpoint, response.status);
+    try {
+      return await response.json();
+    } catch {
+      fail(signal.aborted ? 'HTTP_TIMEOUT' : 'HTTP_RESPONSE_INVALID', endpoint);
+    }
+  };
+}
+
+export async function reviewThreads(request, n) {
+  let cursor = null, count = 0;
+  const seen = new Set();
+  for (let i = 0; i < 30; i++) {
+    const value = await request('https://api.github.com/graphql', 'REVIEW_THREADS', {
+      query: 'query($n:Int!,$cursor:String){repository(owner:"SvenKulessa",name:"Capital-AI"){pullRequest(number:$n){reviewThreads(first:100,after:$cursor){nodes{isResolved} pageInfo{hasNextPage endCursor}}}}}',
+      variables: {n,cursor},
+    });
+    const result = value?.data?.repository?.pullRequest?.reviewThreads;
+    if (value?.errors || !Array.isArray(result?.nodes) || result.nodes.length > 100 ||
+        result.nodes.some(node => typeof node?.isResolved !== 'boolean') ||
+        typeof result.pageInfo?.hasNextPage !== 'boolean') fail('REVIEW_UNAVAILABLE', 'REVIEW_THREADS');
+    count += result.nodes.filter(node => !node.isResolved).length;
+    if (!result.pageInfo.hasNextPage) return count;
+    const next = result.pageInfo.endCursor;
+    if (typeof next !== 'string' || !next || seen.has(next)) fail('REVIEW_PAGINATION_INVALID', 'REVIEW_THREADS');
+    seen.add(next);
+    cursor = next;
+  }
+  fail('REVIEW_PAGINATION_INVALID', 'REVIEW_THREADS');
+}
+
+async function run() {
+  const token = process.env.GH_TOKEN;
+  if (process.env.REPOSITORY !== REPO || !token) fail('CONFIG_INVALID');
+  const request = githubRequest(token);
+  const api = (path, endpoint) => request('https://api.github.com/repos/' + REPO + path, endpoint);
+  const report = await collectStableQueue(api, n => reviewThreads(request, n), {
+    onRetry: data => console.warn('PR_QUEUE_READBACK_RETRY', JSON.stringify(data)),
+  });
+  try {
+    await mkdir('correlation', {recursive:true});
+    await writeFile('correlation/pr-queue.json', JSON.stringify(report,null,2)+'\n');
+  } catch {
+    fail('ARTIFACT_WRITE_FAILED');
+  }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  run().catch(error => {
+    console.error('PR_QUEUE_READBACK_FAILED', JSON.stringify(diagnostic(error)));
+    process.exitCode = 1;
+  });
+}
