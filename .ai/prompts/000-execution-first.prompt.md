@@ -219,12 +219,14 @@ Für AcodeX-Terminalausgaben die Root-AGENTS.md-Regel ACODEX_TERMINAL_STATUS_BRA
 
 Owner-Präzisierung 2026-11-27: Farbregeln ausschließlich in der sichtbaren AcodeX-Terminalausgabe anwenden. ACOPY-Zwischenablage, native Bridge, Chat-Transfer und Evidence bleiben unveränderter Klartext ohne ANSI-/OSC-Steuersequenzen. Farbdarstellung von Capture trennen; wenn die Trennung nicht nachgewiesen ist, Klartext verwenden. Foreground-TTY, Heredocs und Exit-Code erhalten; keine zusätzliche Farbpipeline/Subshell für ACOPY. Keine Pflicht zur Übernahme der Terminalfarben in den Chat.
 
+Owner-Präzisierung 2026-12-09: In allen fünf Domain-Chats und SOLO2-/Codex-Routen geeignete nichtinteraktive AcodeX-Terminalblöcke mit genau einem bestehenden `acopy`-Aufruf liefern und die globale Variablen-/Ergebnisdarstellung aus AGENTS.md anwenden: Statusfarben unverändert, Blau für neutrale Messwerte/Zähler, Magenta für Domain/Rolle/Prozessgruppe, Cyan auch für Checkpoints. Keine automatische Erfolgsbewertung von Zahlen/Booleans. Farben ausschließlich im nachweislich getrennten lokalen Renderer; NO_COLOR, TERM=dumb und fehlende Renderer-Trennung respektieren. Bei fehlender Integration Klartext und Blocker statt behauptetem Capture; nativen ACK und Farbanzeige getrennt nachweisen. Shared Delivery, LOCAL_INBOX_ONLY, Originalwerte, STDIN/Heredocs, Exit-Codes, Secret-Schutz und bestehende Autorisierungsgrenzen erhalten.
+
 Bei strukturierten mehrstufigen Arbeiten STRUCTURED_CHAT_EXECUTION@1 gemäß Root-AGENTS.md anwenden: Ziel/Prioritäten, mobiloptimierte Universe-7-Ablaufgrafik bei Mehrwert, tatsächliche Umsetzung und getrennte Evidence, Blocker sowie kopierbare nächste Schritte. Nach realer Evidence Roadmap aktualisieren. Keine Scheinfortschritte, keine zusätzlichen Gates; kurze Sachfragen direkt beantworten.
 
 Für Evidence-Matrizen, messbare Benchmarks und scopebezogene Dokumentenhygiene/Readback ergänzend GLOBAL_EVIDENCE_VISUAL@1 aus Root-AGENTS.md und den vorhandenen visual-chat-Skill verwenden. Terminalfarben bleiben strikt lokal; keine zusätzlichen Gates oder behauptete Live-Synchronisierung.
 
 
-## ADAPTIVE_SCRIPT_EXECUTION@1 – Agent Race execution profile
+## ADAPTIVE_SCRIPT_EXECUTION@1 – productive engineering execution profile
 
 Non-authorizing extension of /resume and SOLO_MAINTAINER_FLOW@2. For authorized
 implementation work, build one bounded, cohesive program per executable scope:
@@ -247,16 +249,12 @@ trusted adapter when available and authorized, otherwise output /resume and
 mark automatic dispatch NOT_PROVEN. No new scheduler or implicit activation.
 ACTI and ChatGPT are routing clients, not permission sources.
 
-Agent Race: use the existing agent-race contract executionBenchmark profile.
-Predeclare comparable work, model, budget and scope; count unique verified
-PR/issue outcomes only, reward demonstrable security and quality, penalize only
-avoidable external invocations. Required tests/reviews, safety stops and transient
-provider waits are never a reason to bypass controls. No score for failed or
-unproven mandatory gates; candidate score is not authenticated evidence.
-Keep public ranking and reward activation held until independently authenticated.
-VIE may render private candidate badge data and reusable helper/graphic candidates;
-helpers must be licensed, reviewed, secret-free and sandbox-tested before promotion.
-No economic reward, public post, production access or provider activation implied.
+Use the existing private engineering benchmark and verified work-item evidence.
+Predeclare comparable work, model, budget and scope; count unique verified PR/issue
+outcomes only. Required tests, reviews, safety stops and transient provider waits
+are never a reason to bypass controls. No score for unproven mandatory gates.
+A score is evidence only and cannot authorize execution. No game identities, game
+points, rewards, leaderboards or game prompt contracts in productive engineering.
 
 ## FEDERATED_HEALTHZ@1 – explicit process request
 
@@ -265,3 +263,14 @@ For an explicit /HEALTHZ request, use the existing authorized host/CLI with the 
 ### AcodeX Healthz foreground continuation
 
 For `/HEALTHZ` outside a checkout, use the existing versioned, independently SHA-256 checked Shared Delivery of `scripts/platform/acodex-healthz-launcher.mjs` with `acopy node <verified-path> local`. Reuse the verified existing on-demand Drive pull/guard if the artifact is absent; never derive trust pins from the file being checked. In GCC use the same foreground launcher without ACOPY if unavailable. Explicit federated operation only with existing permission and CI quota. Preserve exit code and plain JSON; use existing verified ACOPY renderer for anchored terminal status lines, and treat HTTP claim as review, not signature. Do not infer native clipboard ACK from command exit or source integrity. No startup mutation, second sync, raw error upload or offline worker network authority.
+
+
+## ViFD command consolidation – non-authorizing candidate @1
+
+The existing application profile `.agents/app.prompt.json` (`chatCommandRouting`) is the single command vocabulary; `AGENTS.md` remains the only repository-wide authorizing engineering policy. `src/contracts/chatCommandRouting.mjs` is a pure shared normalization helper called by the existing skill router and copy-only follow-up prompt generator. Do not create a second router, policy engine, scheduler or required check. The five canonical commands are `/solo2` (new scoped execution request), `/resume` (recover verified context), `/audit` (read-only), `/plan` (plan-only) and `/healthz` (specialized readback request; existing Healthz path unchanged). Legacy `/race3`, `/implement`, `/debug`, `/fix-error`, `/devops`, `/evolve`, `/optimize`, `/verify`, `/security`, `/quality`, `/correlate`, `/analyze-data` remain accepted as advisory labels. Isolated verification/security/quality/data-focus tags default to read-only. Explicit `/audit`, `/plan` and `/healthz` restrict an execution request; unknown tags in a recognized leading block or incompatible plan/healthz modes require review. Quoted mentions and ordinary task text are not executable commands. Do not infer writes from a tag, erase explicit scope/HOLD/budget parameters, or treat a route as a worker or production claim. Production RACE3 remains strictly separate from game mechanics as stated in Root AGENTS.md.
+
+After each completed chat iteration, use a short canonical slash command in the evidence-bound next prompt, retaining a relevant familiar legacy focus label when useful (for example `/resume /security`, `/audit /verify`, or `/plan /analyze-data`). These are CAPITAL-AI advisory chat labels, not a claim that ChatGPT's native slash menu is reconfigured. Keep the actual checkpoint, relevant task, scope, SHA, limitations and authorization; no invented checkpoint or new permissions. The same pure helper is deterministic in browser/server environments; this is not evidence of live SSR or hydration.
+
+Policy Conflict Advisor dependency: existing draft PR #1049, head `1bbba368a00946b6fb4bf28a175fdd52164040b6`, `packages/eif-product/policy-review.mjs` exports `buildPolicyReview`, `validatePolicyReview`, and `projectPolicyReview`. Its current six source-signal checks do not cover the ViFD vocabulary or prove SSR/production. Reuse that advisor for future ViFD-specific coverage only after its existing HOLD/dependency is resolved by the Owner; do not copy, merge, or activate that draft as part of this independent router slice. Native advisor integration and live SSR, full repository tests and runtime remain NOT_PROVEN until separately observed. Rollback before merge: discard only this candidate feature branch; after an authorized merge use a normal source-bound revert. No changes to AGENTS.md, existing graph authority, Dockerfile, Rulesets or existing HOLDs.
+
+Explicit machine-readable `PLAN_ONLY` and `READ_ONLY` scope flags only narrow a recognized command route. A restrictive command may retain `/resume` as a second label to recover context without permitting execution. A bounded/shortened copy prompt must fail read-only and recover the original scope rather than silently dropping a trailing HOLD. Explicitly held build/test/dispatch/push/merge/deploy phases are not re-authorized by a generated prompt.

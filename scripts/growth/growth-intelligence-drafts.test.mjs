@@ -296,9 +296,7 @@ test('direct Instagram Meta HTTP 400 errors are isolated and sanitized',async()=
   }
 });
 
-import './agent-race-distribution.test.mjs';
-
-test('Agent Race uses the existing Growth product projection without publication authority',()=>{const b=buildGrowthIntelligenceDraftBundle();assert.equal(b.productToMarket.products.find(p=>p.id==='agent-race').profile,'agentRace');assert.equal(b.agentRaceDistribution.state,'DRAFT_ONLY');assert.equal(b.agentRaceDistribution.providerCalls,0);assert.equal(b.agentRaceDistribution.liveMetrics,null);});
+test('GIE draft bundle excludes exported game products and keeps independent engineering products',()=>{const b=buildGrowthIntelligenceDraftBundle();assert.equal(Object.hasOwn(b,'agentRaceDistribution'),false);assert.ok(b.productToMarket.products.every(p=>!['agent-race','nexaforge','find-pippi'].includes(p.id)));for(const id of ['eif','solo2-rag','loop-agent','learning-portal','ai-smartcopy'])assert.ok(b.productToMarket.products.some(p=>p.id===id),id);assert.equal(b.publicPublishAllowed,false);assert.equal(b.providerCalls,0);assert.equal(b.campaignSpend,0);});
 
 import {runDistributionReview} from './growth-intelligence-drafts.mjs';
 test('existing Growth entrypoint builds its own canonical catalog and denies imported current authority',()=>{

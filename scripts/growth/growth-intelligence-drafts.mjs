@@ -4,7 +4,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildGrowthIntelligenceContentDrafts, xAcquisitionDraftOverview, forecastXAcquisitionBudget, buildXAcquisitionCandidate } from '../../src/contracts/growthIntelligenceContent.ts';
 
 import { buildProductChannelIntelligence, projectMarketplaceCatalog } from './product-channel-intelligence.mjs';
-import { buildRaceDistribution } from './agent-race-distribution.mjs';
 import { buildResearchRound, buildSmartcopyPilot, projectDistributionReview } from './product-market-research.mjs';
 import { planContentCampaign } from '../../src/contracts/contentEngine.ts';
 import { buildDraftContentSocialPackage } from '../../src/contracts/contentSocialPackage.ts';
@@ -59,7 +58,6 @@ export function buildGrowthIntelligenceDraftBundle(dataInput) {
       publicPublishAllowed: false, toolRadar: { cadence: 'EXISTING_DAILY_DEPENDENCY_WATCH', state: 'SCHEDULED_SOURCE_ONLY', automaticInstall: false } },
     xAcquisition: xAcquisitionDraftOverview(drafts),
     productToMarket,
-    agentRaceDistribution: buildRaceDistribution(productToMarket),
     ...(dataInput === undefined ? {} : { growthDataLayer: projectGrowthDataLayer(dataInput) }),
   };
 }
