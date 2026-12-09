@@ -71,6 +71,8 @@ test('resvg draft is deterministic, dimension-bound and included in the CADS pac
   assert.equal(first.newsGraphicPng.readUInt32BE(20),960);
   assert.equal(first.outcome.newsGraphic.sha256,createHash('sha256').update(first.newsGraphicPng).digest('hex'));
   assert.equal(first.outcome.newsGraphic.publicationAllowed,false);
+  assert.ok(!first.outcome.manifest.assets.some(asset=>asset.assetId===first.outcome.newsGraphic.assetId));
+  assert.doesNotMatch(JSON.stringify(first.outcome.manifest.campaign),/github\.com|SvenKulessa|PR #/);
   assert.equal(first.outcome.vlogDraft.publicPublishAllowed,false);
   assert.equal(first.outcome.cads.editorialGraphic.technicalStatus,'PASS');
   assert.ok(first.html.includes(first.newsGraphicPng.toString('base64')));

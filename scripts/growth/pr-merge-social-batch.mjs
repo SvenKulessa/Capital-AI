@@ -179,7 +179,9 @@ export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fet
     boundedWorker('accessibility',() => accessibilityWorker(news)),
   ]);
   if (accessibility.status!=='STATIC_CHECKED_MANUAL_REVIEW') throw Error('SOCIAL_BATCH_A11Y_SKILL_UNAVAILABLE');
-  const campaign=news.contentEnginePlan.campaign,contentId='merge-batch-'+news.lastBatchPr+'-'+news.sourceSha.slice(0,12);
+  // Public-facing campaign is a fresh allowlisted projection, not the historical PR record.
+  const campaign={campaignId:'capital-ai-milestone-'+expectedLast,productId:'capital-ai-web',sourceSha:mergedSha,canonicalUrl:'https://capital-ai.online/',locale:'de-DE',objective:'Intelligence, LangGraph und RAG verständlich erklären.',audience:['Technisch Interessierte'],channels:['WEBSITE','LINKEDIN','X'],outputs:['TEXT','IMAGE'],sourceUrls:['https://docs.langchain.com/oss/javascript/langgraph/thinking-in-langgraph','https://docs.langchain.com/oss/python/learn']};
+  const contentId='merge-batch-'+news.lastBatchPr+'-'+news.sourceSha.slice(0,12);
   const asset={assetId:'capital-ai-watermark-'+contentId,contentId,kind:'IMAGE',
     sha256:verifiedBrandSha,mimeType:'image/webp',evidenceRef:BRAND_RIGHTS_REF,sourceSha:mergedSha};
   await loadFile(PIPELINE_GRAPHIC_EVIDENCE);
@@ -189,7 +191,9 @@ export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fet
   const vlogDraft=buildMilestoneVlogDraft(String(news.generatedAt).slice(0,10));
   const editorialGraphic=await renderEditorialStatusGraphic({format:'landscape',eyebrow:'TECHNOLOGIE VERSTEHEN',title:'Action Intelligence Center',subtitle:'Wissen, Workflows und überprüfbare Entscheidungen',note:'Schematischer Lernentwurf. Keine Aussage über Live-Betrieb.',sourceLabel:'Fachgrundlage: LangGraph und RAG · LangChain-Dokumentation',altText:'Drei Bereiche: Intelligence ordnet Informationen, LangGraph strukturiert Abläufe, RAG ergänzt Quellen.',rows:[{title:'Intelligence',lines:['Hinweise einordnen','Nächste Schritte prüfen']},{title:'LangGraph',lines:['Zustände und Übergänge','Kontrolliert wiederaufnehmen']},{title:'RAG',lines:['Quellen abrufen','Kontext und Qualität prüfen']}]});
   const newsGraphicAsset={assetId:'capital-ai-editorial-'+contentId,contentId,kind:'IMAGE',sha256:digest(editorialGraphic.png),mimeType:'image/png',evidenceRef:'src/platform/SocialMediaEngine/Branding/EditorialStatusGraphicRenderer.mjs',sourceSha:mergedSha};
-  const manifest=buildDraftContentSocialPackage({campaign,contentId,assets:[asset,graphicAsset,newsGraphicAsset]});
+  // Keep the new graphic outside the publisher asset manifest until the existing
+  // exact-byte original-graphic admission and channel rights are evidenced.
+  const manifest=buildDraftContentSocialPackage({campaign,contentId,assets:[asset,graphicAsset]});
   const cadsCampaign=assessCadsContentCampaign(campaign);
   const cadsAsset=assessCadsAssetIdentity(asset,{sourceSha:mergedSha,contentId});
   const cadsGraphic=assessCadsAssetIdentity(graphicAsset,{sourceSha:mergedSha,contentId});

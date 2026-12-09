@@ -39,3 +39,5 @@ Redaktion, Medienrechte und Veröffentlichungsfreigabe stehen aus.
 All seven canonical brand colors, text alternatives and reduced-motion compatibility. Exact graphic bytes and existing approval must precede public display. No raw repository evidence in media, transcript or metadata.
 
 The existing Social Engine batch now renders an additional 1440 × 960 draft news graphic using EditorialStatusGraphicRenderer, with a SHA-256 identity and separate CADS check. The existing artifact glob captures it. The 55-second storyboard is within the existing short-video duration bound; actual MP4 and voiceover remain unproven, as does approval of the exact graphic bytes. No external model result is copied into channel drafts.
+
+Public draft campaign is rebuilt from explicit public educational sources, rather than forwarding the historical source campaign. The catalog graphic is deliberately excluded from the publisher asset manifest until the existing exact-byte original-graphic admission and channel rights are recorded. Its draft hash and CADS check remain available for review.
