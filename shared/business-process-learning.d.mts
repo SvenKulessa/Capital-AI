@@ -1,0 +1,21 @@
+export type BusinessLearningProfile = Readonly<{
+  id: string;
+  term: string;
+  skill: 'Starter'|'Elite'|'Enterprise';
+  language: string;
+  spoken: string;
+  pronunciation: string;
+  question: string;
+  answer: string;
+  source: Readonly<{title:string;url:string}>;
+  phases: readonly Readonly<{id:string;name:string}>[];
+  href: string;
+  authorityGranted: false;
+}>;
+export function businessLearningProfile(id: unknown): BusinessLearningProfile | null;
+export function listBusinessLearning(): BusinessLearningProfile[];
+export function lifecycleLearningNextStep(phase: unknown, skill: unknown): BusinessLearningProfile | null;
+export function isBusinessLearningRequest(task: unknown): boolean;
+export function explicitChatLearning(task: unknown): BusinessLearningProfile | null;
+export function buildBusinessLearningPrompt(id: unknown): string | null;
+export function speakBusinessTerm(id: unknown, synthesis: SpeechSynthesis | undefined, Utterance: typeof SpeechSynthesisUtterance | undefined, onFailure?: () => void): boolean;
