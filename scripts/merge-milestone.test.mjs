@@ -20,6 +20,15 @@ test('milestones fire only for complete groups of ten and twenty merges', () => 
   assert.equal(twenty.batch.length, 20);
 });
 
+const scriptTagPattern = /<script\b/i;
+
+test('editorial script tag assertion rejects case variants and attributes', () => {
+  for (const tag of ['<script>', '<SCRIPT>', '<ScRiPt>', '<SCRIPT type="text/javascript">', '<script\n>']) {
+    assert.throws(() => assert.doesNotMatch(tag, scriptTagPattern), {code: 'ERR_ASSERTION'});
+  }
+  assert.doesNotMatch('<p>JavaScript methodology</p>', scriptTagPattern);
+});
+
 test('milestone editorial text never includes raw repository input', () => {
   const batch = milestone(Array.from({length:20},(_,i)=>make(i+1)),20);
   batch.batch[0].title = 'PRIVATE_MARKER SUPABASE_SERVICE_ROLE_KEY <script>attack</script>';
@@ -27,7 +36,8 @@ test('milestone editorial text never includes raw repository input', () => {
   assert.match(article,/Entwurf – nicht veröffentlicht/);
   assert.match(article,/LangGraph/);
   assert.match(article,/RAG/);
-  assert.doesNotMatch(article,/PRIVATE_MARKER|SUPABASE_SERVICE_ROLE_KEY|github\.com|<script>|PR #/);
+  assert.doesNotMatch(article,/PRIVATE_MARKER|SUPABASE_SERVICE_ROLE_KEY|github\.com|PR #/);
+  assert.doesNotMatch(article,scriptTagPattern);
   assert.ok(!sanitizedTitle('Rotate SUPABASE_SERVICE_ROLE_KEY').includes('SUPABASE_SERVICE_ROLE_KEY'));
 });
 test('existing GIE adapter produces an accessible seven-color vlog draft without publication rights',()=>{
