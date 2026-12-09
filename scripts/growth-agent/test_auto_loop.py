@@ -86,6 +86,16 @@ class AutoLoopTests(unittest.TestCase):
         self.assertEqual(a.calls, ["analyze", "implement", "test", "evidence", "merge", "observe", "verify"])
         self.assertEqual(state["merge_sha"], SHA_MERGE)
 
+    def test_seo_runtime_projection_does_not_grant_authority(self):
+        a = Adapter()
+        a.verify_runtime = lambda state: {"verified": True, "deployed_sha": SHA_MERGE,
+             "seo_report":{"markdown":{"status":"FAIL"},"seoStatus":"PASS",
+                 "runtimeIdentity":{"sourceSha":SHA_MERGE,"status":"RUNTIME_VERIFIED","evidence":"RENDER_DEPLOYMENT_ENVIRONMENT"}}}
+        result = self.run_graph(a, loop.Authority(allow_changes=True,allow_merge=True,observe_existing_deploy=True))
+        self.assertEqual(result["status"],"NOT_PROVEN")
+        self.assertEqual(result["seo_phases"]["E06"],"NOT_PROVEN")
+        self.assertEqual(result["seo_phases"]["E05"],"CI_VERIFIED")
+
     def test_failed_test_repairs_and_revalidates(self):
         a = Adapter(failures=1)
         state = self.run_graph(a, loop.Authority(allow_changes=True, allow_merge=True, max_repairs=2))
