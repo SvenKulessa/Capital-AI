@@ -1,5 +1,6 @@
 """CAP-146 candidate validation only. Never grants authority or starts a worker."""
 import argparse
+from dataclasses import dataclass
 import hashlib
 import hmac
 import json
@@ -152,6 +153,59 @@ def validate_candidate(contract, schema, *, expected_digest, expected_schema_dig
         raise ValueError("security invariant mismatch")
     return {"status": "PARTIAL_VALIDATED", "authority_granted": False, "activation": False,
             "contract_digest": expected_digest, "schema_digest": expected_schema_digest}
+
+
+@dataclass(frozen=True)
+class ContractBootstrapBinding:
+    """Immutable candidate metadata, never a permission or execution token."""
+    repository: str
+    source_sha: str
+    contract_digest: str
+    schema_digest: str
+    profile_bundle_digest: str
+
+    def checkpoint_metadata(self):
+        return {"schema": "CAPITAL_AI_CONTRACT_BOOTSTRAP@1",
+                "repository": self.repository, "source_sha": self.source_sha,
+                "contract_digest": self.contract_digest,
+                "schema_digest": self.schema_digest,
+                "profile_bundle_digest": self.profile_bundle_digest,
+                "activation": False, "authority_granted": False}
+
+
+def prepare_contract_bootstrap(root, *, expected_digest, expected_schema_digest,
+                               expected_source, current_source_reader,
+                               profile_bundle_digest, checkpoint_metadata=None):
+    """Validate an inactive contract against independent host-provided pins.
+
+    The trusted host must authenticate current_source_reader and profile metadata.
+    No checkpoint, chat text or self-derived digest can grant execution authority.
+    Legacy checkpoint migration is deliberately not automatic.
+    """
+    if not callable(current_source_reader):
+        raise ValueError("trusted source reader required")
+    if type(profile_bundle_digest) is not str or not DIGEST.fullmatch(profile_bundle_digest):
+        raise ValueError("trusted profile digest required")
+    if type(expected_source) is not dict:
+        raise ValueError("trusted source required")
+    expected = dict(expected_source)
+    if current_source_reader() != expected:
+        raise ValueError("current source mismatch")
+    root = Path(root)
+    contract = load_json(root / CONTRACT)
+    schema = load_json(root / SCHEMA)
+    validate_candidate(contract, schema, expected_digest=expected_digest,
+                       expected_schema_digest=expected_schema_digest,
+                       expected_source=expected)
+    if current_source_reader() != expected:
+        raise ValueError("source changed during bootstrap")
+    binding = ContractBootstrapBinding(REPOSITORY, expected["base_sha"],
+                                       expected_digest, expected_schema_digest,
+                                       profile_bundle_digest)
+    if checkpoint_metadata is not None and not _same(
+            checkpoint_metadata, binding.checkpoint_metadata()):
+        raise ValueError("checkpoint contract mismatch; explicit migration required")
+    return binding
 
 
 def main():
