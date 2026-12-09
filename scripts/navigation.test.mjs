@@ -782,6 +782,11 @@ test('News Hub reuses the canonical Social news route and existing Universe bran
   assert.ok(header.includes("'/marketscreener', '/learning', '/', NEWS_HUB_BRANDING.path"));
   assert.ok(directory.includes('href={NEWS_HUB_BRANDING.path}'));
   assert.ok(page.includes("if (page === 'news') return <NewsHubPage"));
+  assert.ok(page.includes("useHubTab(SOCIAL_TABS, 'overview')"));
+  assert.ok(header.includes("useHubTab(NEWS_NAV_TABS, 'overview')"));
+  assert.ok(page.includes("page === 'licenses'"));
+  assert.ok(!page.includes('window.location.pathname.split'));
+  assert.ok(!page.includes('<main lang="de" className="hub-universe hub-universe--news'));
   assert.ok(page.includes('<BrandLogo variant="vendor"'));
   assert.ok(page.includes('<AnalyticsNewsOverview />'));
   assert.ok(page.includes('<EditorialNews />'));

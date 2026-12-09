@@ -1,5 +1,7 @@
 import { BRAND_COLORS, HUB_BRANDING, NEWS_HUB_BRANDING, hubBrandForRoute } from '../../shared/hub-branding.mjs';
 import { accountDisplay, verifiedOwner } from '../../shared/account-display.mjs';
+import { useHubTab } from '../hooks/useHubTab';
+const NEWS_NAV_TABS = ['overview', 'studio', 'news', 'licenses'] as const;
 /**
  * ============================================================================
  * [ARCHITEKTUR-MAPPING: GLOBAL NAVIGATION & TERMINAL HEADER]
@@ -212,8 +214,9 @@ export const Header: React.FC<HeaderProps> = ({
   }[locale];
   const primaryRoutes = ['/marketscreener', '/learning', '/', NEWS_HUB_BRANDING.path, '/pricing', '/governance-evidence-sprint'];
   const activeHub = hubBrandForRoute(currentRoute);
+  const [newsNavTab] = useHubTab(NEWS_NAV_TABS, 'overview');
   const isCurrent = (path: string) => currentRoute === path ||
-    (path === NEWS_HUB_BRANDING.path && currentRoute === '/social' && typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '').toLowerCase() === path) ||
+    (path === NEWS_HUB_BRANDING.path && currentRoute === '/social' && newsNavTab === 'news') ||
     (path === '/learning' && activeHub === 'learning') ||
     (path === '/marketscreener' && activeHub === 'marketscreener');
   const follow = (event: React.MouseEvent<HTMLAnchorElement>, path: string) => {

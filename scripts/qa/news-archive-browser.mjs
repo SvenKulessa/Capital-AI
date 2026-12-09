@@ -93,10 +93,48 @@ try{
     if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails.text);
   };
   await send('Page.enable');await send('Runtime.enable');await send('Accessibility.enable');
-  for(const width of [320,390,1440]){
+  for(const width of [320,390,768,1440]){
     await send('Emulation.setDeviceMetricsOverride',{width,height:width===320?800:width===390?844:900,
       deviceScaleFactor:1,mobile:width<768});
     await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    if(!fixtureMode){
+      await navigate('/social/news','news-hub-title');
+      await closeCookiePanel();
+      await until(`(() => { const i=document.querySelector('.hub-universe--news img[src="/branding/universe/capital-ai-mark-v4.webp"]');return !!i&&i.complete&&i.naturalWidth>0;})()`,'NEWS_LOGO');
+      const news=await evaluate(`(() => {
+        const root=document.querySelector('.hub-universe--news');
+        const image=root.querySelector('img[src="/branding/universe/capital-ai-mark-v4.webp"]');
+        const nav=root.querySelector('.hub-navigation a[data-page=news]');
+        const release=document.getElementById('news-hub-release-title').closest('section');
+        return {width:innerWidth,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
+          heading:document.getElementById('news-hub-title').textContent.trim(),
+          logo:!!image&&image.complete&&image.naturalWidth>0,
+          accent:getComputedStyle(root).getPropertyValue('--hub-rgb').trim(),
+          active:nav?.getAttribute('aria-current'),nestedMain:!!root.closest('main main'),
+          releaseLinks:release.querySelectorAll('a,button').length,
+          archive:!!root.querySelector('#analytics-news-overview'),
+          canonical:document.querySelector('link[rel=canonical]')?.href,
+          robots:document.querySelector('meta[name=robots]')?.content};
+      })()`);
+      assert.equal(news.width,width);
+      assert.ok(news.overflow<=2,'News Hub horizontal overflow');
+      assert.equal(news.heading,'News Hub');
+      assert.ok(news.logo,'Original web mark not loaded');
+      assert.equal(news.accent,'249 168 212');
+      assert.equal(news.active,'page');
+      assert.equal(news.nestedMain,false);
+      assert.equal(news.releaseLinks,0,'Unreviewed release exposed');
+      assert.ok(news.archive,'Existing market-news projection missing');
+      assert.equal(news.canonical,'https://capital-ai.online/social/news');
+      assert.equal(news.robots,'noindex, follow');
+      await evaluate("window.scrollTo(0,0)");
+      await writeFile(join(output,'news-hub-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false})).data,'base64'));
+      assert.ok(await evaluate("(() => {const a=document.querySelector('.hub-navigation a[data-page=overview]');a?.focus();if(!a||document.activeElement!==a)return false;a.click();return true;})()"));
+      await until("location.pathname==='/social/uebersicht'&&!document.getElementById('news-hub-title')",'NEWS_TO_OVERVIEW');
+      assert.ok(await evaluate("(() => {const a=document.querySelector('.hub-navigation a[data-page=news]');a?.click();return !!a;})()"));
+      await until("location.pathname==='/social/news'&&!!document.getElementById('news-hub-title')",'OVERVIEW_TO_NEWS');
+      report.checks.push({width,newsHub:news,newsNavigation:'PASS'});
+    }
     await navigate('/marketscreener/uebersicht','analytics-news-overview');
     await closeCookiePanel();
     const overview=await inspect('analytics-news-overview',width,'overview');
