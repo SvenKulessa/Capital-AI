@@ -537,13 +537,21 @@ test('signed-in drawer contains all non-duplicated account routes with localized
 
 test('private dashboard separates unsaved editor text from last acknowledged notes', () => {
   const dashboard = readFileSync(new URL('../src/features/account/PrivateDashboardPage.tsx', import.meta.url), 'utf8');
-  for (const tab of ['learning', 'notes', 'saved']) {
+  for (const tab of ['learning', 'notes']) {
     assert.ok(dashboard.includes("id: '" + tab + "'"), tab);
     assert.ok(dashboard.includes('id="dashboard-' + tab + '"'), tab);
   }
+  // The merged notes tab renders acknowledged cards, not the editor draft.
+  assert.doesNotMatch(dashboard, /id: 'saved'|id="dashboard-saved"/);
   assert.match(dashboard, /Gespeicherte Notizen/);
   assert.match(dashboard, /setSavedText\(body\.notes\)/);
-  assert.match(dashboard, /savedText\.trim\(\)/);
+  assert.match(dashboard, /decodeNoteCards\(savedText\)\.map\(card/);
+  assert.doesNotMatch(dashboard, /decodeNoteCards\(text\)/);
+  assert.match(dashboard, /value=\{text\}/);
+  assert.match(dashboard, /changeNoteCard\(savedText, card\.id,/);
+  assert.match(dashboard, /notes: savedText, revision/);
+  assert.match(dashboard, /setSavedText\(result\.snapshot\.notes\)/);
+  assert.match(dashboard, /setSavedText\(conflict\.serverNotes\)/);
   assert.match(dashboard, /key=\{session\.user!\.id\}/);
   // OCC v2 validates both the server revision and the acknowledged snapshot.
   assert.match(dashboard, /readNotes\(userId, controller\.signal\)/);

@@ -1,7 +1,14 @@
 /** Versioned cards in the existing OCC text field. Unknown/malformed envelopes remain readable as legacy text. */
 export type NoteCard = { id: string; text: string };
-const PREFIX = 'CAPITAL_AI_NOTE_CARDS@1\n';
+export const PREFIX = 'CAPITAL_AI_NOTE_CARDS@1\n';
 export const NOTES_LIMIT = 10000;
+export function validCardEnvelope(raw: string): boolean {
+  if (!raw.startsWith(PREFIX) || raw.length > NOTES_LIMIT) return false;
+  try { const cards: unknown = JSON.parse(raw.slice(PREFIX.length)); return Array.isArray(cards) && cards.every(c => c && typeof c === 'object' && Object.keys(c).length === 2 && typeof c.id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(c.id) && typeof c.text === 'string') && new Set(cards.map(c=>c.id)).size === cards.length; } catch { return false; }
+}
+export function validConflictMerge(raw: string, local: string, server: string): boolean {
+  return raw.length <= NOTES_LIMIT && (raw === '' || (!(local.startsWith(PREFIX)||server.startsWith(PREFIX)||raw.startsWith(PREFIX)) || validCardEnvelope(raw)));
+}
 export function decodeNoteCards(raw: string): NoteCard[] {
   if (!raw) return [];
   if (raw.startsWith(PREFIX)) {
@@ -23,6 +30,7 @@ export function encodeNoteCards(cards: readonly NoteCard[]): string {
     return cards[0].text;
   }
   const raw = PREFIX + JSON.stringify(cards);
+  if (!validCardEnvelope(raw)) throw Error('INVALID_CARDS');
   if (raw.length > NOTES_LIMIT) throw Error('NOTES_LIMIT');
   return raw;
 }
