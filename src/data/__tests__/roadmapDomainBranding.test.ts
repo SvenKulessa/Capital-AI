@@ -96,6 +96,12 @@ test('AGENTS.md mandates three evidence-based next-chat actions without new gate
   assert.match(agents, /CAPITAL_AI_CHAT_TIMESTAMP@1/);
   const app = JSON.parse(readFileSync(new URL('../../../.agents/app.prompt.json', import.meta.url), 'utf8'));
   const g = app.chatGovernance;
+  assert.match(app.prompt, /3\/5\/7-Intervalle/);
+  assert.match(app.prompt, /ACOPY LOCAL_INBOX_ONLY/);
+  assert.match(app.prompt, /CAPITAL_AI_ACODE_SHARED_DELIVERY@1/);
+  assert.match(app.prompt, /ACODEX_ON_DEMAND_SYNC@1/);
+  assert.match(app.prompt, /keine Rohchats oder Secrets/);
+  assert.doesNotMatch(app.prompt, /Lernintervalle 3\/7/);
   assert.equal(g.actionCenter.count, 3);
   assert.equal(g.permissionExpansion, false);
   assert.equal(g.createsRequiredChecks, false);
@@ -133,6 +139,16 @@ test('AGENTS.md mandates three evidence-based next-chat actions without new gate
     ],
     "unknown": "NOT_PROVEN",
     "pagination": "DISCLOSE_INCOMPLETE",
+    "comparison": {
+      "contract": "CAPITAL_AI_CHAT_RUN_GOVERNANCE@2",
+      "baseline": "PREVIOUS_FIFTH_VERIFIED_COMPLETION_OR_INITIAL_BASELINE",
+      "binding": "SAME_OWNER_REPOSITORY_CONVERSATION_DELIVERY",
+      "snapshotTime": "AT_OR_BEFORE_COMPLETION",
+      "terminalEvidence": "AUTHENTICATED_PR_READBACK",
+      "coverage": "BOUNDARY_MEMBERSHIP_ONLY",
+      "missing": "NOT_PROVEN",
+      "permissionExpansion": false
+    },
     "permissionExpansion": false
   });
   assert.deepEqual(g.protectionReadback, {
