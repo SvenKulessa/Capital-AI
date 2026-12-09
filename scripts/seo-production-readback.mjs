@@ -28,6 +28,30 @@ async function boundedText(response) {
   }
 }
 
+// Optional bounded Markdown checks; keep the existing production contract intact.
+export async function markdownReadback({fetchImpl = fetch} = {}) {
+  const checks = [];
+  let mirror = null;
+  for (const [path,accept,markdown] of [['/index.md','text/markdown',true],['/.md','text/markdown',true],['/','text/markdown',true],['/','text/markdown;q=0,text/html',false]]) {
+    try {
+      const r = await fetchImpl(CANONICAL_ORIGIN + path,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(15000),headers:{Accept:accept}});
+      const body = await boundedText(r);
+      const type = r.headers.get('content-type') || '';
+      const vary = (r.headers.get('vary') || '').toLowerCase().split(',').map(x=>x.trim());
+      let ok = r.status === 200 && vary.includes('accept');
+      if (markdown) {
+        ok = ok && /^text\/markdown\b/i.test(type) && r.headers.get('link') === '<https://capital-ai.online/>; rel="canonical"' &&
+          r.headers.get('x-robots-tag') === 'noindex, nofollow' && /^description: .+/m.test(body) &&
+          /^last_updated: .+/m.test(body) && body.includes('](/sitemap.md)') && !/\/profile|\/control-center|\/api\//.test(body);
+        if (mirror === null) mirror = body;
+        else ok = ok && mirror === body;
+      } else ok = ok && /^text\/html\b/i.test(type);
+      checks.push({path,accept,status:ok?'PASS':'FAIL'});
+    } catch { checks.push({path,accept,status:'NOT_PROVEN'}); }
+  }
+  return {status:checks.every(x=>x.status==='PASS')?'PASS':checks.some(x=>x.status==='FAIL')?'FAIL':'NOT_PROVEN',checks};
+}
+
 export async function productionReadback({ origin = CANONICAL_ORIGIN, full = false, allowLocalePreview = false, fetchImpl = fetch } = {}) {
   const target = new URL(origin);
   if (target.protocol !== 'https:' || target.username || target.password || target.search || target.hash || target.pathname !== '/') {
@@ -193,10 +217,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       return args[index + 1];
     };
     const report = await productionReadback({ origin: value('--origin'), full: args.includes('--full'), allowLocalePreview: args.includes('--allow-locale-preview') });
+    if (args.includes('--markdown')) report.markdown = await markdownReadback();
     const output = value('--output');
     if (output) await writeFile(output, JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify(report, null, 2));
-    process.exitCode = report.seoStatus === 'PASS' ? 0 : 1;
+    process.exitCode = report.seoStatus === 'PASS' && (!report.markdown || report.markdown.status === 'PASS') ? 0 : 1;
   } catch {
     console.error('PUBLIC_READBACK_FAILED');
     process.exitCode = 1;

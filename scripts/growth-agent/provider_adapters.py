@@ -250,7 +250,7 @@ class GitHubRenderActions:
     """
     def __init__(self, http, *, pr_number, assessment: TrustedAssessment,
                  executor=None, enable_merge=False, approved_head_sha=None,
-                 approved_base_sha=None, healthz_runner=None):
+                 approved_base_sha=None, healthz_runner=None, seo_reader=None):
         if type(pr_number) is not int or not 1 <= pr_number <= 999999:
             raise ValueError("invalid PR number")
         if not isinstance(assessment, TrustedAssessment):
@@ -268,6 +268,9 @@ class GitHubRenderActions:
         if healthz_runner is not None and not callable(healthz_runner):
             raise TypeError('trusted healthz runner required')
         self.healthz_runner = healthz_runner
+        if seo_reader is not None and not callable(seo_reader):
+            raise TypeError("trusted SEO reader required")
+        self.seo_reader = seo_reader
 
     def _pr(self):
         result = self.http.github(f"/pulls/{self.number}")
@@ -508,5 +511,13 @@ class GitHubRenderActions:
                 and response.get("ingress") == "fail_closed"
                 and identity.get("sourceSha") == target
                 and self.observe_deployment(state).get("deployed_sha") == target):
+            if self.seo_reader is not None:
+                try:
+                    report = self.seo_reader()
+                    outcome["seo_report"] = report if isinstance(report, dict) else {}
+                except Exception:
+                    outcome["seo_report"] = {}
+                if self.observe_deployment(state).get("deployed_sha") != target:
+                    return {}
             return {**outcome, "verified": True, "deployed_sha": target}
         return outcome

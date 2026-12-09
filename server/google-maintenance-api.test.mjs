@@ -106,7 +106,8 @@ test('provider identities and HTTP failures fail closed without response-body di
 test('MCP exposes only named maintenance tools and handles initialization and notifications', async () => {
   const { api, calls } = harness();
   const response = await handleGoogleMaintenanceMessage({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, api);
-  assert.equal(response.result.tools.length, 23);
+  assert.equal(response.result.tools.length, 24);
+  assert.ok(response.result.tools.some(tool => tool.name === 'seo_aggregate_report' && tool.annotations.readOnlyHint === true && tool.inputSchema.additionalProperties === false));
   for (const name of ['gsc_get_expected_site', 'gsc_inspect_search_configuration', 'gsc_resubmit_canonical_sitemap']) {
     assert.ok(response.result.tools.some(tool => tool.name === name && tool.inputSchema.additionalProperties === false));
   }
@@ -221,4 +222,36 @@ test('provider error and invalid metrics are rejected, never exposed as zeros or
   assert.doesNotMatch(JSON.stringify(result),/synthetic-private-error|synthetic-ads-token/);
   const malformed=createGoogleMaintenance({env:adsEnv,fetchImpl:async()=>Response.json({results:[{text:'terminal output',keywordMetrics:{avgMonthlySearches:'-1'}}]})});
   await assert.rejects(malformed.call('ads_keyword_history',kwInput),/ADS_INVALID_METRIC/);
+});
+
+
+test('SEO aggregate rejects arbitrary arguments without provider calls', async () => {
+  const {api,calls} = harness();
+  await assert.rejects(api.call('seo_aggregate_report',{property:'other'}), /UNSUPPORTED_ARGUMENT/);
+  assert.equal(calls.length,0);
+});
+
+test('SEO aggregate reads exact property and web stream, two disjoint windows, no dimensions or writes', async () => {
+  const calls = [];
+  const api = createGoogleMaintenance({env:{},now:()=>Date.parse('2026-12-09T12:00:00Z'),
+    tokenProvider:async()=> 'fixture-token',
+    fetchImpl:async(url,options)=>{
+      calls.push({url:String(url),method:options.method,body:options.body && JSON.parse(options.body)});
+      const p=url.pathname;
+      if(p.endsWith('/dataStreams')) return Response.json({dataStreams:[{name:property+'/dataStreams/42',webStreamData:{defaultUri:'https://capital-ai.online/',measurementId:'G-0542DT2HCE'}}]});
+      if(p.endsWith('/sites')) return Response.json({siteEntry:[{siteUrl:'sc-domain:capital-ai.online',permissionLevel:'siteFullUser'}]});
+      if(p.endsWith('/searchAnalytics/query')) return Response.json({rows:[{clicks:10,impressions:100,ctr:0.1,position:5}]});
+      if(p.endsWith(':runReport')) return Response.json({metricHeaders:[{name:'sessions'},{name:'engagedSessions'},{name:'keyEvents'}],rows:[{metricValues:[{value:'12'},{value:'8'},{value:'2'}]}]});
+      return Response.json({name:property,timeZone:'Europe/Berlin'});
+    }});
+  const result = await api.call('seo_aggregate_report');
+  assert.equal(result.windows.length,2);
+  assert.deepEqual(result.windows.map(w=>[w.startDate,w.endDate]),[['2026-11-09','2026-12-06'],['2026-10-12','2026-11-08']]);
+  assert.deepEqual(result.windows[0].gsc,{clicks:10,impressions:100,ctr:0.1,position:5});
+  assert.deepEqual(result.windows[0].ga4,{sessions:12,engagedSessions:8,keyEvents:2});
+  assert.equal(result.revenueEvidence,'NOT_PROVEN');
+  assert.equal(calls.length,7);
+  for(const c of calls.filter(c=>c.method==='POST')) assert.equal(c.body.dimensions,undefined);
+  assert.ok(calls.filter(c=>c.url.includes(':runReport')).every(c=>c.body.dimensionFilter.andGroup.expressions.some(e=>e.filter.fieldName==='streamId'&&e.filter.stringFilter.value==='42')));
+  assert.ok(calls.every(c=>['GET','POST'].includes(c.method)));
 });

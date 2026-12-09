@@ -47,6 +47,7 @@ class LoopState(TypedDict, total=False):
     hygiene_lifecycle: dict
     improvement_handoff: dict
     healthz_receipt: dict | None
+    seo_phases: dict
 
 
 @dataclass(frozen=True)
@@ -219,7 +220,15 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
             status = "READ_ONLY_COMPLETE" if state.get("status") == "ANALYZED" else "BLOCKED"
         else:
             status = state.get("status", "NOT_PROVEN")
-        return event(state, "evidence", evidence=filtered, status=status)
+        extra = {}
+        if authority.read_only and "seo_readback" in raw:
+            value = raw["seo_readback"]
+            allowed = {"E02": ("PASS","FAIL","NOT_PROVEN"), "E03": ("PASS","FAIL","NOT_PROVEN"),
+                       "E06": ("SOURCE_SHA_MATCH","NOT_PROVEN")}
+            if isinstance(value, dict):
+                extra["seo_phases"] = {key: value.get(key) if value.get(key) in statuses else "NOT_PROVEN"
+                                       for key, statuses in allowed.items()}
+        return event(state, "evidence", evidence=filtered, status=status, **extra)
 
     def authorize(state):
         if (authority.read_only or not authority.allow_merge
@@ -264,8 +273,17 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         # Only allowlisted evidence crosses the private graph checkpoint boundary.
         receipt = result.get("healthz_receipt")
         projected = project_receipt(receipt, receipt.get("requestId"), state.get("merge_sha")) if isinstance(receipt, dict) else None
+        # Optional SEO projection from the existing trusted runtime adapter; never grants authority.
+        seo_report = result.get("seo_report")
+        extra = {}
+        if isinstance(seo_report, dict):
+            from seo_autopilot import project_seo_phases
+            extra["seo_phases"] = project_seo_phases(seo_report, state.get("merge_sha"), trusted_deployment=ok)
+            extra["seo_phases"]["E05"] = "CI_VERIFIED" if state.get("checks_passed") is True and merge_evidence_verified(state.get("evidence")) else "NOT_PROVEN"
+            if extra["seo_phases"]["E06"] != "VERIFIED":
+                ok = False
         return event(state, "verify_runtime", status="VERIFIED" if ok else "NOT_PROVEN",
-                     healthz_receipt=projected)
+                     healthz_receipt=projected, **extra)
 
     def after_analyze(s):
         if s["status"] == "BLOCKED":
