@@ -100,7 +100,7 @@ class SafeHTTP:
             raise RuntimeError("TRUSTED_PROVIDER_REQUEST_NOT_PROVEN") from None
 
     def github(self, path, *, method="GET", body=None):
-        if not isinstance(path, str) or re.fullmatch(r"/(?:pulls/[0-9]+(?:/merge)?|branches/main|actions/runs/[1-9][0-9]{0,19}|commits/[a-f0-9]{40}/check-runs\?per_page=100)", path) is None:
+        if not isinstance(path, str) or re.fullmatch(r"/(?:pulls/[0-9]+(?:/merge)?|branches/main|actions/runs/[1-9][0-9]{0,19}(?:/jobs\?per_page=100)?|commits/[a-f0-9]{40}/check-runs\?per_page=100)", path) is None:
             raise ValueError("invalid or unapproved GitHub path")
         return self._request("https://api.github.com/repos/" + REPO + path,
                              token=self._github_token, method=method, body=body)
@@ -136,7 +136,53 @@ def pr_check_scope(run, pr):
     return True
 
 
-def scoped_check_runs(runs, pr):
+CODEQL_ANALYZERS = frozenset(("Analyze (actions)", "Analyze (javascript-typescript)",
+                              "Analyze (python)", "Analyze (rust)"))
+
+def codeql_job_scope(http, run, pr):
+    """Narrow fallback for GitHub dynamic analyzers with an empty PR list."""
+    if http is None or run.get("pull_requests") != [] or run.get("name") not in CODEQL_ANALYZERS:
+        return False
+    app = run.get("app") or {}
+    match = ACTIONS_CHECK_URL.fullmatch(run.get("details_url") or "")
+    rid = run.get("id")
+    suite = (run.get("check_suite") or {}).get("id")
+    head = pr["head"]["sha"]
+    number = pr.get("number")
+    if (type(number) is not int or number < 1 or not sha(head)
+            or pr["base"].get("ref") != "main"
+            or any((pr[side].get("repo") or {}).get("id") != 1293009324 for side in ("head", "base"))
+            or (app.get("slug"), app.get("id")) != ("github-actions", 15368)
+            or run.get("head_sha") != head or type(rid) is not int
+            or type(suite) is not int or suite <= 0 or not match or int(match[2]) != rid):
+        return False
+    workflow = http.github(f"/actions/runs/{int(match[1])}")
+    if (workflow.get("id") != int(match[1]) or workflow.get("workflow_id") != 371667033
+            or workflow.get("path") != "dynamic/github-code-scanning/codeql"
+            or workflow.get("event") != "dynamic"
+            or workflow.get("head_branch") != f"refs/pull/{number}/head"
+            or workflow.get("head_sha") != head or workflow.get("check_suite_id") != suite
+            or workflow.get("pull_requests") != []
+            or any((workflow.get(k) or {}).get("id") != 1293009324 for k in ("repository", "head_repository"))):
+        return False
+    data = http.github(f"/actions/runs/{workflow['id']}/jobs?per_page=100")
+    jobs = data.get("jobs")
+    if (not isinstance(jobs, list) or not 1 <= len(jobs) <= 100
+            or type(data.get("total_count")) is not int or data["total_count"] != len(jobs)
+            or any(not isinstance(j, dict) for j in jobs)):
+        return False
+    matches = [j for j in jobs if j.get("id") == rid or j.get("check_run_url") ==
+               f"https://api.github.com/repos/{REPO}/check-runs/{rid}"]
+    if len(matches) != 1:
+        return False
+    j = matches[0]
+    return (j.get("id") == rid and j.get("run_id") == workflow["id"]
+            and j.get("head_sha") == head and j.get("name") == run["name"]
+            and j.get("check_run_url") == f"https://api.github.com/repos/{REPO}/check-runs/{rid}"
+            and j.get("status") == run.get("status") and j.get("conclusion") == run.get("conclusion"))
+
+
+def scoped_check_runs(runs, pr, *, http=None):
     """Foreign PRs cannot supply evidence; ambiguous required checks deny."""
     result = []
     ids = set()
@@ -148,7 +194,7 @@ def scoped_check_runs(runs, pr):
             raise ValueError("repeated GitHub check ID")
         ids.add(rid)
         links = run.get("pull_requests")
-        if pr_check_scope(run, pr):
+        if pr_check_scope(run, pr) or codeql_job_scope(http, run, pr):
             result.append(run)
         elif isinstance(links, list) and len(links) == 1 and isinstance(links[0], dict) and type(links[0].get("number")) is int and links[0]["number"] != pr["number"]:
             continue
@@ -272,7 +318,7 @@ class GitHubRenderActions:
             if pr.get("head", {}).get("sha") != head_sha:
                 raise ValueError("stale PR check scope")
             try:
-                runs = scoped_check_runs(runs, pr)
+                runs = scoped_check_runs(runs, pr, http=self.http)
             except ValueError as exc:
                 if str(exc) == "repeated GitHub check ID":
                     raise
