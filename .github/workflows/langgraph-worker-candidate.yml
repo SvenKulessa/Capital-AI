@@ -7,6 +7,13 @@ on:
       - 'deploy/Dockerfile.langgraph-worker.dockerignore'
       - 'scripts/growth-agent/agent_platform.py'
       - 'scripts/growth-agent/auto_loop.py'
+      - 'scripts/growth-agent/execution_telemetry.py'
+      - 'scripts/growth-agent/test_execution_telemetry.py'
+      - 'scripts/growth-agent/ba_telemetry_sink.py'
+      - 'scripts/growth-agent/test_ba_telemetry_sink.py'
+      - 'contracts/platform/AUTONOMOUS_OPERATING_CONTRACT@1*.json'
+      - 'scripts/growth-agent/operating_contract.py'
+      - 'scripts/growth-agent/test_operating_contract.py'
       - 'scripts/growth-agent/provider_adapters.py'
       - 'scripts/growth-agent/healthz_receipt.py'
       - 'scripts/growth-agent/test_provider_adapters.py'
@@ -51,6 +58,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Validate inactive operating contract candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s scripts/growth-agent -p test_operating_contract.py -v
+          python3 -B scripts/growth-agent/operating_contract.py
       - name: Verify synthetic signed Acode job and receipt roundtrip
         shell: bash
         run: |
@@ -151,12 +164,29 @@ jobs:
             --tmpfs /tmp:rw,noexec,nosuid,size=64m \
             --cap-drop ALL --security-opt no-new-privileges \
             --entrypoint python3 "$image" \
+            -m unittest discover -s /app/scripts/growth-agent \
+            -p test_execution_telemetry.py -v
+          docker run --rm --network none --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint python3 "$image" \
+            -m unittest discover -s /app/scripts/growth-agent \
+            -p test_ba_telemetry_sink.py -v
+          docker run --rm --network none --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint python3 "$image" \
             /app/scripts/growth-agent/test_agent_platform.py \
             PlatformResearchTests.test_completed_research_checkpoint_cannot_replay_after_profile_change \
             PlatformResearchTests.test_profiles_missing_or_corrupt_never_create_checkpoint \
             PlatformResearchTests.test_checkpoint_reopened_by_independent_interpreters \
             PlatformResearchTests.test_copied_sqlite_database_with_foreign_task_identity_fails_closed \
-            PlatformResearchTests.test_each_domain_has_source_bound_graph_route_and_no_tools
+            PlatformResearchTests.test_each_domain_has_source_bound_graph_route_and_no_tools \
+            PlatformResearchTests.test_adaptive_research_reuses_existing_checkpoint_and_refreshes_stale_sources \
+            PlatformResearchTests.test_adaptive_research_empty_and_fresh_high_risk_remain_non_authorizing \
+            PlatformResearchTests.test_adaptive_research_rejects_task_control_and_invalid_hint_before_checkpoint \
+            PlatformResearchTests.test_adaptive_research_discards_forged_checkpoint_metadata \
+            PlatformResearchTests.test_adaptive_research_cli_does_not_change_legacy_handoff_or_serve
           echo "FIVE_DOMAIN_CHECKPOINT_REPLAY_TESTED"
           docker run --rm --network none --read-only \
             --tmpfs /tmp:rw,noexec,nosuid,size=64m \

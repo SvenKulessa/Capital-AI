@@ -344,14 +344,6 @@ export const MAIN_HUBS_CONFIG: Record<MainHubId, MainHubDefinition> = {
         path: '/control-center/observability',
       },
       {
-        id: 'news',
-        name: 'News & Repository-Updates',
-        icon: <FileCode className="w-4 h-4 text-cyan-400" />,
-        badge: 'Blog',
-        shortDesc: 'Quellgebundene Blogentwürfe nach jeweils 20 gemergten PRs',
-        path: '/control-center/news',
-      },
-      {
         id: 'console',
         name: 'Configurator Console',
         icon: <Sliders className="w-4 h-4 text-rose-400" />,

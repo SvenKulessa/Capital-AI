@@ -13,7 +13,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assessCadsContentCampaign, assessCadsAssetIdentity } from '../../packages/benchmark-core/growth-quality.mjs';
 import { buildDraftContentSocialPackage } from '../../src/contracts/contentSocialPackage.ts';
-import { NEWS_INTERVAL } from '../merge-milestone.mjs';
+import { NEWS_INTERVAL, draftBlog, MILESTONE_EDITORIAL_TITLE } from '../merge-milestone.mjs';
 import { PIPELINE_GRAPHIC_ALT, PIPELINE_GRAPHIC_HEIGHT, PIPELINE_GRAPHIC_WIDTH, renderSocialPipelineGraphic } from './social-pipeline-graphic.mjs';
 
 const PIPELINE_GRAPHIC_EVIDENCE = 'docs/licenses/SOCIAL-PIPELINE-RENDERER.md';
@@ -50,7 +50,8 @@ export function assertBatch(news, expectedLast, mergedSha) {
       p.url !== 'https://github.com/' + REPO + '/pull/' + p.number)
     || typeof news.article !== 'string' || news.article.length < 150
     || news.article.length > 50000
-    || !news.article.includes('Entwurf')
+    || news.article !== draftBlog()
+    || news.title !== MILESTONE_EDITORIAL_TITLE
     || news.contentEnginePlan?.campaign?.sourceSha !== mergedSha) {
     throw Error('SOCIAL_BATCH_SOURCE_OR_AUTHORITY_INVALID');
   }
@@ -142,8 +143,7 @@ export function renderDraftHtml(bundle, watermarkBytes, pipelinePng) {
     : '';
   const headline = escapeHtml(bundle.headline);
   const body = escapeHtml(bundle.article);
-  const sources=(bundle.sourcePrs || []).filter(p=>Number.isSafeInteger(p.number)&&p.number>0)
-    .map(p=>'<li><a href="https://github.com/'+REPO+'/pull/'+p.number+'">GitHub Pull Request #'+p.number+'</a></li>').join('');
+  const sources='<li>LangGraph und RAG: öffentliche Fachquellen im Artikel.</li>';
   return '<!doctype html><html lang="de"><head><meta charset="utf-8">'+
     '<meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src data:; style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">'+
@@ -191,8 +191,7 @@ export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fet
   if([cadsCampaign,cadsAsset,cadsGraphic].some(result=>result.technicalStatus!=='PASS'))throw Error('SOCIAL_BATCH_CADS_REJECTED');
 
   const headline=plain(news.title).slice(0,160);
-  const fallback='CAPITAL-AI Entwicklungsupdate: '+NEWS_INTERVAL+' gemergte Pull Requests, belegbar über GitHub. Funktionen und Produktionsstatus separat prüfen.';
-  const boundedCopy=openai.status==='DRAFT_ONLY' ? openai.data : fallback;
+  const boundedCopy='Intelligence, LangGraph und RAG verständlich erklärt. Redaktioneller Entwurf; keine Zusage produktiver Verfügbarkeit.';
   const channelDrafts=[
     {channel:'WEBSITE',text:news.article.slice(0,22000)},
     {channel:'LINKEDIN',text:boundedCopy.slice(0,1300)},

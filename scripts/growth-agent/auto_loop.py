@@ -5,12 +5,14 @@ Only explicitly injected trusted actions can cause side effects. Not a scheduler
 """
 from __future__ import annotations
 
+from contextlib import contextmanager, ExitStack
 from dataclasses import dataclass
 import os
 import re
 from typing import TypedDict
 from hygiene_lifecycle import observe_handoff, finish_lifecycle
 from healthz_receipt import project_receipt
+from execution_telemetry import ExecutionTelemetry
 
 from domain_profile_binding import BoundDomainTask, REPOSITORY, bind_domain_task, load_domain_profiles
 
@@ -45,6 +47,7 @@ class LoopState(TypedDict, total=False):
     hygiene_lifecycle: dict
     improvement_handoff: dict
     healthz_receipt: dict | None
+    seo_phases: dict
 
 
 @dataclass(frozen=True)
@@ -92,7 +95,8 @@ def merge_evidence_verified(evidence: object) -> bool:
 
 
 def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_after=None,
-                bound_task: BoundDomainTask | None = None, repo_root=None, hygiene_observer=None):
+                bound_task: BoundDomainTask | None = None, repo_root=None, hygiene_observer=None,
+                telemetry: ExecutionTelemetry | None = None):
     """Compile LangGraph without granting authority to runtime inputs.
 
     Trusted actions: analyze, implement, test, repair, evidence, merge,
@@ -138,6 +142,12 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
             return {}
 
     def event(state, step, **updates):
+        if type(telemetry) is ExecutionTelemetry:
+            try:
+                telemetry.observe(state, step, updates)
+            except Exception:
+                # Optional analytics never changes the graph result or authority.
+                telemetry.failed = True
         return {"history": [*state.get("history", []), step], **updates}
 
     def analyze(state):
@@ -202,12 +212,23 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         if not binding_valid(state):
             return event(state, "task_binding_denied", status="BLOCKED")
         raw = call("evidence", state)
+        kind = raw.get("failure_class")
+        if isinstance(kind, str) and kind in HARD_STOPS:
+            return event(state, "evidence_denied", evidence={}, status="BLOCKED", stop_reason=kind)
         filtered = {key: raw[key] for key in EVIDENCE_KEYS if key in raw}
         if authority.read_only:
             status = "READ_ONLY_COMPLETE" if state.get("status") == "ANALYZED" else "BLOCKED"
         else:
             status = state.get("status", "NOT_PROVEN")
-        return event(state, "evidence", evidence=filtered, status=status)
+        extra = {}
+        if authority.read_only and "seo_readback" in raw:
+            value = raw["seo_readback"]
+            allowed = {"E02": ("PASS","FAIL","NOT_PROVEN"), "E03": ("PASS","FAIL","NOT_PROVEN"),
+                       "E06": ("SOURCE_SHA_MATCH","NOT_PROVEN")}
+            if isinstance(value, dict):
+                extra["seo_phases"] = {key: value.get(key) if value.get(key) in statuses else "NOT_PROVEN"
+                                       for key, statuses in allowed.items()}
+        return event(state, "evidence", evidence=filtered, status=status, **extra)
 
     def authorize(state):
         if (authority.read_only or not authority.allow_merge
@@ -252,8 +273,17 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         # Only allowlisted evidence crosses the private graph checkpoint boundary.
         receipt = result.get("healthz_receipt")
         projected = project_receipt(receipt, receipt.get("requestId"), state.get("merge_sha")) if isinstance(receipt, dict) else None
+        # Optional SEO projection from the existing trusted runtime adapter; never grants authority.
+        seo_report = result.get("seo_report")
+        extra = {}
+        if isinstance(seo_report, dict):
+            from seo_autopilot import project_seo_phases
+            extra["seo_phases"] = project_seo_phases(seo_report, state.get("merge_sha"), trusted_deployment=ok)
+            extra["seo_phases"]["E05"] = "CI_VERIFIED" if state.get("checks_passed") is True and merge_evidence_verified(state.get("evidence")) else "NOT_PROVEN"
+            if extra["seo_phases"]["E06"] != "VERIFIED":
+                ok = False
         return event(state, "verify_runtime", status="VERIFIED" if ok else "NOT_PROVEN",
-                     healthz_receipt=projected)
+                     healthz_receipt=projected, **extra)
 
     def after_analyze(s):
         if s["status"] == "BLOCKED":
@@ -333,18 +363,101 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
                            interrupt_after=interrupt_after, interrupt_before=["wait"])
 
 
-def execute(actions, authority: Authority, task_id: str, *, hygiene_observer=None) -> LoopState:
+def execute(actions, authority: Authority, task_id: str, *, hygiene_observer=None,
+            telemetry: ExecutionTelemetry | None = None) -> LoopState:
     if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
         raise ValueError("task_id must be a short non-secret identifier")
-    return build_graph(actions, authority, hygiene_observer=hygiene_observer).invoke(
+    return build_graph(actions, authority, hygiene_observer=hygiene_observer, telemetry=telemetry).invoke(
         {"task_id": task_id, "attempts": 0, "history": []},
         {"configurable": {"thread_id": task_id}, "recursion_limit": 24},
     )
 
 
 
+# Stable repository identity, not a task/PR/branch-derived lock name.
+_REPOSITORY_WRITE_LOCK = "repo-1293009324.write.lock"
+
+
+class RepositoryWriteBusy(RuntimeError):
+    """Another task on the same trusted state directory owns the write scope."""
+
+
+@contextmanager
+def _repository_write_scope(db_path: str):
+    """Host-local exclusive scope, shared by every durable writer in this directory.
+
+    All production writers must use the existing canonical host state directory.
+    This is not a distributed lease or authority to write to a provider.
+    Never unlink the lock: a second inode would defeat flock exclusion.
+    """
+    import fcntl
+    import stat
+    from pathlib import Path
+
+    path = Path(db_path)
+    if not path.is_absolute() or path.suffix != ".sqlite3":
+        raise ValueError("checkpoint path must be an absolute .sqlite3 file")
+    directory = path.parent
+    if directory.resolve(strict=True) != directory:
+        raise ValueError("repository write directory must be canonical")
+    # Linux trusted host only. Missing filesystem capabilities fail closed.
+    dirfd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        parent = os.fstat(dirfd)
+        if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid != os.geteuid()
+                or stat.S_IMODE(parent.st_mode) != 0o700):
+            raise ValueError("repository write directory must be owner-private")
+        flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
+        fd = os.open(_REPOSITORY_WRITE_LOCK, flags, 0o600, dir_fd=dirfd)
+        try:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
+                raise ValueError("repository write lock must be a private regular file")
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise RepositoryWriteBusy("repository write scope busy") from None
+            current = os.stat(_REPOSITORY_WRITE_LOCK, dir_fd=dirfd, follow_symlinks=False)
+            live_parent = directory.stat()
+            if ((current.st_dev, current.st_ino, current.st_nlink) != (info.st_dev, info.st_ino, 1)
+                    or (live_parent.st_dev, live_parent.st_ino) != (parent.st_dev, parent.st_ino)):
+                raise ValueError("repository write lock identity changed")
+            yield
+        finally:
+            # Close releases only our open-file-description lock, including on exceptions.
+            os.close(fd)
+    finally:
+        os.close(dirfd)
+
+
 def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *,
-                    hygiene_observer=None, improvement_observer=None) -> LoopState:
+                    hygiene_observer=None, improvement_observer=None,
+                    telemetry: ExecutionTelemetry | None = None) -> LoopState:
+    """Serialize mutating invocations before the existing per-thread checkpoint lock.
+
+    WAIT here is an admission result, not a persisted graph checkpoint. Existing
+    authority, exact-SHA checks, repair limits and recovery remain unchanged.
+    """
+    if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
+        raise ValueError("invalid task id")
+    kwargs = dict(hygiene_observer=hygiene_observer, improvement_observer=improvement_observer,
+                  telemetry=telemetry)
+    if authority.read_only or not (authority.allow_changes or authority.allow_merge):
+        return _execute_durable_thread(actions, authority, task_id, db_path, **kwargs)
+    # Capture only contention during acquisition, not an exception from graph code.
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(_repository_write_scope(db_path))
+        except RepositoryWriteBusy:
+            return {"task_id": task_id, "status": "WAIT", "stop_reason": "REPOSITORY_WRITE_BUSY",
+                    "attempts": 0, "history": []}
+        return _execute_durable_thread(actions, authority, task_id, db_path, **kwargs)
+
+
+def _execute_durable_thread(actions, authority: Authority, task_id: str, db_path: str, *,
+                    hygiene_observer=None, improvement_observer=None,
+                    telemetry: ExecutionTelemetry | None = None) -> LoopState:
     """Single-writer SQLite-backed LangGraph checkpoint and crash-safe continuation.
 
     A completed thread is returned without repeating actions; a pending checkpoint
@@ -384,7 +497,8 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
         conn = sqlite3.connect(path, check_same_thread=False, timeout=5.0)
         try:
             saver = SqliteSaver(conn)
-            graph = build_graph(actions, authority, checkpointer=saver, hygiene_observer=hygiene_observer)
+            graph = build_graph(actions, authority, checkpointer=saver, hygiene_observer=hygiene_observer,
+                                telemetry=telemetry)
             config = {"configurable": {"thread_id": task_id}, "recursion_limit": 24}
             snapshot = graph.get_state(config)
             if snapshot and snapshot.values:
