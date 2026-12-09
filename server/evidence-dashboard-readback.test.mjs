@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEvidenceDashboardReadback } from './evidence-dashboard-readback.mjs';
+import { createEvidenceDashboardReadback, readPrivateBaSnapshot } from './evidence-dashboard-readback.mjs';
+import { mkdtemp, chmod, writeFile, link, symlink, unlink, rm, realpath } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createGoogleAnalyticsReadback } from './google-analytics-readback.mjs';
 
 const sha = 'a'.repeat(40);
@@ -38,7 +41,7 @@ function fixture(url) {
   if (s.endsWith('/deploys?limit=5')) return [{ deploy: { id: 'dep-test', status: 'live', commit: { id: sha }, finishedAt: '2026-11-19T03:30:00Z' } }];
   throw Error('unexpected path');
 }
-function setup({ allowed = true, role = true, ga4Broken = false, ga4FailureCode = null, invalidRealtime = false, vars = env, provider = fixture, now = () => 1800000000000, authGate = null } = {}) {
+function setup({ allowed = true, role = true, ga4Broken = false, ga4FailureCode = null, invalidRealtime = false, vars = env, provider = fixture, now = () => 1800000000000, authGate = null, readBaSnapshot } = {}) {
   const calls = [];
   let ga4Calls = 0;
   const ga4Readback = {
@@ -58,7 +61,7 @@ function setup({ allowed = true, role = true, ga4Broken = false, ga4FailureCode 
     },
   };
   const adapter = createEvidenceDashboardReadback({
-    env: vars, ga4Readback, now,
+    env: vars, ga4Readback, now, readBaSnapshot,
     fetchImpl: async (url, options) => {
       calls.push({ url: String(url), options });
       const payload = await provider(url, options);
@@ -627,4 +630,82 @@ test('E04: owner response and cache preserve bounded lifecycle metadata without 
   assert.equal(p.rows[0].evidenceStatus,'NOT_PROVEN'); assert.equal(p.process.verifiedDone,null);
   assert.deepEqual(b.body.issueIntelligence.lifecycle,p); assert.equal(issueCalls(h).length,1);
   assert.doesNotMatch(JSON.stringify(a.body),/private-test-secret/);
+});
+
+const baPath = '/api/profile/evidence-dashboard-readback/ba-telemetry';
+const baEnv = { CAPITAL_AI_BA_SNAPSHOT_READBACK_ENABLED: 'true' };
+const baEvent = { schema:'CAPITAL_AI_EXECUTION_TELEMETRY@1', run_id:'a'.repeat(32),
+  sequence:1, timestamp:'2026-12-09T12:00:00+00:00', step:'analyze',
+  previous_step:null, status:'ANALYZED', domain:'PLATFORM', authority_granted:false };
+const baSnapshot = { schema:'CAPITAL_AI_BA_TELEMETRY_SNAPSHOT@1', events:[baEvent],
+  authority_granted:false, evidence_status:'REVIEW_REQUIRED' };
+
+test('BA readback denies non-owner and disabled flag before filesystem or provider I/O', async () => {
+  let reads = 0;
+  const reader = async () => { reads++; return JSON.stringify(baSnapshot); };
+  for (const opts of [{allowed:false,vars:baEnv},{role:false,vars:baEnv},{vars:{}},{vars:{CAPITAL_AI_BA_SNAPSHOT_READBACK_ENABLED:'TRUE'}}]) {
+    const h = setup({...opts, readBaSnapshot:reader});
+    const result = await h.request('GET',baPath);
+    assert.equal(result.status, opts.allowed===false||opts.role===false?404:503);
+    assert.equal(h.calls.length,0);
+  }
+  assert.equal(reads,0);
+});
+
+test('BA readback only permits GET without query and retains non-authorizing snapshot', async () => {
+  let reads = 0;
+  const h = setup({vars:baEnv, readBaSnapshot:async()=>{reads++;return JSON.stringify(baSnapshot);}});
+  assert.equal((await h.request('POST',baPath)).status,405);
+  assert.equal((await h.request('GET',baPath+'?file=other')).status,400);
+  assert.equal(reads,0);
+  const result = await h.request('GET',baPath);
+  assert.equal(result.status,200);
+  assert.deepEqual(result.body,baSnapshot);
+  assert.equal(result.headers['cache-control'],'private, no-store, max-age=0');
+  assert.equal(result.headers['x-content-type-options'],'nosniff');
+  assert.equal(h.calls.length,0);
+  assert.equal(h.ga4Calls(),0);
+  assert.equal(reads,1);
+});
+
+test('BA readback rejects forged authority, secrets, broken chains and unavailable staging', async () => {
+  for (const raw of [
+    {...baSnapshot,authority_granted:true},
+    {...baSnapshot,events:[{...baEvent,raw_prompt:'private'}]},
+    {...baSnapshot,events:[{...baEvent,sequence:2}]},
+    {...baSnapshot,events:[baEvent,baEvent]},
+    {...baSnapshot,evidence_status:'VERIFIED'}
+  ]) {
+    const h=setup({vars:baEnv,readBaSnapshot:async()=>JSON.stringify(raw)});
+    const result=await h.request('GET',baPath);
+    assert.equal(result.status,503);
+    assert.deepEqual(result.body,{status:'NOT_PROVEN',reason:'BA_SNAPSHOT_UNAVAILABLE'});
+  }
+  const h=setup({vars:baEnv,readBaSnapshot:async()=>{throw Error('private-path');}});
+  assert.equal((await h.request('GET',baPath)).status,503);
+});
+
+test('private BA file read rejects public modes, hardlinks, symlinks and oversize', async () => {
+  const root=await realpath(await mkdtemp(join(tmpdir(),'caiba-')));
+  const path=join(root,'ba-execution-telemetry.snapshot.json'), other=join(root,'other');
+  try {
+    await chmod(root,0o700);
+    await writeFile(path,JSON.stringify(baSnapshot),{mode:0o600});
+    assert.deepEqual(JSON.parse(await readPrivateBaSnapshot(root)),baSnapshot);
+    await chmod(path,0o644);
+    await assert.rejects(readPrivateBaSnapshot(root));
+    await chmod(path,0o600);
+    await link(path,other);
+    await assert.rejects(readPrivateBaSnapshot(root));
+    await unlink(other);
+    await chmod(root,0o755);
+    await assert.rejects(readPrivateBaSnapshot(root));
+    await chmod(root,0o700);
+    await writeFile(path,Buffer.alloc(4*1024*1024+1));
+    await assert.rejects(readPrivateBaSnapshot(root));
+    await unlink(path);
+    await writeFile(other,'unchanged',{mode:0o600});
+    await symlink(other,path);
+    await assert.rejects(readPrivateBaSnapshot(root));
+  } finally { await rm(root,{recursive:true,force:true}); }
 });
