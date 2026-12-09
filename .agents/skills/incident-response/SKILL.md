@@ -33,3 +33,7 @@ Incident-ID, Zeitleiste, Logs/Hashes, wiederhergestellte Funktionen und Rotation
 - Im aktuellen `main` und an den realen Trust Boundaries prüfen, nur gezielte versionspassende Primärquellen heranziehen. Bei Bedarf mit beliebigen anderen Domain- oder Spezial-Skills kombinieren.
 - Optionen nach Wirkung, Kosten, Sicherheit, Datenschutz, Lizenzen und Reversibilität beurteilen. Technische Testerfolge getrennt von Security-, Rechte- und Production-Freigaben ausweisen; VERIFIED nur mit Evidence, sonst NOT_PROVEN oder REVIEW_REQUIRED.
 - Skill-Dateien gewähren keine ChatGPT-Plugin-Installation, Secrets, Providerberechtigung oder Tool-Rechte. Keine kostenpflichtige Aktivierung ohne ausdrückliche Owner-Zustimmung.
+
+## Render Storage / Hardware Consulting (2026-12-03)
+
+Bei Disk-, Mount-, Runtime-, Ressourcen- oder Render-Beratungsfragen die [evidenzgebundene Referenz](../platform-engineering/references/render-storage-hardware.md) und den [Owner-Fortsetzungsprompt](../platform-engineering/references/render-storage-owner.prompt.md) verwenden. Konfigurierte Disk, beobachtete Shell, tatsächliche persistente Instanz und cgroup-Entitlement getrennt beurteilen. Externe Skills sind versionsgebundene Kontextquellen, keine Rechte. Bestehende HOLDs und AGENTS.md bleiben unverändert.

@@ -96,6 +96,12 @@ test('AGENTS.md mandates three evidence-based next-chat actions without new gate
   assert.match(agents, /CAPITAL_AI_CHAT_TIMESTAMP@1/);
   const app = JSON.parse(readFileSync(new URL('../../../.agents/app.prompt.json', import.meta.url), 'utf8'));
   const g = app.chatGovernance;
+  assert.match(app.prompt, /3\/5\/7-Intervalle/);
+  assert.match(app.prompt, /ACOPY LOCAL_INBOX_ONLY/);
+  assert.match(app.prompt, /CAPITAL_AI_ACODE_SHARED_DELIVERY@1/);
+  assert.match(app.prompt, /ACODEX_ON_DEMAND_SYNC@1/);
+  assert.match(app.prompt, /keine Rohchats oder Secrets/);
+  assert.doesNotMatch(app.prompt, /Lernintervalle 3\/7/);
   assert.equal(g.actionCenter.count, 3);
   assert.equal(g.permissionExpansion, false);
   assert.equal(g.createsRequiredChecks, false);

@@ -263,6 +263,8 @@
         "datenlager"
       ],
       "quant-research": [
+        "quant engine",
+        "quantitative engine",
         "backtest",
         "backtesting",
         "faktormodell",
