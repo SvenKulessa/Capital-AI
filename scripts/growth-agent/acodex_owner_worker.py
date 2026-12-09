@@ -120,7 +120,7 @@ def owner_environment(home):
     return env
 
 
-def run_readonly(pr, home):
+def run_readonly(pr, home, *, seo=False):
     if type(pr) is not int or not 1 <= pr <= 999999:
         raise ValueError("INVALID_PR")
     if sys.prefix == sys.base_prefix:
@@ -131,10 +131,17 @@ def run_readonly(pr, home):
         raise ValueError("PRIVATE_RUNNER_NOT_PREPARED")
     env = owner_environment(home)
     # Existing foreground entrypoint, no --merge, no new daemon or scheduler.
-    raw = command([sys.executable, "-B", str(ROOT / "scripts/growth-agent/run_reviewed_pr.py"),
-                   "--pr", str(pr), "--task-id", f"owner-engineering:{pr}"],
-                  env=env, timeout=120)
+    args = [sys.executable, "-B", str(ROOT / "scripts/growth-agent/run_reviewed_pr.py"),
+            "--pr", str(pr), "--task-id", f"owner-engineering:{pr}"]
+    if seo:
+        args.append("--seo-readback")
+    raw = command(args, env=env, timeout=660 if seo else 120)
     result = json.loads(raw)
+    if seo:
+        if result.get("status") != "READ_ONLY_COMPLETE":
+            raise ValueError("SEO_READBACK_NOT_PROVEN")
+        return {"workerId":WORKER_ID,"mode":"READ_ONLY","pr":pr,"seoPhases":result.get("seo_phases",{}),
+                "checkpoint":result.get("checkpoint"),"providerMutation":False}
     if result.get("status") != "READ_ONLY_COMPLETE" or result.get("merge_sha"):
         raise ValueError("READ_ONLY_CYCLE_NOT_PROVEN")
     return {"workerId": WORKER_ID, "mode": "READ_ONLY", "pr": pr,
@@ -147,6 +154,7 @@ def main():
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument("--prepare", action="store_true")
     actions.add_argument("--run-readonly", type=int, metavar="PR")
+    actions.add_argument("--run-seo-readback", type=int, metavar="MERGED_PR")
     args = parser.parse_args()
     try:
         verify_checkout(args.expected_head)
@@ -154,6 +162,8 @@ def main():
             prepare_state()
         if args.run_readonly is not None:
             result = run_readonly(args.run_readonly, Path.home())
+        elif args.run_seo_readback is not None:
+            result = run_readonly(args.run_seo_readback, Path.home(), seo=True)
         else:
             result = {"workerId": WORKER_ID, "sourceSha": args.expected_head,
                       "readiness": inspect_worker(STATE),
