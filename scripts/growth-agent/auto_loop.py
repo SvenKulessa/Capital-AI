@@ -220,7 +220,15 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
             status = "READ_ONLY_COMPLETE" if state.get("status") == "ANALYZED" else "BLOCKED"
         else:
             status = state.get("status", "NOT_PROVEN")
-        return event(state, "evidence", evidence=filtered, status=status)
+        extra = {}
+        if authority.read_only and "seo_readback" in raw:
+            value = raw["seo_readback"]
+            allowed = {"E02": ("PASS","FAIL","NOT_PROVEN"), "E03": ("PASS","FAIL","NOT_PROVEN"),
+                       "E06": ("SOURCE_SHA_MATCH","NOT_PROVEN")}
+            if isinstance(value, dict):
+                extra["seo_phases"] = {key: value.get(key) if value.get(key) in statuses else "NOT_PROVEN"
+                                       for key, statuses in allowed.items()}
+        return event(state, "evidence", evidence=filtered, status=status, **extra)
 
     def authorize(state):
         if (authority.read_only or not authority.allow_merge

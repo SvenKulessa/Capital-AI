@@ -315,5 +315,29 @@ class DirectCliBoundaryTests(unittest.TestCase):
             self.assertFalse(adapter.call_args.kwargs["enable_merge"])
             assessment.assert_not_called()
 
+class SeoReadbackTests(unittest.TestCase):
+    def test_existing_durable_store_replays_without_second_reader(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root)
+            (directory / "checkpoints").mkdir(mode=0o700)
+            http = Mock()
+            http.github.return_value = {"number":42,"merged":True,"base":{"ref":"main"},
+                "head":{"sha":"a"*40,"repo":{"full_name":reviewed.REPO}},"merge_commit_sha":"b"*40}
+            reader = Mock(return_value={"markdown":{"status":"PASS"},"seoStatus":"PASS",
+                "runtimeIdentity":{"sourceSha":"b"*40,"status":"RUNTIME_VERIFIED","evidence":"RENDER_DEPLOYMENT_ENVIRONMENT"}})
+            with patch.object(reviewed,"_PRIVATE_ROOT",directory), patch.object(reviewed,"inspect_worker",return_value={"status":"LOCAL_PERMISSIONS_VERIFIED"}):
+                first = reviewed.run_seo_readback(http,42,"test",reader=reader)
+                second = reviewed.run_seo_readback(http,42,"test",reader=reader)
+                self.assertEqual(first,second)
+                self.assertEqual(first["seo_phases"]["E06"],"SOURCE_SHA_MATCH")
+                reader.assert_called_once()
+                self.assertEqual(len(list((directory/"checkpoints").glob("*.sqlite3"))),1)
+                http.github.return_value["merged"] = False
+                with self.assertRaises(ValueError):
+                    reviewed.run_seo_readback(http,42,"test",reader=reader)
+                reader.assert_called_once()
+
 if __name__ == "__main__":
     unittest.main()
