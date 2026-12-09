@@ -156,6 +156,20 @@ class TrustedReviewedPRAdapter(TrustedCIReadback):
             return "BLOCKED"
         if state != "READY":
             return "NOT_PROVEN"
+        from provider_adapters import scoped_check_runs
+        try:
+            pr = self.http.github(f"/pulls/{candidate.pr_number}")
+            data = self.http.github(f"/commits/{candidate.head_sha}/check-runs?per_page=100")
+            runs = data.get("check_runs")
+            if (not isinstance(runs, list) or data.get("total_count") != len(runs)
+                    or not 1 <= len(runs) <= 100 or pr.get("number") != candidate.pr_number
+                    or pr.get("head", {}).get("sha") != candidate.head_sha):
+                return "NOT_PROVEN"
+            scoped = scoped_check_runs(runs, pr)
+            if not all(any(run.get("name") == name for run in scoped) for name in CHECK_SOURCES):
+                return "NOT_PROVEN"
+        except Exception:
+            return "NOT_PROVEN"
         from run_reviewed_pr import execute_reviewed_candidate
         result = execute_reviewed_candidate(candidate, http=self.http,
                                             host_binding=self.host_binding,
