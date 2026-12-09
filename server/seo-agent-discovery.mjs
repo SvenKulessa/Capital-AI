@@ -41,7 +41,7 @@ export function prefersPublicMarkdown(accept) {
     const type = media.trim().toLowerCase();
     if (type !== 'text/markdown' && type !== 'text/html') continue;
     const q = params.filter(param => /^\s*q\s*=/i.test(param));
-    const value = q.length === 0 ? '1' : q.length === 1 ? q[0].split('=')[1].trim() : '';
+    const value = q.length === 0 ? '1' : q.length === 1 ? q[0].slice(q[0].indexOf('=') + 1).trim() : '';
     const quality = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(value) ? Number(value) : 0;
     qualities.set(type, Math.min(qualities.get(type) ?? 1, quality));
   }
