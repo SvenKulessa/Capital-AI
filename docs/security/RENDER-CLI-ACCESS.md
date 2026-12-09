@@ -12,14 +12,18 @@ Nach Merge: Actions → Render CLI read-only verification → Run workflow → B
 
 - `nats` (Standard): Render-Zugriff, Capital-AI-Live-Deployment sowie NATS-Status
   und bereinigte Log-Auswertung; keine OIDC-Env-Abfrage.
-- `oidc`: bisheriger Render-/OIDC-Nachweis; fehlende Credential-/Login-Evidence
-  führt weiterhin zu einem roten Ergebnis.
-- `both`: beide Diagnosen; die unabhängige OIDC-Grenze bleibt fail-closed.
+- `auth`: Supabase-Auth-Diagnose; fehlende Credential-/Login-Evidence führt weiterhin zu einem roten Ergebnis.
+- `both`: NATS und Auth; die unabhängige Auth-Grenze bleibt fail-closed.
+- `snapshots`: ausschließlich lesende Rusti-Snapshot-Metadaten, nach credential-freien Reader-Tests; kein NATS-, Auth- oder CLI-Installationsschritt.
 
 Der Workflow ist nur für `SvenKulessa/Capital-AI` auf `main` ausführbar,
 hat `contents: read`, einen Drei-Minuten-Timeout und keinen automatischen Trigger.
 Render CLI 2.28.0 wird vor Verwendung des Secrets anhand des bestehenden
 SHA-256-Pins verifiziert. Checkout-Credentials werden nicht persistiert.
+
+## Rusti Snapshot-Readback (E17)
+
+Der Modus `snapshots` ist erst nach Merge manuell auf `main` ausführbar. Er verwendet den vorhandenen Secret-Namen `RENDER_API_KEY_TEST` und den E14-Reader `scripts/rusti-snapshot-readback.mjs` unverändert. Drei fest gebundene GET-Abfragen verifizieren Workspace, suspendierten Service und Disk, bevor Snapshot-Metadaten gelesen werden. Keine Weiterleitung, keine Wiederholung, keine Mutation. Vor dem Secret-Zugriff laufen die 52 credential-freien Node-Tests; dieselben Tests sind in den vorhandenen Docker Security Gate eingebunden. Der öffentliche Job Summary enthält ausschließlich Status, Fehlerklasse, Stage, Source-SHA, Anzahl und die unveränderten Recovery-HOLDs. Zeitpunkte, Snapshot-Keys, Instanz-IDs und Rohantworten bleiben privat. Ein leerer Snapshot-Index beweist keine leere Disk. Integrität, Restore, Rückbau und Backup-Journal bleiben unabhängig offen. Der manuelle Workflow wird durch diesen PR weder ausgelöst noch aktiviert. Keine neuen Providerrechte oder Secrets.
 
 ## NATS-Diagnose
 
