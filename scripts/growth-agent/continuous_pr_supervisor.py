@@ -125,6 +125,13 @@ def serve(
                 # READY is not merge admission. execute_one must revalidate.
                 try:
                     result = adapter.execute_one(candidate)
+                    if result == "WAIT":
+                        # Admission contention is not a completed candidate or a
+                        # repair. Re-read CI, then let the executor revalidate its
+                        # current scope/authority after the existing stoppable wait.
+                        if not _sleep_or_stop(POLL_SECONDS, stop_requested, sleep):
+                            break
+                        continue
                     if result not in {"VERIFIED", "MERGED", "READ_ONLY_COMPLETE", "BLOCKED", "NOT_PROVEN"}:
                         result = "NOT_PROVEN"
                 except Exception:
