@@ -1,9 +1,6 @@
-import { createYouTubeDescription as youtubeDescription } from '../../platform/SocialMediaEngine/Editing/MediaStudioTemplates';
 import React from 'react';
 import { BRAND_COLORS } from '../../../shared/hub-branding.mjs';
 import { BrandGlobeStudio } from './BrandGlobeStudio';
-import { OWNER_OPERATIONS_VISUAL_KIT } from '../../platform/SocialMediaEngine/Editing/OwnerOperationsVisualKit';
-import { InstagramLearningPilot } from './InstagramLearningPilot';
 import { ChartLearningAtlas } from '../learning/ChartLearningAtlas';
 import {
   BarChart3,
@@ -27,12 +24,6 @@ import {
   CURRENT_SOCIAL_PUBLISHER_ADAPTERS,
 } from '../../contracts/socialPublisherAdapter.ts';
 import { CAPITAL_AI_SCORE_BUILDER_CAMPAIGN_20261007 } from '../../data/contentCampaigns.ts';
-import {
-  FIRST_X_PILOT_PACKAGE,
-  FIRST_X_PILOT_PLAN,
-  FIRST_X_PILOT_STATE,
-  FIRST_X_PILOT_TEXT,
-} from '../../data/growthMarketingPilot.ts';
 
 const campaign = CAPITAL_AI_SCORE_BUILDER_CAMPAIGN_20261007;
 const plan = planContentCampaign(campaign.brief);
@@ -71,96 +62,11 @@ export const ContentStudioPanel: React.FC = () => {
           {CONTENT_ENGINE_UNIVERSE.id} · Originale Sci-Fi-Elemente · Keine externen Franchise-Assets · DRAFT_ONLY
         </p>
       </section>
-      <section aria-labelledby="studio-owner-ops-kit" className="rounded-2xl border border-amber-400/30 bg-[#070b19] p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="studio-owner-ops-kit" className="text-base font-bold text-white">Owner Operations Visual Kit</h2>
-          <span className="rounded-full border border-amber-400/40 px-3 py-1 text-[10px] font-bold text-amber-200">DRAFT_ONLY</span>
-        </div>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-300">
-          Die Owner-Farb- und Diagrammgestaltung ist als eigenständige Social-Media-Entwurfsvorlage
-          verfügbar. Das öffentliche Template enthält weder Owner-Snapshots noch GitHub-/Render-/GA4-Werte.
-          Es erzeugt keine Medienrechtsfreigabe und keinen Social-Publishing-Receipt.
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Übernommene Designmodule">
-          {(['GitHub', 'Render', 'Analytics', 'Evidence'] as const).map((name, index) =>
-            <div key={name} className="min-w-0 rounded-xl border border-white/10 bg-slate-900 p-3">
-              <span className="block h-2 w-9 rounded-full" style={{ background: [
-                OWNER_OPERATIONS_VISUAL_KIT.palette.violet,
-                OWNER_OPERATIONS_VISUAL_KIT.palette.blue,
-                OWNER_OPERATIONS_VISUAL_KIT.palette.gold,
-                OWNER_OPERATIONS_VISUAL_KIT.palette.green,
-              ][index] }} aria-hidden="true" />
-              <strong className="mt-2 block text-xs text-white">{name}</strong>
-              <span className="mt-1 block text-[11px] text-amber-200">KEINE LIVE-DATEN</span>
-            </div>)}
-        </div>
-        <p className="mt-3 break-words text-xs text-slate-400">
-          {OWNER_OPERATIONS_VISUAL_KIT.schema} · {OWNER_OPERATIONS_VISUAL_KIT.width} × {OWNER_OPERATIONS_VISUAL_KIT.height} SVG
-          · vorhandenes resvg-wasm 2.6.2 · Quellen-, Asset- und kommerzielle Rechteprüfung erforderlich.
-        </p>
-      </section>
       <ChartLearningAtlas studio />
-      <InstagramLearningPilot />
-      <section className="rounded-2xl border border-cyan-400/30 p-5">
-        <h2 className="text-lg font-bold">YouTube-Beschreibung · Capital-AI Tour</h2>
-        <p className="mt-2 text-sm text-slate-300">Wiederverwendbares Template mit Referral-Kennzeichnung und rechtlichen Hinweisen.</p>
-        <label htmlFor="youtube-description" className="mt-3 block text-sm">Beschreibung zum Kopieren</label>
-        <textarea id="youtube-description" readOnly rows={12} value={youtubeDescription({title:'Capital-AI Tour',summary:'Learning Portal und 50 Komponenten der Finanzanalyse entdecken. Blueprint-Bundles in Vorbereitung. Demo-Werte sind synthetisch.',chapters:'00:00 Learning Portal\n00:05 Analysekomponenten\n00:10 Analyse-Demo\n00:15 Hero Buddy'})} className="mt-2 w-full rounded-xl border border-slate-500 bg-slate-950 p-3 text-sm text-white" />
-      </section>
-      <section aria-labelledby="studio-x-first-pilot" className="rounded-2xl border border-amber-400/30 bg-[#11101b] p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="studio-x-first-pilot" className="text-base font-bold text-amber-200">
-            X · erster Lernartikel als Content-/Social-Package
-          </h2>
-          <span className="rounded border border-amber-400/30 px-2 py-1 text-[10px] font-semibold text-amber-200">
-            {FIRST_X_PILOT_STATE.status} · {FIRST_X_PILOT_STATE.review}
-          </span>
-        </div>
-        <p className="mt-2 text-sm text-slate-300">
-          Quellgebundener Text-Prototyp über die vorhandenen
-          {' '}<code className="text-amber-200">Content Engine</code> und
-          {' '}<code className="text-amber-200">Social Package</code>-Verträge.
-          Er besitzt keine Publikationsfreigabe und keinen Provider-Readback.
-        </p>
-        <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
-          <div className="rounded-lg border border-white/10 p-3">
-            <dt className="text-slate-400">Zielkonto</dt>
-            <dd className="mt-1 font-semibold text-white">{FIRST_X_PILOT_STATE.targetHandle}</dd>
-          </div>
-          <div className="rounded-lg border border-white/10 p-3">
-            <dt className="text-slate-400">Content-Module</dt>
-            <dd className="mt-1 font-semibold text-white">{FIRST_X_PILOT_PLAN.modules.length} · TECHNICAL DRAFT</dd>
-          </div>
-          <div className="rounded-lg border border-white/10 p-3">
-            <dt className="text-slate-400">Provider-Status</dt>
-            <dd className="mt-1 font-semibold text-white">{FIRST_X_PILOT_STATE.published}</dd>
-          </div>
-        </dl>
-        <label htmlFor="capital-ai-first-x-draft" className="mt-4 block text-sm font-semibold text-white">
-          Beitragstext · prüfbarer Entwurf, nicht automatisch veröffentlicht
-        </label>
-        <textarea id="capital-ai-first-x-draft" readOnly rows={5} value={FIRST_X_PILOT_TEXT}
-          className="mt-2 w-full resize-y rounded-lg border border-white/20 bg-slate-950 p-3 text-sm leading-relaxed text-white" />
-        <p className="mt-2 break-all font-mono text-[10px] text-slate-400">
-          Asset SHA-256: {FIRST_X_PILOT_PACKAGE.assets[0]?.sha256}
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-slate-300">
-          Vor einem ersten öffentlichen Artikel: Claims, Rechte und X-Console-Guthaben prüfen.
-          Der separierte Owner-only Browser-Pfad verwendet OAuth-Refresh bei Bedarf; keine
-          autonome Terminierung, kein massenhaftes Folgen oder Antworten.
-        </p>
-        <a href={FIRST_X_PILOT_STATE.manualOwnerArticleRoute}
-          className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-amber-400/40 px-4 py-2 text-xs font-bold text-amber-200 hover:bg-amber-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
-          Owner-only Artikeltest öffnen (kein automatischer Post)
-        </a>
-        <a href="/api/social-media/x/milestone"
-          className="ml-0 mt-3 inline-flex min-h-11 items-center rounded-xl border border-amber-400/40 px-4 py-2 text-xs font-bold text-amber-200 hover:bg-amber-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
-          X-OAuth2-Meilenstein einmalig veröffentlichen (Owner)
-        </a>
-        <a href="/api/social-media/x/url-context"
-          className="ml-0 mt-3 inline-flex min-h-11 items-center rounded-xl border border-violet-400/40 px-4 py-2 text-xs font-bold text-violet-200 hover:bg-violet-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 sm:ml-3">
-          X-Post als URL Context prüfen · Owner-only, kein Publish
-        </a>
+      <section aria-labelledby="studio-editorial-public" className="rounded-2xl border border-cyan-400/30 bg-slate-950 p-5">
+        <h2 id="studio-editorial-public" className="text-lg font-bold text-white">Redaktion und Mediengestaltung</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-300">Öffentliche Beiträge und Lernmaterialien werden von internen Kampagnenentwürfen getrennt. Veröffentlichungen erfordern eine fachliche Prüfung und geklärte Nutzungsrechte.</p>
+        <a href="/social/news" className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-cyan-400/50 px-3 text-sm font-semibold text-cyan-100 focus-visible:outline-2 focus-visible:outline-amber-300">News Hub öffnen</a>
       </section>
 
       <section className="rounded-2xl border border-violet-400/20 bg-gradient-to-br from-violet-500/10 via-[#0b1020] to-amber-500/5 p-5 sm:p-6">
