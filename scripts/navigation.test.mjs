@@ -1,5 +1,5 @@
 import { HUB_ROUTES } from '../shared/hub-routes.mjs';
-import { BRAND_COLORS, HUB_BRANDING, ASSET_BRANDING, hubTabAccent, legalPageAccent } from '../shared/hub-branding.mjs';
+import { BRAND_COLORS, HUB_BRANDING, NEWS_HUB_BRANDING, ASSET_BRANDING, hubTabAccent, legalPageAccent } from '../shared/hub-branding.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -765,4 +765,30 @@ test('public presentations do not expose internal operational identifiers and ca
     assert.match(css, /grayscale\(1\)/);
     assert.match(css, /clip-path: ellipse\(20% 25% at 20% 25%\)/);
   }
+});
+
+
+test('News Hub reuses the canonical Social news route and existing Universe branding without publishing drafts', () => {
+  assert.equal(NEWS_HUB_BRANDING.path, '/social/news');
+  assert.equal(NEWS_HUB_BRANDING.color, BRAND_COLORS.pink);
+  assert.equal(NEWS_HUB_BRANDING.color, HUB_BRANDING.social.color);
+  assert.equal(resolveNavigationTarget('/social?tab=news'), NEWS_HUB_BRANDING.path);
+  assert.equal(resolveAppRoute(NEWS_HUB_BRANDING.path), '/social');
+  assert.equal(HUB_ROUTES.find(route => route.path === NEWS_HUB_BRANDING.path)?.title, 'News Hub');
+  const header = readFileSync(new URL('../src/components/Header.tsx', import.meta.url), 'utf8');
+  const directory = readFileSync(new URL('../src/components/HomeHubDirectory.tsx', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../src/features/social/SocialHubPage.tsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(header.includes("'/marketscreener', '/learning', '/', NEWS_HUB_BRANDING.path"));
+  assert.ok(directory.includes('href={NEWS_HUB_BRANDING.path}'));
+  assert.ok(page.includes("if (page === 'news') return <NewsHubPage"));
+  assert.ok(page.includes('<BrandLogo variant="vendor"'));
+  assert.ok(page.includes('<AnalyticsNewsOverview />'));
+  assert.ok(page.includes('<EditorialNews />'));
+  assert.ok(page.includes('BLOG_ARTICLES.map'));
+  assert.ok(page.includes('hub-universe--news'));
+  assert.ok(css.includes('.hub-universe--news { --hub-rgb: 249 168 212; }'));
+  assert.ok(!page.includes('Roadmap.pdf'));
+  assert.ok(!page.includes('news-release-pr-'));
+  assert.ok(!page.includes('HOME_PUBLIC_DISPLAY_REVIEWS'));
 });

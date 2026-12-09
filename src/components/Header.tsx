@@ -1,4 +1,4 @@
-import { BRAND_COLORS, HUB_BRANDING, hubBrandForRoute } from '../../shared/hub-branding.mjs';
+import { BRAND_COLORS, HUB_BRANDING, NEWS_HUB_BRANDING, hubBrandForRoute } from '../../shared/hub-branding.mjs';
 import { accountDisplay, verifiedOwner } from '../../shared/account-display.mjs';
 /**
  * ============================================================================
@@ -203,16 +203,17 @@ export const Header: React.FC<HeaderProps> = ({
   const accountTier = accountDisplay(authSession);
   const isOwner = verifiedOwner(authSession);
   const primaryLabels = {
-    de: ['Produkt', 'Lernen', 'Analyse', 'Preise', 'Für Unternehmen'],
-    en: ['Product', 'Learn', 'Analysis', 'Pricing', 'For businesses'],
-    it: ['Prodotto', 'Impara', 'Analisi', 'Prezzi', 'Per aziende'],
-    fr: ['Produit', 'Apprendre', 'Analyse', 'Tarifs', 'Entreprises'],
-    pt: ['Produto', 'Aprender', 'Análise', 'Preços', 'Para empresas'],
-    es: ['Producto', 'Aprender', 'Análisis', 'Precios', 'Para empresas'],
+    de: ['Produkt', 'Lernen', 'Analyse', 'News Hub', 'Preise', 'Für Unternehmen'],
+    en: ['Product', 'Learn', 'Analysis', 'News Hub', 'Pricing', 'For businesses'],
+    it: ['Prodotto', 'Impara', 'Analisi', 'News Hub', 'Prezzi', 'Per aziende'],
+    fr: ['Produit', 'Apprendre', 'Analyse', 'News Hub', 'Tarifs', 'Entreprises'],
+    pt: ['Produto', 'Aprender', 'Análise', 'News Hub', 'Preços', 'Para empresas'],
+    es: ['Producto', 'Aprender', 'Análisis', 'News Hub', 'Precios', 'Para empresas'],
   }[locale];
-  const primaryRoutes = ['/marketscreener', '/learning', '/', '/pricing', '/governance-evidence-sprint'];
+  const primaryRoutes = ['/marketscreener', '/learning', '/', NEWS_HUB_BRANDING.path, '/pricing', '/governance-evidence-sprint'];
   const activeHub = hubBrandForRoute(currentRoute);
   const isCurrent = (path: string) => currentRoute === path ||
+    (path === NEWS_HUB_BRANDING.path && currentRoute === '/social' && typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '').toLowerCase() === path) ||
     (path === '/learning' && activeHub === 'learning') ||
     (path === '/marketscreener' && activeHub === 'marketscreener');
   const follow = (event: React.MouseEvent<HTMLAnchorElement>, path: string) => {
@@ -222,7 +223,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
   const primaryLinks = () => primaryRoutes.map((path, index) => {
     const brand = path === '/learning' ? HUB_BRANDING.learning
-      : path === '/marketscreener' ? HUB_BRANDING.marketscreener : path === '/' ? HUB_BRANDING.studio : undefined;
+      : path === '/marketscreener' ? HUB_BRANDING.marketscreener : path === '/' ? HUB_BRANDING.studio : path === NEWS_HUB_BRANDING.path ? NEWS_HUB_BRANDING : undefined;
     const current = isCurrent(path);
     return <a key={path} href={path}
       aria-current={current ? 'page' : undefined} onClick={event => follow(event, path)}
