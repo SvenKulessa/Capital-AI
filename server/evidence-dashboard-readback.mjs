@@ -1,4 +1,5 @@
 import { safeGa4FailureReason } from './google-analytics-readback.mjs';
+import { readIssueIntelligence, projectIssueKpis } from './issue-intelligence.mjs';
 // CAPITAL_AI_EVIDENCE_DASHBOARD_READBACK@1
 // Owner-only, server-side, read-only projections. Historical snapshot is a schema reference,
 // never a fallback for missing live data. No browser credentials or provider URLs.
@@ -246,7 +247,10 @@ export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Re
   let inflight = null;
   async function getSnapshot() {
     const ts = now();
-    if (cached && ts < cached.until) return cached.value;
+    // A backwards wall-clock change must not turn a future observation into a cache hit.
+    if (cached && ts >= cached.since && ts < cached.until &&
+        (cached.value.issueIntelligence.status !== 'VERIFIED_PROVIDER_READ' ||
+          ts >= Date.parse(cached.value.issueIntelligence.observedAt))) return cached.value;
     if (inflight) return inflight;
     const attempt = async (producer, classify = () => 'PROVIDER_READ_FAILED') => {
       try { return await producer(); }
@@ -255,18 +259,29 @@ export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Re
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
     timeout.unref?.();
+    const githubToken = typeof env.GITHUB_TOKEN === 'string' ? env.GITHUB_TOKEN.trim() : '';
     inflight = Promise.all([
       attempt(() => readGitHub(fetchImpl, env, controller.signal, now)),
       attempt(() => readRender(fetchImpl, env, controller.signal, now)),
       attempt(() => readGa4(ga4Readback, now), safeGa4Diagnostic),
       readRuntimeSha(fetchImpl, controller.signal, now).catch(() => null),
-    ]).then(([github, render, ga4, runtimeSha]) => {
+      readIssueIntelligence({
+        readJson: (address, signal) => readJson(fetchImpl, address, githubToken, signal, MAX_GITHUB_PR_BYTES),
+        // The repo issue endpoint also returns PRs: current combined search count exceeds 1,000.
+        // Bound the integration to 1,600 raw entries; share the existing seven-second deadline.
+        signal: controller.signal, now, maxPages: 16,
+      }).catch(() => ({ status: 'NOT_PROVEN', reason: 'PROVIDER_READ_FAILED', issues: [], kpis: null })),
+    ]).then(([github, render, ga4, runtimeSha, issueRead]) => {
+      // The independent read may have finished before another provider. Recheck at assembly.
+      const issueIntelligence = issueRead.status === 'VERIFIED_PROVIDER_READ'
+        ? projectIssueKpis(issueRead.issues, issueRead.observedAt, now(), Object.fromEntries(issueRead.lifecycle.rows.map(row => [row.number, {domain:row.domain,workstream:row.workstream,capIds:row.capIds,priority:row.priority,declaredState:row.declaredState,prCandidates:row.prCandidates,classification:row.classification,verifiedLifecycle:row.verifiedLifecycle,evidenceStatus:row.evidenceStatus}])))
+        : issueRead;
       const value = Object.freeze({
         schema: 'CAPITAL_AI_EVIDENCE_DASHBOARD_READBACK@1',
         readOnly: true, private: true, syntheticDataUsed: false,
         generatedAt: new Date(ts).toISOString(),
         baseline: { schema: 'CAPITAL_AI_EVIDENCE_SNAPSHOT_V1', date: '2026-11-19', status: 'HISTORICAL_REFERENCE_ONLY', valuesImported: false },
-        github, render, ga4,
+        github, render, ga4, issueIntelligence,
         // Historical device evidence only. No live Android/Drive fetch or current health claim.
         acodex: ACODEX_P1_V2_ARCHIVE,
         comparison: {
@@ -279,7 +294,7 @@ export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Re
       });
       const live = render.deployments?.filter(deployment => deployment.deployStatus === 'live') ?? [];
       const runtimeMatches = live.length === 1 && runtimeSha?.sourceSha === live[0].sourceCommitSha;
-      cached = { until: ts + (github.status === 'VERIFIED_PROVIDER_READ' && render.status === 'VERIFIED_PROVIDER_READ' && ga4.status === 'VERIFIED_PROVIDER_READ' && runtimeMatches ? CACHE_MS : ERROR_CACHE_MS), value };
+      cached = { since: ts, until: ts + (github.status === 'VERIFIED_PROVIDER_READ' && render.status === 'VERIFIED_PROVIDER_READ' && ga4.status === 'VERIFIED_PROVIDER_READ' && issueIntelligence.status === 'VERIFIED_PROVIDER_READ' && runtimeMatches ? CACHE_MS : ERROR_CACHE_MS), value };
       return value;
     }).finally(() => { clearTimeout(timeout); inflight = null; });
     return inflight;
@@ -289,7 +304,7 @@ export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Re
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Vary', 'Cookie');
-    if (!await ga4Readback.authorized(req, res)) { json(res, 404, { error: 'not_found' }); return true; }
+    if (await ga4Readback.authorized(req, res) !== true) { json(res, 404, { error: 'not_found' }); return true; }
     if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); json(res, 405, { error: 'method_not_allowed' }); return true; }
     if (url.search) { json(res, 400, { error: 'unexpected_query' }); return true; }
     json(res, 200, await getSnapshot());
