@@ -55,6 +55,39 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(adapter.recorded, [(a.key, "BLOCKED"), (b.key, "READ_ONLY_COMPLETE")])
         self.assertNotIn(("execute", a.key), adapter.actions)
 
+    def test_failed_routes_only_to_optional_repair_and_continues(self):
+        a, b = Candidate(10, HEAD_A), Candidate(11, HEAD_B)
+        adapter = Adapter([a, b], {a.key: ["FAILED"]})
+        repairs = []
+        def repair(candidate):
+            repairs.append(candidate.key)
+            return "REPAIR_ROUTED"
+        adapter.repair_one = repair
+        self.assertEqual(serve(adapter, stop_requested=lambda: False, max_cycles=2), 2)
+        self.assertEqual(repairs, [a.key])
+        self.assertNotIn(("execute", a.key), adapter.actions)
+        self.assertEqual(adapter.recorded, [(a.key, "REPAIR_ROUTED"),
+                                            (b.key, "READ_ONLY_COMPLETE")])
+
+    def test_repair_cannot_claim_merge_or_verification(self):
+        for result in ("MERGED", "VERIFIED", "READY", "WAIT", None):
+            with self.subTest(result=result):
+                a = Candidate(10, HEAD_A)
+                adapter = Adapter([a], {a.key: ["FAILED"]})
+                adapter.repair_one = lambda candidate: result
+                self.assertEqual(serve(adapter, stop_requested=lambda: False, max_cycles=1), 1)
+                self.assertEqual(adapter.recorded, [(a.key, "NOT_PROVEN")])
+                self.assertNotIn(("execute", a.key), adapter.actions)
+
+    def test_repair_exception_fails_closed(self):
+        a = Candidate(10, HEAD_A)
+        adapter = Adapter([a], {a.key: ["FAILED"]})
+        def repair(candidate):
+            raise RuntimeError("private diagnostic")
+        adapter.repair_one = repair
+        self.assertEqual(serve(adapter, stop_requested=lambda: False, max_cycles=1), 1)
+        self.assertEqual(adapter.recorded, [(a.key, "NOT_PROVEN")])
+
     def test_executor_wait_rechecks_ci_without_recording_or_deduplicating_early(self):
         a = Candidate(100, HEAD_A)
         adapter = Adapter([a])
