@@ -94,7 +94,7 @@ def execute_with_telemetry(execute, actions, authority, task, checkpoint_path, *
     if observer.sequence and not observer.failed:
         try:
             publish_snapshot(sink)
-        except (OSError, ValueError, RuntimeError):
+        except Exception:
             # Do not log paths, payloads or exceptions; no live-sync claim.
             pass
     return result
