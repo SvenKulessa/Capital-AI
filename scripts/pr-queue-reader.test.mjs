@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {collectQueue,scopedChecks} from './pr-queue-reader.mjs';
+import {collectQueue,collectStableQueue,diagnostic,githubRequest,reviewThreads,scopedChecks} from './pr-queue-reader.mjs';
 const main='a'.repeat(40),head='b'.repeat(40), repo='SvenKulessa/Capital-AI';
 const p={number:1,head:{sha:head,repo:{full_name:repo}},base:{sha:main},changed_files:1,state:'open',draft:false,mergeable:true,mergeable_state:'clean',labels:[],title:'test'};
 function fixture(override=()=>undefined){return async path=>{const x=override(path);if(x!==undefined)return x;if(path==='/git/ref/heads/main')return {object:{sha:main}};if(path.startsWith('/pulls?'))return [p];if(path==='/pulls/1')return p;if(path.startsWith('/pulls/1/files?'))return [{filename:'new',previous_filename:'old'}];if(path.startsWith('/compare/'))return {behind_by:0};if(path.startsWith('/commits/'))return {total_count:2,check_runs:['Docker Security Gate','Domain Governance'].map(name=>({name,head_sha:head,status:'completed',conclusion:'success'}))};throw Error('unexpected path')}}
@@ -54,4 +54,110 @@ test('end-to-end queue retains exact PR checks without granting authority',async
   assert.equal(report.mergeAuthority,false);
   const missing=await read([historical,good[1]]);
   assert.ok(missing.queue[0].reasons.includes('CI_NOT_PROVEN'));
+});
+
+const hasCode = (code, endpoint) => error => {
+  assert.deepEqual(diagnostic(error), {code,endpoint,httpStatus:null});
+  return true;
+};
+
+test('a Main change restarts once with a completely fresh snapshot', async () => {
+  let reads = 0, reviewReads = 0;
+  const retries = [];
+  const observed = await collectStableQueue(fixture(path => {
+    if (path === '/git/ref/heads/main') return {object:{sha: ++reads === 1 ? main : head}};
+  }), async () => { reviewReads++; return 0; }, {onRetry: report => retries.push(report)});
+  assert.equal(observed.mainSha, head);
+  assert.equal(observed.mergeAuthority, false);
+  assert.equal(reads, 4);
+  assert.equal(reviewReads, 2);
+  assert.deepEqual(retries, [{code:'MAIN_DRIFT',endpoint:'MAIN_REF',httpStatus:null}]);
+});
+
+test('moving queue cannot retry indefinitely', async () => {
+  let reads = 0;
+  await assert.rejects(collectStableQueue(fixture(path => {
+    if (path === '/git/ref/heads/main') return {object:{sha: ++reads % 2 ? main : head}};
+  }), async () => 0), hasCode('MAIN_DRIFT','MAIN_REF'));
+  assert.equal(reads, 4);
+});
+
+test('PR identity drift restarts; private provider errors are not mistaken for drift', async () => {
+  let reads = 0;
+  const seen = [];
+  const result = await collectStableQueue(fixture(path => {
+    if (path === '/pulls/1' && ++reads === 2) return {...p,title:'changed'};
+  }), async () => 0, {onRetry: report => seen.push(report.code)});
+  assert.equal(result.mergeAuthority, false);
+  assert.deepEqual(seen, ['PR_SNAPSHOT_DRIFT']);
+  await assert.rejects(collectStableQueue(async () => { throw new Error('MAIN_DRIFT private'); },
+    async () => 0, {onRetry: () => assert.fail('must not retry raw exception')}),
+  hasCode('UNCLASSIFIED',null));
+});
+
+test('no retry if the first scan already consumed the available retry budget', async () => {
+  let time = 0, reads = 0;
+  await assert.rejects(collectStableQueue(fixture(path => {
+    if (path === '/git/ref/heads/main') return {object:{sha: ++reads === 1 ? main : head}};
+  }), async () => 0, {now: () => time++ * 120_000}), hasCode('MAIN_DRIFT','MAIN_REF'));
+  assert.equal(reads, 2);
+});
+
+test('incomplete file and check pagination errors identify only the stage', async () => {
+  await assert.rejects(collectQueue(fixture(path => path.startsWith('/pulls/1/files?') ? [] : undefined),
+    async () => 0), hasCode('FILE_LIST_INCOMPLETE','PR_FILES'));
+  await assert.rejects(collectQueue(fixture(path => path.startsWith('/commits/') ?
+    {total_count:9,check_runs:[]} : undefined), async () => 0),
+  hasCode('PAGINATION_INCOMPLETE','CHECK_RUNS'));
+});
+
+test('forbidden REST stays blocked and safe diagnostics never echo provider data', async () => {
+  let attempts = 0;
+  const request = githubRequest('sensitive-token', async () => {
+    attempts++;
+    return {ok:false,status:403,json:async () => { throw new Error('sensitive-body'); }};
+  });
+  const result = collectStableQueue(request, async () => 0);
+  await assert.rejects(result, error => {
+    assert.equal(JSON.stringify(diagnostic(error)),
+      '{"code":"HTTP_READ_FAILED","endpoint":"MAIN_REF","httpStatus":403}');
+    return true;
+  });
+  assert.equal(attempts, 1);
+});
+
+test('timeout, invalid JSON and unknown error strings cannot leak through diagnostics', async () => {
+  const request = githubRequest('sensitive-token', async () => {
+    throw Object.assign(new Error('private data'), {name:'TimeoutError'});
+  });
+  await assert.rejects(request('url','PR_FILES'), hasCode('HTTP_TIMEOUT','PR_FILES'));
+  const invalid = githubRequest('sensitive-token', async () => ({
+    ok:true,json:async () => { throw new Error('private payload'); },
+  }));
+  await assert.rejects(invalid('url','CHECK_RUNS'), hasCode('HTTP_RESPONSE_INVALID','CHECK_RUNS'));
+  assert.deepEqual(diagnostic({code:'MAIN_DRIFT',endpoint:'private',status:403}),
+    {code:'UNCLASSIFIED',endpoint:null,httpStatus:null});
+});
+
+const reviewPage = (nodes, hasNextPage, endCursor) =>
+  ({data:{repository:{pullRequest:{reviewThreads:{nodes,pageInfo:{hasNextPage,endCursor}}}}}});
+
+test('review pagination counts unresolved threads on all pages', async () => {
+  const seen = [];
+  const count = await reviewThreads(async (url, scope, body) => {
+    assert.equal(scope, 'REVIEW_THREADS');
+    assert.match(body.query, /^query\(/);
+    seen.push(body.variables.cursor);
+    return seen.length === 1 ? reviewPage([{isResolved:false}],true,'next') :
+      reviewPage([{isResolved:true},{isResolved:false}],false,null);
+  }, 1128);
+  assert.deepEqual(seen,[null,'next']);
+  assert.equal(count,2);
+});
+
+test('HTTP 200 GraphQL errors and repeated cursors fail closed', async () => {
+  await assert.rejects(reviewThreads(async () => ({errors:[{message:'private'}]}),1128),
+    hasCode('REVIEW_UNAVAILABLE','REVIEW_THREADS'));
+  await assert.rejects(reviewThreads(async () => reviewPage([],true,'loop'),1128),
+    hasCode('REVIEW_PAGINATION_INVALID','REVIEW_THREADS'));
 });
