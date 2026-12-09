@@ -288,5 +288,32 @@ class BoundReviewedExecutorTests(unittest.TestCase):
         self.assertEqual(self.http.mutations, 0)
         self.assertEqual(list((self.root / "checkpoints").iterdir()), [])
 
+
+class DirectCliBoundaryTests(unittest.TestCase):
+    def test_merge_stops_before_provider_or_assessment(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        for extra in ([], ["--observe-existing-deploy"]):
+            with self.subTest(extra=extra), patch.object(sys, "argv", ["runner", "--pr", "42", "--task-id", "e11", "--merge", *extra]), patch.dict(os.environ, {"GITHUB_TOKEN": "fixture-only"}, clear=True), patch.object(reviewed, "SafeHTTP", side_effect=AssertionError("E11_UNBOUND_PROVIDER_REACHED")) as http, patch.object(reviewed, "assessment_from_private_file") as assessment, patch.object(reviewed, "execute_durable") as durable, redirect_stderr(StringIO()):
+                with self.assertRaises(SystemExit) as exc:
+                    reviewed.main()
+                self.assertEqual(exc.exception.code, 2)
+                http.assert_not_called()
+                assessment.assert_not_called()
+                durable.assert_not_called()
+
+    def test_readonly_does_not_grant_mutation(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        with patch.object(sys, "argv", ["runner", "--pr", "42", "--task-id", "e11"]), patch.dict(os.environ, {"GITHUB_TOKEN": "fixture-only"}, clear=True), patch.object(reviewed, "SafeHTTP") as http, patch.object(reviewed, "GitHubRenderActions") as adapter, patch.object(reviewed, "assessment_from_private_file") as assessment, patch.object(reviewed, "execute_durable", return_value={"status": "READ_ONLY_COMPLETE"}) as durable, redirect_stdout(StringIO()):
+            http.return_value.github.return_value = {"head": {"sha": "b" * 40}}
+            reviewed.main()
+            authority = durable.call_args.args[1]
+            self.assertTrue(authority.read_only)
+            self.assertFalse(authority.allow_changes)
+            self.assertFalse(authority.allow_merge)
+            self.assertFalse(adapter.call_args.kwargs["enable_merge"])
+            assessment.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
