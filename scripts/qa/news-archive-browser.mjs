@@ -113,7 +113,9 @@ try{
           active:nav?.getAttribute('aria-current'),nestedMain:!!root.closest('main main'),
           releaseLinks:release.querySelectorAll('a,button').length,
           archive:!!root.querySelector('#analytics-news-overview'),
-          canonical:document.querySelector('link[rel=canonical]')?.href,
+          canonical:document.querySelector('link[rel=canonical]')?.href??null,
+          ogUrl:!!document.querySelector('meta[property="og:url"]'),
+          jsonLd:!!document.querySelector('script[type="application/ld+json"]'),
           robots:document.querySelector('meta[name=robots]')?.content};
       })()`);
       assert.equal(news.width,width);
@@ -125,8 +127,15 @@ try{
       assert.equal(news.nestedMain,false);
       assert.equal(news.releaseLinks,0,'Unreviewed release exposed');
       assert.ok(news.archive,'Existing market-news projection missing');
-      assert.equal(news.canonical,'https://capital-ai.online/social/news');
-      assert.equal(news.robots,'noindex, follow');
+      // SEO-00 deliberately strips search promotion metadata from every NOINDEX route.
+      assert.equal(news.canonical,null,'NOINDEX route must not advertise a canonical');
+      assert.equal(news.ogUrl,false,'NOINDEX route must not advertise an OG URL');
+      assert.equal(news.jsonLd,false,'NOINDEX route must not expose structured search claims');
+      assert.equal(news.robots,'noindex, nofollow');
+      const response=await fetch(origin+'/social/news',{redirect:'manual'});
+      assert.equal(response.status,200,'Canonical application path unavailable');
+      assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');
+      await response.text();
       await evaluate("window.scrollTo(0,0)");
       await writeFile(join(output,'news-hub-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false})).data,'base64'));
       assert.ok(await evaluate("(() => {const a=document.querySelector('.hub-navigation a[data-page=overview]');a?.focus();if(!a||document.activeElement!==a)return false;a.click();return true;})()"));

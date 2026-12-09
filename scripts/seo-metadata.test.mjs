@@ -179,7 +179,7 @@ test('only the explicitly requested Masterclass pair may share a category', () =
 });
 
 
-test('News Hub keeps the existing canonical and noindex contract without Article claims', () => {
+test('News Hub metadata projection has a canonical application path; HTTP SEO-00 strips promotion metadata', () => {
   const metadata=seoMetadataForPath('/social/news');
   assert.equal(metadata.title,'News Hub | CAPITAL-AI');
   assert.equal(metadata.canonical,'https://capital-ai.online/social/news');
