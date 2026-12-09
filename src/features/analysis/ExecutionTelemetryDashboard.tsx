@@ -18,21 +18,53 @@ export function ExecutionTelemetryDashboard() {
   const [busy,setBusy] = useState(false);
   const [page,setPage] = useState(0);
   const generation = useRef(0);
-  useEffect(()=>()=>{generation.current++;},[]);
+  const pending = useRef<AbortController|null>(null);
+  const [syncEnabled,setSyncEnabled] = useState(false);
+  const [source,setSource] = useState('NONE');
+  useEffect(()=>()=>{generation.current++;pending.current?.abort();},[]);
   const runs = useMemo(()=>[...new Set(events.map(e=>e.run_id))].sort(),[events]);
   const statuses = useMemo(()=>[...new Set(events.map(e=>e.status))].sort(),[events]);
   const projection = useMemo(()=>projectExecution(events,{domain,run,status,since:period==='all'?0:clock-Number(period)*86400000}),[events,domain,run,status,period,clock]);
   function reset() {
-    generation.current++;setEvents([]);setError('');setBusy(false);setDomain('all');setRun('all');setStatus('all');setPeriod('all');setPage(0);
+    pending.current?.abort();pending.current=null;setSource('NONE');generation.current++;setEvents([]);setError('');setBusy(false);setDomain('all');setRun('all');setStatus('all');setPeriod('all');setPage(0);
   }
   async function load(file: File) {
     reset();const version= generation.current;setBusy(true);
     try {
       if(file.size>MAX_BYTES)throw Error('SIZE');
       const parsed=parseExecutionSnapshot(await file.text());
-      if(version===generation.current){setEvents(parsed);setClock(Date.now());}
+      if(version===generation.current){setEvents(parsed);setClock(Date.now());setSource('LOCAL_IMPORT');}
     } catch {if(version===generation.current)setError('Snapshot abgelehnt: Format, Größe oder Ereigniskette ungültig.');}
     finally {if(version===generation.current)setBusy(false);}
+  }
+  async function synchronize() {
+    if(!syncEnabled)return;
+    reset();
+    const version=generation.current, controller=new AbortController();
+    pending.current=controller;setBusy(true);
+    const timeout=setTimeout(()=>controller.abort(),10000);
+    try {
+      const response=await fetch('/api/profile/evidence-dashboard-readback/ba-telemetry',
+        {method:'GET',credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
+      if(!response.ok||!response.body||Number(response.headers.get('content-length'))>MAX_BYTES)throw Error('UNAVAILABLE');
+      const reader=response.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});
+      let bytes=0, raw='';
+      try {
+        while(true){
+          const chunk=await reader.read();
+          if(chunk.done)break;
+          bytes+=chunk.value.byteLength;
+          if(bytes>MAX_BYTES){controller.abort();throw Error('SIZE');}
+          raw+=decoder.decode(chunk.value,{stream:true});
+        }
+        raw+=decoder.decode();
+      } finally {reader.releaseLock();}
+      const parsed=parseExecutionSnapshot(raw);
+      if(version===generation.current&&!controller.signal.aborted){
+        setEvents(parsed);setClock(Date.now());setSource('OWNER_READBACK');
+      }
+    } catch {if(version===generation.current)setError('Geschützter Snapshot nicht verfügbar: NOT_PROVEN.');}
+    finally {clearTimeout(timeout);if(version===generation.current){pending.current=null;setBusy(false);}}
   }
   const maxStatus=Math.max(1,...projection.statuses.map(([,n])=>n));
   const edges=projection.edges;
@@ -43,11 +75,16 @@ export function ExecutionTelemetryDashboard() {
   return <section aria-labelledby="execution-telemetry-heading" className="mt-6 rounded-xl border border-slate-600 p-4">
     <div aria-hidden="true" className="flex h-1 overflow-hidden rounded">{Object.entries(BRAND_COLORS).map(([name,color])=><span key={name} className="flex-1" style={{backgroundColor:color}}/>)}</div>
     <h3 id="execution-telemetry-heading" className="mt-4 text-xl font-bold">BA · Execution Telemetry</h3>
-    <p className="mt-2 text-sm">REVIEW_REQUIRED · Lokale, nicht authentifizierte Snapshot-Ansicht. Keine Live-Synchronisation, keine Ausführungsberechtigung. Kein Upload und keine dauerhafte Browserspeicherung.</p>
+    <p className="mt-2 text-sm">REVIEW_REQUIRED · Lokaler Import oder letzter privat bereitgestellter Owner-Snapshot. Keine Live-Attestierung, keine Ausführungsberechtigung und keine dauerhafte Browserspeicherung.</p>
     <div className="mt-3 flex flex-wrap items-end gap-3">
       <label className="min-w-0 flex-1 text-sm">PR1156 Snapshot (JSON, max. 4 MiB)<input className="mt-1 block w-full min-w-0 rounded border border-slate-500 p-2" type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void load(f);}}/></label>
       <button type="button" className="hub-tab min-h-11" onClick={reset}>Snapshot löschen</button>
     </div>
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={syncEnabled} onChange={e=>{setSyncEnabled(e.target.checked);if(!e.target.checked)reset();}}/> Geschützter Readback {syncEnabled?'ON':'OFF'}</label>
+      <button type="button" className="hub-tab min-h-11" disabled={!syncEnabled||busy} onClick={()=>void synchronize()}>Snapshot synchronisieren</button>
+    </div>
+    <p className="mt-2 text-xs">Readback-Opt-in ändert keine Host-Konfiguration. Quelle: {source}. Aktualität der Worker-Bereitstellung: NOT_PROVEN.</p>
     {busy&&<p role="status">Snapshot wird geprüft</p>}{error&&<p role="alert">{error}</p>}
     <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
       <label>Domain<select className={selectClass} value={domain} onChange={e=>{setDomain(e.target.value);setPage(0);}}><option value="all">Alle</option>{DOMAINS.map(d=><option key={d}>{d}</option>)}</select></label>
