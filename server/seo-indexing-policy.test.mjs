@@ -207,11 +207,29 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
       const text = await response.text();
       assert.match(text, /Learning Hub, Blueprints & Screener-Scoring/);
       assert.match(text, /## Sitemap/);
+      assert.match(text, /^description: .+/m);
+      assert.match(text, /^last_updated: "2026-10-14"$/m);
+      assert.ok(text.includes('](/sitemap.md)'));
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
       assert.doesNotMatch(text, /private-provider|Owner-Beschluss|SOLO_MAINTAINER_FLOW/);
     }
     const negotiated = await fetch(origin + '/', { headers: { Accept: 'text/markdown' } });
     assert.match(negotiated.headers.get('content-type'), /^text\/markdown/);
     assert.match(negotiated.headers.get('vary'), /Accept/);
+    const negotiatedBody = await negotiated.text();
+    assert.equal(negotiatedBody, await (await fetch(origin + '/index.md')).text());
+    for (const accept of ['text/markdown;q=0', 'text/markdown;q=bad', 'text/markdown;q=1=0', 'text/markdown;q=0.2,text/html;q=0.8', 'text/markdown;q=1;q=0', '*/*']) {
+      const rejected = await fetch(origin + '/', { headers: { Accept: accept } });
+      assert.match(rejected.headers.get('content-type'), /^text\/html/, accept);
+      await rejected.arrayBuffer();
+    }
+    const explicit = await fetch(origin + '/', { headers: { Accept: 'TEXT/MARKDOWN; q=0.8,text/html;q=0.2' } });
+    assert.match(explicit.headers.get('content-type'), /^text\/markdown/);
+    await explicit.arrayBuffer();
+    const privateRoute = await fetch(origin + '/profile', { headers: { Accept: 'text/markdown' } });
+    assert.match(privateRoute.headers.get('content-type'), /^text\/html/);
+    assert.match(privateRoute.headers.get('x-robots-tag'), /noindex/);
+    await privateRoute.arrayBuffer();
     const agentGuide = await fetch(origin + '/AGENTS.md');
     assert.equal(agentGuide.status, 200);
     assert.match(await agentGuide.text(), /public agent guide/);

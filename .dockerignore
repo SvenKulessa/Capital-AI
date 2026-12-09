@@ -159,6 +159,8 @@
 !shared/x-url-context.mjs
 !shared/blog-articles.mjs
 !shared/learning-journey.mjs
+!shared/business-process-learning.d.mts
+!shared/business-process-learning.mjs
 !shared/market-contracts.mjs
 !shared/legal-identity.mjs
 !shared/mail-templates.mjs

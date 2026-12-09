@@ -157,6 +157,26 @@ class TrustedReviewedPRAdapter(TrustedCIReadback):
                    host_binding=host_binding, authority_reader=authority_reader,
                    enable_execution=enable_execution)
 
+    def repair_one(self, candidate):
+        """Route failure to review, without granting a development capability.
+
+        This adapter owns only reviewed merge authority. A failed CI check
+        cannot authorize development publication through its merge transport.
+        """
+        if not self.enable_execution:
+            return "BLOCKED"
+        from run_reviewed_pr import _verify_host_binding
+        try:
+            _verify_host_binding(self.host_binding)
+            if not isinstance(candidate, Candidate):
+                return "NOT_PROVEN"
+            if self.read_ci(candidate).state != "FAILED":
+                return "NOT_PROVEN"
+            # Development execution is deliberately not bound here.
+            return "BLOCKED"
+        except Exception:
+            return "NOT_PROVEN"
+
     def execute_one(self, candidate):
         if not self.enable_execution:
             return super().execute_one(candidate)
