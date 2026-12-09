@@ -7,7 +7,7 @@ import { readNotes, saveNotes, NotesClientError, type NotesConflict, type NotesS
 import { NotesConflictPanel } from './NotesConflictPanel';
 import { SkillRoutingPanel } from './SkillRoutingPanel';
 import { Layers, BookOpen, NotebookPen, Workflow, ShieldCheck, Pencil, Trash2, Sparkles } from 'lucide-react';
-import { noteCards, changeNote, notePrompt } from './privateNoteCards.mjs';
+import { decodeNoteCards, addNoteCard, changeNoteCard, optimizeNotePrompt, validConflictMerge, type NoteCard } from './privateNoteCardModel';
 
 const dashboardTabs = [
   { id: 'learning', label: 'Lernfeld', icon: Layers },
@@ -19,7 +19,7 @@ const dashboardTabs = [
 type DashboardTab = (typeof dashboardTabs)[number]['id'];
 const changedSessionMessage = 'Deine Anmeldung hat sich geändert. Lade die Seite erneut, bevor du Notizen bearbeitest.';
 
-function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
+export function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
   userId: string;
   isOwner: boolean;
   initialRoutingAccess: boolean;
@@ -30,9 +30,9 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
     (item.id !== 'operations' || isOwner) && (item.id !== 'routing' || routingAccess));
   const activeTab = visibleTabs.some(item => item.id === tab) ? tab : 'learning';
   const [text, setText] = useState('');
-  const [editing, setEditing] = useState<ReturnType<typeof noteCards>[number] | null>(null);
+  const [editing, setEditing] = useState<NoteCard | null>(null);
   const [prompt, setPrompt] = useState('');
-  const [deleteTarget, setDeleteTarget] = useState<ReturnType<typeof noteCards>[number] | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<NoteCard | null>(null);
   const [savedText, setSavedText] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [revision, setRevision] = useState<string | null>(null);
@@ -126,10 +126,10 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
     await persistCard(editing, text);
   }
 
-  async function persistCard(card: ReturnType<typeof noteCards>[number] | null, replacement: string) {
+  async function persistCard(card: NoteCard | null, replacement: string) {
     if (!loaded || savingRef.current || revoked.current || revision === null || conflict || writeLocked) return;
     let submitted: string;
-    try { submitted = changeNote(savedText, card, replacement); }
+    try { submitted = card ? changeNoteCard(savedText, card.id, replacement === '' ? null : replacement) : addNoteCard(savedText, crypto.randomUUID(), replacement); }
     catch { setError('Notiz konnte nicht geändert werden. Speichergrenze 10.000 Zeichen oder veraltete Karte.'); return; }
     savingRef.current = true;
     setBusy(true);
@@ -147,7 +147,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
       }
       setRevision(result.snapshot.revision);
       setSavedText(result.snapshot.notes);
-      // A new edit made during the request must not be overwritten.
+      // The editor and card mutation actions are disabled while a write is pending.
       setText(''); setEditing(null); setDeleteTarget(null); setPrompt('');
       setStatus('Notizen gespeichert.');
     } catch (reason) {
@@ -182,6 +182,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
 
   async function mergeConflict(merged: string) {
     if (!conflict || savingRef.current || revoked.current || writeLocked) return;
+    if (!validConflictMerge(merged, conflict.localDraft, conflict.serverNotes)) { setError('Ungültiges Kartenformat. Bitte korrigieren.'); return; }
     savingRef.current = true;
     setBusy(true);
     setError('');
@@ -256,17 +257,17 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
         <section className="rounded-2xl border border-slate-700 bg-brand-canvas p-5" aria-labelledby="private-notes-heading">
           <h2 id="private-notes-heading" className="text-xl font-bold text-white">Meine Notizen</h2>
           <p className="mt-2 text-sm text-slate-300">Gespeicherte Notizen als Karten. Änderungen werden erst nach Serverbestätigung übernommen.</p>
-          {loaded && <div className="mt-4 grid min-w-0 gap-3 lg:grid-cols-2">{noteCards(savedText).map(card => <article key={card.start} className="min-w-0 overflow-hidden rounded-2xl border border-amber-400/40 bg-slate-950 p-4" style={{backgroundImage:'linear-gradient(100deg, #020617 55%, #020617cc), url(/branding/learning-universe/flashcards.svg)',backgroundSize:'cover, 110px',backgroundPosition:'center, right top',backgroundRepeat:'no-repeat'}}>
-            <h3 className="break-words font-bold text-amber-200">{card.text.trim().split(/\\r?\\n/)[0].slice(0,100)}</h3>
+          {loaded && <div className="mt-4 grid min-w-0 gap-3 lg:grid-cols-2">{decodeNoteCards(savedText).map(card => <article key={card.id} className="min-w-0 overflow-hidden rounded-2xl border border-amber-400/40 bg-slate-950 p-4" style={{backgroundImage:'linear-gradient(100deg, #020617 55%, #020617cc), url(/branding/learning-universe/flashcards.svg)',backgroundSize:'cover, 110px',backgroundPosition:'center, right top',backgroundRepeat:'no-repeat'}}>
+            <h3 className="break-words font-bold text-amber-200">{card.text.trim().split(/\r?\n/)[0].slice(0,100)}</h3>
             <p className="mt-2 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-slate-100">{card.text}</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" disabled={busy || !!conflict || writeLocked} className="min-h-11 rounded-lg border border-amber-400/50 px-3 text-amber-200" onClick={()=>{setEditing(card);setText(card.text);setDeleteTarget(null);setPrompt('');document.getElementById('private-notes')?.focus();}}><Pencil aria-hidden="true" className="mr-1 inline h-4 w-4"/>Bearbeiten</button>
+              <button type="button" disabled={busy || !!conflict || writeLocked} className="min-h-11 rounded-lg border border-amber-400/50 px-3 text-amber-200" onClick={()=>{if(text !== '' || editing !== null){setError('Bitte zuerst den offenen Entwurf speichern oder verwerfen.');return;}setEditing(card);setText(card.text);setDeleteTarget(null);setPrompt('');document.getElementById('private-notes')?.focus();}}><Pencil aria-hidden="true" className="mr-1 inline h-4 w-4"/>Bearbeiten</button>
               <button type="button" disabled={busy || !!conflict || writeLocked} className="min-h-11 rounded-lg border border-rose-400/50 px-3 text-rose-200" onClick={()=>setDeleteTarget(card)}><Trash2 aria-hidden="true" className="mr-1 inline h-4 w-4"/>Löschen</button>
-              <button type="button" disabled={busy || !!conflict} className="min-h-11 rounded-lg border border-amber-400/50 px-3 text-amber-200" onClick={()=>setPrompt(notePrompt(card.text))}><Sparkles aria-hidden="true" className="mr-1 inline h-4 w-4"/>Convert to Prompt</button>
+              <button type="button" disabled={busy || !!conflict} className="min-h-11 rounded-lg border border-amber-400/50 px-3 text-amber-200" onClick={()=>setPrompt(optimizeNotePrompt(card.text))}><Sparkles aria-hidden="true" className="mr-1 inline h-4 w-4"/>Convert to Prompt</button>
             </div>
           </article>)}</div>}
-          {loaded && !noteCards(savedText).length && <p role="status">Du hast noch keine Notizen gespeichert.</p>}
-          {deleteTarget && <div role="group" aria-label="Löschen bestätigen" className="mt-3 rounded-xl border border-rose-400/50 p-3"><p>Diese Notiz löschen? {deleteTarget.text.slice(0,100)}</p><button type="button" disabled={busy || !!conflict || writeLocked || !!text.trim()} onClick={()=>void persistCard(deleteTarget,'')} className="min-h-11 px-3 text-rose-200">Löschen bestätigen</button><button type="button" onClick={()=>setDeleteTarget(null)} className="min-h-11 px-3">Abbrechen</button>{text.trim() && <p>Bitte zuerst den offenen Entwurf speichern oder verwerfen.</p>}</div>}
+          {loaded && !decodeNoteCards(savedText).length && <p role="status">Du hast noch keine Notizen gespeichert.</p>}
+          {deleteTarget && <div role="group" aria-label="Löschen bestätigen" className="mt-3 rounded-xl border border-rose-400/50 p-3"><p>Diese Notiz löschen? {deleteTarget.text.slice(0,100)}</p><button type="button" disabled={busy || !!conflict || writeLocked || text !== '' || editing !== null} onClick={()=>void persistCard(deleteTarget,'')} className="min-h-11 px-3 text-rose-200">Löschen bestätigen</button><button type="button" onClick={()=>setDeleteTarget(null)} className="min-h-11 px-3">Abbrechen</button>{(text !== '' || editing !== null) && <p>Bitte zuerst den offenen Entwurf speichern oder verwerfen.</p>}</div>}
           {prompt && loaded && <div className="mt-3 space-y-2"><label htmlFor="note-prompt">Automatische Prompt-Optimierung (lokal, keine KI-Anfrage)</label><textarea id="note-prompt" className="w-full min-w-0 rounded-xl bg-slate-950 p-3" rows={8} value={prompt} onChange={e=>setPrompt(e.target.value)}/><button type="button" className="min-h-11 px-3" onClick={()=>{void navigator.clipboard.writeText(prompt).then(()=>setStatus('Prompt kopiert.'),()=>setError('Kopieren nicht verfügbar. Bitte manuell markieren.'));}}>Prompt kopieren</button><button type="button" className="min-h-11 px-3" onClick={()=>setPrompt('')}>Schließen</button></div>}
           <form onSubmit={save} className="mt-4 space-y-3">
             <label htmlFor="private-notes" className="block text-base text-slate-300">
