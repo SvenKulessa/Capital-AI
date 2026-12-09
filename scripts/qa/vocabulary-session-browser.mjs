@@ -24,8 +24,17 @@ const first=pool.find(t=>t.id==='orderbuch');
 const second=pool.find(t=>t.id!==first?.id);
 assert.ok(first&&second&&pool.length>=4,'Canonical public glossary fixture terms required');
 const entry="import {PrivateDashboardContent} from './src/features/account/PrivateDashboardPage'; import React from 'react'; import {createRoot} from 'react-dom/client'; import {VocabularySoloQuiz,VocabularyAchievementPanel} from './src/features/learning/VocabularyGame'; import {VocabularyFlashcards} from './src/components/VocabularyFlashcards'; import {VOCABULARY_TERMS} from './src/data/vocabularyData'; const root=createRoot(document.getElementById('root')); const path=location.pathname; root.render(path==='/notes'?<PrivateDashboardContent userId=\"qa-alice\" isOwner={false} initialRoutingAccess={false}/>:path==='/achievements'?<VocabularyAchievementPanel userId=\"qa-alice\"/>:path==='/deck'?<VocabularyFlashcards terms={VOCABULARY_TERMS.filter(t=>t.id==='orderbuch')} onNavigate={()=>{}}/>:<VocabularySoloQuiz/>);";
-const js=(await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},
-  bundle:true,jsx:'automatic',platform:'browser',target:'chrome120',define:{'process.env.NODE_ENV':'"production"'},write:false})).outputFiles[0].contents;
+// esbuild needs an output path to emit CSS imported by the real dashboard.
+const bundle=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},
+  bundle:true,jsx:'automatic',platform:'browser',target:'chrome120',
+  define:{'process.env.NODE_ENV':'"production"'},outfile:join(process.cwd(),'app.js'),write:false});
+const jsFile=bundle.outputFiles.find(file=>file.path.endsWith('/app.js'));
+const cssFile=bundle.outputFiles.find(file=>file.path.endsWith('/app.css'));
+assert.ok(jsFile?.contents.length,'Browser JavaScript bundle required');
+assert.ok(cssFile?.contents.length,'Dashboard CSS bundle required');
+const js=jsFile.contents;
+// The production dist stylesheet already contains the component CSS.
+// Validate the emitted CSS without duplicating styles or changing cascade order.
 const html='<!doctype html><html lang="de"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/app.css"><main id="root" class="mx-auto max-w-3xl p-2 text-white"></main><script src="/app.js"></script></html>';
 const DAY=86_400_000, rows=new Map(), favorites=new Map(), rpcCalls=[], requests=[], writes=[];
 let unexpected=0, holdNext=false, held=null, origin, fixtureError=null;
