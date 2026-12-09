@@ -1,5 +1,7 @@
 """Native regression tests for the inactive CAP-146 candidate."""
 import copy
+import os
+import tempfile
 import unittest
 from pathlib import Path
 from operating_contract import CONTRACT, SCHEMA, load_json, digest, validate_candidate
@@ -47,6 +49,76 @@ class OperatingContractTests(unittest.TestCase):
         self.kwargs["expected_digest"] = digest(self.contract)
         with self.assertRaises(ValueError):
             validate_candidate(self.contract, self.schema, **self.kwargs)
+
+
+    def test_missing_and_truncated_json(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "contract.json"
+            with self.assertRaises(OSError):
+                load_json(path)
+            path.write_bytes(b'{"parts":[1,2,3')
+            with self.assertRaises(ValueError):
+                load_json(path)
+
+    def test_duplicate_nested_fields_and_nonfinite(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "contract.json"
+            for raw in (b'{"source":{"sha":"a","sha":"b"}}',
+                        b'{"value":NaN}', b'{"value":Infinity}'):
+                with self.subTest(raw=raw):
+                    path.write_bytes(raw)
+                    with self.assertRaises(ValueError):
+                        load_json(path)
+
+    def test_utf8_only_and_object_required(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "contract.json"
+            for raw in ('{}'.encode("utf-16"), b'\xff', b'[]', b'null'):
+                with self.subTest(raw=raw):
+                    path.write_bytes(raw)
+                    with self.assertRaises(ValueError):
+                        load_json(path)
+            path.write_bytes(b'{"valid":true}')
+            self.assertEqual(load_json(path), {"valid": True})
+
+    def test_symlink_leaf_and_directory(self):
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root)
+            path = directory / "contract.json"
+            path.write_text("{}", encoding="utf-8")
+            alias = directory / "alias.json"
+            alias.symlink_to(path)
+            with self.assertRaises(OSError):
+                load_json(alias)
+            nested = directory / "real"
+            nested.mkdir()
+            (nested / "contract.json").write_text("{}", encoding="utf-8")
+            alias_dir = directory / "alias"
+            alias_dir.symlink_to(nested, target_is_directory=True)
+            with self.assertRaises(OSError):
+                load_json(alias_dir / "contract.json")
+
+    def test_special_file_and_size_limit(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "contract.json"
+            os.mkfifo(path)
+            with self.assertRaises(ValueError):
+                load_json(path)
+            path.unlink()
+            path.write_bytes(b" " * 262145)
+            with self.assertRaises(ValueError):
+                load_json(path)
+            path.write_bytes(b"")
+            with self.assertRaises(ValueError):
+                load_json(path)
+
+    def test_dotdot_path_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "contract.json"
+            path.write_text("{}", encoding="utf-8")
+            (Path(root) / "nested").mkdir()
+            with self.assertRaises(ValueError):
+                load_json(Path(root) / "nested" / ".." / path.name)
 
 
 if __name__ == "__main__":

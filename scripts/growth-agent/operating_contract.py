@@ -3,8 +3,10 @@ import argparse
 import hashlib
 import hmac
 import json
+import os
 from pathlib import Path
 import re
+import stat
 import sys
 
 CONTRACT = "contracts/platform/AUTONOMOUS_OPERATING_CONTRACT@1.json"
@@ -28,11 +30,54 @@ def _invalid_constant(value):
 
 
 def load_json(path):
-    with Path(path).open("rb") as stream:
-        raw = stream.read(262145)
-    if len(raw) > 262144:
-        raise ValueError("contract input too large")
-    return json.loads(raw, object_pairs_hook=_pairs, parse_constant=_invalid_constant)
+    """Read bounded UTF-8 JSON without following links or blocking on FIFOs.
+
+    Reuses the original CAP-146 candidate's descriptor-based file checks.
+    File identity is not a trusted digest or a runtime authority decision.
+    """
+    maximum = 262144
+    path = Path(path).absolute()
+    if ".." in path.parts or path.name in ("", ".", ".."):
+        raise ValueError("unsafe contract path")
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    directory = os.open(path.anchor, directory_flags)
+    try:
+        for component in path.parts[1:-1]:
+            child = os.open(component, directory_flags, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                     dir_fd=directory)
+        try:
+            before = os.fstat(fd)
+            if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= maximum:
+                raise ValueError("unsafe contract file")
+            raw = bytearray()
+            while len(raw) <= maximum:
+                chunk = os.read(fd, min(8192, maximum + 1 - len(raw)))
+                if not chunk:
+                    break
+                raw.extend(chunk)
+
+            def signature(info):
+                return (info.st_dev, info.st_ino, info.st_size,
+                        info.st_mtime_ns, info.st_ctime_ns)
+
+            if (len(raw) != before.st_size or len(raw) > maximum
+                    or signature(before) != signature(os.fstat(fd))
+                    or signature(before) != signature(os.stat(
+                        path.name, dir_fd=directory, follow_symlinks=False))
+                    or signature(before) != signature(os.stat(path, follow_symlinks=False))):
+                raise ValueError("contract changed during read")
+        finally:
+            os.close(fd)
+    finally:
+        os.close(directory)
+    value = json.loads(raw.decode("utf-8", errors="strict"),
+                       object_pairs_hook=_pairs, parse_constant=_invalid_constant)
+    if type(value) is not dict:
+        raise ValueError("contract object required")
+    return value
 
 
 def digest(value):
