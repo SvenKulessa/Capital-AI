@@ -161,3 +161,39 @@ test('HTTP 200 GraphQL errors and repeated cursors fail closed', async () => {
   await assert.rejects(reviewThreads(async () => reviewPage([],true,'loop'),1128),
     hasCode('REVIEW_PAGINATION_INVALID','REVIEW_THREADS'));
 });
+
+
+test('volatile mergeability drift downgrades only the candidate',async()=>{
+  let reads=0;
+  const report=await collectQueue(fixture(path=>path==='/pulls/1'
+    ? {...p,mergeable:++reads===2?null:true,mergeable_state:reads===2?'unknown':'clean'}
+    : undefined),async()=>0);
+  assert.ok(report.queue[0].reasons.includes('GITHUB_NOT_CLEAN'));
+  assert.equal(report.mergeAuthority,false);
+});
+test('late mergeability drift cannot promote candidate',async()=>{
+  let reads=0;
+  const report=await collectQueue(fixture(path=>path==='/pulls/1'
+    ? {...p,mergeable:++reads===3?true:null,mergeable_state:reads===3?'clean':'unknown'}
+    : undefined),async()=>0);
+  assert.ok(report.queue[0].reasons.includes('GITHUB_NOT_CLEAN'));
+});
+test('critical identity drift still rejects and logs only field names',async()=>{
+  for(const [field,change,expected] of [
+    ['title',{title:'private-text-HOLD'},'title'],
+    ['body',{body:'private-body'},'body'],
+    ['head',{head:{...p.head,sha:main}},'headSha'],
+    ['base',{base:{...p.base,sha:head}},'baseSha'],
+    ['labels',{labels:[{name:'HOLD'}]},'labels'],
+    ['draft',{draft:true},'draft'],
+    ['changed_files',{changed_files:2},'changedFiles']
+  ]){
+    let reads=0;
+    await assert.rejects(collectQueue(fixture(path=>path==='/pulls/1'&&++reads===2?{...p,...change}:undefined),async()=>0),error=>{
+      assert.equal(diagnostic(error).code,'PR_SNAPSHOT_DRIFT',field);
+      assert.deepEqual(diagnostic(error).fields,[expected]);
+      assert.ok(!JSON.stringify(diagnostic(error)).includes('private'));
+      return true;
+    });
+  }
+});

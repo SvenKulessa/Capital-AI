@@ -20,7 +20,9 @@ class QueueReadError extends Error {
 const fail = (code, endpoint, status) => { throw new QueueReadError(code, endpoint, status); };
 export function diagnostic(error) {
   const known = error instanceof QueueReadError;
+  const allowedFields = new Set(['number','headSha','headRef','headRepo','baseSha','baseRef','baseRepo','draft','state','headRepository','baseRepository','changedFiles','labels','title','body']);
   return {
+    ...(known && Array.isArray(error.fields) ? {fields:error.fields.filter(f=>allowedFields.has(f))} : {}),
     code: known && codes.has(error.code) ? error.code : 'UNCLASSIFIED',
     endpoint: known && endpoints.has(error.endpoint) ? error.endpoint : null,
     httpStatus: known && Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? error.status : null,
@@ -59,13 +61,38 @@ export async function collectQueue(api, threads){
     fail('PAGINATION_INCOMPLETE', endpoint);
   };
   const list = () => pages('/pulls?state=open&base=main', 'OPEN_PRS');
-  const identity=p=>JSON.stringify([p.number,p.head?.sha,p.head?.ref,p.head?.repo?.id,p.base?.sha,p.base?.ref,p.base?.repo?.id,p.draft,p.state,p.head?.repo?.full_name,p.changed_files,p.mergeable,p.mergeable_state,p.labels?.map(l=>l.name).sort(),p.title,p.body]);
+  // Mergeability is computed asynchronously by GitHub. Never promote a
+  // changing result to clean; retain the candidate only as review evidence.
+  const identity=p=>({number:p.number,headSha:p.head?.sha,headRef:p.head?.ref,
+    headRepo:p.head?.repo?.id,baseSha:p.base?.sha,baseRef:p.base?.ref,
+    baseRepo:p.base?.repo?.id,draft:p.draft,state:p.state,
+    headRepository:p.head?.repo?.full_name,baseRepository:p.base?.repo?.full_name,
+    changedFiles:p.changed_files,labels:p.labels?.map(l=>l.name).sort(),
+    title:p.title,body:p.body});
+  const reconcile=(before,after,row)=>{
+    if (!after) fail('PR_SNAPSHOT_DRIFT','PR_DETAIL');
+    const old=identity(before), current=identity(after);
+    const fields=Object.keys(old).filter(k=>JSON.stringify(old[k])!==JSON.stringify(current[k]));
+    if(fields.length) {
+      const error=new QueueReadError('PR_SNAPSHOT_DRIFT','PR_DETAIL');
+      error.fields=fields;
+      throw error;
+    }
+    if(before.mergeable!==after.mergeable || before.mergeable_state!==after.mergeable_state) {
+      row.mergeable=null;
+      row.mergeState='unknown';
+    }
+  };
   const mainSha=await main(), initial=await list(), prs=[], observed=new Map();
   for(const entry of initial){
     const n=entry?.number;if(!Number.isSafeInteger(n)||n<1||observed.has(n))fail('PR_IDENTITY_INVALID', 'OPEN_PRS');
     const p=await api('/pulls/'+n, 'PR_DETAIL'), head=p?.head?.sha;
     if(p?.number!==n||!SHA.test(head??''))fail('PR_IDENTITY_INVALID', 'PR_DETAIL');
-    if(head!==entry.head?.sha)fail('PR_SNAPSHOT_DRIFT', 'PR_DETAIL');
+    if(head!==entry.head?.sha) {
+      const error=new QueueReadError('PR_SNAPSHOT_DRIFT','PR_DETAIL');
+      error.fields=['headSha'];
+      throw error;
+    }
     const files=await pages('/pulls/'+n+'/files', 'PR_FILES');
     if(files.length!==p.changed_files||files.some(f=>typeof f?.filename!=='string'))fail('FILE_LIST_INCOMPLETE', 'PR_FILES');
     const comparison=await api('/compare/'+mainSha+'...'+head, 'COMPARE');
@@ -76,9 +103,10 @@ export async function collectQueue(api, threads){
     // PR text can signal a HOLD, never grant clearance. Unknown hold authority stays null.
     const hold=/\bHOLD\b/i.test([p.title,p.body,...(p.labels??[]).map(l=>l.name)].join('\n'))?true:null;
     const end=await api('/pulls/'+n, 'PR_DETAIL');
-    if (!end || identity(p)!==identity(end)) fail('PR_SNAPSHOT_DRIFT', 'PR_DETAIL');
-    observed.set(n,identity(p));
-    prs.push({number:n,head,observedHead:end.head.sha,base:p.base.sha,filesComplete:true,files:files.flatMap(f=>[f.filename,...(f.previous_filename?[f.previous_filename]:[])]),draft:p.draft,sameRepo:p.head.repo?.full_name===REPO,open:p.state==='open',behind:comparison.behind_by,mergeable:p.mergeable,mergeState:p.mergeable_state,hold,unresolvedThreads,checksComplete:true,checkRef:head,checks:scopedChecks(checks,p)});
+    const row={number:n,head,observedHead:end.head.sha,base:p.base.sha,filesComplete:true,files:files.flatMap(f=>[f.filename,...(f.previous_filename?[f.previous_filename]:[])]),draft:p.draft,sameRepo:p.head.repo?.full_name===REPO,open:p.state==='open',behind:comparison.behind_by,mergeable:p.mergeable,mergeState:p.mergeable_state,hold,unresolvedThreads,checksComplete:true,checkRef:head,checks:scopedChecks(checks,p)};
+    reconcile(p,end,row);
+    observed.set(n,{snapshot:p,row});
+    prs.push(row);
   }
   const final = await list();
   const finalNumbers = final.map(p => p?.number);
@@ -89,7 +117,8 @@ export async function collectQueue(api, threads){
   for (const n of finalNumbers) {
     if (!observed.has(n)) fail('PR_SNAPSHOT_DRIFT', 'OPEN_PRS');
     const current = await api('/pulls/' + n, 'PR_DETAIL');
-    if (!current || identity(current) !== observed.get(n)) fail('PR_SNAPSHOT_DRIFT', 'PR_DETAIL');
+    const previous=observed.get(n);
+    reconcile(previous.snapshot,current,previous.row);
   }
   const endMainSha = await main();
   if (mainSha !== endMainSha) fail('MAIN_DRIFT', 'MAIN_REF');
