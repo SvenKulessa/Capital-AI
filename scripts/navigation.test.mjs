@@ -545,10 +545,10 @@ test('private dashboard separates unsaved editor text from last acknowledged not
   assert.doesNotMatch(dashboard, /id: 'saved'|id="dashboard-saved"/);
   assert.match(dashboard, /Gespeicherte Notizen/);
   assert.match(dashboard, /setSavedText\(body\.notes\)/);
-  assert.match(dashboard, /noteCards\(savedText\)\.map\(card/);
-  assert.doesNotMatch(dashboard, /noteCards\(text\)/);
+  assert.match(dashboard, /decodeNoteCards\(savedText\)\.map\(card/);
+  assert.doesNotMatch(dashboard, /decodeNoteCards\(text\)/);
   assert.match(dashboard, /value=\{text\}/);
-  assert.match(dashboard, /changeNote\(savedText, card, replacement\)/);
+  assert.match(dashboard, /changeNoteCard\(savedText, card\.id,/);
   assert.match(dashboard, /notes: savedText, revision/);
   assert.match(dashboard, /setSavedText\(result\.snapshot\.notes\)/);
   assert.match(dashboard, /setSavedText\(conflict\.serverNotes\)/);
