@@ -5,10 +5,13 @@ const steps = new Set('analyze task_binding_denied write_denied implement test_d
 const statuses = new Set('ANALYZED BLOCKED IMPLEMENTED WAIT TESTED TEST_FAILED NOT_PROVEN REPAIRED READ_ONLY_COMPLETE MERGE_NOT_PROVEN MERGE_READY MERGED DEPLOYED DEPLOYMENT_NOT_PROVEN VERIFIED'.split(' '));
 const exact = (v, keys) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === keys.length && keys.every(k=>Object.hasOwn(v,k));
 const fields = ['schema','run_id','sequence','timestamp','step','previous_step','status','domain','authority_granted'];
+/** @typedef {{schema:string, run_id:string, sequence:number, timestamp:string, step:string, previous_step:string|null, status:string, domain:string|null, authority_granted:false}} ExecutionEvent */
+/** @param {string} text */
 export function parseExecutionSnapshot(text) {
   if(typeof text !== 'string' || new TextEncoder().encode(text).length > MAX_BYTES) throw Error('SIZE');
   const input = JSON.parse(text);
   if(!exact(input,['schema','events','authority_granted','evidence_status']) || input.schema !== 'CAPITAL_AI_BA_TELEMETRY_SNAPSHOT@1' || input.authority_granted !== false || input.evidence_status !== 'REVIEW_REQUIRED' || !Array.isArray(input.events) || input.events.length > 10000) throw Error('SNAPSHOT');
+  /** @type {Map<string, Readonly<ExecutionEvent>[]>} */
   const runs = new Map();
   for(const e of input.events) {
     if(!exact(e,fields) || e.schema !== 'CAPITAL_AI_EXECUTION_TELEMETRY@1' || e.authority_granted !== false || typeof e.run_id !== 'string' || !/^[a-f0-9]{32}$/.test(e.run_id) || !Number.isInteger(e.sequence) || e.sequence<1 || e.sequence>256 || !steps.has(e.step) || !statuses.has(e.status) || !(e.domain===null || DOMAINS.includes(e.domain)) || typeof e.timestamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?\+00:00$/.test(e.timestamp) || !Number.isFinite(Date.parse(e.timestamp))) throw Error('EVENT');
@@ -20,6 +23,7 @@ export function parseExecutionSnapshot(text) {
   }
   return Object.freeze([...runs.values()].flat());
 }
+/** @param {readonly Readonly<ExecutionEvent>[]} events */
 export function projectExecution(events, {domain='all',run='all',since=0,status='all'}={}) {
   const rows=events.filter(e=>(domain==='all'||e.domain===domain)&&(run==='all'||e.run_id===run)&&(status==='all'||e.status===status)&&Date.parse(e.timestamp)>=since);
   const counts=new Map(),edges=new Map();
