@@ -23,13 +23,23 @@ const pool=[...new Map([...new Map(vocabularyMetadata.map(term=>[term.id,term]))
 const first=pool.find(t=>t.id==='orderbuch');
 const second=pool.find(t=>t.id!==first?.id);
 assert.ok(first&&second&&pool.length>=4,'Canonical public glossary fixture terms required');
-const entry="import React from 'react'; import {createRoot} from 'react-dom/client'; import {VocabularySoloQuiz,VocabularyAchievementPanel} from './src/features/learning/VocabularyGame'; import {VocabularyFlashcards} from './src/components/VocabularyFlashcards'; import {VOCABULARY_TERMS} from './src/data/vocabularyData'; const root=createRoot(document.getElementById('root')); const path=location.pathname; root.render(path==='/achievements'?<VocabularyAchievementPanel userId=\"qa-alice\"/>:path==='/deck'?<VocabularyFlashcards terms={VOCABULARY_TERMS.filter(t=>t.id==='orderbuch')} onNavigate={()=>{}}/>:<VocabularySoloQuiz/>);";
-const js=(await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},
-  bundle:true,jsx:'automatic',platform:'browser',target:'chrome120',define:{'process.env.NODE_ENV':'"production"'},write:false})).outputFiles[0].contents;
+const entry="import {PrivateDashboardContent} from './src/features/account/PrivateDashboardPage'; import React from 'react'; import {createRoot} from 'react-dom/client'; import {VocabularySoloQuiz,VocabularyAchievementPanel} from './src/features/learning/VocabularyGame'; import {VocabularyFlashcards} from './src/components/VocabularyFlashcards'; import {VOCABULARY_TERMS} from './src/data/vocabularyData'; const root=createRoot(document.getElementById('root')); const path=location.pathname; root.render(path==='/notes'?<PrivateDashboardContent userId=\"qa-alice\" isOwner={false} initialRoutingAccess={false}/>:path==='/achievements'?<VocabularyAchievementPanel userId=\"qa-alice\"/>:path==='/deck'?<VocabularyFlashcards terms={VOCABULARY_TERMS.filter(t=>t.id==='orderbuch')} onNavigate={()=>{}}/>:<VocabularySoloQuiz/>);";
+// esbuild needs an output path to emit CSS imported by the real dashboard.
+const bundle=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},
+  bundle:true,jsx:'automatic',platform:'browser',target:'chrome120',
+  define:{'process.env.NODE_ENV':'"production"'},outfile:join(process.cwd(),'app.js'),write:false});
+const jsFile=bundle.outputFiles.find(file=>file.path.endsWith('/app.js'));
+const cssFile=bundle.outputFiles.find(file=>file.path.endsWith('/app.css'));
+assert.ok(jsFile?.contents.length,'Browser JavaScript bundle required');
+assert.ok(cssFile?.contents.length,'Dashboard CSS bundle required');
+const js=jsFile.contents;
+// The production dist stylesheet already contains the component CSS.
+// Validate the emitted CSS without duplicating styles or changing cascade order.
 const html='<!doctype html><html lang="de"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/app.css"><main id="root" class="mx-auto max-w-3xl p-2 text-white"></main><script src="/app.js"></script></html>';
 const DAY=86_400_000, rows=new Map(), favorites=new Map(), rpcCalls=[], requests=[], writes=[];
 let unexpected=0, holdNext=false, held=null, origin, fixtureError=null;
 const users=new Set(['qa-alice','qa-bob']);
+let notes={userId:'qa-alice',notes:'Legacy note',revision:'1'}, noteWrites=0, forceConflict=false;
 function session(req){
   const value=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('qa_session='))?.slice(11);
   return users.has(value)?value:null;
@@ -78,6 +88,15 @@ const server=createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,origin), user=session(req);
     if(url.pathname==='/api/auth/session')return reply(res,200,{authenticated:!!user,user:user?{id:user}:null,mfaRequired:false});
+    if(url.pathname==='/api/profile/notes'){
+      if(user!=='qa-alice')return reply(res,401,{error:'session_changed'});
+      if(req.method==='GET')return reply(res,200,notes);
+      const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=JSON.parse(Buffer.concat(chunks).toString());
+      if(body.expectedUserId!==user)return reply(res,409,{error:'session_changed'});
+      if(forceConflict){forceConflict=false;notes={...notes,revision:String(BigInt(notes.revision)+1n)};}
+      if(body.expectedRevision!==notes.revision)return reply(res,409,{error:'notes_revision_conflict',userId:user,currentNotes:notes.notes,currentRevision:notes.revision});
+      notes={userId:user,notes:body.notes,revision:String(BigInt(notes.revision)+1n)};noteWrites++;return reply(res,200,notes);
+    }
     if(url.pathname.startsWith('/api/learning/')){
       const json=(_res,status,body)=>{
         requests.push({path:url.pathname,method:req.method,user,expected:req.headers['x-capital-ai-expected-user']??null,status});
@@ -89,7 +108,7 @@ const server=createServer(async(req,res)=>{
       if(await handler.handle(req,res,url,json))return;
     }
     const asset=url.pathname==='/app.css'?['text/css',css]:url.pathname==='/app.js'?['application/javascript',js]:
-      ['/', '/achievements','/deck'].includes(url.pathname)?['text/html; charset=utf-8',html]:null;
+      ['/', '/achievements','/deck','/notes'].includes(url.pathname)?['text/html; charset=utf-8',html]:null;
     if(!asset)return res.writeHead(404).end();
     res.writeHead(200,{'Content-Type':asset[0],'Cache-Control':'no-store',
       'Content-Security-Policy':"default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:"}).end(asset[1]);
@@ -175,7 +194,7 @@ try{
   });
   const browser=(await command('Browser.getVersion')).product;
   await command('Page.enable');await command('Network.enable');await command('Page.bringToFront');
-  for(const width of [320,390,1440]){
+  for(const width of [320,390,768,1440]){
     reset();await cookie('qa-alice');
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width!==1440});
     await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -256,7 +275,15 @@ try{
     assert.equal(state().right,1,'review does not award score');
     assert.equal(state().leitner[first.id].box,2,'review does not accelerate Leitner');
     assert.equal(unexpected,0);assert.ok(writes.every(user=>user==='qa-alice'));assert.equal(rows.get('qa-bob').state.round,null);
-    results.push({width,keyboard:true,focusIndicator:true,options:4,touch44:true,overflow:false,leitnerPromotion:2,leitnerReset:1,staleQuestionRejected:true,staleSessionReadWriteRejected:true,noForeignRpc:true,lateResponseDiscarded:true,reducedMotion:true,freeDeckReviewBound:true});
+    notes={userId:'qa-alice',notes:'Legacy note',revision:'1'};noteWrites=0;await navigate('/notes',width);
+    await press('#dashboard-notes-tab');await until(()=>hasText('#dashboard-notes','Legacy note'),'legacy note visible');
+    const fill=async value=>evaluate("(()=>{const e=document.querySelector('#private-notes');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
+    await fill('New card\\n\\nSecond line');await press('#dashboard-notes form button:not([type])');await until(()=>noteWrites===1,'card create');await until(()=>hasText('#dashboard-notes','Second line'),'card acknowledged');
+    const clickText=async label=>evaluate("(()=>{const b=[...document.querySelectorAll('#dashboard-notes button')].find(x=>x.textContent.trim()==="+JSON.stringify(label)+"&&!x.disabled);if(!b)return false;b.click();return true})()");
+    assert.equal(await clickText('Bearbeiten'),true);await fill('Edited legacy');forceConflict=true;await press('#dashboard-notes form button:not([type])');await until(()=>hasText('#dashboard-notes','Notizkonflikt erkannt'),'OCC conflict');assert.equal(noteWrites,1);assert.equal(await clickText('Serverfassung übernehmen'),true);
+    await until(()=>evaluate("!document.querySelector('#dashboard-notes [role=alert]')"),'server accepted');assert.equal(await clickText('Löschen'),true);assert.equal(await clickText('Löschen bestätigen'),true);await until(()=>noteWrites===2,'card delete');
+    await until(()=>evaluate("document.querySelectorAll('#dashboard-notes article').length===1"),'remaining card');assert.equal(await clickText('Convert to Prompt'),true);await until(()=>evaluate("!!document.querySelector('#note-prompt')"),'prompt generated');assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth+2'),true);await screenshot('notes-'+width);await cookie('qa-bob');await evaluate("window.dispatchEvent(new Event('focus'));true");await until(()=>evaluate("!document.querySelector('#note-prompt')&&document.querySelectorAll('#dashboard-notes article').length===0"),'session clears notes');
+    results.push({width,notesCrud:true,notesConflict:true,notesSessionClear:true,keyboard:true,focusIndicator:true,options:4,touch44:true,overflow:false,leitnerPromotion:2,leitnerReset:1,staleQuestionRejected:true,staleSessionReadWriteRejected:true,noForeignRpc:true,lateResponseDiscarded:true,reducedMotion:true,freeDeckReviewBound:true});
   }
   assert.equal(unexpected,0);if(fixtureError)throw fixtureError;
   const result={schema:'CAPITAL_AI_VOCABULARY_BROWSER_QA@1',status:'PASS',sourceSha,prHead:process.env.CAPITAL_AI_PR_HEAD??null,browser,scope:'REAL_CHROMIUM_REACT_AND_HTTP_SYNTHETIC_ACCOUNTS_IN_MEMORY_RPC_NO_PROVIDER_IO',focusEvent:'synthetic browser lifecycle event',results};
