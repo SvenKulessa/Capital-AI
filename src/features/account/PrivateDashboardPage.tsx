@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Layers, BookOpen, NotebookPen, Workflow, ShieldCheck, Pencil, Trash2, Sparkles } from 'lucide-react';
+import { addNoteCard, changeNoteCard, decodeNoteCards, optimizeNotePrompt } from './privateNoteCards';
 import { AccountPageShell } from './AccountPageShell';
 import { OwnerAgentOperationsPanel } from '../../components/OwnerAgentOperationsPanel';
 import { LearningFavoritesPanel } from '../learning/LearningFavorites';
@@ -8,12 +10,11 @@ import { NotesConflictPanel } from './NotesConflictPanel';
 import { SkillRoutingPanel } from './SkillRoutingPanel';
 
 const dashboardTabs = [
-  { id: 'learning', label: 'Lernfeld' },
-  { id: 'vocabulary', label: 'Vocabulary' },
-  { id: 'notes', label: 'Notizen' },
-  { id: 'saved', label: 'Gespeicherte Notizen' },
-  { id: 'routing', label: 'Skill-Routing' },
-  { id: 'operations', label: 'Owner Operations' },
+  { id: 'learning', label: 'Lernfeld', icon: Layers },
+  { id: 'vocabulary', label: 'Vocabulary', icon: BookOpen },
+  { id: 'notes', label: 'Notizen', icon: NotebookPen },
+  { id: 'routing', label: 'Skill-Routing', icon: Workflow },
+  { id: 'operations', label: 'Owner Operations', icon: ShieldCheck },
 ] as const;
 type DashboardTab = (typeof dashboardTabs)[number]['id'];
 const changedSessionMessage = 'Deine Anmeldung hat sich geändert. Lade die Seite erneut, bevor du Notizen bearbeitest.';
@@ -29,6 +30,9 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
     (item.id !== 'operations' || isOwner) && (item.id !== 'routing' || routingAccess));
   const activeTab = visibleTabs.some(item => item.id === tab) ? tab : 'learning';
   const [text, setText] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState('');
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [savedText, setSavedText] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [revision, setRevision] = useState<string | null>(null);
@@ -43,7 +47,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
   useEffect(() => {
     const controller = new AbortController();
     revoked.current = false;
-    setText('');
+    setText(''); setEditing(null); setPrompt(''); setDeleteId(null);
     setSavedText('');
     setLoaded(false);
     setRevision(null);
@@ -53,14 +57,14 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
     setWriteLocked(false);
     readNotes(userId, controller.signal).then(body => {
       if (!controller.signal.aborted && !revoked.current) {
-        setText(body.notes);
+        setText('');
         setSavedText(body.notes);
         setRevision(body.revision);
         setLoaded(true);
       }
     }).catch(() => {
       if (!controller.signal.aborted && !revoked.current) {
-        setText('');
+        setText(''); setEditing(null); setPrompt(''); setDeleteId(null);
         setSavedText('');
         setRevision(null);
         setLoaded(false);
@@ -97,7 +101,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
           setLoaded(false);
           setRevision(null);
           setConflict(null);
-          setText('');
+          setText(''); setEditing(null); setPrompt(''); setDeleteId(null);
           setSavedText('');
           setStatus('');
           setError(changedSessionMessage);
@@ -116,14 +120,12 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
     };
   }, [userId]);
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function persist(submitted: string) {
     if (!loaded || savingRef.current || revoked.current || revision === null || conflict || writeLocked) return;
     savingRef.current = true;
     setBusy(true);
     setError('');
     setStatus('');
-    const submitted = text;
     const base: NotesSnapshot = { userId, notes: savedText, revision };
     try {
       const result = await saveNotes(base, submitted);
@@ -137,7 +139,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
       setRevision(result.snapshot.revision);
       setSavedText(result.snapshot.notes);
       // A new edit made during the request must not be overwritten.
-      setText(current => current === submitted ? result.snapshot.notes : current);
+      setText(''); setEditing(null); setDeleteId(null); setPrompt('');
       setStatus('Notizen gespeichert.');
     } catch (reason) {
       if (reason instanceof NotesClientError && reason.code === 'SESSION_CHANGED') {
@@ -155,6 +157,21 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
     }
   }
 
+  function submitCard(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!text.trim()) return;
+    try {
+      const next = editing === null ? addNoteCard(savedText, crypto.randomUUID(), text) : changeNoteCard(savedText, editing, text);
+      void persist(next);
+    } catch { setError('Notiz konnte nicht vorbereitet werden. Das gemeinsame Limit beträgt 10.000 Zeichen inklusive Kartenformat.'); }
+  }
+
+  function removeCard(id: string) {
+    if (deleteId !== id) return;
+    try { void persist(changeNoteCard(savedText, id, null)); }
+    catch { setError('Notiz konnte nicht zum Löschen vorbereitet werden.'); }
+  }
+
   function revokeSession() {
     revoked.current = true;
     setRoutingAccess(false);
@@ -162,7 +179,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
     setLoaded(false);
     setRevision(null);
     setConflict(null);
-    setText('');
+    setText(''); setEditing(null); setPrompt(''); setDeleteId(null);
     setSavedText('');
     setStatus('');
     setWriteLocked(false);
@@ -184,7 +201,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
       } else {
         setRevision(result.snapshot.revision);
         setSavedText(result.snapshot.notes);
-        setText(result.snapshot.notes);
+        setText(''); setEditing(null); setDeleteId(null); setPrompt('');
         setConflict(null);
         setStatus('Zusammenführung gespeichert.');
       }
@@ -205,7 +222,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
 
   function acceptServer() {
     if (!conflict || revoked.current || savingRef.current) return;
-    setText(conflict.serverNotes);
+    setText(''); setEditing(null); setDeleteId(null); setPrompt('');
     setSavedText(conflict.serverNotes);
     setRevision(conflict.serverRevision);
     setConflict(null);
@@ -214,7 +231,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 max-w-full space-y-5">
       <div role="tablist" aria-label="Privates Dashboard" className="hub-tab-strip"
         onKeyDown={event => {
           if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -231,7 +248,7 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
             role="tab" tabIndex={activeTab === item.id ? 0 : -1}
             aria-selected={activeTab === item.id} aria-controls={'dashboard-' + item.id}
             className="hub-tab" onClick={() => setTab(item.id)}>
-            {item.label}
+            <item.icon aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-gold" /> {item.label}
           </button>
         ))}
       </div>
@@ -244,38 +261,45 @@ function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess }: {
       <div hidden={activeTab !== 'notes'} id="dashboard-notes" role="tabpanel" aria-labelledby="dashboard-notes-tab">
         <section className="rounded-2xl border border-slate-700 bg-brand-canvas p-5" aria-labelledby="private-notes-heading">
           <h2 id="private-notes-heading" className="text-xl font-bold text-white">Meine Notizen</h2>
-          <form onSubmit={save} className="mt-4 space-y-3">
+          <form onSubmit={submitCard} className="mt-4 space-y-3">
             <label htmlFor="private-notes" className="block text-base text-slate-300">
-              Gedanken und Lernnotizen (maximal 10.000 Zeichen)
+              {editing === null ? 'Neue Notiz' : 'Notiz bearbeiten'} (gemeinsam maximal 10.000 Zeichen)
             </label>
             <textarea id="private-notes" rows={10} maxLength={10000} disabled={!loaded || busy || !!conflict}
               value={text} onChange={event => { setText(event.target.value); setStatus(''); }}
               className="w-full rounded-xl border border-slate-500 bg-slate-950 p-4 text-base leading-7 text-white focus-visible:outline-2 focus-visible:outline-brand-gold" />
             <button disabled={!loaded || busy || writeLocked || !!conflict}
               className="min-h-11 rounded-xl bg-brand-gold px-5 py-3 font-semibold text-black disabled:opacity-50">
-              {busy ? 'Speichern …' : 'Notizen speichern'}
+              {busy ? 'Speichern …' : editing === null ? 'Notiz erstellen' : 'Änderungen speichern'}
             </button>
+            {editing !== null && <button type="button" disabled={busy || !!conflict} onClick={() => {setEditing(null);setText('');}} className="min-h-11 rounded-xl border border-slate-500 px-4">Bearbeitung abbrechen</button>}
             {!loaded && !error && <p role="status" className="text-slate-300">Notizen werden geladen …</p>}
             {status && <p role="status" className="text-emerald-200">{status}</p>}
             {error && <p role="alert" className="text-rose-200">{error}</p>}
             {conflict && <NotesConflictPanel conflict={conflict} busy={busy || writeLocked}
               onUseServer={acceptServer} onMerge={text => void mergeConflict(text)} />}
           </form>
-        </section>
-      </div>
-      <div hidden={activeTab !== 'saved'} id="dashboard-saved" role="tabpanel" aria-labelledby="dashboard-saved-tab">
-        <section className="rounded-2xl border border-slate-700 bg-brand-canvas p-5" aria-labelledby="saved-notes-heading">
-          <h2 id="saved-notes-heading" className="text-xl font-bold text-white">Gespeicherte Notizen</h2>
-          <p className="mt-2 text-sm text-slate-300">Hier siehst du den zuletzt vom Server bestätigten Notizentext. Nicht gespeicherte Änderungen werden nicht angezeigt.</p>
-          {!loaded && !error && <p role="status" className="mt-4 text-slate-300">Notizen werden geladen …</p>}
-          {error && <p role="alert" className="mt-4 text-rose-200">{error}</p>}
-          {loaded && (savedText.trim()
-            ? <p className="mt-5 whitespace-pre-wrap break-words rounded-xl border border-slate-600 bg-slate-950 p-4 text-base leading-7 text-white">{savedText}</p>
-            : <p role="status" className="mt-4 text-slate-300">Du hast noch keine Notizen gespeichert.</p>)}
-          <button type="button" onClick={() => { setTab('notes'); document.getElementById('dashboard-notes-tab')?.focus(); }}
-            className="mt-5 min-h-11 rounded-xl border border-amber-400/50 px-4 py-2 text-sm font-semibold text-amber-200 hover:bg-amber-400/10">
-            Notizen bearbeiten
-          </button>
+          {loaded && <div className="mt-5 grid min-w-0 gap-4 sm:grid-cols-2">
+            {decodeNoteCards(savedText).map((card,index) => <article key={card.id} className="min-w-0 overflow-hidden rounded-2xl border border-amber-400/40 bg-slate-950">
+              <div aria-hidden="true" className="h-24 bg-cover bg-center" style={{backgroundImage:'linear-gradient(0deg,#020617,transparent),url(/branding/universe/hero-universe-mobile.webp)'}} />
+              <div className="space-y-3 p-4">
+                <h3 className="break-words font-bold text-amber-200">Notiz {index+1}</h3>
+                <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-slate-100">{card.text}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy || !!conflict} onClick={()=>{setEditing(card.id);setText(card.text);setDeleteId(null);setPrompt('');document.getElementById('private-notes')?.focus();}} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-500 px-3"><Pencil aria-hidden="true" className="h-4 w-4"/> Bearbeiten</button>
+                  <button type="button" disabled={busy || !!conflict || writeLocked} onClick={()=>setDeleteId(card.id)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-rose-400 px-3 text-rose-200"><Trash2 aria-hidden="true" className="h-4 w-4"/> Löschen</button>
+                  <button type="button" disabled={busy || !!conflict} onClick={()=>setPrompt(optimizeNotePrompt(card.text))} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-400 px-3 text-amber-200"><Sparkles aria-hidden="true" className="h-4 w-4"/> Convert to Prompt</button>
+                </div>
+                {deleteId === card.id && <div role="group" aria-label="Löschen bestätigen" className="flex flex-wrap gap-2"><p className="w-full text-sm">Diese Notiz dauerhaft löschen?</p><button type="button" disabled={busy || !!conflict || writeLocked} onClick={()=>removeCard(card.id)} className="min-h-11 rounded-lg bg-rose-800 px-3">Endgültig löschen</button><button type="button" disabled={busy} onClick={()=>setDeleteId(null)} className="min-h-11 rounded-lg border px-3">Abbrechen</button></div>}
+              </div>
+            </article>)}
+            {!savedText && <p role="status">Du hast noch keine Notizen gespeichert.</p>}
+          </div>}
+          {loaded && prompt && <section className="mt-5 space-y-2" aria-label="Lokale Prompt-Optimierung">
+            <label htmlFor="note-prompt">Optimierter Prompt (lokal, ohne KI-Provider)</label>
+            <textarea id="note-prompt" rows={8} value={prompt} onChange={event=>setPrompt(event.target.value)} className="w-full min-w-0 rounded-xl border border-amber-400 bg-slate-950 p-3"/>
+            <button type="button" onClick={()=>setPrompt('')} className="min-h-11 rounded-lg border px-3">Prompt schließen</button>
+          </section>}
         </section>
       </div>
       {routingAccess && <div hidden={activeTab !== 'routing'} id="dashboard-routing" role="tabpanel" aria-labelledby="dashboard-routing-tab">
