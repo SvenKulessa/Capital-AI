@@ -115,6 +115,48 @@ class SafeHTTP:
         return self._request("https://capital-ai.online/healthz")
 
 
+def pr_check_scope(run, pr):
+    """Require a unique provider association to the exact PR identity."""
+    links = run.get("pull_requests")
+    if not isinstance(links, list) or len(links) != 1:
+        return False
+    link = links[0]
+    if not isinstance(link, dict) or type(link.get("number")) is not int or link["number"] != pr.get("number"):
+        return False
+    for side in ("head", "base"):
+        actual, expected = link.get(side), pr.get(side)
+        if not isinstance(actual, dict) or not isinstance(expected, dict):
+            return False
+        if not sha(expected.get("sha")) or not expected.get("ref"):
+            return False
+        if (actual.get("sha"), actual.get("ref")) != (expected["sha"], expected["ref"]):
+            return False
+        if (actual.get("repo") or {}).get("id") != 1293009324 or (expected.get("repo") or {}).get("id") != 1293009324:
+            return False
+    return True
+
+
+def scoped_check_runs(runs, pr):
+    """Foreign PRs cannot supply evidence; ambiguous required checks deny."""
+    result = []
+    ids = set()
+    for run in runs:
+        if not isinstance(run, dict) or run.get("head_sha") != pr["head"]["sha"]:
+            raise ValueError("invalid check head")
+        rid = run.get("id")
+        if type(rid) is not int or rid <= 0 or rid in ids:
+            raise ValueError("repeated GitHub check ID")
+        ids.add(rid)
+        links = run.get("pull_requests")
+        if pr_check_scope(run, pr):
+            result.append(run)
+        elif isinstance(links, list) and len(links) == 1 and isinstance(links[0], dict) and type(links[0].get("number")) is int and links[0]["number"] != pr["number"]:
+            continue
+        else:
+            raise ValueError("unproven PR check association")
+    return result
+
+
 def required_workflow_group_verified(http, name, runs, head_sha, *, allow_pending=False):
     """Accept repeated canonical successes only when every run proves provenance."""
     workflow = REQUIRED_WORKFLOWS.get(name)
@@ -225,6 +267,16 @@ class GitHubRenderActions:
                 or type(data.get("total_count")) is not int
                 or data["total_count"] != len(runs)):
             raise ValueError("incomplete GitHub check coverage")
+        if self.enable_merge or self.executor is not None:
+            pr = self._pr()
+            if pr.get("head", {}).get("sha") != head_sha:
+                raise ValueError("stale PR check scope")
+            try:
+                runs = scoped_check_runs(runs, pr)
+            except ValueError as exc:
+                if str(exc) == "repeated GitHub check ID":
+                    raise
+                return ({}, False, [], False, "unproven_pr_scope") if include_progress else ({}, False, [])
         by_name = {}
         required_runs = {name: [] for name in REQUIRED_WORKFLOWS}
         ids = set()
@@ -354,6 +406,13 @@ class GitHubRenderActions:
         result = self.http.github(f"/pulls/{self.number}/merge", method="PUT",
                                   body={"sha": evidence["head_sha"], "merge_method": "squash"})
         if not isinstance(result, dict) or result.get("merged") is not True or not sha(result.get("sha")):
+            return {}
+        # A successful PUT response is not a verified remote state.
+        observed = self._pr()
+        if (observed.get("merged") is not True or observed.get("state") != "closed"
+                or observed.get("merge_commit_sha") != result["sha"]
+                or observed.get("head", {}).get("sha") != evidence["head_sha"]
+                or observed.get("base", {}).get("ref") != "main"):
             return {}
         return {"merged": True, "sha": result["sha"], "expected_head_sha": evidence["head_sha"]}
 
