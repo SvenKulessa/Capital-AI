@@ -290,3 +290,30 @@ test('Markdown readback checks exact negotiated body, canonical, noindex and q=0
   const bad = async (url,options) => new URL(url).pathname==='/.md' ? new Response(body+' /profile',{headers:{'content-type':'text/markdown',vary:'Accept'}}) : fake(url,options);
   assert.equal((await markdownReadback({fetchImpl:bad})).status,'FAIL');
 });
+
+test('public content audit includes canonical non-index routes, discovers same-origin bundles and reports only rule IDs',async()=>{
+  const {publicContentReadback}=await import('./seo-production-readback.mjs');
+  const fetched=new Set();
+  const report=await publicContentReadback({fetchImpl:async(url,options)=>{
+    assert.equal(options.method,'GET');assert.equal(options.redirect,'manual');assert.equal(options.headers.Authorization,undefined);
+    const path=new URL(url).pathname;fetched.add(path);
+    if(path==='/social/news')return new Response('<a href="https://github.com/SvenKulessa">private profile</a>');
+    if(path==='/assets/app.js')return new Response('import("./nested.js"); import("https://external.example/foreign.js");');
+    if(path==='/assets/nested.js')return new Response('const x="ownerReportedCreditUsd";');
+    return new Response('<main>Public content</main><script src="/assets/app.js"></script>');
+  }});
+  assert.equal(report.status,'FAIL');
+  assert.ok(fetched.has('/studio/content')&&fetched.has('/social/news')&&fetched.has('/impressum')&&fetched.has('/assets/nested.js'));
+  assert.ok(!fetched.has('/foreign.js'));
+  assert.ok(report.checks.some(x=>x.path==='/social/news'&&x.findings.includes('PERSONAL_PROFILE_LINK')));
+  assert.ok(report.checks.some(x=>x.path==='/assets/nested.js'&&x.status==='FAIL'));
+  assert.doesNotMatch(JSON.stringify(report),/private profile|ownerReportedCreditUsd|SvenKulessa/);
+  assert.equal(report.completeBrowserCoverage,'NOT_PROVEN');
+});
+test('unreachable live pages cannot produce a public security pass',async()=>{
+  const {publicContentReadback}=await import('./seo-production-readback.mjs');
+  const report=await publicContentReadback({fetchImpl:async()=>new Response(null,{status:503})});
+  assert.equal(report.status,'NOT_PROVEN');
+  assert.equal(report.assetCount,0);
+  await assert.rejects(publicContentReadback({origin:'https://example.invalid'}),/ORIGIN_INVALID/);
+});
