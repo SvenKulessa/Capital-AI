@@ -139,7 +139,9 @@
     "no_protected_main_bypass",
     "no_automatic_activation",
     "no_new_scheduler",
-    "no_paid_calls"
+    "no_paid_calls",
+    "github_pr_only",
+    "no_local_fallback"
   ],
   "projection_status": "PARTIAL_REQUIREMENTS_PROJECTION"
 }
