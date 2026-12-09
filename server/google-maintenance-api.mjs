@@ -429,6 +429,59 @@ export function createGoogleMaintenance({ env = process.env, fetchImpl = fetch, 
       const result = await request(GSC_ORIGIN, '/webmasters/v3/sites/' + encodeURIComponent(GSC_PROPERTY) + '/sitemaps');
       return { property: GSC_PROPERTY, sitemaps: (result.sitemap || []).map(item => ({ path: item.path, isPending: item.isPending, warnings: item.warnings, errors: item.errors, lastDownloaded: item.lastDownloaded ?? null })) };
     }
+    if (name === 'seo_aggregate_report') {
+      exact(input, []);
+      await property();
+      await call('gsc_get_expected_site');
+      await learningStream();
+      // Common finalized windows in Pacific time, with a conservative three-day lag.
+      const day = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Los_Angeles', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date(now()));
+      const part = key => day.find(x => x.type === key).value;
+      const midnight = Date.UTC(Number(part('year')), Number(part('month')) - 1, Number(part('day')));
+      const date = offset => new Date(midnight - offset * 86400000).toISOString().slice(0,10);
+      const count = v => {
+        if (typeof v === 'string' && /^(0|[1-9][0-9]{0,15})$/.test(v)) v = Number(v);
+        if (!Number.isSafeInteger(v) || v < 0) throw Error('SEO_INVALID_METRIC');
+        return v;
+      };
+      const finite = (v, min, max) => {
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) throw Error('SEO_INVALID_METRIC');
+        return v;
+      };
+      const windows = [];
+      for (const [label, start, end] of [['current',30,3],['previous',58,31]]) {
+        const startDate = date(start), endDate = date(end);
+        const gsc = await request(GSC_ORIGIN, '/webmasters/v3/sites/' + encodeURIComponent(GSC_PROPERTY) + '/searchAnalytics/query', {
+          method:'POST', body:{startDate,endDate,type:'web',dataState:'final',rowLimit:1}
+        });
+        const ga = await request(DATA_ORIGIN, '/v1beta/' + PROPERTY + ':runReport', {
+          method:'POST', body:{dateRanges:[{startDate,endDate}], metrics:[{name:'sessions'},{name:'engagedSessions'},{name:'keyEvents'}],
+            dimensionFilter:{filter:{fieldName:'sessionDefaultChannelGroup',stringFilter:{matchType:'EXACT',value:'Organic Search'}}},limit:'1'}
+        });
+        const rows = r => {
+          if (r.rows === undefined) return [];
+          if (!Array.isArray(r.rows) || r.rows.length > 1) throw Error('SEO_INVALID_ROWS');
+          return r.rows;
+        };
+        const g = rows(gsc)[0], a = rows(ga)[0];
+        let search = null, analytics = null;
+        if (g) {
+          const clicks = count(g.clicks), impressions = count(g.impressions);
+          if (clicks > impressions) throw Error('SEO_INVALID_METRIC');
+          search = {clicks,impressions,ctr:finite(g.ctr,0,1),position:finite(g.position,0,1e9)};
+        }
+        // Thresholded/sampled/other-row data must not be presented as complete.
+        if (a && ga.metadata?.subjectToThresholding !== true && !ga.metadata?.samplingMetadatas?.length && ga.metadata?.dataLossFromOtherRow !== true) {
+          if (ga.metricHeaders?.map(h=>h.name).join(',') !== 'sessions,engagedSessions,keyEvents' || a.metricValues?.length !== 3) throw Error('SEO_INVALID_METRIC');
+          const sessions = count(a.metricValues[0].value), engagedSessions = count(a.metricValues[1].value), keyEvents = count(a.metricValues[2].value);
+          if (engagedSessions > sessions) throw Error('SEO_INVALID_METRIC');
+          analytics = {sessions,engagedSessions,keyEvents};
+        }
+        windows.push({label,startDate,endDate,gsc:search,ga4:analytics});
+      }
+      return {schema:'CAPITAL_AI_SEO_AGGREGATE@1',property:PROPERTY,gscProperty:GSC_PROPERTY,windows,
+        ga4Scope:'ORGANIC_SEARCH',gscScope:'WEB_FINAL',revenueEvidence:'NOT_PROVEN'};
+    }
     if (name === 'gsc_country_report') {
       exact(input, ['days']);
       const days = input.days ?? 28;

@@ -47,6 +47,7 @@ class LoopState(TypedDict, total=False):
     hygiene_lifecycle: dict
     improvement_handoff: dict
     healthz_receipt: dict | None
+    seo_phases: dict
 
 
 @dataclass(frozen=True)
@@ -264,8 +265,16 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         # Only allowlisted evidence crosses the private graph checkpoint boundary.
         receipt = result.get("healthz_receipt")
         projected = project_receipt(receipt, receipt.get("requestId"), state.get("merge_sha")) if isinstance(receipt, dict) else None
+        # Optional SEO projection from the existing trusted runtime adapter; never grants authority.
+        seo_report = result.get("seo_report")
+        extra = {}
+        if isinstance(seo_report, dict):
+            from seo_autopilot import project_seo_phases
+            extra["seo_phases"] = project_seo_phases(seo_report, state.get("merge_sha"))
+            if extra["seo_phases"]["E06"] != "VERIFIED":
+                ok = False
         return event(state, "verify_runtime", status="VERIFIED" if ok else "NOT_PROVEN",
-                     healthz_receipt=projected)
+                     healthz_receipt=projected, **extra)
 
     def after_analyze(s):
         if s["status"] == "BLOCKED":

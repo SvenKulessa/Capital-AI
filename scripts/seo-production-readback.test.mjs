@@ -267,3 +267,12 @@ test('PR production baseline tolerates a complete old locale preview deployment,
   });
   assert.equal(partialReport.seoStatus, 'FAIL');
 });
+
+
+test('Markdown readback is bounded and fails closed on missing response', async () => {
+  const {markdownReadback} = await import('./seo-production-readback.mjs');
+  const result = await markdownReadback({fetchImpl:async()=>{throw Error('private-error');}});
+  assert.equal(result.status,'NOT_PROVEN');
+  assert.equal(result.checks.length,4);
+  assert.ok(!JSON.stringify(result).includes('private-error'));
+});

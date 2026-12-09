@@ -222,3 +222,10 @@ test('provider error and invalid metrics are rejected, never exposed as zeros or
   const malformed=createGoogleMaintenance({env:adsEnv,fetchImpl:async()=>Response.json({results:[{text:'terminal output',keywordMetrics:{avgMonthlySearches:'-1'}}]})});
   await assert.rejects(malformed.call('ads_keyword_history',kwInput),/ADS_INVALID_METRIC/);
 });
+
+
+test('SEO aggregate rejects arbitrary arguments without provider calls', async () => {
+  const {api,calls} = harness();
+  await assert.rejects(api.call('seo_aggregate_report',{property:'other'}), /UNSUPPORTED_ARGUMENT/);
+  assert.equal(calls.length,0);
+});

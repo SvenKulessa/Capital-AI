@@ -20,6 +20,9 @@ os.environ["LANGCHAIN_TRACING_V2"] = "false"
 class GrowthState(TypedDict, total=False):
     repo_root: str
     google_reads: bool
+    seo_autopilot: bool
+    public_reads: bool
+    expected_deployed_sha: str
     tool_radar: dict
     acopy_summary: dict
     findings: Annotated[list[dict], operator.add]
@@ -159,7 +162,12 @@ def marketing_agent(state: GrowthState) -> dict:
 def plan_agent(state: GrowthState) -> dict:
     from acode_failure_event import review_summary
     findings = sorted(state.get("findings", []), key=lambda item: (item["agent"], item["detail"]))
+    from seo_autopilot import audit_seo
+    phases = audit_seo(state["repo_root"], public_reads=state.get("public_reads") is True,
+                       google_reads=state.get("google_reads") is True,
+                       expected_sha=state.get("expected_deployed_sha")) if state.get("seo_autopilot") is True else None
     return {"plan": {
+        **({"seoAutopilot": phases} if phases is not None else {}),
         "schema": "CAPITAL_AI_LOCAL_GROWTH_GRAPH@1",
         "engine": "langgraph",
         "workers": ["seo", "privacy", "google", "marketing"],
@@ -195,6 +203,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", default=str(Path(__file__).resolve().parents[2]))
     parser.add_argument("--google-reads", action="store_true")
+    parser.add_argument("--seo-autopilot", action="store_true")
+    parser.add_argument("--public-reads", action="store_true")
+    parser.add_argument("--expected-deployed-sha")
     parser.add_argument("--tool-radar", type=Path, help="Bounded local daily metadata evidence file")
     parser.add_argument("--acopy-events", type=Path, help="Owner-local 0600 JSON observation batch; no provider calls")
     args = parser.parse_args()
@@ -214,7 +225,7 @@ def main():
                 radar = json.loads(raw)
         except (OSError, ValueError, RecursionError):
             radar = None
-    result = build_graph().invoke({"repo_root": args.repo_root, "google_reads": args.google_reads, "findings": [], "tool_radar": radar, "acopy_summary": acopy_summary}, {"recursion_limit": 8})
+    result = build_graph().invoke({"repo_root": args.repo_root, "google_reads": args.google_reads, "seo_autopilot": args.seo_autopilot, "public_reads": args.public_reads, "expected_deployed_sha": args.expected_deployed_sha, "findings": [], "tool_radar": radar, "acopy_summary": acopy_summary}, {"recursion_limit": 8})
     print(json.dumps(result["plan"], ensure_ascii=False, indent=2))
 
 
