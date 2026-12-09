@@ -91,9 +91,74 @@ adapter callback. A pending thread resumes with `invoke(None)` instead of
 restarting at START. The remote-merge reconciliation protects the crash window
 between a successful PUT and local checkpoint persistence.
 
-The SQLite implementation is intended for one trusted worker on an owner-private
-persistent volume. It is not suitable for distributed multi-worker production
-deployment and is not activated as an always-on Render process.
+The SQLite implementation is intended for one trusted host on an owner-private
+persistent volume. Mutating `execute_durable` invocations acquire the shared
+`repo-1293009324.write.lock` before the per-thread lock. All production callers
+must use the canonical `/var/lib/capital-ai-agent/checkpoints` directory used
+by the existing reviewed-PR entrypoint. Different PRs and task IDs on that
+host share the same lock inode. The lock covers the entire invocation,
+including any trusted improvement observer. Read-only calls keep their
+existing per-thread isolation and do not acquire this repository write lock.
+
+Contention returns an admission-level `WAIT` with
+`stop_reason=REPOSITORY_WRITE_BUSY` without entering or persisting the graph.
+Resume through the existing host with fresh authority and provider readback;
+no automatic polling, lease expiry, lock deletion or second scheduler. A
+process exit releases the OS lock; existing SHA-bound idempotent reconciliation
+still applies to uncertain provider effects. Never unlink the shared lock file.
+
+This is host-local serialization, not a distributed lease, and does not
+establish exclusivity for direct GitHub connectors, external Apps, Actions,
+other hosts, or a programmatic caller using a different state directory.
+All mutating callers must actually participate in the same trusted host path
+before a repository-wide handoff may be considered verified. This module
+creates no authority, no worker service, and no new provider permission. The
+worker is not activated as an always-on Render process by this change.
+
+The existing read-only supervisor reader accepts repeated required-check names
+only through the same canonical workflow/head/job provenance verifier used by
+the provider adapter; pending runs cannot be hidden by later successes and
+other duplicate check names remain ambiguous. This does not grant merge rights.
+If an injected executor returns admission-level `WAIT`, the supervisor retains
+the current candidate without recording completion, waits through its existing
+stoppable 30-second path, and re-reads CI before another executor invocation.
+The executor must still revalidate current authority, base/head and provider
+evidence before every side effect. No privileged executor is activated here.
+
+### Host-bound supervisor connection
+
+`TrustedReviewedPRAdapter` in `trusted_ci_round_adapter.py` binds the existing
+reader to `run_reviewed_pr.execute_reviewed_candidate`. It defaults to
+`enable_execution=False`; the original read-only bridge remains usable without
+host grants. No service, CLI flag, scheduler or production credential is created.
+
+The authenticated host adapter must explicitly inject a `TrustedHostBinding`,
+its existing scoped HTTP transport and a current `authority_reader(candidate,
+base_sha)` callback. The binding pins repository/name/ID, Linux boot ID, effective
+UID and the device/inode of the fixed `/var/lib/capital-ai-agent` root. These
+selectors alone are not authorization or proof of host provenance: never derive
+them or the callback from model output, PR text, graph state or a JSON `verified`
+field. The callback must consult actual current authorization under the verified
+root policy and provider rights. Missing, revoked or untyped authority fails closed.
+
+Before each graph callback, the binding and private directories are checked
+again, and the existing per-PR private assessment is re-read for its current
+expiry (at most 15 minutes), complete review flags and exact head/base. The
+existing `checkpoint_task_id` and `execute_durable` retain the single checkpoint
+store and repository lock. Host, rights or assessment drift before the merge
+therefore denies the effect. The existing technical review contract is retained.
+The same check is repeated at the actual SHA-bound GitHub PUT after the final
+provider reads, closing the intervening revocation/expiry window.
+This is not an additional Human Owner approval. Main deployment observation stays on
+its separate existing readback path; this bounded supervisor cycle ends at merge.
+
+Only an actual bound execution result can be recorded as MERGED/VERIFIED by
+the new adapter. WAIT is not recorded as completion. Offline fixture transports
+are used in tests; they are not live-host or provider evidence. The existing
+CLI's default remains read-only. Direct provider APIs, other hosts and external
+connectors are not retroactively fenced, and same-UID cooperating-process checks
+are not a hostile-process sandbox. Production activation and complete writer
+coverage require their own actual host/permission/readback evidence.
 
 ## Invoking on an explicitly trusted worker
 

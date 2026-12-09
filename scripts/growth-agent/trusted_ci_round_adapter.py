@@ -10,6 +10,7 @@ from __future__ import annotations
 from continuous_pr_supervisor import Candidate, CheckReadback
 from provider_adapters import (
     CHECK_SOURCES, REQUIRED, OPTIONAL_SKIP, GitHubRenderActions, TrustedAssessment,
+    required_workflow_group_verified,
 )
 
 
@@ -52,13 +53,15 @@ class TrustedCIReadback:
                 return CheckReadback(sha, "NOT_PROVEN")
             states = {}
             seen_ids = set()
+            required_groups = {name: [] for name in REQUIRED}
             for run in runs:
                 if not isinstance(run, dict):
                     return CheckReadback(sha, "NOT_PROVEN")
                 name, app = run.get("name"), run.get("app")
                 run_id = run.get("id")
                 if (not isinstance(name, str) or type(run_id) is not int or run_id <= 0
-                        or run_id in seen_ids or name in states or run.get("head_sha") != sha):
+                        or run_id in seen_ids or (name in states and name not in required_groups)
+                        or run.get("head_sha") != sha):
                     return CheckReadback(sha, "NOT_PROVEN")
                 seen_ids.add(run_id)
                 if name in CHECK_SOURCES and (
@@ -69,6 +72,9 @@ class TrustedCIReadback:
                         (not isinstance(app, dict)
                          or (app.get("slug"), app.get("id")) != CHECK_SOURCES[REQUIRED[0]])):
                     return CheckReadback(sha, "NOT_PROVEN")
+                previous = states.get(name)
+                if name in required_groups:
+                    required_groups[name].append(run)
                 status, conclusion = run.get("status"), run.get("conclusion")
                 if status in ("queued", "in_progress", "pending", "waiting", "requested"):
                     states[name] = "PENDING"
@@ -81,8 +87,18 @@ class TrustedCIReadback:
                                     else "FAILED")
                 else:
                     return CheckReadback(sha, "NOT_PROVEN")
+                # Do not let a later success hide an earlier pending/failing run.
+                if previous == "FAILED" or states[name] == "FAILED":
+                    states[name] = "FAILED"
+                elif previous == "PENDING":
+                    states[name] = "PENDING"
             if not all(name in states for name in REQUIRED):
                 return CheckReadback(sha, "NOT_PROVEN")
+            for name, group in required_groups.items():
+                if len(group) > 1 and not required_workflow_group_verified(
+                        self.http, name, group, sha,
+                        allow_pending=states[name] == "PENDING"):
+                    return CheckReadback(sha, "NOT_PROVEN")
             # Actual pending evidence, not absence of required evidence.
             # A proven failure is terminal for this head, even while other checks
             # remain queued. Do not spin a 30-second wait on a failed candidate.
@@ -115,3 +131,72 @@ class TrustedCIReadback:
             raise ValueError("untrusted cycle result")
         # Caller owns private durable evidence; this class never writes files.
         self.record_result(candidate.pr_number, candidate.head_sha, result)
+
+
+class TrustedReviewedPRAdapter(TrustedCIReadback):
+    """Explicit host-only binding; the default remains the read-only bridge."""
+    def __init__(self, http, *, select_candidate, record_result,
+                 host_binding=None, authority_reader=None, enable_execution=False):
+        super().__init__(http, select_candidate=select_candidate, record_result=record_result)
+        from run_reviewed_pr import TrustedHostBinding
+        if enable_execution is True and (not isinstance(host_binding, TrustedHostBinding)
+                                         or not callable(authority_reader)):
+            raise ValueError("authenticated host binding and authority reader required")
+        self.host_binding, self.authority_reader = host_binding, authority_reader
+        self.enable_execution = enable_execution is True
+        self._execution_results = {}
+
+    @classmethod
+    def from_queue(cls, http, *, read_queue, record_result, host_binding,
+                   authority_reader, enable_execution=False):
+        from queue_candidate_selector import QueueCandidateSelector
+        selector = QueueCandidateSelector(http, read_queue=read_queue,
+                                          host_binding=host_binding,
+                                          authority_reader=authority_reader)
+        return cls(http, select_candidate=selector, record_result=record_result,
+                   host_binding=host_binding, authority_reader=authority_reader,
+                   enable_execution=enable_execution)
+
+    def execute_one(self, candidate):
+        if not self.enable_execution:
+            return super().execute_one(candidate)
+        state = self.read_ci(candidate).state
+        if state == "PENDING":
+            return "WAIT"
+        if state == "FAILED":
+            return "BLOCKED"
+        if state != "READY":
+            return "NOT_PROVEN"
+        from provider_adapters import scoped_check_runs
+        try:
+            pr = self.http.github(f"/pulls/{candidate.pr_number}")
+            data = self.http.github(f"/commits/{candidate.head_sha}/check-runs?per_page=100")
+            runs = data.get("check_runs")
+            if (not isinstance(runs, list) or data.get("total_count") != len(runs)
+                    or not 1 <= len(runs) <= 100 or pr.get("number") != candidate.pr_number
+                    or pr.get("head", {}).get("sha") != candidate.head_sha):
+                return "NOT_PROVEN"
+            scoped = scoped_check_runs(runs, pr, http=self.http)
+            if not all(any(run.get("name") == name for run in scoped) for name in CHECK_SOURCES):
+                return "NOT_PROVEN"
+        except Exception:
+            return "NOT_PROVEN"
+        from run_reviewed_pr import execute_reviewed_candidate
+        result = execute_reviewed_candidate(candidate, http=self.http,
+                                            host_binding=self.host_binding,
+                                            authority_reader=self.authority_reader)
+        status = result.get("status")
+        if status in {"MERGED", "VERIFIED"}:
+            self._execution_results[candidate.key] = status
+        return status if status in {"MERGED", "VERIFIED", "BLOCKED", "NOT_PROVEN", "WAIT"} else "NOT_PROVEN"
+
+    def record_cycle(self, candidate, result):
+        if not self.enable_execution:
+            return super().record_cycle(candidate, result)
+        if (not isinstance(candidate, Candidate)
+                or result not in {"MERGED", "VERIFIED", "READ_ONLY_COMPLETE", "BLOCKED", "NOT_PROVEN"}):
+            raise ValueError("untrusted cycle result")
+        if result in {"MERGED", "VERIFIED"} and self._execution_results.get(candidate.key) != result:
+            raise ValueError("missing bound execution result")
+        self.record_result(candidate.pr_number, candidate.head_sha, result)
+        self._execution_results.pop(candidate.key, None)
