@@ -39,6 +39,8 @@ test('existing GIE adapter produces an accessible seven-color vlog draft without
   assert.equal(candidate.growthDrafts.length,1);
   assert.equal(candidate.growthDrafts[0].publicPublishAllowed,false);
   assert.equal(candidate.growthDrafts[0].visualScene.exportTarget,'VIDEO_DRAFT');
+  assert.equal(candidate.growthDrafts[0].socialPackage.assets[0].evidenceRef,'scripts/merge-milestone.mjs#CAP-GROW-008');
+  assert.equal(candidate.videoTarget.durationSeconds,55);
   assert.equal(candidate.renderedVideo,'NOT_PROVEN');
   assert.doesNotMatch(JSON.stringify(candidate),/github\.com|SvenKulessa/);
 });
@@ -107,4 +109,10 @@ test('workflow keeps independent provenance, dedicated App authority, legacy ide
   assert.equal((workflow.match(/gh pr create --repo/g) ?? []).length, 1);
   assert.doesNotMatch(workflow, /Roadmap and news milestones have different source PRs/);
   assert.doesNotMatch(workflow, /^\s*(?:gh\s+pr\s+merge|gh\s+release\s+create|node\s+scripts\/[^\n]*publish)/m);
+});
+
+test('curated public news sources do not contain raw milestone repository references',()=>{
+  const catalog=readFileSync('shared/blog-articles.mjs','utf8');
+  const news=readFileSync('src/features/home/homeEditorialEdition.json','utf8');
+  for(const copy of [catalog,news])assert.doesNotMatch(copy,/github\.com\/SvenKulessa|CAPITAL_AI_CONTROL_CENTER_NEWS@1|PR #\d+/);
 });

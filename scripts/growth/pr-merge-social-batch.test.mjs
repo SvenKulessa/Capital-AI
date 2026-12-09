@@ -66,6 +66,14 @@ test('resvg draft is deterministic, dimension-bound and included in the CADS pac
   const first = await runBatch(source,{...opts,fetchImpl});
   const second = await runBatch(source,{...opts,fetchImpl});
   assert.deepEqual(first.png,second.png);
+  assert.deepEqual(first.newsGraphicPng,second.newsGraphicPng);
+  assert.equal(first.newsGraphicPng.readUInt32BE(16),1440);
+  assert.equal(first.newsGraphicPng.readUInt32BE(20),960);
+  assert.equal(first.outcome.newsGraphic.sha256,createHash('sha256').update(first.newsGraphicPng).digest('hex'));
+  assert.equal(first.outcome.newsGraphic.publicationAllowed,false);
+  assert.equal(first.outcome.vlogDraft.publicPublishAllowed,false);
+  assert.equal(first.outcome.cads.editorialGraphic.technicalStatus,'PASS');
+  assert.ok(first.html.includes(first.newsGraphicPng.toString('base64')));
   assert.equal(first.png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   assert.equal(first.png.readUInt32BE(16),1440);
   assert.equal(first.png.readUInt32BE(20),810);

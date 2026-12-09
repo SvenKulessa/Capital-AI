@@ -13,7 +13,8 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assessCadsContentCampaign, assessCadsAssetIdentity } from '../../packages/benchmark-core/growth-quality.mjs';
 import { buildDraftContentSocialPackage } from '../../src/contracts/contentSocialPackage.ts';
-import { NEWS_INTERVAL, draftBlog, MILESTONE_EDITORIAL_TITLE } from '../merge-milestone.mjs';
+import { NEWS_INTERVAL, draftBlog, MILESTONE_EDITORIAL_TITLE, buildMilestoneVlogDraft } from '../merge-milestone.mjs';
+import { renderEditorialStatusGraphic, EDITORIAL_STATUS_RENDERER_VERSION } from '../../src/platform/SocialMediaEngine/Branding/EditorialStatusGraphicRenderer.mjs';
 import { PIPELINE_GRAPHIC_ALT, PIPELINE_GRAPHIC_HEIGHT, PIPELINE_GRAPHIC_WIDTH, renderSocialPipelineGraphic } from './social-pipeline-graphic.mjs';
 
 const PIPELINE_GRAPHIC_EVIDENCE = 'docs/licenses/SOCIAL-PIPELINE-RENDERER.md';
@@ -130,7 +131,7 @@ export async function accessibilityWorker(news, {fileStat=stat}={}) {
   }};
 }
 
-export function renderDraftHtml(bundle, watermarkBytes, pipelinePng) {
+export function renderDraftHtml(bundle, watermarkBytes, pipelinePng, editorialGraphic) {
   if (!watermarkBytes || digest(watermarkBytes) !== BRAND_SHA256) {
     throw Error('SOCIAL_BATCH_WATERMARK_DIGEST_MISMATCH');
   }
@@ -141,6 +142,7 @@ export function renderDraftHtml(bundle, watermarkBytes, pipelinePng) {
       + '" src="data:image/png;base64,' + pipelinePng.toString('base64') + '" alt="'
       + escapeHtml(PIPELINE_GRAPHIC_ALT) + '"></figure>'
     : '';
+  const editorialFigure = editorialGraphic ? '<figure><img width="'+editorialGraphic.width+'" height="'+editorialGraphic.height+'" src="data:image/png;base64,'+editorialGraphic.png.toString('base64')+'" alt="'+escapeHtml(editorialGraphic.altText)+'"></figure>' : '';
   const headline = escapeHtml(bundle.headline);
   const body = escapeHtml(bundle.article);
   const sources='<li>LangGraph und RAG: öffentliche Fachquellen im Artikel.</li>';
@@ -159,7 +161,7 @@ export function renderDraftHtml(bundle, watermarkBytes, pipelinePng) {
     '</style></head><body><main><img class="watermark" src="'+watermarkSrc+'" alt="" aria-hidden="true">'+
     '<p class="status">ENTWURF · NICHT VERÖFFENTLICHT</p><h1>'+headline+'</h1>'+
     '<p>Quellengebundener Entwicklungsbericht. Keine Bestätigung eines Live-Deployments und keine Anlageberatung.</p>'+
-    pipelineFigure+'<pre>'+body+'</pre><section aria-labelledby="sources-heading"><h2 id="sources-heading">Quellen</h2><ol>'+sources+'</ol></section>'+
+    pipelineFigure+editorialFigure+'<pre>'+body+'</pre><section aria-labelledby="sources-heading"><h2 id="sources-heading">Quellen</h2><ol>'+sources+'</ol></section>'+
     '<p>CADS: technische Prüfung; redaktionelle und rechtliche Freigabe weiterhin erforderlich.</p></main></body></html>';
 }
 
@@ -184,11 +186,15 @@ export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fet
   const {png}=await renderSocialPipelineGraphic();
   const graphicAsset={assetId:'capital-ai-pipeline-'+contentId,contentId,kind:'IMAGE',
     sha256:digest(png),mimeType:'image/png',evidenceRef:PIPELINE_GRAPHIC_EVIDENCE,sourceSha:mergedSha};
-  const manifest=buildDraftContentSocialPackage({campaign,contentId,assets:[asset,graphicAsset]});
+  const vlogDraft=buildMilestoneVlogDraft(String(news.generatedAt).slice(0,10));
+  const editorialGraphic=await renderEditorialStatusGraphic({format:'landscape',eyebrow:'TECHNOLOGIE VERSTEHEN',title:'Action Intelligence Center',subtitle:'Wissen, Workflows und überprüfbare Entscheidungen',note:'Schematischer Lernentwurf. Keine Aussage über Live-Betrieb.',sourceLabel:'Fachgrundlage: LangGraph und RAG · LangChain-Dokumentation',altText:'Drei Bereiche: Intelligence ordnet Informationen, LangGraph strukturiert Abläufe, RAG ergänzt Quellen.',rows:[{title:'Intelligence',lines:['Hinweise einordnen','Nächste Schritte prüfen']},{title:'LangGraph',lines:['Zustände und Übergänge','Kontrolliert wiederaufnehmen']},{title:'RAG',lines:['Quellen abrufen','Kontext und Qualität prüfen']}]});
+  const newsGraphicAsset={assetId:'capital-ai-editorial-'+contentId,contentId,kind:'IMAGE',sha256:digest(editorialGraphic.png),mimeType:'image/png',evidenceRef:'src/platform/SocialMediaEngine/Branding/EditorialStatusGraphicRenderer.mjs',sourceSha:mergedSha};
+  const manifest=buildDraftContentSocialPackage({campaign,contentId,assets:[asset,graphicAsset,newsGraphicAsset]});
   const cadsCampaign=assessCadsContentCampaign(campaign);
   const cadsAsset=assessCadsAssetIdentity(asset,{sourceSha:mergedSha,contentId});
   const cadsGraphic=assessCadsAssetIdentity(graphicAsset,{sourceSha:mergedSha,contentId});
-  if([cadsCampaign,cadsAsset,cadsGraphic].some(result=>result.technicalStatus!=='PASS'))throw Error('SOCIAL_BATCH_CADS_REJECTED');
+  const cadsEditorial=assessCadsAssetIdentity(newsGraphicAsset,{sourceSha:mergedSha,contentId});
+  if([cadsCampaign,cadsAsset,cadsGraphic,cadsEditorial].some(result=>result.technicalStatus!=='PASS'))throw Error('SOCIAL_BATCH_CADS_REJECTED');
 
   const headline=plain(news.title).slice(0,160);
   const boundedCopy='Intelligence, LangGraph und RAG verständlich erklärt. Redaktioneller Entwurf; keine Zusage produktiver Verfügbarkeit.';
@@ -200,7 +206,8 @@ export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fet
   const outcome={schema:'CAPITAL_AI_SOCIAL_MERGE_BATCH@1',state:'DRAFT_ONLY',
     sourceSha:mergedSha,sourceBatchLastPr:expectedLast,mergeCount:news.mergeCount,
     contentId,campaignId:campaign.campaignId,sourcePrs:news.sourcePrs,
-    title:headline,channelDrafts,manifest,
+    title:headline,channelDrafts,manifest,vlogDraft,
+    newsGraphic:{assetId:newsGraphicAsset.assetId,sha256:newsGraphicAsset.sha256,width:editorialGraphic.width,height:editorialGraphic.height,alt:editorialGraphic.altText,renderer:EDITORIAL_STATUS_RENDERER_VERSION,rightsReview:'REVIEW_REQUIRED',publicationAllowed:false},
     vocabularyContext:contentVocabularyContext(news.article),
     watermark:{asset:BRAND_ASSET,url:BRAND_URL,opacity:0.09,
       sha256:verifiedBrandSha,licenseEvidence:BRAND_RIGHTS_REF,decorative:true},
@@ -209,15 +216,15 @@ export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fet
     workerIntegration:{contract:WORKER_CONTRACT,mode:'PROMISE_ALL_PARALLEL',
       openai:{status:openai.status},firecrawl:{status:firecrawl.status,
         checkedUrls:firecrawl.data?.map(x=>x.url)||[],
-        sourceSnippets:firecrawl.data||[],provenance:'UNTRUSTED_ADVISORY_ONLY'},
+        sourceSnippets:[],provenance:'UNTRUSTED_ADVISORY_ONLY'},
       accessibility:accessibility.data,tools:toolSuitability()},
     cads:{sequence:'AFTER_SOCIAL_ENGINE',technicalStatus:'PASS',campaign:cadsCampaign,
-      asset:cadsAsset,graphic:cadsGraphic,editorialReview:'REVIEW_REQUIRED',rightsReview:'REVIEW_REQUIRED',
+      asset:cadsAsset,graphic:cadsGraphic,editorialGraphic:cadsEditorial,editorialReview:'REVIEW_REQUIRED',rightsReview:'REVIEW_REQUIRED',
       accessibilityReadback:'NOT_PROVEN',publicationApproval:false},
     socialEngine:{adapter:'CONTENT_SOCIAL_PACKAGE',publicationAuthority:'SOCIAL_MEDIA_ENGINE_ONLY',
       approvalRefs:[],deliveryReceipts:[],publicPublishAllowed:false},
   };
-  return {outcome,png,html:renderDraftHtml({headline,article:news.article,sourcePrs:news.sourcePrs},watermarkBytes,png)};
+  return {outcome,png,newsGraphicPng:editorialGraphic.png,html:renderDraftHtml({headline,article:news.article},watermarkBytes,png,editorialGraphic)};
 }
 
 async function cli(){
@@ -233,13 +240,14 @@ async function cli(){
     throw Error('SOCIAL_BATCH_MERGE_EVENT_INVALID');
   }
   const record=JSON.parse(await readFile('src/data/controlCenterNews.json','utf8'));
-  const {outcome,html,png}=await runBatch(record,{expectedLast:expected,mergedSha:sha});
+  const {outcome,html,png,newsGraphicPng}=await runBatch(record,{expectedLast:expected,mergedSha:sha});
   const dir='artifacts/social-content-candidates';
   const stem=dir+'/merge-batch-'+expected+'-'+sha.slice(0,12);
   await mkdir(dir,{recursive:true});
   await writeFile(stem+'.json',JSON.stringify(outcome,null,2)+'\n',{flag:'wx',mode:0o600});
   await writeFile(stem+'.html',html,{flag:'wx',mode:0o600});
   await writeFile(stem+'.png',png,{flag:'wx',mode:0o600});
+  await writeFile(stem+'-vlog-graphic.png',newsGraphicPng,{flag:'wx',mode:0o600});
   process.stdout.write('SOCIAL_BATCH_DRAFT_READY pr='+expected+
     ' cads='+outcome.cads.technicalStatus+' published=false\n');
 }
