@@ -136,8 +136,18 @@ def serve(
                         result = "NOT_PROVEN"
                 except Exception:
                     result = "NOT_PROVEN"
+            elif state == "FAILED":
+                # A failed check is routing evidence, never write authority.
+                # Only a trusted host adapter may offer a durable repair cycle.
+                repair = getattr(adapter, "repair_one", None)
+                try:
+                    result = repair(candidate) if callable(repair) else "BLOCKED"
+                except Exception:
+                    result = "NOT_PROVEN"
+                if result not in {"BLOCKED", "NOT_PROVEN", "REPAIR_ROUTED"}:
+                    result = "NOT_PROVEN"
             else:
-                result = "BLOCKED" if state == "FAILED" else "NOT_PROVEN"
+                result = "NOT_PROVEN"
             break
         if stop_requested():
             break
