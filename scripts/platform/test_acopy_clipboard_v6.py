@@ -86,6 +86,7 @@ if __name__ == '__main__':
     parser.add_argument('--source', required=True, type=Path, help='private v6 candidate or installed wrapper')
     args = parser.parse_args()
     installer = runpy.run_path(str(Path(__file__).with_name('acopy-color-v6-upgrade.py')))
+    installer['verified_venv']()
     raw = installer['read'](args.source)
     digest = installer['sha'](raw)
     if digest == installer['SOURCE_SHA']:

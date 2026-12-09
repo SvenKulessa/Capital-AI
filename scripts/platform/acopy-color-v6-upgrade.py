@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import stat
 import subprocess
+import sys
 import tempfile
 
 TARGET = Path('/usr/local/bin/acopy')
@@ -18,6 +19,23 @@ OLD = frozenset((SOURCE_SHA,
     '63894b098431df603ad2b164fd9b4198e6a5d0a9c20a7ad182e3abbe31d4089f',
     'cc1ba076005eb48f89ce3d30a7c93995a4c7c7e6c1817ab682ae848d9caefa60',
     'a1ab4c7d46432eeb48270b4e9bcf0f6526ca72ede614fb2754dab3e43d254641'))
+
+VENV = Path('/public/.local/share/capital-ai-oci-readonly/venv')
+VENV_PYTHON = VENV / 'bin/python'
+
+def verified_venv():
+    # Keep the invocation path: resolving a venv symlink loses its context.
+    if (Path(sys.executable) != VENV_PYTHON or Path(sys.prefix) != VENV
+            or sys.prefix == sys.base_prefix or not sys.flags.isolated
+            or not sys.dont_write_bytecode or not VENV_PYTHON.is_file()
+            or not os.access(VENV_PYTHON, os.X_OK)):
+        raise ValueError('VENV_REQUIRED')
+    cfg = read(VENV / 'pyvenv.cfg').decode('utf-8')
+    entries = [line.partition('=')[2].strip().lower() for line in cfg.splitlines()
+               if line.partition('=')[0].strip().lower() == 'include-system-site-packages']
+    if entries != ['false']:
+        raise ValueError('VENV_ISOLATION_REQUIRED')
+    return str(VENV_PYTHON)
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -65,6 +83,7 @@ def replace(target, before, after):
             os.unlink(name)
 
 def upgrade(target, source, action, rollback_sha=None):
+    interpreter = verified_venv()
     for p in (target.parent, *target.parent.parents):
         s = p.lstat()
         if not stat.S_ISDIR(s.st_mode) or s.st_uid != os.geteuid() or s.st_mode & 0o022:
@@ -102,7 +121,7 @@ def upgrade(target, source, action, rollback_sha=None):
         print('ROLLBACK_SHA256=' + digest, flush=True)
         replace(target, before, after)
         try:
-            config = subprocess.check_output(['/usr/bin/python3', '-I', '-B', str(target), '--config'], timeout=10)
+            config = subprocess.check_output([interpreter, '-I', '-B', str(target), '--config'], timeout=10)
             if b'ACOPY_WRAPPER_REVISION=6\n' not in config or b'ACOPY_REMOTE_TRANSFER=DISABLED\n' not in config:
                 raise ValueError('CONFIG_READBACK')
         except (OSError, ValueError, subprocess.SubprocessError):
