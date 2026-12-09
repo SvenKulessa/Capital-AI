@@ -42,12 +42,16 @@ class FakeHTTP:
         ]
         for check in self.checks:
             check["head_sha"] = HEAD
+            check["pull_requests"] = [self.identity()]
             check["details_url"] = (f"https://github.com/SvenKulessa/Capital-AI/actions/runs/"
                                     f"{100 + check['id']}/job/{check['id']}")
             if check["name"] == "CodeQL":
                 check["app"] = {"slug": "github-advanced-security", "id": 57789}
             else:
                 check["app"] = {"slug": "github-actions", "id": 15368}
+
+    def identity(self):
+        return {"number": 42, "head": {"sha": self.head, "ref": "capital-ai-platform/execution-first-20261115", "repo": {"id": 1293009324}}, "base": {"sha": self.base, "ref": "main", "repo": {"id": 1293009324}}}
 
     def github(self, path, *, method="GET", body=None):
         self.calls.append((method, path))
@@ -63,8 +67,8 @@ class FakeHTTP:
                     "draft": False, "mergeable": self.mergeable,
                     "mergeable_state": self.merge_state, "changed_files": 2,
                     "head": {"sha": self.head, "ref": "capital-ai-platform/execution-first-20261115",
-                             "repo": {"full_name": "SvenKulessa/Capital-AI"}},
-                    "base": {"ref": "main", "sha": self.base}}
+                             "repo": {"full_name": "SvenKulessa/Capital-AI", "id": 1293009324}},
+                    "base": {"ref": "main", "sha": self.base, "repo": {"id": 1293009324}}}
         if path == "/branches/main":
             return {"commit": {"sha": self.main}}
         if path in ("/actions/runs/101", "/actions/runs/102", "/actions/runs/105"):
@@ -96,6 +100,26 @@ class ProviderAdapterTests(unittest.TestCase):
                                    assessment=assessment, enable_merge=merge,
                                    approved_head_sha=HEAD if merge else None,
                                    approved_base_sha=MAIN if merge else None)
+
+    def test_foreign_pr_success_never_supplies_required_check(self):
+        c = FakeHTTP()
+        c.checks[0]["pull_requests"][0]["number"] = 1124
+        self.assertFalse(self.adapter(c)._checks(HEAD)[1])
+        self.assertEqual(c.mutation_count, 0)
+
+    def test_merge_response_without_independent_readback_is_not_success(self):
+        c = FakeHTTP()
+        adapter = self.adapter(c)
+        evidence = adapter.evidence({})
+        original = c.github
+        def github(path, **kwargs):
+            result = original(path, **kwargs)
+            if kwargs.get("method") == "PUT":
+                c.merged = False
+            return result
+        c.github = github
+        self.assertEqual(adapter.merge({"evidence": evidence}), {})
+        self.assertEqual(c.mutation_count, 1)
 
     def test_real_graph_integration_with_trusted_fake_transport(self):
         client = FakeHTTP()
