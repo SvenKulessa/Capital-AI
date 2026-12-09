@@ -34,3 +34,24 @@ test('wrong provider, branch, repository, base or SHA cannot be admitted',()=>{
 test('same-context duplicates are retained for fail-closed projection',()=>{
   assert.equal(scopedChecks([check(1,successor,'failure'),check(2,successor)],successor).length,2);
 });
+
+test('end-to-end queue retains exact PR checks without granting authority',async()=>{
+  const target={...p,...successor,head:{...successor.head,repo:{...repoId,full_name:repo}},base:successor.base};
+  const good=[check(148078476994,successor),{...check(148078476896,successor),name:'Docker Security Gate'}];
+  const historical=check(148079140630,predecessor,'failure');
+  const read=async runs=>collectQueue(async path=>{
+    if(path==='/git/ref/heads/main')return {object:{sha:actualBase}};
+    if(path.startsWith('/pulls?'))return [target];
+    if(path==='/pulls/1125')return target;
+    if(path.startsWith('/pulls/1125/files?'))return [{filename:'new'}];
+    if(path.startsWith('/compare/'))return {behind_by:0};
+    if(path.startsWith('/commits/'))return {total_count:runs.length,check_runs:runs};
+    throw Error('unexpected path');
+  },async()=>0);
+  const report=await read([historical,...good]);
+  assert.deepEqual(report.queue[0].reasons,['HOLD_NOT_CLEARED']);
+  assert.equal(report.queue[0].mergeAuthority,false);
+  assert.equal(report.mergeAuthority,false);
+  const missing=await read([historical,good[1]]);
+  assert.ok(missing.queue[0].reasons.includes('CI_NOT_PROVEN'));
+});
