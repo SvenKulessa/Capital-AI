@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { NotesConflict } from './privateNotesOcc';
-import { validConflictMerge, PREFIX, decodeNoteCards, encodeNoteCards } from './privateNoteCards';
+import { validConflictMerge, PREFIX, decodeNoteCards, encodeNoteCards } from './privateNoteCardModel';
 
 /** Inline WCAG-friendly conflict review. An explicit merge is the only resubmit path. */
 export function NotesConflictPanel({

@@ -32,7 +32,7 @@ on:
       - 'scripts/product-accessibility-browser.mjs'
       - 'scripts/qa/vocabulary-session-browser.mjs'
       - 'src/features/account/PrivateDashboardPage.tsx'
-      - 'src/features/account/privateNoteCards.ts'
+      - 'src/features/account/privateNoteCardModel.ts'
       - 'src/features/account/NotesConflictPanel.tsx'
       - 'src/components/VocabularyFlashcards.tsx'
       - 'server/vocabulary-game.mjs'

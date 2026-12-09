@@ -7,7 +7,7 @@ import { readNotes, saveNotes, NotesClientError, type NotesConflict, type NotesS
 import { NotesConflictPanel } from './NotesConflictPanel';
 import { SkillRoutingPanel } from './SkillRoutingPanel';
 import { Layers, BookOpen, NotebookPen, Workflow, ShieldCheck, Pencil, Trash2, Sparkles } from 'lucide-react';
-import { decodeNoteCards, addNoteCard, changeNoteCard, optimizeNotePrompt, validConflictMerge, type NoteCard } from './privateNoteCards';
+import { decodeNoteCards, addNoteCard, changeNoteCard, optimizeNotePrompt, validConflictMerge, type NoteCard } from './privateNoteCardModel';
 
 const dashboardTabs = [
   { id: 'learning', label: 'Lernfeld', icon: Layers },
