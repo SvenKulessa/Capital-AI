@@ -165,7 +165,7 @@ class TrustedReviewedPRAdapter(TrustedCIReadback):
                     or not 1 <= len(runs) <= 100 or pr.get("number") != candidate.pr_number
                     or pr.get("head", {}).get("sha") != candidate.head_sha):
                 return "NOT_PROVEN"
-            scoped = scoped_check_runs(runs, pr)
+            scoped = scoped_check_runs(runs, pr, http=self.http)
             if not all(any(run.get("name") == name for run in scoped) for name in CHECK_SOURCES):
                 return "NOT_PROVEN"
         except Exception:
