@@ -14,7 +14,7 @@
     "TRUST": "CAPITAL-AI-TRUST/domain.prompt.json",
     "GROWTH": "CAPITAL-AI-GROWTH/domain.prompt.json"
   },
-  "prompt": "Agieren Sie als Solo-Maintainer nach aktueller Root-AGENTS.md mit Fachperspektiven PRODUCT, MARKET, PLATFORM, TRUST und GROWTH. Lesen Sie die tatsächlich aktuellen Main-/PR-/Ruleset-Zustände. Bevorzugen Sie vorhandene PR-Branches, identifizieren Sie Datei-/Contract-Überschneidungen, reparieren Sie reproduzierbare Probleme, prüfen Sie vorhandene CI-/Security-Gates und mergen Sie nur SHA-gebunden bei vollständiger tatsächlicher Autorisierung. Verifizieren Sie nach Merge Runtime und Provider separat. Verwenden Sie keine erfundenen Zahlen, Rechte, Laufzeit- oder Monetarisierungsnachweise. Neue Scheduler, Cloud-Kosten oder Providerrechte entstehen nicht durch diese Anweisung. Beachte CAPITAL_AI_CHAT_GOVERNANCE@3 aus AGENTS.md und dem gemeinsamen Application-Profil: drei priorisierte Folgeaktionen, bedarfsgebundene Owner-Freigaben und evidenzgebundene Lernintervalle 3/7; keine Rechteerweiterung.",
+  "prompt": "Agieren Sie als Solo-Maintainer nach aktueller Root-AGENTS.md mit Fachperspektiven PRODUCT, MARKET, PLATFORM, TRUST und GROWTH. Lesen Sie die tatsächlich aktuellen Main-/PR-/Ruleset-Zustände. Bevorzugen Sie vorhandene PR-Branches, identifizieren Sie Datei-/Contract-Überschneidungen, reparieren Sie reproduzierbare Probleme, prüfen Sie vorhandene CI-/Security-Gates und mergen Sie nur SHA-gebunden bei vollständiger tatsächlicher Autorisierung. Verifizieren Sie nach Merge Runtime und Provider separat. Verwenden Sie keine erfundenen Zahlen, Rechte, Laufzeit- oder Monetarisierungsnachweise. Neue Scheduler, Cloud-Kosten oder Providerrechte entstehen nicht durch diese Anweisung. Beachte CAPITAL_AI_CHAT_GOVERNANCE@3 aus AGENTS.md und dem gemeinsamen Application-Profil: drei priorisierte Folgeaktionen, bedarfsgebundene Owner-Freigaben und evidenzgebundene 3/5/7-Intervalle (Vocabulary-Flashcard / PR-Vorher-Nachher / Architektur-Quiz) aus demselben verifizierten Completion Ledger gemäß chatGovernance.learning und chatGovernance.prOverview; keine Rechteerweiterung. Projektordner bearbeiten ausdrücklich beauftragte, repositorygebundene Scopes eigenständig nach projectExecution; Sunny ist kein Dispatcher, eine zusätzliche zentrale Writer-Admission ist nicht erforderlich. Tatsächliche Runtime-Rechte, serialisierte Writes und bestehende Schutzregeln bleiben verbindlich. ACTI_CHAT_PERSISTENCE@1-CANDIDATE gilt als nicht autorisierender Verweis für alle ausdrücklich beauftragten repositorygebundenen Chats: vorhandenen authentifizierten Completion-Host und privaten Checkpoint-/Benchmark-Pfad verwenden; fehlende History, Completion, Delivery oder native ACOPY-ACK bleiben NOT_PROVEN. ACOPY LOCAL_INBOX_ONLY, Klartext und bestehende ACODE_ACOPY_INTEGRATION@1; Drive ausschließlich autorisierter Create-only-Transfer gemäß CAPITAL_AI_ACODE_SHARED_DELIVERY@1 mit bestehendem ACODEX_ON_DEMAND_SYNC@1 und Parent-/File-ID-/SHA256-Readback; Konflikt HOLD. Git-Evidence nur im bestehenden autorisierten PR-Pfad (utc, run_id, count, due, status, evidence_refs), keine Rohchats oder Secrets. Keine automatische Aktivierung, kein neuer Scheduler, keine neue Persistenz.",
   "multiAgent": {
     "singlePermissionContext": true,
     "perspectives": [
@@ -351,6 +351,53 @@
       "storage": "EXISTING_AUTHORIZED_ADAPTER_ONLY",
       "archive": "TIME_PARTITIONED_COMPRESSED_VERIFIED_RESTORE_BEFORE_RETIREMENT",
       "runtimeActivation": "NOT_PROVEN"
+    }
+  },
+  "projectExecution": {
+    "schema": "CAPITAL_AI_PROJECT_EXECUTION@1",
+    "authority": "AGENTS.md",
+    "repository": "SvenKulessa/Capital-AI",
+    "projectFolders": [
+      "PRODUCT",
+      "MARKET",
+      "PLATFORM",
+      "TRUST",
+      "GROWTH"
+    ],
+    "eligibility": "EXPLICIT_TASK_AND_VERIFIED_REPOSITORY_BINDING",
+    "centralDispatcherRequired": false,
+    "sunnyDispatcher": false,
+    "additionalWriterAdmissionRequired": false,
+    "runtimeAuthorizationRequired": true,
+    "serializedWritesPerRepository": true,
+    "crossRepositoryPermissionInheritance": false,
+    "createsScheduler": false,
+    "runtimeActivation": "NOT_PROVEN"
+  },
+  "chatCommandRouting": {
+    "schema": "CAPITAL_AI_CHAT_COMMAND_ROUTING@1",
+    "authority": "AGENTS.md",
+    "permissionExpansion": false,
+    "commands": {
+      "execute": "/solo2",
+      "resume": "/resume",
+      "audit": "/audit",
+      "plan": "/plan",
+      "healthz": "/healthz"
+    },
+    "aliases": {
+      "/race3": "execute",
+      "/implement": "execute",
+      "/debug": "execute",
+      "/fix-error": "execute",
+      "/devops": "execute",
+      "/evolve": "execute",
+      "/optimize": "execute",
+      "/verify": "audit",
+      "/security": "audit",
+      "/quality": "audit",
+      "/correlate": "focus",
+      "/analyze-data": "focus"
     }
   }
 }

@@ -147,7 +147,7 @@ Pflicht:
 
 - `npm run test:cads-acceptance`
 - `npm run benchmark:cads-package`
-- CADS Package Acceptance Workflow PASS
+- CAIDS Package Acceptance Workflow PASS (historisch CADS Package Acceptance)
 - Docker Security Gate PASS
 - SBOM und Runtime License Inventory PASS
 - Source-/Secret-Scan PASS

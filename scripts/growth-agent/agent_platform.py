@@ -135,12 +135,15 @@ def retrieve(root: Path, *, domain: str, query: str, limit: int = 3,
 
 
 def build_research_graph(repo_root: Path, *, checkpointer=None,
-                         expected_bundle_sha256: str | None = None):
+                         expected_bundle_sha256: str | None = None,
+                         observe_retrieval=None):
     """Existing offline LangGraph supervisor -> retriever -> specialist -> TRUST.
 
     Repo-owned profile metadata only; NEVER converts a prompt into authority.
     Checkpoint callers must bind expected_bundle_sha256 to trusted task scope.
     """
+    if observe_retrieval is not None and not callable(observe_retrieval):
+        raise ValueError("invalid local retrieval observer")
     root = Path(repo_root)
     bundle = load_domain_profiles(root)
     if (expected_bundle_sha256 is not None
@@ -161,6 +164,9 @@ def build_research_graph(repo_root: Path, *, checkpointer=None,
                 "profile_skills": list(route["skills"])}
 
     def search(state: ResearchState) -> dict:
+        # Host-local observation, never persisted or derived from recovered state.
+        if observe_retrieval is not None:
+            observe_retrieval()
         metrics = {}
         try:
             citations = retrieve(root, domain=state["domain"], query=state["query"], metrics=metrics)
@@ -279,3 +285,35 @@ def research_evidence_handoff(root: Path, state: ResearchState, *, binding: Boun
             "sourceCount": len(citations) if match else 0,
             "status": "SOURCE_READBACK_MATCH" if match else "NOT_PROVEN",
             "authorityGranted": False}
+
+
+def adaptive_research_decision(*, research_depth: str, verified: dict,
+                               prior_draft: bool, retrieval_performed: bool) -> dict:
+    """Advisory classification of the existing offline readback, not rights evidence.
+
+    Call only after the current host-bound task and curated sources were checked.
+    No caller or checkpoint can authorize external knowledge through this result.
+    """
+    if type(research_depth) is not str or research_depth not in ("R1", "R2", "R3", "R4"):
+        raise ValueError("invalid advisory research depth")
+    if type(prior_draft) is not bool or type(retrieval_performed) is not bool:
+        raise ValueError("invalid research observation")
+    matched = verified.get("status") == "RESEARCH_DRAFT" and bool(verified.get("citations"))
+    independent = research_depth in ("R3", "R4")
+    if matched:
+        if independent:
+            action, reason = "INDEPENDENT_REVALIDATION", "HIGH_RISK_SOURCE_READBACK_ONLY"
+        elif retrieval_performed:
+            action, reason = "RESEARCH", "FRESH_CURATED_RETRIEVAL"
+        else:
+            action, reason = "REUSE", "CURRENT_CURATED_SOURCE_MATCH"
+    elif prior_draft and not retrieval_performed:
+        action, reason = "REFRESH", "PREVIOUS_DRAFT_NOT_REVALIDATED"
+    else:
+        action, reason = "RESEARCH", "NO_USABLE_CURATED_EVIDENCE"
+    return {"action": action, "reason": reason, "researchDepth": research_depth,
+            "sourceReadback": "SOURCE_READBACK_MATCH" if matched else "NOT_PROVEN",
+            "retrievalPerformed": retrieval_performed,
+            "independentReviewRequired": independent,
+            "newTaskRequired": not matched,
+            "knowledgeEvidenceStatus": "NOT_PROVEN", "authorityGranted": False}

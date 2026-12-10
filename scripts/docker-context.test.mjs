@@ -1,11 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { matchesGlob, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+
+test('security workflow verifies the scanner against the digest-pinned Dockerfile version', () => {
+  const workflow = readFileSync(resolve(root, '.github/workflows/build-security.yml'), 'utf8');
+  const verification = workflow.match(/^          expected_trivy_version=.*\n          test -n .*\n          test .*$/m)?.[0];
+  assert.ok(verification, 'Execute the actual workflow version check');
+  const directory = mkdtempSync(resolve(tmpdir(), 'trivy-version-'));
+  try {
+    mkdirSync(resolve(directory, 'security-reports'));
+    const pinned = version => `FROM aquasec/trivy:${version}@sha256:${'a'.repeat(64)}\n`;
+    const currentDockerfile = readFileSync(resolve(root, 'Dockerfile.security'), 'utf8');
+    const currentVersion = currentDockerfile.match(/^FROM aquasec\/trivy:(\d+\.\d+\.\d+)@sha256:[a-f0-9]{64}$/m)?.[1];
+    assert.ok(currentVersion);
+    const cases = [
+      [currentDockerfile, `Version: ${currentVersion}\n`, true],
+      [pinned('0.78.1'), 'Version: 0.78.1\n', true],
+      [pinned('0.77.0'), 'Version: 0.76.2\n', false],
+      [pinned('0.77.0'), '', false],
+      ['', '', false],
+      ['FROM aquasec/trivy:0.77.0\n', 'Version: 0.77.0\n', false],
+      [pinned('0.77.0').replace('a'.repeat(64), 'abcd'), 'Version: 0.77.0\n', false],
+      [pinned('0.77.0') + pinned('0.78.1'), 'Version: 0.77.0\n', false],
+      [pinned('0.77.0'), 'Version: 0.77.0\nVersion: 0.76.2\n', false],
+    ];
+    for (const [dockerfile, output, accepted] of cases) {
+      writeFileSync(resolve(directory, 'Dockerfile.security'), dockerfile);
+      writeFileSync(resolve(directory, 'security-reports/trivy-version.txt'), output);
+      const result = spawnSync('bash', ['-euo', 'pipefail', '-c', verification], { cwd: directory });
+      assert.equal(result.error, undefined);
+      assert.equal(result.status === 0, accepted, `Dockerfile=${dockerfile}, output=${output}`);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 const rules = readFileSync(resolve(root, '.dockerignore'), 'utf8')
   .split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#'));
 
