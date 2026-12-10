@@ -13,9 +13,10 @@ const utc=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(x)&&N
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const keys=['revenue','paymentFees','directData','inference','tools','support','delivery','acquisition','visitors','leads','offers','subscriptions','agentRuns'];
 const exact=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(a=>Object.hasOwn(x,a));
-export function createKpiToRoiHost({auth,db,stripeGet,readTaxAdjustment,ga4Env={},ga4Client}={}){
+export function createKpiToRoiHost({auth,db,stripeGet,readTaxAdjustment,ga4Env={},ga4Client,ga4Readback}={}){
  const adapters=createUnitEconomicsSourceAdapters({auth,db,stripeGet,readTaxAdjustment});
- const ga4=createGoogleAnalyticsReadback({auth,env:ga4Env,client:ga4Client});
+ const ga4=ga4Readback ?? createGoogleAnalyticsReadback({auth,env:ga4Env,client:ga4Client});
+ if(typeof ga4.authorized!=='function'||typeof ga4.load!=='function')fail();
  return Object.freeze({
   async report(request){
    try{
