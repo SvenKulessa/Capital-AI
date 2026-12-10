@@ -48,3 +48,6 @@ owner approval. No existing locks, credentials or runtime files are altered.
 protection, identity swap, limits, duplicates, privacy, read-only behavior.
 These are not a device scan or proof of active handle detection. Revert this
 additive PR to roll back; there is no state migration.
+
+## E09 private classification adapter (inactive)
+The additive classifier consumes trusted caller-supplied per-file evidence bound to a Main SHA and complete PR-head mapping. It does not collect or authenticate those assertions, scan public/shared, verify backup or live handles, or authorize any move/delete. Unknown/stale evidence is held; protected names and executable suffixes stay KEEP. Candidate labels are advisory. A bounded canonical JSON manifest is SHA-256 bound and can be created exclusively in the existing private 0700 security root with mode 0600; no overwrite, no automatic cleanup. Only aggregate counts and manifest digest may be emitted. Same-UID compromise, root aliases, live sync exclusion and actual recovery remain unproven. No CLI, scheduler or activation. Synthetic tests are wired into existing CI; device integration remains HOLD. E05–E07 owner metadata evidence is not per-file architecture proof.
