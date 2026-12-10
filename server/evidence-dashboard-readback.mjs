@@ -318,7 +318,7 @@ export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Re
     ]).then(([github, render, ga4, runtimeSha, issueRead]) => {
       // The independent read may have finished before another provider. Recheck at assembly.
       const issueIntelligence = issueRead.status === 'VERIFIED_PROVIDER_READ'
-        ? projectIssueKpis(issueRead.issues, issueRead.observedAt, now(), Object.fromEntries(issueRead.lifecycle.rows.map(row => [row.number, {domain:row.domain,workstream:row.workstream,capIds:row.capIds,priority:row.priority,declaredState:row.declaredState,prCandidates:row.prCandidates,classification:row.classification,verifiedLifecycle:row.verifiedLifecycle,evidenceStatus:row.evidenceStatus}])))
+        ? projectIssueKpis(issueRead.issues, issueRead.observedAt, now(), Object.fromEntries(issueRead.lifecycle.rows.map(row => [row.number, {domain:row.domain,workstream:row.workstream,capIds:row.capIds,packageIds:row.packageIds,priority:row.priority,declaredState:row.declaredState,prCandidates:row.prCandidates,classification:row.classification,verifiedLifecycle:row.verifiedLifecycle,evidenceStatus:row.evidenceStatus}])))
         : issueRead;
       const value = Object.freeze({
         schema: 'CAPITAL_AI_EVIDENCE_DASHBOARD_READBACK@1',
