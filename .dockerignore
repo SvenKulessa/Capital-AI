@@ -635,3 +635,10 @@
 !scripts/growth/viral-template-cache.test.mjs
 !scripts/growth/adaptive-product-lifecycle.mjs
 !scripts/growth/adaptive-product-lifecycle.test.mjs
+
+!server/kpi-to-roi-runtime.mjs
+!server/kpi-to-roi-host.mjs
+!server/kpi-to-roi-translator.mjs
+!server/unit-economics-source-adapters.mjs
+!server/unit-economics-reconciliation.mjs
+!server/unit-economics-readmodel.mjs
