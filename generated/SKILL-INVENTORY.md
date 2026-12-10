@@ -14,6 +14,7 @@
 | PRODUCT | `visual-chat` | CAPITAL-AI-PRODUCT | belegte Darstellungen; zugängliche Textalternativen | DOCUMENTED | G2 |
 | MARKET | `analytics-intelligence` | CAPITAL-AI-MARKET | metrische Definitionsabdeckung; nachgewiesene Datenqualität | DOCUMENTED | G2 |
 | MARKET | `data-engineering` | CAPITAL-AI-MARKET | Datenqualitätsfehler; Lineage-Abdeckung | DOCUMENTED | G2 |
+| MARKET | `kpi-to-roi-translator` | CAPITAL-AI-MARKET | belegte KPI-Herkunft; validierte ROI-Reportgrenzen | DOCUMENTED |
 | MARKET | `market-advisory` | CAPITAL-AI-MARKET | validierte FinTech-Annahmen; bewertete Provider-Lizenzrisiken | DOCUMENTED | G2 |
 | MARKET | `market-engineering` | CAPITAL-AI-MARKET | Scoring-Contract-Regressionen; Daten-Provenance-Quote | DOCUMENTED | G2 |
 | MARKET | `quant-research` | CAPITAL-AI-MARKET | Out-of-sample-Qualität; Backtest-Bias-Findings | DOCUMENTED | G2 |
@@ -34,4 +35,4 @@
 | GROWTH | `sales-enterprise` | CAPITAL-AI-GROWTH | qualifizierte Leads mit Evidenz; nachgewiesene Angebot-zu-Auftrag-Konversion | DOCUMENTED | G2 |
 | GROWTH | `seo-engineering` | CAPITAL-AI-GROWTH | gültige indexierbare kanonische Seiten; organische Klicks nur bei verifizierter Datenquelle | DOCUMENTED | G2 |
 
-Es gibt **29** Registry-Skills mit genau einer verantwortlichen Domain. Governance Owner aller Skills: `CAPITAL-AI-TRUST`. Fachübergreifende Nutzung verändert Ownership nicht.
+Es gibt **30** Registry-Skills mit genau einer verantwortlichen Domain. Governance Owner aller Skills: `CAPITAL-AI-TRUST`. Fachübergreifende Nutzung verändert Ownership nicht.
