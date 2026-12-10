@@ -4,6 +4,21 @@ on:
     paths:
       - 'services/provider-bridge-rs/http-candidate/**'
       - 'deploy/Dockerfile.rusti-http.candidate'
+      - 'deploy/rusti-http-entrypoint.sh'
+      - 'Dockerfile.security'
+      - '.dockerignore'
+      - 'services/provider-bridge-rs/http-v2/**'
+      - 'deploy/Dockerfile.rusti-v2*'
+      - 'scripts/rusti-v2-candidate-ci.sh'
+      - 'scripts/verify-rusti-v2-handoff.sh'
+      - 'scripts/test-rusti-v2-handoff.sh'
+      - 'scripts/docker-archive-config.mjs'
+      - 'scripts/summarize-trivy.mjs'
+      - 'scripts/registry-manifest-evidence.mjs'
+      - 'scripts/assert-rusti-v2-publication-rights.mjs'
+      - 'scripts/test-rusti-v2-publication-rights.mjs'
+      - 'docs/security/evidence/rusti-v2-publication-review.json'
+      - '.github/workflows/build-security.yml'
       - 'deploy/render-rusti-http.candidate.yaml'
       - 'scripts/rusti-http-candidate-ci.sh'
       - '.github/workflows/rusti-http-candidate.yml'
@@ -16,7 +31,7 @@ jobs:
   offline:
     name: Rusti HTTP locked build, security and local restart
     runs-on: ubuntu-26.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -71,6 +86,10 @@ jobs:
           node scripts/summarize-trivy.mjs rusti-http-evidence/trivy.json --gate
           docker run --rm -v "$PWD/rusti-http-evidence:/reports:ro" capital-ai-security image --input /reports/image.tar --ignorefile /dev/null --scanners vuln --format cyclonedx > rusti-http-evidence/sbom.cdx.json
           rm rusti-http-evidence/image.tar
+      - name: Stateless v2 candidate (no publication)
+        run: |
+          node scripts/test-rusti-v2-publication-rights.mjs
+          bash scripts/rusti-v2-candidate-ci.sh
       - name: Require reviewed lock for final candidate acceptance
         run: |
           set -euo pipefail
