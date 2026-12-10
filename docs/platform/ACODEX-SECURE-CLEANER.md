@@ -1,0 +1,50 @@
+# AcodeX Secure Cleaner — inactive inventory candidate
+
+Issue #1177 / master #1174; checkpoint ANDROID_HYGIENE_03_E03.
+Recovered E02 source and tests; no device scan or installation. Existing
+Evidence Audit Python CI runs the synthetic fixtures; PR #1172 is already
+merged and its workflow and sealed artifact adapter are untouched.
+
+## Trust boundaries and use
+The only CLI allowlist is the proposed dedicated export directory
+`/public/CAPITAL-AI-ACODE-CHATGPT-EXCHANGE/exports`. Its existence, ownership,
+contents and independence from Drive sync or active work are NOT_PROVEN.
+Do not invoke on the device until the owner has independently confirmed that
+this is a disposable-export-only directory, not a credential, runtime, backup,
+repository or sync root, and verified the script/interpreter provenance.
+No recursive SD-card scan, no arbitrary CLI root, no scheduler or auto-loop
+registration. The Python library's injected allowlist is trusted test/host
+configuration, not a user- or task-controlled interface.
+
+Directory components are opened via dirfd with O_NOFOLLOW. Only flat regular
+single-link files owned by the effective UID, on the root filesystem device,
+without group/other write permission, with selected extensions and without
+protected name markers are hashed. Filename filters are heuristic and cannot
+detect disguised credentials or all active files; safe scope selection is
+mandatory. Metadata is checked before, during and after each read, and root
+identity is rechecked. This is not a snapshot, a hostile same-UID isolation
+boundary or complete TOCTOU protection. Reading may update access times.
+The cooperative 15-second budget is not a hard syscall timeout. Default
+limits: 1000 entries, 8 MiB per file, 64 MiB total hashed bytes.
+
+## Privacy and quarantine
+Only aggregate JSON counts and enums leave the scanner; no paths, names,
+content digests or file contents in successful ACOPY output. Invoke via the
+existing single ACOPY transport only after separate native scope admission.
+No actionable per-file quarantine manifest exists. Candidate counts are not
+proof of deletability; no automatic keeper selection, move, restore or delete.
+Open handles, mount/alias exclusion and a private hash-bound restore manifest
+remain NOT_PROVEN. Oversized, unknown or unsafe entries are excluded from
+hashing; a complete bounded scan is not full content coverage.
+A future private quarantine plan needs explicit owner-confirmed scope, stable
+file identities, open-handle exclusion, encrypted backup, retention approval,
+restore verification and a separate authorized operation. No private manifest
+may enter ACOPY, GitHub or plaintext Drive. Any local LangGraph retirement
+remains blocked until #1176 remote cutover and verified restore, plus specific
+owner approval. No existing locks, credentials or runtime files are altered.
+
+## Validation / rollback
+17 synthetic Linux tests (E02 rerun): traversal, symlink, hardlink, filename
+protection, identity swap, limits, duplicates, privacy, read-only behavior.
+These are not a device scan or proof of active handle detection. Revert this
+additive PR to roll back; there is no state migration.
