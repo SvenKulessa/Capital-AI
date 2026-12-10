@@ -26,17 +26,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           [[ "$HEAD_SHA" =~ ^[a-f0-9]{40}$ ]]
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
           branch=$(jq -er .workflow_run.head_branch "$GITHUB_EVENT_PATH")
           head_repo=$(jq -er .workflow_run.head_repository.full_name "$GITHUB_EVENT_PATH")
           [[ "$head_repo" == "$GH_REPOSITORY" ]]
           [[ "$branch" =~ ^[a-zA-Z0-9._/-]+$ ]]
-          pr=$(gh api --paginate "repos/$GH_REPOSITORY/pulls?state=open&head=${GH_REPOSITORY%%/*}:$branch&per_page=100" --jq "[.[] | select(.head.sha == \"$HEAD_SHA\")] | if length == 1 then .[0].number else error(\"expected one exact open PR\") end")
-          job=$(gh api --paginate "repos/$GH_REPOSITORY/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" --jq '[.jobs[] | select(.name == "Docker Security Gate" and .conclusion == "failure")] | if length == 1 then .[0].id else error("expected one failed Docker gate") end')
+          pr=$(gh api --paginate --slurp "repos/$GH_REPOSITORY/pulls?state=open&head=${GH_REPOSITORY%%/*}:$branch&per_page=100" | jq -er --arg head "$HEAD_SHA" --arg repo "$GH_REPOSITORY" '[.[][] | select(.head.sha == $head and .head.repo.full_name == $repo and .base.ref == "main")] | if length == 1 then .[0].number else error("expected one exact open PR") end')
+          job=$(gh api --paginate --slurp "repos/$GH_REPOSITORY/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" | jq -er '[.[].jobs[] | select(.name == "Docker Security Gate" and .conclusion == "failure")] | if length == 1 then .[0].id else error("expected one failed Docker gate in exact attempt") end')
           [[ "$pr" =~ ^[0-9]+$ && "$job" =~ ^[0-9]+$ ]]
           echo "pr=$pr" >> "$GITHUB_OUTPUT"
           echo "job=$job" >> "$GITHUB_OUTPUT"
@@ -76,6 +77,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ steps.bind.outputs.pr }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           CLASSIFICATION: ${{ steps.classify.outputs.classification }}
           FINGERPRINT: ${{ steps.classify.outputs.fingerprint }}
@@ -84,7 +87,14 @@ jobs:
           set -euo pipefail
           jq -r '.evidenceLines[] | "    " + .' gate-diagnosis/report.json > gate-diagnosis/evidence.md
           body=$(printf '### Auto-Loop Gate Diagnosis\n\n- Run: `%s`\n- Classification: `%s`\n- Fingerprint: `%s`\n- Automatic rerun authorized: `%s`\n- Security bypass: `false`\n\n#### Advisory evidence (no raw log)\n' "$RUN_ID" "$CLASSIFICATION" "$FINGERPRINT" "$RERUN"; cat gate-diagnosis/evidence.md)
-          gh pr comment "$PR_NUMBER" --repo "$GH_REPOSITORY" --body "$body"
+          # A new push or closed PR invalidates the diagnosis. Never comment as current evidence on a different head.
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[a-f0-9]{40}$ && "$RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+          if ! gh api "repos/$GH_REPOSITORY/pulls/$PR_NUMBER" | jq -e --arg head "$HEAD_SHA" --arg repo "$GH_REPOSITORY" '.state == "open" and .head.sha == $head and .head.repo.full_name == $repo and .base.ref == "main"' >/dev/null; then
+            echo "Diagnosis stale or PR readback unavailable; publication skipped."
+            exit 0
+          fi
+          identity=$(printf '\n\n- Evaluated HEAD: `%s`\n- Run attempt: `%s`\n' "$HEAD_SHA" "$RUN_ATTEMPT")
+          gh pr comment "$PR_NUMBER" --repo "$GH_REPOSITORY" --body "$body$identity"
       - name: Upload machine-readable diagnosis
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
