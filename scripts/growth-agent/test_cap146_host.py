@@ -35,10 +35,12 @@ class Transport:
 class HostTests(unittest.TestCase):
     def setUp(self):
         self.transport = Transport()
+        self.tree = {p: host.git_blob_id(self.transport.raw[p]) for p in SOURCES}
 
     def inspect(self, **kw):
         args = dict(reader=host.ProfileSourceReader(self.transport), expected_main=MAIN,
-                    expected_head=HEAD, verify_checkout=lambda sha: self.assertEqual(sha, HEAD))
+                    expected_head=HEAD, verify_checkout=lambda sha: self.assertEqual(sha, HEAD),
+                    verify_git_binding=lambda main, head: self.tree)
         args.update(kw)
         return host.inspect_host(ROOT, **args)
 
@@ -77,7 +79,8 @@ class HostTests(unittest.TestCase):
 
     def test_h07_bundle_drift(self):
         self.transport.raw[SOURCES[0]] += b" "
-        with self.assertRaises(ValueError):
+        self.tree[SOURCES[0]] = host.git_blob_id(self.transport.raw[SOURCES[0]])
+        with self.assertRaisesRegex(ValueError, "CAP146_PROFILE_BYTES_MISMATCH"):
             self.inspect()
 
     def test_h08_source_drift(self):
@@ -123,6 +126,33 @@ class HostTests(unittest.TestCase):
         self.transport.github_profile = tampered
         with self.assertRaises(ValueError):
             self.inspect()
+
+    def test_requires_main_ancestry_before_profile_reads(self):
+        with patch.object(worker, "command", side_effect=ValueError("not an ancestor")) as call:
+            with self.assertRaisesRegex(ValueError, "CAP146_MAIN_ANCESTRY_NOT_PROVEN"):
+                self.inspect(verify_git_binding=worker.verify_cap146_git_binding)
+            self.assertEqual(self.transport.mains, [MAIN])
+            command_args = call.call_args.args[0]
+            self.assertIn("--no-replace-objects", command_args)
+            self.assertEqual(command_args[-4:], ["merge-base", "--is-ancestor", MAIN, HEAD])
+            self.assertEqual(call.call_count, 1)
+
+    def test_remote_blob_must_match_commit_tree(self):
+        self.tree[SOURCES[0]] = "f" * 40
+        with self.assertRaisesRegex(ValueError, "CAP146_PROFILE_TREE_MISMATCH"):
+            self.inspect()
+
+    def test_commit_tree_requires_all_exact_regular_paths(self):
+        entries = [f"100644 blob {self.tree[p]}\t{p}" for p in SOURCES]
+        with patch.object(worker, "command", side_effect=["", "\n".join(entries)]) as call:
+            self.assertEqual(worker.verify_cap146_git_binding(MAIN, HEAD), self.tree)
+            self.assertEqual(call.call_args.args[0][-len(SOURCES):], list(SOURCES))
+        for bad in (entries[:-1], [entries[0].replace("100644", "120000"), *entries[1:]],
+                    [*entries[:-1], entries[0]]):
+            with self.subTest(entries=bad):
+                with patch.object(worker, "command", side_effect=["", "\n".join(bad)]):
+                    with self.assertRaisesRegex(ValueError, "CAP146_PROFILE_TREE_NOT_PROVEN"):
+                        worker.verify_cap146_git_binding(MAIN, HEAD)
 
 
 if __name__ == "__main__":

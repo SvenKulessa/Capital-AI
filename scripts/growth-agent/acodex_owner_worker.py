@@ -148,6 +148,32 @@ def run_readonly(pr, home, *, seo=False):
             "cycleStatus": "READ_ONLY_COMPLETE", "providerMutation": False}
 
 
+def verify_cap146_git_binding(main_sha, head_sha):
+    """Read the exact local commit tree, independently of the API's Contents response."""
+    from domain_profile_binding import SOURCES
+    if not all(isinstance(x, str) and re.fullmatch(r"[a-f0-9]{40}", x)
+               for x in (main_sha, head_sha)):
+        raise ValueError("EXACT_SOURCE_SHA_REQUIRED")
+    git_env = {"PATH": audit.SAFE_PATH, "LC_ALL": "C", "HOME": str(Path.home()),
+               "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+               "GIT_GRAFT_FILE": os.devnull, "GIT_NO_LAZY_FETCH": "1"}
+    git = ["git", "--no-replace-objects", "--literal-pathspecs"]
+    try:
+        command([*git, "merge-base", "--is-ancestor", main_sha, head_sha], env=git_env)
+    except ValueError:
+        raise ValueError("CAP146_MAIN_ANCESTRY_NOT_PROVEN") from None
+    tree = {}
+    entries = command([*git, "ls-tree", "-r", head_sha, "--", *SOURCES], env=git_env)
+    for entry in entries.splitlines():
+        match = re.fullmatch(r"100644 blob ([a-f0-9]{40})\t(.+)", entry)
+        if match is None or match[2] not in SOURCES or match[2] in tree:
+            raise ValueError("CAP146_PROFILE_TREE_NOT_PROVEN")
+        tree[match[2]] = match[1]
+    if set(tree) != set(SOURCES):
+        raise ValueError("CAP146_PROFILE_TREE_NOT_PROVEN")
+    return tree
+
+
 def inspect_cap146(expected_head, expected_main, home):
     """Explicit foreground inspection; no scheduler, state writes or merge."""
     from cap146_host import ProfileSourceReader, inspect_host
@@ -160,7 +186,8 @@ def inspect_cap146(expected_head, expected_main, home):
     env = owner_environment(home)
     reader = ProfileSourceReader(SafeHTTP(github_token=env["GITHUB_TOKEN"]))
     return inspect_host(ROOT, reader=reader, expected_main=expected_main,
-                        expected_head=expected_head, verify_checkout=verify_checkout)
+                        expected_head=expected_head, verify_checkout=verify_checkout,
+                        verify_git_binding=verify_cap146_git_binding)
 
 
 def main():

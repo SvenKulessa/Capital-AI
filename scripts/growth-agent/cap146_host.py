@@ -62,7 +62,7 @@ def bundle_digest(raw):
     return digest.hexdigest()
 
 
-def inspect_host(root, *, reader, expected_main, expected_head, verify_checkout,
+def inspect_host(root, *, reader, expected_main, expected_head, verify_checkout, verify_git_binding,
                  checkpoint_metadata=None):
     """Trusted in-process composition only; never consume task-supplied callbacks."""
     if not all(isinstance(s, str) and SHA.fullmatch(s) for s in (expected_main, expected_head)):
@@ -72,12 +72,18 @@ def inspect_host(root, *, reader, expected_main, expected_head, verify_checkout,
     verify_checkout(expected_head)
     if reader.main() != expected_main:
         raise ValueError("CAP146_MAIN_DRIFT")
+    tree_blobs = verify_git_binding(expected_main, expected_head)
+    if (type(tree_blobs) is not dict or set(tree_blobs) != set(SOURCES)
+            or not all(isinstance(oid, str) and SHA.fullmatch(oid) for oid in tree_blobs.values())):
+        raise ValueError("CAP146_PROFILE_TREE_NOT_PROVEN")
     root = Path(root)
     contract = load_json(root / CONTRACT)
     schema = load_json(root / SCHEMA)
     validate_candidate(contract, schema, expected_digest=CONTRACT_DIGEST,
                        expected_schema_digest=SCHEMA_DIGEST, expected_source=HISTORICAL)
     remote = {path: reader.read(expected_head, path) for path in SOURCES}
+    if any(not hmac.compare_digest(git_blob_id(remote[p]), tree_blobs[p]) for p in SOURCES):
+        raise ValueError("CAP146_PROFILE_TREE_MISMATCH")
     local = {path: _read_source(root, path) for path in SOURCES}
     if any(not hmac.compare_digest(remote[p], local[p]) for p in SOURCES):
         raise ValueError("CAP146_PROFILE_BYTES_MISMATCH")
