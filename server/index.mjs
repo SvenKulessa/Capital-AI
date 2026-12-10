@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetCatalog, assetValues, quote, health, startStreams } from './market.mjs';
 import { createAuth } from './auth.mjs';
+import { bindKpiRuntime } from './kpi-to-roi-runtime.mjs';
 import { createProfileAvatarUpload } from './profile-avatar-upload.mjs';
 import { createProfileProviderAvatar } from './profile-provider-avatar.mjs';
 import { startProfileAvatarClamav } from './profile-avatar-clamav.mjs';
@@ -893,6 +894,7 @@ export function createApp(root = defaultRoot, options = {}) {
 });
   server.maxConnections = 256;
   server.once('close', () => { cadsMarketplace.close(); void privateProviderQuery.close(); });
+  bindKpiRuntime(server, { auth, ga4Readback: googleAnalyticsReadback, env: runtimeEnv, fetchImpl: options.fetchImpl || fetch, authority: options.kpiRuntimeAuthority });
   return server;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
