@@ -711,3 +711,28 @@ test('E09D2 skill plan exposes advisory research without widening resume',()=>{
   assert.equal(resumed.executionStarted,false);
   assert.equal(resumed.permissionExpansion,false);
 });
+
+
+test('commercial opportunity observations route through existing skills across domains', () => {
+  const cases = [
+    ['MARKET', 'Marktchance Zahlungsbereitschaft JTBD', ['revenue-engineering','market-advisory','product-advisory']],
+    ['TRUST', 'PocketDefend Zero Budget GTM erste Testkunden', ['growth-advisory','revenue-engineering','sales-enterprise']],
+    ['PRODUCT', 'Feedback Loop Onboarding Sequenz Aha Moment', ['customer-success']],
+    ['GROWTH', 'Vertical Slice modulares Schnittstellen Design Observability Schema', ['platform-engineering','integration-engineering']],
+    ['PLATFORM', 'Thin Slice MVP Stage Gate RICE Priorisierung North Star Metric', ['product-advisory','analytics-intelligence']]
+  ];
+  for (const [domain, task, expected] of cases) {
+    const plan = selectSkillPlan(task, {domain, registry});
+    assert.equal(plan.primaryDomain, domain);
+    for (const skill of expected) assert.ok(plan.skills.includes(skill), domain + ': ' + skill);
+    assert.equal(plan.scope, 'ADVISORY_SKILL_PLAN_NO_EXECUTION_OR_AUTHORIZATION');
+    assert.equal(new Set(plan.skills).size, plan.skills.length);
+  }
+  const ordinary = selectSkillPlan('Behebe einen Tippfehler im README', {domain:'TRUST',registry});
+  assert.ok(!ordinary.skills.includes('revenue-engineering'));
+  assert.ok(!ordinary.skills.includes('sales-enterprise'));
+  const app = readJson('../.agents/app.prompt.json');
+  assert.match(app.prompt, /CAPITAL_AI_COMMERCIAL_OPPORTUNITY@1/);
+  assert.equal(app.authority.permissionExpansion, false);
+  assert.equal(app.solo2DomainLoop.claims.createsNewScheduler, false);
+});
