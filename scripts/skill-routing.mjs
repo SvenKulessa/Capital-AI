@@ -3,11 +3,13 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { skillSourceAudit } from './skill-bundles.mjs';
 import { advisoryTopology } from '../shared/domain-advisory-routing.mjs';
+import { parseChatCommand } from '../src/contracts/chatCommandRouting.mjs';
+import { classifyAdaptiveIntent } from '../src/contracts/adaptive-skill-intent.mjs';
 
 const defaultRegistry = JSON.parse(readFileSync(new URL('../.agents/skills/registry.json', import.meta.url), 'utf8'));
 
 
-const resumeCommand = /^(?:SOLO2[ \t]+)?\/resume(?=$|[ \t\r\n·])/i;
+const readApplicationProfile = () => JSON.parse(readFileSync(new URL('../.agents/app.prompt.json', import.meta.url), 'utf8'));
 const resumePhases = Object.freeze(["CONTEXT_RECOVERY","GOVERNANCE_SYNC","RAG_RETRIEVAL","TASK_CONSOLIDATION","LANGGRAPH_ROUTING","RESEARCH_DECISION","ARCHITECTURE_IMPLEMENTATION","TRUST_QUALITY_TESTS","CI_MERGE_EXISTING_DEPLOY_READBACK","COMMERCIAL_READINESS","EVIDENCE_CHECKPOINT","RETROBENCHMARK","ADAPTIVE_PROMPT","RESUME_OR_STOP"]);
 const resumeProfile = Object.freeze({"schema":"CAPITAL_AI_ADAPTIVE_CHAT_RESUME@1","command":"/resume","kind":"NON_AUTHORIZING_CONTEXT","masterPrompt":".ai/prompts/000-execution-first.prompt.md","authority":"AGENTS.md","skillRouter":"scripts/skill-routing.mjs","domainLoop":"solo2DomainLoop","permissionExpansion":false,"runtimeActivation":"NOT_PROVEN"});
 
@@ -18,16 +20,17 @@ function selectResumeRoute(task, { domain, app } = {}) {
   if (typeof task !== 'string' || task.length > 8192) {
     throw new TypeError('task must be a string of at most 8192 characters');
   }
-  const match = resumeCommand.exec(task.trim());
-  if (!match) return null;
+  const profile = app ?? readApplicationProfile();
+  const commandRoute = parseChatCommand(task, profile.chatCommandRouting);
+  if (commandRoute?.kind !== 'resume' || commandRoute.status !== 'ADVISORY_ROUTE') return null;
   if (domain !== undefined && !Object.hasOwn(defaultRegistry.domains, domain)) {
     throw new RangeError('unknown primary domain');
   }
-  const profile = app ?? JSON.parse(readFileSync(new URL('../.agents/app.prompt.json', import.meta.url), 'utf8'));
   const route = profile.resumeRouting;
   const loop = profile.solo2DomainLoop;
   if (profile.authority?.source !== 'AGENTS.md' ||
       profile.authority?.permissionExpansion !== false ||
+      profile.chatCommandRouting.commands.resume !== resumeProfile.command ||
       loop?.permissionExpansion !== false ||
       loop?.orchestrator !== 'scripts/growth-agent/auto_loop.py' ||
       loop?.offlineResearch !== 'scripts/growth-agent/agent_platform.py' ||
@@ -39,7 +42,7 @@ function selectResumeRoute(task, { domain, app } = {}) {
     throw new TypeError('invalid non-authorizing resume route');
   }
   return {
-    ...resumeProfile, phases: [...resumePhases],
+    ...resumeProfile, phases: [...resumePhases], commandRoute,
     primaryDomain: domain ?? null,
     status: 'CONTEXT_REVALIDATION_REQUIRED',
     contextRequired: true,
@@ -120,7 +123,9 @@ function selectLifecycleRoute(task, {domain} = {}) {
 // Advisory plan only: no agent spawning, tool calls or permission changes.
 function selectSkillPlan(task, { domain, relatedDomains = [], registry = defaultRegistry, asOf } = {}) {
   const specialists = selectSpecialists(task, { domain, registry });
-  const resumeRoute = selectResumeRoute(task, { domain });
+  const app = readApplicationProfile();
+  const commandRoute = parseChatCommand(task, app.chatCommandRouting);
+  const resumeRoute = selectResumeRoute(task, { domain, app });
   const lifecycleRoute = selectLifecycleRoute(task, { domain });
   if (!domain) throw new RangeError('primary domain required for a skill plan');
   const routing = registry.taskSkillRouting;
@@ -158,10 +163,13 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
     : undefined;
   return {
     ...specialists,
+    ...(commandRoute ? { commandRoute } : {}),
+    researchDepth: commandRoute?.researchDepth ?? (task.trim() ? classifyAdaptiveIntent(task).researchDepth : 'R1'),
     ...(resumeRoute ? { resumeRoute } : {}),
     ...(lifecycleRoute ? { lifecycleRoute } : {}),
     ...(sourceReviews ? { sourceReviews } : {}),
-    status: extra.length || specialists.skills.length || advisoryDomains.length > 1 ? 'MATCHED' : 'REVIEW_REQUIRED',
+    status: commandRoute?.status === 'REVIEW_REQUIRED' ? 'REVIEW_REQUIRED'
+      : extra.length || specialists.skills.length || advisoryDomains.length > 1 ? 'MATCHED' : 'REVIEW_REQUIRED',
     advisoryDomains,
     advisoryTracks: advisoryDomains.flatMap(id => topology.filter(profile => profile.id === id)),
     agent: primary.chatAgent,
@@ -198,9 +206,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       }
       const task = args.join(' ').trim();
       if (!task) throw new TypeError('Aufgabentext fehlt');
-      const resume = selectResumeRoute(task, { domain });
+      const app = readApplicationProfile();
+      const command = parseChatCommand(task, app.chatCommandRouting);
+      if (domain !== undefined && !Object.hasOwn(defaultRegistry.domains, domain)) throw new RangeError('unknown primary domain');
+      const resume = selectResumeRoute(task, { domain, app });
       if (resume && (!plan || !domain)) {
         process.stdout.write(JSON.stringify(resume, null, 2) + '\n');
+      } else if (command && (!plan || !domain)) {
+        process.stdout.write(JSON.stringify(command, null, 2) + '\n');
       } else {
         process.stdout.write(JSON.stringify((plan ? selectSkillPlan : selectSpecialists)(task, { domain, relatedDomains, registry: defaultRegistry }), null, 2) + '\n');
       }

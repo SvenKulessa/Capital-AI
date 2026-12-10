@@ -1,3 +1,4 @@
+import { ExecutionTelemetryDashboard } from './ExecutionTelemetryDashboard';
 import { useEffect, useRef, useState } from 'react';
 import { verifiedOwner } from '../../../shared/account-display.mjs';
 import { MAX_PORTFOLIO_IMPORT_BYTES, parsePortfolioDashboard, projectPortfolioDashboard } from '../../../packages/benchmark-core/portfolio-dashboard.mjs';
@@ -68,5 +69,6 @@ export function PortfolioBenchmarkDashboard() {
       {row.relative!==null&&<p className="text-sm">Relativ: {new Intl.NumberFormat('de-DE',{style:'percent',maximumFractionDigits:2,signDisplay:'exceptZero'}).format(row.relative)}</p>}
       {row.windowStart&&row.windowEnd&&<p className="mt-2 break-all text-xs text-slate-300">{row.windowStart} – {row.windowEnd}</p>}</article>)}
     </div>
+    <ExecutionTelemetryDashboard />
   </section>;
 }

@@ -1,5 +1,6 @@
 import { createChatPortfolioAnalytics } from './chat-portfolio.mjs';
 import { isRuntimeChatTimingReceipt } from './chat-timing.mjs';
+import { isRuntimeChatOperationReceipt } from './chat-operations.mjs';
 
 export const CHAT_BENCHMARK_VERSION = 'SOLO2_CHAT_BENCHMARK@1';
 
@@ -66,6 +67,7 @@ export function createChatBenchmark(input) {
     dimensions: Object.freeze(results),
     timingStatus: timing === null ? 'NOT_PROVEN' : 'RUNTIME_OBSERVED',
     timing,
+    ...(input.operationReceipt === undefined ? {} : { operationAnalytics: isRuntimeChatOperationReceipt(input.operationReceipt) && timing !== null && input.operationReceipt.timingReceipt === timing ? input.operationReceipt : null, operationStatus: isRuntimeChatOperationReceipt(input.operationReceipt) && timing !== null && input.operationReceipt.timingReceipt === timing ? 'RUNTIME_OBSERVED' : 'NOT_PROVEN' }),
     ...(input.portfolioAnalytics === undefined ? {} : { portfolioAnalytics: createChatPortfolioAnalytics(input.portfolioAnalytics) }),
     publishable: coverage === 100 && Object.values(results).every(item => item.status === 'VERIFIED'),
     decision: Object.freeze({ productionEligible: false, decisionEligible: false, reason: 'BENCHMARK_EVIDENCE_ONLY' }),

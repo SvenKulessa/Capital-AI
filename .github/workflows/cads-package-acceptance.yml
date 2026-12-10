@@ -1,4 +1,4 @@
-name: CADS Package Acceptance
+name: CAIDS Package Acceptance
 
 on:
   pull_request:
@@ -22,12 +22,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: caids-package-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   # Nur veraltete PR-Läufe abbrechen; Main-/Merge-Queue-/Dispatch-Läufe laufen vollständig durch.
   cancel-in-progress: ${{ startsWith(github.event_name, 'pull_request') }}
 jobs:
   cads-package-acceptance:
-    name: CADS Package Acceptance
+    name: CAIDS Package Acceptance
     runs-on: ubuntu-26.04
     timeout-minutes: 8
     env:
@@ -39,18 +39,24 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
+      - name: Verify checked-out source identity
+        run: |
+          set -euo pipefail
+          [[ "$CADS_SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$CADS_SOURCE_SHA"
+
       - name: Use pinned Node runtime
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.10.0'
 
-      - name: CADS functional, Marketplace and license-boundary tests
+      - name: CAIDS functional, Marketplace and license-boundary tests
         run: npm run test:cads-acceptance
 
-      - name: CADS package microbenchmark
+      - name: CAIDS package microbenchmark
         run: node scripts/cads-package-benchmark.mjs --write security-reports/cads-package-benchmark.json
 
-      - name: CADS B2B Marketplace lifecycle benchmark
+      - name: CAIDS B2B Marketplace lifecycle benchmark
         run: node scripts/cads-b2b-flow-benchmark.mjs --write security-reports/cads-b2b-flow-benchmark.json
 
       - name: Bind exact export provenance
@@ -60,16 +66,22 @@ jobs:
         run: |
           node scripts/cads-package-acceptance-report.mjs             security-reports/cads-package-benchmark.json             security-reports/cads-b2b-flow-benchmark.json             security-reports/cads-export-provenance.json             security-reports/cads-package-acceptance.json
 
-      - name: Refuse accidental secret material in CADS evidence
+      - name: Refuse accidental secret material in CAIDS evidence
         shell: bash
         run: |
           set -euo pipefail
-          if grep -RIE '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sb_secret_[A-Za-z0-9_-]{16,}|gh[opsu]_[A-Za-z0-9]{20,}|CADS_GITHUB_APP_PRIVATE_KEY=.+|CADS_GITHUB_CLIENT_SECRET=.+)'               security-reports/cads-*.json; then
-            echo "Secret-like material detected in CADS evidence."
+          for file in cads-package-benchmark cads-b2b-flow-benchmark cads-export-provenance cads-package-acceptance; do
+            test -s "security-reports/$file.json"
+          done
+          if grep -qRIE '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sb_secret_[A-Za-z0-9_-]{16,}|gh[opsu]_[A-Za-z0-9]{20,}|CADS_GITHUB_APP_PRIVATE_KEY=.+|CADS_GITHUB_CLIENT_SECRET=.+)'               security-reports/cads-*.json; then
+            echo "Secret-like material detected in CAIDS evidence."
             exit 1
+          else
+            status=$?
+            test "$status" -eq 1
           fi
 
-      - name: Upload CADS acceptance evidence
+      - name: Upload CAIDS acceptance evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cads-package-acceptance-${{ github.event.pull_request.head.sha || github.sha }}

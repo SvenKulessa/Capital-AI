@@ -37,8 +37,8 @@ class FakeTransport:
                     "draft": False, "merged": self.merged,
                     "merge_commit_sha": C if self.merged else None,
                     "head": {"sha": B, "ref": "capital-ai-platform/checkpoint-20261115",
-                             "repo": {"full_name": "SvenKulessa/Capital-AI"}},
-                    "base": {"sha": A, "ref": "main"},
+                             "repo": {"full_name": "SvenKulessa/Capital-AI", "id": 1293009324}},
+                    "base": {"sha": A, "ref": "main", "repo": {"id": 1293009324}},
                     "mergeable": True, "mergeable_state": "clean",
                     "changed_files": 1}
         if path == "/branches/main":
@@ -59,6 +59,9 @@ class FakeTransport:
                 {"id": 12, "name": "CodeQL", "status": "completed",
                  "conclusion": "success", "head_sha": B, "app": {"slug": "github-advanced-security", "id": 57789}},
             ]
+            identity = {"number": 42, "head": {"sha": B, "ref": "capital-ai-platform/checkpoint-20261115", "repo": {"id": 1293009324}}, "base": {"sha": A, "ref": "main", "repo": {"id": 1293009324}}}
+            for run in checks:
+                run["pull_requests"] = [identity]
             return {"total_count": len(checks), "check_runs": checks}
         raise ValueError(path)
 
