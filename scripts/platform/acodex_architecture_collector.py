@@ -15,7 +15,7 @@ EXTRA_PROTECTED = ("startup", "bootstrap", "baseline", "acopy", "rclone", "integ
 
 
 def collect(scope, names, *, source_sha, pr_heads, allowed=SCOPES,
-            max_bytes=MAX_BYTES, seconds=15):
+            max_bytes=MAX_BYTES, seconds=15, expected=None, reference_blobs=()):
     """Only explicitly reviewed direct filenames are read; no recursive walk.
 
     Main/PR identifiers are contextual labels, not authenticated evidence.
@@ -31,10 +31,16 @@ def collect(scope, names, *, source_sha, pr_heads, allowed=SCOPES,
     require(len(set(names)) == len(names), "DUPLICATE_SELECTION")
     # Validate contextual labels before reading any file.
     classify([], source_sha=source_sha, pr_heads=pr_heads)
+    require(expected is None or (type(expected) is dict and set(expected) == set(names)), "EXPECTED_SELECTION")
+    require(isinstance(reference_blobs, (tuple, frozenset)) and len(reference_blobs) <= 10000 and
+            all(isinstance(x, str) and len(x) == 40 and all(ch in "0123456789abcdef" for ch in x)
+                for x in reference_blobs), "REFERENCE_BLOBS")
+    reference_blobs = frozenset(reference_blobs)
     fd = open_root(scope, allowed)
     rows = []
     skipped = 0
     used = 0
+    reference_matches = 0
     deadline = time.monotonic() + seconds
     try:
         root = os.fstat(fd)
@@ -46,6 +52,8 @@ def collect(scope, names, *, source_sha, pr_heads, allowed=SCOPES,
                 skipped += 1
                 continue
             before = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if expected is not None:
+                require(list(signature(before)) == expected[name], "SELECTION_CHANGED")
             if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
                     or before.st_uid != os.geteuid() or before.st_mode & 0o133
                     or before.st_dev != root.st_dev or before.st_size > MAX_FILE):
@@ -55,20 +63,25 @@ def collect(scope, names, *, source_sha, pr_heads, allowed=SCOPES,
             with os.fdopen(os.open(name, FILE_FLAGS, dir_fd=fd), "rb") as stream:
                 require(signature(os.fstat(stream.fileno())) == signature(before), "FILE_CHANGED")
                 digest = hashlib.sha256()
+                git_blob = hashlib.sha1(usedforsecurity=False)
+                git_blob.update(b"blob " + str(before.st_size).encode("ascii") + bytes(1))
                 remaining = before.st_size
                 while remaining:
                     require(time.monotonic() < deadline, "TIME_LIMIT")
                     chunk = stream.read(min(65536, remaining))
                     require(bool(chunk), "FILE_CHANGED")
                     digest.update(chunk)
+                    git_blob.update(chunk)
                     remaining -= len(chunk)
                     used += len(chunk)
                 require(signature(os.fstat(stream.fileno())) == signature(before), "FILE_CHANGED")
             require(signature(os.stat(name, dir_fd=fd, follow_symlinks=False)) ==
                     signature(before), "FILE_CHANGED")
+            retained = git_blob.hexdigest() in reference_blobs
+            reference_matches += int(retained)
             rows.append(dict(scope=scope, name=name, sha256=digest.hexdigest(),
                              size=before.st_size, device=before.st_dev, inode=before.st_ino,
-                             source_sha=source_sha, pr_heads=dict(pr_heads), active=None,
+                             source_sha=source_sha, pr_heads=dict(pr_heads), active=True if retained else None,
                              superseded=None, restore_verified=None, sync_excluded=None,
                              handles_excluded=None, pins_verified=None))
         require(signature(os.fstat(fd)) == signature(root), "ROOT_CHANGED")
@@ -87,6 +100,7 @@ def collect(scope, names, *, source_sha, pr_heads, allowed=SCOPES,
             row["scope"] = "/public"
     body, summary = classify(rows, source_sha=source_sha, pr_heads=pr_heads)
     summary.update(selected=len(names), skipped=skipped, bytes_read=used,
+                   reference_matches=reference_matches,
                    architecture_evidence="NOT_PROVEN", sync_exclusion="NOT_PROVEN",
                    activation="HOLD")
     return body, summary
