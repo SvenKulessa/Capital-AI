@@ -8,6 +8,27 @@ from acodex_secure_cleaner import open_root, protected, signature, FILE_FLAGS
 from acodex_architecture_classifier import canonical, classify, persist_private, require, PRIVATE, SCOPES, HEX, MAX_MANIFEST
 from acodex_architecture_policy import contract_valid, name_conforms
 
+def _unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "DUPLICATE_JSON_KEY")
+        result[key] = value
+    return result
+
+def decode_manifest(data):
+    """Restore only the typed top-level PR map; preserve original canonical bytes."""
+    body = json.loads(data, object_pairs_hook=_unique_pairs)
+    require(type(body) is dict, "JSON_SCHEMA")
+    heads = body.get("pr_heads")
+    require(type(heads) is dict and len(heads) <= 100, "PR_HEADS")
+    require(all(type(k) is str and k.isascii() and k.isdecimal()
+                and len(k) <= 20 and int(k) > 0 and str(int(k)) == k
+                for k in heads), "PR_HEADS")
+    body["pr_heads"] = {int(k): v for k, v in heads.items()}
+    classify([], source_sha=body.get("source_sha"), pr_heads=body["pr_heads"])
+    require(canonical(body) == data, "CANONICAL")
+    return body
+
 def load_private(pin, *, root=PRIVATE):
     require(isinstance(pin, str) and HEX.fullmatch(pin), "PIN")
     fd = open_root(root, (root,))
@@ -25,9 +46,7 @@ def load_private(pin, *, root=PRIVATE):
             require(signature(os.fstat(stream.fileno())) == signature(before), "MANIFEST_CHANGED")
         require(signature(os.stat(name, dir_fd=fd, follow_symlinks=False)) == signature(before), "MANIFEST_CHANGED")
         require(len(data) == before.st_size and hashlib.sha256(data).hexdigest() == pin, "MANIFEST_HASH")
-        body = json.loads(data)
-        require(canonical(body) == data, "CANONICAL")
-        return body
+        return decode_manifest(data)
     finally:
         os.close(fd)
 

@@ -7,7 +7,7 @@ import acodex_owner_review as o
 import acodex_script_naming_review as n
 import json
 C=json.loads((Path(__file__).resolve().parents[2]/".agents/contracts/acode-shared-delivery.json").read_text())
-CTX=dict(source_sha="a"*40,pr_heads={1182:"b"*40})
+CTX=dict(source_sha="a"*40,pr_heads={9:"d"*40,100:"e"*40,1182:"b"*40})
 class OwnerTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
@@ -45,7 +45,7 @@ class OwnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             body=self.inputs[0][1]
             pin=persist_private(body,root=root)
-            self.assertEqual(o.load_private(pin,root=root),json.loads(canonical(body)))
+            self.assertEqual(o.load_private(pin,root=root),body)
     def test_private_tamper(self):
         with tempfile.TemporaryDirectory() as root:
             pin=persist_private(self.inputs[0][1],root=root)
@@ -58,4 +58,38 @@ class OwnerTests(unittest.TestCase):
         self.assertFalse(body["deletion_authorized"])
         self.assertFalse(body["collector_allowed"])
         self.assertEqual(s["contents_read"],0)
+    def test_numeric_roundtrip(self):
+        body=self.inputs[0][1]
+        data=canonical(body)
+        self.assertNotEqual(canonical(json.loads(data)),data)
+        self.assertEqual(o.decode_manifest(data),body)
+    def test_invalid_pr_keys(self):
+        for key in ("01","0","-1","+1","1.0","", "1"*21, "\\u0661"):
+            with self.subTest(key=key):
+                body=dict(self.inputs[0][1],pr_heads={key:"b"*40})
+                with self.assertRaisesRegex(ValueError,"PR_HEADS"):
+                    o.decode_manifest(canonical(body))
+    def test_duplicate_pr_key(self):
+        data=canonical(self.inputs[0][1])
+        token=b'"9":"'+b'd'*40+b'"'
+        self.assertIn(token,data)
+        with self.assertRaisesRegex(ValueError,"DUPLICATE_JSON_KEY"):
+            o.decode_manifest(data.replace(token,token+b','+token,1))
+    def test_duplicate_root_key(self):
+        data=canonical(self.inputs[0][1])
+        with self.assertRaisesRegex(ValueError,"DUPLICATE_JSON_KEY"):
+            o.decode_manifest(b'{"complete":false,'+data[1:])
+    def test_noncanonical_rejected(self):
+        with self.assertRaisesRegex(ValueError,"CANONICAL"):
+            o.decode_manifest(canonical(self.inputs[0][1])+b" ")
+    def test_invalid_pr_sha(self):
+        body=dict(self.inputs[0][1],pr_heads={9:"invalid"})
+        with self.assertRaisesRegex(ValueError,"PR_HEADS"):
+            o.decode_manifest(canonical(body))
+    def test_owner_output_roundtrip(self):
+        body,s=self.run_review()
+        with tempfile.TemporaryDirectory() as root:
+            pin=persist_private(body,root=root)
+            self.assertEqual(pin,s["manifest_sha256"])
+            self.assertEqual(o.load_private(pin,root=root),body)
 if __name__=="__main__": unittest.main()
