@@ -49,7 +49,8 @@
         "market-advisory",
         "quant-research",
         "data-engineering",
-        "analytics-intelligence"
+        "analytics-intelligence",
+        "kpi-to-roi-translator"
       ]
     },
     "PLATFORM": {
@@ -939,6 +940,23 @@
         "DevSecOps",
         "Evidence-First"
       ]
+    },
+    "kpi-to-roi-translator": {
+      "domainOwner": "MARKET",
+      "escalationOwner": "CAPITAL-AI-MARKET",
+      "governanceOwner": "CAPITAL-AI-TRUST",
+      "governanceLevel": "G2",
+      "status": "DOCUMENTED",
+      "kpis": [
+        "belegte KPI-Herkunft",
+        "validierte ROI-Reportgrenzen"
+      ],
+      "frameworks": [
+        "DDD",
+        "Team Topologies",
+        "DevSecOps",
+        "Evidence-First"
+      ]
     }
   },
   "taskSkillRouting": {
@@ -1082,6 +1100,12 @@
         "north star metric",
         "activation retention",
         "onboarding events"
+      ],
+      "kpi-to-roi-translator": [
+        "kpi to roi translator",
+        "kunden monatsreport",
+        "kpi monatsreport",
+        "business impact report"
       ]
     }
   },
