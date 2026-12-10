@@ -9,19 +9,26 @@ const native=process.env.CAPITAL_AI_LEARNING_PG17_CI==='1';
 function nativeCommand(sql, database='learning_lifecycle_ci') {
   assert.ok(['learning_lifecycle_ci','learning_recovery_ci'].includes(database));
   return new Promise((resolve,reject)=>{
-    const child=spawn('psql',['-X','-qAt','-v','ON_ERROR_STOP=1'],{
+    const child=spawn('psql',['-X','-qAt','-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose'],{
       env:{PATH:process.env.PATH,PGHOST:'127.0.0.1',PGPORT:'5432',
         PGDATABASE:database,PGUSER:'postgres',
         PGPASSWORD:process.env.PGPASSWORD,PGCONNECT_TIMEOUT:'5',
         PGOPTIONS:'-c statement_timeout=15000 -c lock_timeout=10000 -c standard_conforming_strings=on'},
       stdio:['pipe','pipe','pipe']});
-    let stdout='';
+    let stdout='',diagnostic='';
     const timer=setTimeout(()=>child.kill('SIGKILL'),25000);
     child.stdout.setEncoding('utf8').on('data',s=>{stdout+=s;});
-    child.stderr.resume();
+    // Retain bounded diagnostics privately; emit only allowlisted SQLSTATE labels.
+    child.stderr.setEncoding('utf8').on('data',chunk=>{diagnostic=(diagnostic+chunk).slice(-4096);});
     child.on('error',e=>{clearTimeout(timer);reject(e);});
-    child.on('close',code=>{clearTimeout(timer);code===0?resolve(stdout.trim()):
-      reject(new Error('isolated psql failed: '+String(code)));});
+    child.on('close',code=>{
+      clearTimeout(timer);
+      if(code===0){resolve(stdout.trim());return;}
+      const state=diagnostic.match(/^ERROR:\s+([0-9A-Z]{5}):/m)?.[1];
+      const reason=code===3&&state==='25006'?'read-only transaction':
+        code===3&&state==='42501'?'permission denied':'unclassified';
+      reject(new Error('isolated psql failed: '+String(code)+' '+reason));
+    });
     child.stdin.on('error',()=>{});
     child.stdin.end(sql+'\n');
   });
