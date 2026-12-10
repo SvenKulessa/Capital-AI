@@ -1,5 +1,6 @@
 """Read-only bounded inventory of explicitly designated AcodeX export folders."""
 import argparse
+from acodex_architecture_policy import architecture_keep
 import hashlib
 import json
 import os
@@ -22,7 +23,7 @@ def require(ok, reason):
 
 def protected(name):
     lower = name.casefold()
-    return (lower.startswith('.') or any(x in lower for x in PROTECTED) or
+    return (architecture_keep(name) or lower.startswith('.') or any(x in lower for x in PROTECTED) or
             any(ord(c) < 32 or ord(c) == 127 for c in name))
 
 
