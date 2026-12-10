@@ -26,12 +26,12 @@ Das bestehende Inventar wurde um Integrationen, Skill-Lifecycle und Agenten-Eval
 
 - Das Schema `CAPITAL_AI_DOMAIN_SKILLS@1` und Legacy-Routing bleiben kompatibel.
 - Additiv: `skillGovernanceVersion`, `skillGovernance`, `domains.*.ownedSkills`.
-- **29** eindeutig verantwortete Skills; Registry ist die Single Source of Truth.
+- **30** eindeutig verantwortete Skills; Registry ist die Single Source of Truth.
 
 ## Domain Änderungen
 
 - **PRODUCT:** product-engineering, product-advisory, mobile-engineering, customer-success, accessibility-audit, accessibility-advisory, accessibility-engineering, visual-chat
-- **MARKET:** market-engineering, market-advisory, quant-research, data-engineering, analytics-intelligence
+- **MARKET:** market-engineering, market-advisory, quant-research, data-engineering, analytics-intelligence, kpi-to-roi-translator
 - **PLATFORM:** platform-engineering, platform-advisory, ai-engineering, platform-observability, integration-engineering, skill-lifecycle
 - **TRUST:** trust-engineering, trust-advisory, legal-compliance, incident-response, agent-evaluation
 - **GROWTH:** growth-engineering, growth-advisory, sales-enterprise, seo-engineering, revenue-engineering
@@ -62,6 +62,7 @@ Dreiteilige Skill-Verträge und dreizehn Pflichtabschnitte pro Skill über Valid
 | `visual-chat` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
 | `analytics-intelligence` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
 | `data-engineering` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
+| `kpi-to-roi-translator` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
 | `market-advisory` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
 | `market-engineering` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
 | `quant-research` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
