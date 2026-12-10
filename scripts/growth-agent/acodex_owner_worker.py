@@ -148,11 +148,27 @@ def run_readonly(pr, home, *, seo=False):
             "cycleStatus": "READ_ONLY_COMPLETE", "providerMutation": False}
 
 
+def inspect_cap146(expected_head, expected_main, home):
+    """Explicit foreground inspection; no scheduler, state writes or merge."""
+    from cap146_host import ProfileSourceReader, inspect_host
+    from provider_adapters import SafeHTTP
+    if sys.prefix == sys.base_prefix:
+        raise ValueError("EXISTING_VENV_REQUIRED_NO_INSTALL_PERFORMED")
+    if inspect_worker(STATE)["status"] != "LOCAL_PERMISSIONS_VERIFIED":
+        raise ValueError("WORKER_STATE_NOT_PREPARED")
+    verify_checkout(expected_head)
+    env = owner_environment(home)
+    reader = ProfileSourceReader(SafeHTTP(github_token=env["GITHUB_TOKEN"]))
+    return inspect_host(ROOT, reader=reader, expected_main=expected_main,
+                        expected_head=expected_head, verify_checkout=verify_checkout)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--expected-head", required=True)
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument("--prepare", action="store_true")
+    actions.add_argument("--inspect-cap146", metavar="EXPECTED_MAIN_SHA")
     actions.add_argument("--run-readonly", type=int, metavar="PR")
     actions.add_argument("--run-seo-readback", type=int, metavar="MERGED_PR")
     args = parser.parse_args()
@@ -160,7 +176,9 @@ def main():
         verify_checkout(args.expected_head)
         if args.prepare:
             prepare_state()
-        if args.run_readonly is not None:
+        if args.inspect_cap146 is not None:
+            result = inspect_cap146(args.expected_head, args.inspect_cap146, Path.home())
+        elif args.run_readonly is not None:
             result = run_readonly(args.run_readonly, Path.home())
         elif args.run_seo_readback is not None:
             result = run_readonly(args.run_seo_readback, Path.home(), seo=True)
