@@ -45,6 +45,18 @@ class ControllerRoundtripTests(unittest.TestCase):
         self.assertEqual(calls,["RELEASE_GUARD"])
         with self.assertRaises(ValueError): r.execute_once(self.device,j,operation=lambda _:self.fail("replay"))
         with self.assertRaises(ValueError): c.accept(self.controller,self.base,j["job_id"],signed,now=104)
+    def test_signed_langgraph_roundtrip(self):
+        self.policy["operations"].append(r.LANGGRAPH_READONLY)
+        env = c.issue(self.controller, self.base, r.LANGGRAPH_READONLY, now=100)
+        job = r.admit(env, self.policy, self.owner_pub, self.device, now=101)
+        receipt = r.execute_once(self.device, job, operation=lambda _: ("VERIFIED", 0))
+        signed = r.sign_receipt(receipt, job, self.device/"device-signing.pem", self.device, now=102)
+        result = c.accept(self.controller, self.base, job["job_id"], signed, now=103)
+        self.assertEqual(result["result"]["receipt"]["operation"], r.LANGGRAPH_READONLY)
+        self.assertEqual(result["runtime_attestation"], "NOT_PROVEN")
+        with self.assertRaises(ValueError):
+            c.accept(self.controller, self.base, job["job_id"], signed, now=104)
+
     def test_invalid_job_and_return(self):
         with self.assertRaises(ValueError): c.issue(self.controller,"b"*40,"RELEASE_GUARD",now=100)
         with self.assertRaises(ValueError): c.issue(self.controller,self.base,"SHELL",now=100)

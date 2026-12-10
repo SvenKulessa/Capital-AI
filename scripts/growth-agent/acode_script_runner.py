@@ -23,7 +23,8 @@ REPO = "SvenKulessa/Capital-AI"
 ROOT = Path("/var/lib/acodex-security/script-runner-v1")
 V3 = Path("/public/CAPITAL-AI-ACODE-CHATGPT-EXCHANGE/shared/2026-11-28_PLATFORM_CHATGPT_ACODE_STARTUP_INTEGRATION_v3.py")
 V3_PIN = "7b741500231d0d7ae9efa57d313ae9b8188823f131887fddcc095f180bf45d33"
-OPS = frozenset(("RELEASE_GUARD", "RELEASE_CHECK"))
+LANGGRAPH_READONLY = "LANGGRAPH_READONLY_OPERATION"
+OPS = frozenset(("RELEASE_GUARD", "RELEASE_CHECK", LANGGRAPH_READONLY))
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 SHA = re.compile(r"[a-f0-9]{40}\Z")
 ID = re.compile(r"[A-Za-z0-9_-]{16,64}\Z")
@@ -137,7 +138,7 @@ def extract_payload(raw):
     return values[0]
 
 def run_operation(operation):
-    require(operation in OPS, "OPERATION_DENIED")
+    require(operation in ("RELEASE_GUARD", "RELEASE_CHECK"), "OPERATION_DENIED")
     # Reuse exact V3 bytes. No generated commands, user flags, installation or profile mutations.
     payload=extract_payload(read_file(V3,private=False,limit=131072))
     args=["/usr/bin/python3","-I","-B","-c",payload]
@@ -162,6 +163,49 @@ def write_new(path, obj):
     try: os.fsync(fd)
     finally: os.close(fd)
 
+def run_langgraph_readonly(root, job):
+    """Owner-provisioned fixed PR target; no job-supplied path, flags or token.
+
+    The reviewed checkout and existing venv are deployment prerequisites.
+    The existing Owner Worker verifies repository, source and owner credentials.
+    """
+    require(job.get("operation") == LANGGRAPH_READONLY, "OPERATION_DENIED")
+    secure_root(root)
+    target = decode(read_file(root / "langgraph-readonly.json"))
+    require(shape(target, ["base_sha", "pr"]) and
+            target["base_sha"] == job["base_sha"] and
+            type(target["pr"]) is int and 1 <= target["pr"] <= 999999,
+            "LANGGRAPH_TARGET_DENIED")
+    require(sys.prefix != sys.base_prefix, "EXISTING_VENV_REQUIRED")
+    require(job["issued_at"] <= int(time.time()) < job["expires_at"],
+            "JOB_EXPIRED_OR_FUTURE")
+    checkout = Path(__file__).resolve().parents[2]
+    worker = checkout / "scripts/growth-agent/acodex_owner_worker.py"
+    require(worker.is_file() and not worker.is_symlink(), "OWNER_WORKER_MISSING")
+    # HOME is taken from the OS account, never the job or inherited HOME.
+    import pwd
+    home = pwd.getpwuid(os.geteuid()).pw_dir
+    require(Path(home).is_absolute(), "OWNER_HOME_NOT_PROVEN")
+    env = {**SAFE_ENV, "HOME": home, "GIT_CONFIG_NOSYSTEM": "1",
+           "GIT_CONFIG_GLOBAL": os.devnull, "GH_PROMPT_DISABLED": "1",
+           "LANGSMITH_TRACING": "false", "LANGCHAIN_TRACING_V2": "false"}
+    args = [sys.executable, "-E", "-s", "-B", str(worker),
+            "--expected-head", job["base_sha"], "--run-readonly", str(target["pr"])]
+    result = subprocess.run(args, cwd=checkout, env=env, stdin=subprocess.DEVNULL,
+                            capture_output=True, timeout=130, close_fds=True)
+    require(result.returncode == 0 and len(result.stdout) <= MAX,
+            "OWNER_WORKER_NOT_PROVEN")
+    value = decode(result.stdout)
+    require(shape(value, ["workerId", "mode", "pr", "cycleStatus", "providerMutation"])
+            and value["workerId"] == "OWNER_ENGINEERING"
+            and value["mode"] == "READ_ONLY"
+            and type(value["pr"]) is int and value["pr"] == target["pr"]
+            and value["cycleStatus"] == "READ_ONLY_COMPLETE"
+            and value["providerMutation"] is False, "OWNER_WORKER_RESULT_DENIED")
+    # A signed observation is not native runtime attestation or restart proof.
+    return "VERIFIED", 0
+
+
 def execute_once(root, j, *, operation=run_operation):
     # Claim before side effects. After crash a claim is never auto-replayed.
     require(type(j) is dict and type(j.get("job_id")) is str and ID.fullmatch(j["job_id"]) and type(j.get("operation")) is str and j["operation"] in OPS and type(j.get("base_sha")) is str and SHA.fullmatch(j["base_sha"]), "JOB_BINDING_INVALID")
@@ -172,7 +216,10 @@ def execute_once(root, j, *, operation=run_operation):
     except FileExistsError:
         raise ValueError("JOB_ALREADY_CLAIMED")
     try:
-        status,rc=operation(j["operation"])
+        if j["operation"] == LANGGRAPH_READONLY and operation is run_operation:
+            status,rc=run_langgraph_readonly(root,j)
+        else:
+            status,rc=operation(j["operation"])
         require((status,rc) in (("VERIFIED",0),("NOT_PROVEN",2),("BLOCKED",3)),"INVALID_RESULT")
     except (OSError,ValueError,TypeError,subprocess.SubprocessError):
         status,rc="BLOCKED",3

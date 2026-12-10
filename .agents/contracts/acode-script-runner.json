@@ -9,7 +9,8 @@
   "maxJobSeconds": 300,
   "operations": [
     "RELEASE_GUARD",
-    "RELEASE_CHECK"
+    "RELEASE_CHECK",
+    "LANGGRAPH_READONLY_OPERATION"
   ],
   "arbitraryShell": false,
   "inboundListener": false,
@@ -72,5 +73,18 @@
     "permissionRelaxation": false,
     "keyExport": false,
     "deviceAndControllerHostSeparation": true
+  },
+  "langgraphReadOnly": {
+    "status": "INACTIVE_OWNER_PROVISIONED",
+    "targetPolicy": "langgraph-readonly.json",
+    "targetFields": [
+      "base_sha",
+      "pr"
+    ],
+    "entrypoint": "scripts/growth-agent/acodex_owner_worker.py",
+    "existingVenvRequired": true,
+    "jobArgumentsAllowed": false,
+    "providerMutation": false,
+    "runtimeAttestation": "NOT_PROVEN"
   }
 }

@@ -110,4 +110,51 @@ class SignedRunnerTests(unittest.TestCase):
             self.assertEqual(r.consume_verified_receipt(envelope,j,b"key","pin",self.root),result)
             with self.assertRaisesRegex(ValueError,"RETURN_ALREADY_CONSUMED"): r.consume_verified_receipt(envelope,j,b"key","pin",self.root)
 
+    def test_langgraph_admission_opt_in_and_no_arguments(self):
+        job = {**self.job, "operation": r.LANGGRAPH_READONLY}
+        with self.assertRaises(ValueError):
+            self.admit(job)
+        self.policy["operations"].append(r.LANGGRAPH_READONLY)
+        self.assertEqual(self.admit(job), job)
+        for extra in ({"pr": 1163}, {"command": "echo"}, {"path": "/tmp/x"},
+                      {"base_sha": "b"*40}, {"expires_at": 149}):
+            with self.assertRaises(ValueError):
+                self.admit({**job, **extra})
+        with self.assertRaises(ValueError):
+            r.run_operation(r.LANGGRAPH_READONLY)
+
+    def test_langgraph_fixed_owner_worker_route(self):
+        from unittest.mock import patch
+        job = {**self.job, "operation": r.LANGGRAPH_READONLY}
+        target = {"base_sha": job["base_sha"], "pr": 1108}
+        value = {"workerId": "OWNER_ENGINEERING", "mode": "READ_ONLY", "pr": 1108,
+                 "cycleStatus": "READ_ONLY_COMPLETE", "providerMutation": False}
+        with patch.object(r, "secure_root"), patch.object(r, "read_file", return_value=r.canonical(target)), \
+             patch.object(r.sys, "prefix", "existing-venv"), patch.object(r.time, "time", return_value=150), \
+             patch.object(r.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, r.canonical(value), b"")) as call:
+            self.assertEqual(r.execute_once(self.root, job)["status"], "VERIFIED")
+            argv = call.call_args.args[0]
+            self.assertEqual(argv[-4:], ["--expected-head", job["base_sha"], "--run-readonly", "1108"])
+            self.assertNotIn("--merge", argv)
+            self.assertNotIn("GITHUB_TOKEN", call.call_args.kwargs["env"])
+            with self.assertRaisesRegex(ValueError, "JOB_ALREADY_CLAIMED"):
+                r.execute_once(self.root, job)
+            self.assertEqual(call.call_count, 1)
+
+    def test_langgraph_invalid_target_and_result_fail_closed(self):
+        from unittest.mock import patch
+        job = {**self.job, "operation": r.LANGGRAPH_READONLY}
+        with patch.object(r, "secure_root"), patch.object(r.sys, "prefix", "existing-venv"), \
+             patch.object(r.time, "time", return_value=150), patch.object(r.subprocess, "run") as call:
+            for target in ({"base_sha": "b"*40, "pr": 1108},
+                           {"base_sha": job["base_sha"], "pr": True},
+                           {"base_sha": job["base_sha"], "pr": 1108, "command": "x"}):
+                with patch.object(r, "read_file", return_value=r.canonical(target)), self.assertRaises(ValueError):
+                    r.run_langgraph_readonly(self.root, job)
+            call.assert_not_called()
+            with patch.object(r, "read_file", return_value=r.canonical({"base_sha": job["base_sha"], "pr": 1108})):
+                call.return_value = subprocess.CompletedProcess([], 0, b'{"providerMutation":true}', b"")
+                self.assertEqual(r.execute_once(self.root, job)["status"], "BLOCKED")
+
+
 if __name__=="__main__": unittest.main()

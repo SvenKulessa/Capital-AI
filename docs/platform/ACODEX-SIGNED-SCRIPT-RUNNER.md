@@ -37,3 +37,20 @@ The controller reads the provisioner's existing private controller key pair and 
 
 ## Private temporary storage compatibility (PRoot)
 `CAPITAL_AI_ACODE_PRIVATE_TMP@1`: the device provisioner uses its existing private security root `/var/lib/acodex-security` for a fresh 0700 temporary directory and explicit `TMPDIR`, after verifying directory ownership, absence of writable ancestors, and a create-only 0600 single-link synthetic file with matching lstat/fstat ownership. The controller uses an independently trusted host and its owner-private home. Do not relax the owner-pair check, chmod a shared directory to force acceptance, or treat a virtual environment as host isolation. The ordinary temporary directory on a PRoot device can report a different group ID even for an otherwise correct 0600 file; fail closed there, and use the verified private root rather than broadening the allowed IDs. Verify that `tempfile.gettempdir()` resolves exactly to the intended private directory before provisioning; do not fall back to shared storage. Temporary synthetic keys and files must remain local; persistent device identity is reused. No user-specific UID, key, device identifier, private transport metadata or new credential is embedded in the repository. The controller CI fixture now uses a private directory below the existing home and checks actual secure-root metadata, without mocking the ownership gate. The operation itself remains synthetic; CI is not proof of Android runtime integrity or a live transport.
+
+## Typed LangGraph read-only operation (E01)
+
+`LANGGRAPH_READONLY_OPERATION` is an additive inactive operation. Existing signed
+job and receipt shapes, device and SHA pins, expiry and create-only claims remain
+unchanged. An owner must explicitly enroll the operation in the existing device
+policy and provision a private 0600 `langgraph-readonly.json` in the same private
+runner root, containing exactly `base_sha` and an integer `pr`. The base must
+match the signed job and the reviewed checkout. Use a suitable open non-draft
+PR and the existing owner venv. The job cannot specify a PR, path, command, token
+or extra arguments. The runner invokes the existing owner worker with fixed
+read-only flags, using the existing checkpoint store and owner identity checks.
+Missing policy, wrong base, missing venv, expiry or invalid worker result blocks
+execution. The operation creates no scheduler, listener, provider permission or
+production mutation. No automatic provisioning or transport activation occurs.
+A signed success records only the bounded worker observation; native run identity,
+checkpoint restart and cross-chat proof require separate host evidence.

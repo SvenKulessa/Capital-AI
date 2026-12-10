@@ -153,7 +153,7 @@ def script_receipt_task(event):
             or not isinstance(event["job_id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,64}",event["job_id"])
             or not isinstance(event["job_digest"],str) or not re.fullmatch(r"[a-f0-9]{64}",event["job_digest"])
             or not isinstance(event["base_sha"],str) or not re.fullmatch(r"[a-f0-9]{40}",event["base_sha"])
-            or event["operation"] not in ("RELEASE_GUARD","RELEASE_CHECK")
+            or event["operation"] not in ("RELEASE_GUARD","RELEASE_CHECK","LANGGRAPH_READONLY_OPERATION")
             or type(event["exit_code"]) is not int
             or (event["status"],event["exit_code"]) not in (("VERIFIED",0),("NOT_PROVEN",2),("BLOCKED",3))
             or event["source_authentication"]!="NOT_PROVEN" or event["runtime_attestation"]!="NOT_PROVEN"
