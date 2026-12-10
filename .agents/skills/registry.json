@@ -994,7 +994,13 @@
         "gross margin",
         "pricing strategy",
         "sales velocity",
-        "pipeline coverage ratio"
+        "pipeline coverage ratio",
+        "marktchance",
+        "zahlungsbereitschaft",
+        "commercial opportunity",
+        "pricing tiers",
+        "preisuntergrenze",
+        "zero budget gtm"
       ],
       "integration-engineering": [
         "mcp adapter",
@@ -1005,7 +1011,9 @@
         "openapi",
         "webhook adapter",
         "scim provisioning",
-        "e2e integration"
+        "e2e integration",
+        "provider adapter austausch",
+        "modulares schnittstellen design"
       ],
       "skill-lifecycle": [
         "skill inventar",
@@ -1031,6 +1039,51 @@
         "fail to pass",
         "pass to pass",
         "resolved with critique"
+      ],
+      "growth-advisory": [
+        "zero budget gtm",
+        "low budget gtm",
+        "14 tage akquise",
+        "smoke test",
+        "outreach plan"
+      ],
+      "sales-enterprise": [
+        "zero budget gtm",
+        "erste testkunden",
+        "concierge mvp",
+        "discovery interview"
+      ],
+      "customer-success": [
+        "feedback loop",
+        "onboarding sequenz",
+        "aha moment"
+      ],
+      "product-advisory": [
+        "jobs to be done",
+        "jtbd",
+        "mom test",
+        "thin slice mvp",
+        "stage gate",
+        "rice priorisierung",
+        "moscow priorisierung",
+        "fake door test"
+      ],
+      "market-advisory": [
+        "marktchance",
+        "zahlungsbereitschaft",
+        "jobs to be done",
+        "smoke test"
+      ],
+      "platform-engineering": [
+        "vertical slice",
+        "modulares schnittstellen design",
+        "observability schema"
+      ],
+      "analytics-intelligence": [
+        "time to value",
+        "north star metric",
+        "activation retention",
+        "onboarding events"
       ]
     }
   },
