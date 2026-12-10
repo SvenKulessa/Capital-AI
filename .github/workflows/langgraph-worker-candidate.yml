@@ -36,6 +36,8 @@ on:
       - 'scripts/growth-agent/worker_service.py'
       - 'scripts/growth-agent/acode_script_runner.py'
       - 'scripts/growth-agent/test_acode_script_runner.py'
+      - 'scripts/growth-agent/acode_sealed_integrity.py'
+      - 'scripts/growth-agent/test_acode_script_sealed_integrity.py'
       - 'scripts/growth-agent/acode_script_controller.py'
       - 'scripts/growth-agent/test_acode_script_controller.py'
       - 'scripts/growth-agent/acode_failure_event.py'
@@ -73,7 +75,7 @@ jobs:
           set -euo pipefail
           test -x /usr/bin/openssl
           test "$(command -v openssl)" = /usr/bin/openssl
-          python3 -B -m unittest discover -s scripts/growth-agent -p 'test_acode_script_*.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts/growth-agent -p 'test_acode_script_*.py' -v
       - name: Resolve immutable BellSoft Python 3.14 glibc build/runtime digests
         id: base
         shell: bash
