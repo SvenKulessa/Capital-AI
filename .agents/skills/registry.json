@@ -1044,7 +1044,6 @@
         "zero budget gtm",
         "low budget gtm",
         "14 tage akquise",
-        "smoke test",
         "outreach plan"
       ],
       "sales-enterprise": [
@@ -1071,8 +1070,7 @@
       "market-advisory": [
         "marktchance",
         "zahlungsbereitschaft",
-        "jobs to be done",
-        "smoke test"
+        "jobs to be done"
       ],
       "platform-engineering": [
         "vertical slice",

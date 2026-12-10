@@ -736,3 +736,22 @@ test('commercial opportunity observations route through existing skills across d
   assert.equal(app.authority.permissionExpansion, false);
   assert.equal(app.solo2DomainLoop.claims.createsNewScheduler, false);
 });
+
+test('standalone technical smoke tests do not activate commercial skill routing', () => {
+  for (const task of [
+    'Führe einen Smoke-Test für /healthz nach dem Docker-Build aus.',
+    'Kein Smoke Test vorgesehen.'
+  ]) {
+    const plan = selectSkillPlan(task, {domain: 'PLATFORM', registry});
+    assert.equal(plan.primaryDomain, 'PLATFORM');
+    assert.ok(!plan.skills.includes('growth-advisory'), task);
+    assert.ok(!plan.skills.includes('market-advisory'), task);
+  }
+  const commercial = selectSkillPlan('Marktchance, Zahlungsbereitschaft und Zero Budget GTM prüfen.', {
+    domain: 'PLATFORM', registry
+  });
+  for (const skill of ['growth-advisory', 'market-advisory', 'revenue-engineering']) {
+    assert.ok(commercial.skills.includes(skill), skill);
+  }
+  assert.equal(commercial.scope, 'ADVISORY_SKILL_PLAN_NO_EXECUTION_OR_AUTHORIZATION');
+});
