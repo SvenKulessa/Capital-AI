@@ -14,7 +14,7 @@ export const SOLO2_PIPELINES = Object.freeze([
 export const SOLO2_SKILLS = Object.freeze([
   'accessibility-advisory', 'accessibility-audit', 'accessibility-engineering',
   'customer-success', 'mobile-engineering', 'product-advisory', 'product-engineering', 'visual-chat',
-  'analytics-intelligence', 'data-engineering', 'market-advisory', 'market-engineering', 'quant-research',
+  'analytics-intelligence', 'kpi-to-roi-translator', 'data-engineering', 'market-advisory', 'market-engineering', 'quant-research',
   'ai-engineering', 'platform-advisory', 'platform-engineering', 'platform-observability',
   'integration-engineering', 'skill-lifecycle',
   'incident-response', 'legal-compliance', 'trust-advisory', 'trust-engineering', 'agent-evaluation',
