@@ -11,6 +11,7 @@ on:
       - 'scripts/platform/test_acodex_architecture_collector.py'
       - 'scripts/platform/acodex_architecture_inventory.py'
       - 'scripts/platform/test_acodex_architecture_inventory.py'
+      - 'scripts/platform/test_acodex_architecture_partial.py'
       - 'scripts/platform/acodex_architecture_reference_e12.json'
       - '.github/workflows/evidence-audit-python.yml'
   workflow_dispatch:
@@ -47,3 +48,6 @@ jobs:
 
       - name: AcodeX metadata inventory synthetic tests
         run: /usr/bin/python3 -B -m unittest discover -s scripts/platform -p test_acodex_architecture_inventory.py -v
+
+      - name: AcodeX partial review negative tests
+        run: /usr/bin/python3 -B -m unittest discover -s scripts/platform -p test_acodex_architecture_partial.py -v

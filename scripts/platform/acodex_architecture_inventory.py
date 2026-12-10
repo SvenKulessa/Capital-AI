@@ -1,4 +1,5 @@
 """Metadata-only direct inventory and explicitly reviewed collector handoff."""
+import errno
 import hashlib
 import os
 import stat
@@ -15,14 +16,18 @@ def digest(body):
     return hashlib.sha256(canonical(body)).hexdigest()
 
 def inventory(scope, *, source_sha, pr_heads, allowed=SCAN_SCOPES,
-              max_entries=MAX_ENTRIES, seconds=15):
+              max_entries=MAX_ENTRIES, seconds=15, partial_review=False):
     """No file content opens, no recursion; candidate names stay private."""
+    require(type(partial_review) is bool, "PARTIAL_MODE")
     classify([], source_sha=source_sha, pr_heads=pr_heads)
     require(type(max_entries) is int and 0 < max_entries <= MAX_ENTRIES, "ENTRY_LIMIT")
     require(type(seconds) is int and 0 < seconds <= 15, "TIME_LIMIT")
     fd = open_root(scope, allowed)
     candidates = []
     counts = dict(entries=0, protected=0, unsafe=0, unknown=0, oversized=0, errors=0)
+    denied = 0
+    other_errors = 0
+    observed_bytes = 0
     deadline = time.monotonic() + seconds
     complete = True
     try:
@@ -41,9 +46,15 @@ def inventory(scope, *, source_sha, pr_heads, allowed=SCAN_SCOPES,
                     continue
                 try:
                     s = os.stat(name, dir_fd=fd, follow_symlinks=False)
-                except OSError:
+                except OSError as exc:
                     counts["errors"] += 1
+                    if exc.errno == errno.EPERM:
+                        denied += 1
+                    else:
+                        other_errors += 1
                     continue
+                if stat.S_ISREG(s.st_mode):
+                    observed_bytes += s.st_size
                 if (not stat.S_ISREG(s.st_mode) or s.st_nlink != 1
                         or s.st_uid != os.geteuid() or s.st_mode & 0o133
                         or s.st_dev != root.st_dev):
@@ -60,22 +71,32 @@ def inventory(scope, *, source_sha, pr_heads, allowed=SCAN_SCOPES,
             require(signature(os.fstat(check)) == signature(root), "ROOT_CHANGED")
         finally:
             os.close(check)
-        complete = complete and not counts["errors"] and time.monotonic() < deadline
+        bounded_complete = complete and time.monotonic() < deadline
+        complete = bounded_complete and not counts["errors"]
+        partial = partial_review and bounded_complete and denied > 0 and not other_errors
     finally:
         os.close(fd)
     candidates.sort(key=lambda x: x["name"])
-    body = dict(schema="CAPITAL_AI_ARCHITECTURE_SELECTION@1", scope=scope,
+    body = dict(schema=("CAPITAL_AI_ARCHITECTURE_PARTIAL_REVIEW@1" if partial else
+                        "CAPITAL_AI_ARCHITECTURE_SELECTION@1"), scope=scope,
                 source_sha=source_sha, pr_heads=dict(pr_heads), complete=complete,
-                candidates=candidates if complete else [], authority_granted=False)
-    summary = dict(counts=counts, complete=complete, candidate_count=len(body["candidates"]),
+                candidates=candidates if complete or partial else [], authority_granted=False)
+    if partial:
+        body.update(mode="PARTIAL_REVIEW_ONLY", excluded_eperm=denied,
+                    collector_allowed=False, deletion_authorized=False)
+    summary = dict(counts=counts, complete=complete, partial_review_only=partial,
+                   excluded_eperm=denied, other_errors=other_errors,
+                   observed_regular_bytes=observed_bytes,
+                   candidate_count=len(body["candidates"]),
                    candidate_bytes=sum(x["size"] for x in body["candidates"]),
                    selection_sha256=digest(body), contents_read=0, activation="HOLD",
                    files_deleted=0, files_moved=0)
     return body, summary
 
-def inventory_private(scope, *, source_sha, pr_heads):
-    body, summary = inventory(scope, source_sha=source_sha, pr_heads=pr_heads)
-    require(body["complete"], "INCOMPLETE")
+def inventory_private(scope, *, source_sha, pr_heads, partial_review=False):
+    body, summary = inventory(scope, source_sha=source_sha, pr_heads=pr_heads,
+                              partial_review=partial_review)
+    require(body["complete"] or summary["partial_review_only"], "INCOMPLETE")
     require(persist_private(body) == summary["selection_sha256"], "SELECTION_HASH")
     return summary
 
