@@ -100,7 +100,9 @@ jobs:
         run: |
           set -euo pipefail
           docker build --file Dockerfile.security --tag capital-ai-security .
-          test "$(docker run --rm capital-ai-security --version | sed -n 's/^Version: //p' | head -n1)" = "0.76.2"
+          expected_trivy_version="$(sed -nE 's/^FROM aquasec\/trivy:([0-9]+\.[0-9]+\.[0-9]+)@sha256:[a-f0-9]{64}$/\1/p' Dockerfile.security)"
+          test -n "$expected_trivy_version"
+          test "$(docker run --rm capital-ai-security --version | sed -n 's/^Version: //p' | head -n1)" = "$expected_trivy_version"
           mkdir -p provider-bridge-evidence "$RUNNER_TEMP/trivy-cache"
           chmod a+rwx "$RUNNER_TEMP/trivy-cache"
 
@@ -265,7 +267,9 @@ jobs:
           set -euo pipefail
           docker save "capital-ai-intelligence-candidate:$GITHUB_SHA" --output /tmp/rusti-intelligence.tar
           chmod 0644 /tmp/rusti-intelligence.tar
+          trivy_image="$(sed -nE 's/^FROM (aquasec\/trivy:[0-9]+\.[0-9]+\.[0-9]+@sha256:[a-f0-9]{64})$/\1/p' Dockerfile.security)"
+          [[ "$trivy_image" =~ ^aquasec/trivy:[0-9]+\.[0-9]+\.[0-9]+@sha256:[a-f0-9]{64}$ ]]
           docker run --rm -v /tmp/rusti-intelligence.tar:/candidate.tar:ro \
-            aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+            "$trivy_image" \
             image --input /candidate.tar --scanners vuln,secret --ignorefile /dev/null \
             --severity HIGH,CRITICAL --exit-code 1 --no-progress
