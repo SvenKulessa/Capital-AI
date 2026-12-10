@@ -14,7 +14,7 @@
 | PRODUCT | `visual-chat` | CAPITAL-AI-PRODUCT | belegte Darstellungen; zugängliche Textalternativen | DOCUMENTED | G2 |
 | MARKET | `analytics-intelligence` | CAPITAL-AI-MARKET | metrische Definitionsabdeckung; nachgewiesene Datenqualität | DOCUMENTED | G2 |
 | MARKET | `data-engineering` | CAPITAL-AI-MARKET | Datenqualitätsfehler; Lineage-Abdeckung | DOCUMENTED | G2 |
-| MARKET | `kpi-to-roi-translator` | CAPITAL-AI-MARKET | belegte KPI-Herkunft; validierte ROI-Reportgrenzen | DOCUMENTED |
+| MARKET | `kpi-to-roi-translator` | CAPITAL-AI-MARKET | belegte KPI-Herkunft; validierte ROI-Reportgrenzen | DOCUMENTED | G2 |
 | MARKET | `market-advisory` | CAPITAL-AI-MARKET | validierte FinTech-Annahmen; bewertete Provider-Lizenzrisiken | DOCUMENTED | G2 |
 | MARKET | `market-engineering` | CAPITAL-AI-MARKET | Scoring-Contract-Regressionen; Daten-Provenance-Quote | DOCUMENTED | G2 |
 | MARKET | `quant-research` | CAPITAL-AI-MARKET | Out-of-sample-Qualität; Backtest-Bias-Findings | DOCUMENTED | G2 |
