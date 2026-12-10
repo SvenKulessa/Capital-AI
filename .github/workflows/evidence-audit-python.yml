@@ -7,6 +7,8 @@ on:
       - 'scripts/platform/test_acodex_secure_cleaner.py'
       - 'scripts/platform/acodex_architecture_classifier.py'
       - 'scripts/platform/test_acodex_architecture_classifier.py'
+      - 'scripts/platform/acodex_architecture_collector.py'
+      - 'scripts/platform/test_acodex_architecture_collector.py'
       - '.github/workflows/evidence-audit-python.yml'
   workflow_dispatch:
 permissions:
@@ -36,3 +38,6 @@ jobs:
 
       - name: AcodeX private classifier synthetic tests
         run: /usr/bin/python3 -B -m unittest discover -s scripts/platform -p test_acodex_architecture_classifier.py -v
+
+      - name: AcodeX bounded collector synthetic tests
+        run: /usr/bin/python3 -B -m unittest discover -s scripts/platform -p test_acodex_architecture_collector.py -v
