@@ -36,5 +36,12 @@ test('owner mount and browser-only import preserve branding and no transport',()
  assert.ok(dashboard.indexOf('if(!owner)return null;')<dashboard.indexOf('<ExecutionTelemetryDashboard />'));
  assert.match(component,/Object.entries\(BRAND_COLORS\)/);
  assert.match(component,/parseExecutionSnapshot\(await file.text\(\)\)/);
- assert.doesNotMatch(component,/fetch\(|localStorage|sessionStorage|dangerouslySetInnerHTML/);
+ assert.doesNotMatch(component,/localStorage|sessionStorage|dangerouslySetInnerHTML/);
+ assert.equal((component.match(/fetch\(/g)||[]).length,1);
+ assert.match(component,/fetch\('\/api\/profile\/evidence-dashboard-readback\/ba-telemetry'/);
+ assert.match(component,/credentials:'same-origin',cache:'no-store',redirect:'error'/);
+ assert.match(component,/useState\(false\)/);
+ assert.match(component,/if\(!syncEnabled\)return/);
+ assert.match(component,/bytes>MAX_BYTES/);
+ assert.match(component,/pending.current\?\.abort\(\)/);
 });

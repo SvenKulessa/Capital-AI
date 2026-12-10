@@ -22,6 +22,14 @@ on:
         description: Geprüftes Image als nicht deploybaren GHCR-Kandidaten veröffentlichen (nur Main)
         type: boolean
         default: false
+      publish_rusti_v2:
+        description: Separaten privaten Rusti-v2-Kandidaten veröffentlichen (nur Main, keine Installation)
+        type: boolean
+        default: false
+      rusti_admission_ref:
+        description: Referenz der belegten Owner-Kostenfreigabe für Rusti v2
+        type: string
+        default: ''
       verify_production_handoff:
         description: Nach Kandidaten-Publish Main-Schutz, Render-Digest und Runtime-Identität fail-closed verifizieren
         type: boolean
@@ -30,10 +38,11 @@ permissions:
   contents: read
   pull-requests: read # read PR filenames for fail-closed scope selection
 concurrency:
-  group: docker-security-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'release' || 'validation' }}
+  group: docker-security-${{ github.event_name == 'workflow_dispatch' && 'release' || github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   validate:
+    if: github.event_name != 'workflow_dispatch' || !inputs.publish_rusti_v2
     name: Docker Security Gate
     runs-on: ubuntu-26.04
     timeout-minutes: 25
@@ -870,3 +879,203 @@ jobs:
           path: security-reports/*.json
           if-no-files-found: warn
           retention-days: 14
+
+  # Rusti release remains dormant on PR/push/schedule and cannot publish the main product.
+  validate_rusti_v2:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_rusti_v2
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      image_id: ${{ steps.identity.outputs.image_id }}
+      archive_sha: ${{ steps.identity.outputs.archive_sha }}
+      artifact_digest: ${{ steps.archive.outputs.artifact-digest }}
+    steps:
+      - name: Reject conflicting or non-Main release selection
+        env:
+          MAIN_PUBLISH: ${{ inputs.publish_candidate }}
+          MAIN_HANDOFF: ${{ inputs.verify_production_handoff }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SvenKulessa/Capital-AI
+          test "$GITHUB_REF" = refs/heads/main
+          test "$MAIN_PUBLISH" = false
+          test "$MAIN_HANDOFF" = false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Confirm exact Main, existing private package and rights before build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADMISSION_REF: ${{ inputs.rusti_admission_ref }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/SvenKulessa/Capital-AI/branches/main --jq .commit.sha)" = "$GITHUB_SHA"
+          gh api users/SvenKulessa/packages/container/capital-ai-rusti-v2 > "$RUNNER_TEMP/rusti-package.json"
+          node scripts/assert-rusti-v2-publication-rights.mjs docs/security/evidence/rusti-v2-publication-review.json "$GITHUB_SHA" "$RUNNER_TEMP/rusti-package.json" "$ADMISSION_REF"
+      - name: Reuse locked Rust tools and security scanner
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.0 --profile minimal --component clippy
+          rustup override set 1.100.0
+          cargo install cargo-audit --version 0.22.2 --locked
+          cargo install cargo-deny --version 0.20.2 --locked
+          docker build -f Dockerfile.security -t capital-ai-security .
+      - name: Build once, test, scan and retain the same artifact
+        env:
+          RUSTI_RETAIN_IMAGE: '1'
+        run: |
+          node scripts/test-rusti-v2-publication-rights.mjs
+          bash scripts/rusti-v2-candidate-ci.sh
+      - name: Bind exact archive and image config
+        id: identity
+        run: |
+          set -euo pipefail
+          out=rusti-http-evidence/v2
+          sha256sum -c "$out/image.tar.sha256"
+          image_id=$(node scripts/docker-archive-config.mjs "$out/image.tar")
+          test "$image_id" = "$(cat "$out/image-id.txt")"
+          echo "image_id=$image_id" >> "$GITHUB_OUTPUT"
+          echo "archive_sha=$(sha256sum "$out/image.tar" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: archive
+        with:
+          name: rusti-v2-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            rusti-http-evidence/v2/image.tar
+            rusti-http-evidence/v2/image-id.txt
+            rusti-http-evidence/v2/sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish_rusti_v2:
+    needs: validate_rusti_v2
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_rusti_v2 && !inputs.publish_candidate && !inputs.verify_production_handoff && github.ref == 'refs/heads/main' && github.repository == 'SvenKulessa/Capital-AI'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE_REPOSITORY: ghcr.io/svenkulessa/capital-ai-rusti-v2
+      EXPECTED_IMAGE_ID: ${{ needs.validate_rusti_v2.outputs.image_id }}
+      EXPECTED_ARCHIVE_SHA: ${{ needs.validate_rusti_v2.outputs.archive_sha }}
+      ARTIFACT_DIGEST: ${{ needs.validate_rusti_v2.outputs.artifact_digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Recheck rights, current Main and existing private package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADMISSION_REF: ${{ inputs.rusti_admission_ref }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/SvenKulessa/Capital-AI/branches/main --jq .commit.sha)" = "$GITHUB_SHA"
+          gh api users/SvenKulessa/packages/container/capital-ai-rusti-v2 > "$RUNNER_TEMP/rusti-package.json"
+          node scripts/assert-rusti-v2-publication-rights.mjs docs/security/evidence/rusti-v2-publication-review.json "$GITHUB_SHA" "$RUNNER_TEMP/rusti-package.json" "$ADMISSION_REF"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: rusti-v2-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: candidate
+          digest-mismatch: error
+      - name: Load only the validated artifact (no app rebuild)
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_ARCHIVE_SHA" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$EXPECTED_IMAGE_ID" =~ ^sha256:[a-f0-9]{64}$ ]]
+          test "$(sha256sum candidate/image.tar | cut -d ' ' -f1)" = "$EXPECTED_ARCHIVE_SHA"
+          test "$(node scripts/docker-archive-config.mjs candidate/image.tar)" = "$EXPECTED_IMAGE_ID"
+          test "$(cat candidate/image-id.txt)" = "$EXPECTED_IMAGE_ID"
+          docker load -i candidate/image.tar
+          docker save "capital-ai-rusti-v2:$GITHUB_SHA" -o candidate/loaded.tar
+          test "$(node scripts/docker-archive-config.mjs candidate/loaded.tar)" = "$EXPECTED_IMAGE_ID"
+          rm candidate/loaded.tar candidate/image.tar
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "capital-ai-rusti-v2:$GITHUB_SHA")" = linux/amd64
+          docker build -f Dockerfile.security -t capital-ai-security .
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Push only Rusti subject and verify raw registry identity
+        id: registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADMISSION_REF: ${{ inputs.rusti_admission_ref }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/SvenKulessa/Capital-AI/branches/main --jq .commit.sha)" = "$GITHUB_SHA"
+          gh api users/SvenKulessa/packages/container/capital-ai-rusti-v2 > "$RUNNER_TEMP/rusti-package.json"
+          node scripts/assert-rusti-v2-publication-rights.mjs docs/security/evidence/rusti-v2-publication-review.json "$GITHUB_SHA" "$RUNNER_TEMP/rusti-package.json" "$ADMISSION_REF"
+          tag="$IMAGE_REPOSITORY:candidate-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker tag "capital-ai-rusti-v2:$GITHUB_SHA" "$tag"
+          docker push "$tag"
+          digest=$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          image="$IMAGE_REPOSITORY@$digest"
+          mkdir -p rusti-release-evidence
+          out=rusti-release-evidence
+          docker buildx imagetools inspect "$image" --raw | perl -pe 'chomp if eof' > "$out/manifest.json"
+          node scripts/registry-manifest-evidence.mjs "$out/manifest.json" "$digest" > "$out/selection.json"
+          platform=$(jq -er '.platformManifestDigest' "$out/selection.json")
+          if [[ "$platform" == "$digest" ]]; then cp "$out/manifest.json" "$out/platform.json"; else
+            docker buildx imagetools inspect "$IMAGE_REPOSITORY@$platform" --raw | perl -pe 'chomp if eof' > "$out/platform.json"
+            test "sha256:$(sha256sum "$out/platform.json" | cut -d ' ' -f1)" = "$platform"
+          fi
+          test "$(jq -er '.config.digest' "$out/platform.json")" = "$EXPECTED_IMAGE_ID"
+          docker pull "$image"
+          echo "image_ref=$image" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Scan the pulled immutable image and generate SBOM
+        env:
+          IMAGE_REF: ${{ steps.registry.outputs.image_ref }}
+        run: |
+          set -euo pipefail
+          out=rusti-release-evidence
+          docker save "$IMAGE_REF" -o "$out/image.tar"
+          trap 'rm -f "$out/image.tar"' EXIT
+          test "$(node scripts/docker-archive-config.mjs "$out/image.tar")" = "$EXPECTED_IMAGE_ID"
+          chmod a+r "$out/image.tar"
+          docker run --rm -v "$PWD/$out:/reports:ro" capital-ai-security image --input /reports/image.tar --ignorefile /dev/null --scanners vuln,secret --list-all-pkgs --exit-code 0 --format json > "$out/trivy.json"
+          jq -e 'any(.Results[]; .Type=="cargo" and (.Target|endswith("Cargo.lock")) and (.Packages|length)>0)' "$out/trivy.json"
+          test "$(jq -er '.Metadata.ImageID' "$out/trivy.json")" = "$EXPECTED_IMAGE_ID"
+          node scripts/summarize-trivy.mjs "$out/trivy.json" --gate
+          docker run --rm -v "$PWD/$out:/reports:ro" capital-ai-security image --input /reports/image.tar --ignorefile /dev/null --scanners vuln --format cyclonedx > "$out/sbom.cdx.json"
+          jq -e '.bomFormat=="CycloneDX" and (.components|length)>0' "$out/sbom.cdx.json"
+      - name: Attest Rusti provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/svenkulessa/capital-ai-rusti-v2
+          subject-digest: ${{ steps.registry.outputs.digest }}
+          push-to-registry: true
+      - name: Attest Rusti SBOM for same subject
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/svenkulessa/capital-ai-rusti-v2
+          subject-digest: ${{ steps.registry.outputs.digest }}
+          sbom-path: rusti-release-evidence/sbom.cdx.json
+          push-to-registry: true
+      - name: Verify both attestations without deploying
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_REF: ${{ steps.registry.outputs.image_ref }}
+        run: |
+          set -euo pipefail
+          args=(--repo SvenKulessa/Capital-AI --signer-workflow SvenKulessa/Capital-AI/.github/workflows/build-security.yml --source-digest "$GITHUB_SHA" --source-ref refs/heads/main --deny-self-hosted-runners --format json)
+          gh attestation verify "oci://$IMAGE_REF" "${args[@]}" > rusti-release-evidence/provenance-verification.json
+          gh attestation verify "oci://$IMAGE_REF" "${args[@]}" --predicate-type https://cyclonedx.org/bom > rusti-release-evidence/sbom-verification.json
+          test "$(gh api repos/SvenKulessa/Capital-AI/branches/main --jq .commit.sha)" = "$GITHUB_SHA"
+          jq -n --arg sha "$GITHUB_SHA" --arg image "$IMAGE_REF" --arg config "$EXPECTED_IMAGE_ID" --arg archive "$ARTIFACT_DIGEST" '{schema:"CAPITAL_AI_RUSTI_V2_RELEASE@1",status:"ATTESTED_CANDIDATE",deployEligible:false,sourceSha:$sha,imageRef:$image,configDigest:$config,artifactDigest:$archive}' > rusti-release-evidence/candidate.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success()
+        with:
+          name: rusti-v2-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: rusti-release-evidence/*.json
+          if-no-files-found: error
+          retention-days: 7
