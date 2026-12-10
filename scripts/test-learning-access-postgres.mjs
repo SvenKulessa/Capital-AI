@@ -15,13 +15,13 @@ function nativeCommand(sql, database='learning_lifecycle_ci') {
         PGPASSWORD:process.env.PGPASSWORD,PGCONNECT_TIMEOUT:'5',
         PGOPTIONS:'-c statement_timeout=15000 -c lock_timeout=10000 -c standard_conforming_strings=on'},
       stdio:['pipe','pipe','pipe']});
-    let stdout='',stderr='';
+    let stdout='';
     const timer=setTimeout(()=>child.kill('SIGKILL'),25000);
     child.stdout.setEncoding('utf8').on('data',s=>{stdout+=s;});
-    child.stderr.setEncoding('utf8').on('data',s=>{stderr+=s;});
+    child.stderr.resume();
     child.on('error',e=>{clearTimeout(timer);reject(e);});
     child.on('close',code=>{clearTimeout(timer);code===0?resolve(stdout.trim()):
-      reject(new Error('isolated psql failed: '+String(code)+' '+stderr.slice(0,600)));});
+      reject(new Error('isolated psql failed: '+String(code)));});
     child.stdin.on('error',()=>{});
     child.stdin.end(sql+'\n');
   });
@@ -44,7 +44,7 @@ if(native){
   assert.equal(process.env.PGPORT,'5432');
   assert.equal(process.env.PGUSER,'postgres');
   assert.equal(process.env.PGDATABASE,'learning_lifecycle_ci');
-  assert.ok(process.env.PGPASSWORD==='ci-synthetic-only','Requires disposable CI credentials');
+  assert.ok(/^[a-f0-9]{64}$/.test(process.env.PGPASSWORD??''),'Requires ephemeral CI credentials');
   assert.equal(await nativeCommand("select current_database() || ':' || (current_setting('server_version_num')::int/10000);"),'learning_lifecycle_ci:17');
   assert.equal(await nativeCommand("select count(*) from pg_roles where rolname in ('anon','authenticated','service_role');"),'3');
   assert.equal(await nativeCommand("select count(*) from pg_namespace where nspname in ('auth','private');"),'0');
@@ -238,7 +238,7 @@ if(native){
   assert.match(container??'',/^[a-f0-9]{64}$/,'Expected existing CI service container ID');
   function pgFixtureTool(tool,args,input='') {
     assert.ok(['pg_dump','psql','sh'].includes(tool));
-    const toolArgs=tool==='sh'?['-s']:['--host=/var/run/postgresql','--username=postgres','--no-password',...args];
+    const toolArgs=tool==='sh'?['-s']:['--host=/var/run/postgresql','--username=postgres','-w',...args];
     return new Promise((resolve,reject)=>{
       const child=spawn('docker',['exec','--user','postgres','-i',container,tool,...toolArgs],{
         env:{PATH:process.env.PATH},stdio:['pipe','pipe','pipe']});
