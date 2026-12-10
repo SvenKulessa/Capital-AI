@@ -71,3 +71,16 @@ test('diagnosis workflow has no Actions write permission or rerun API call',asyn
   assert.doesNotMatch(workflow,/actions: write|\/rerun["\s]/);
   assert.match(workflow,/"\$rerun" == false/);
 });
+
+test('workflow reads the exact failed attempt and revalidates the head before commenting',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const workflow=readFileSync(new URL('../../.github/workflows/auto-loop-gate-diagnosis.yml',import.meta.url),'utf8');
+  assert.match(workflow,/\/attempts\/\$RUN_ATTEMPT\/jobs\?/);
+  assert.doesNotMatch(workflow,/filter=latest/);
+  assert.match(workflow,/--paginate --slurp/);
+  const publish=workflow.split('name: Publish bounded diagnosis to PR')[1];
+  assert.ok(publish.indexOf('gh api "repos/$GH_REPOSITORY/pulls/$PR_NUMBER"') < publish.indexOf('gh pr comment'));
+  assert.match(publish,/\.state == "open" and \.head\.sha == \$head/);
+  assert.match(publish,/Evaluated HEAD/);
+  assert.match(publish,/Run attempt/);
+});

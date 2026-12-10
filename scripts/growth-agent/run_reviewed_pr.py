@@ -14,6 +14,7 @@ import stat
 from dataclasses import dataclass, replace
 
 from auto_loop import Authority, execute_durable
+from ba_runtime_binding import execute_with_telemetry
 from provider_adapters import GitHubRenderActions, SafeHTTP, TrustedAssessment, sha, REPO
 from continuous_pr_supervisor import Candidate
 from worker_readiness import inspect_worker
@@ -209,10 +210,75 @@ def execute_reviewed_candidate(candidate, *, http, host_binding, authority_reade
                                   candidate.head_sha, merge=True)
         # Narrow this cycle to merge; no deployment action or second scheduler.
         authority = replace(authority, observe_existing_deploy=False)
-        return execute_durable(guarded, authority, task,
-                               str(_PRIVATE_ROOT / "checkpoints" / (task + ".sqlite3")))
+        return execute_with_telemetry(execute_durable, guarded, authority, task,
+                                      str(_PRIVATE_ROOT / "checkpoints" / (task + ".sqlite3")))
     except Exception:
         return denied
+
+
+class SeoReadbackActions:
+    """Read-only action for an exact, already merged PR; no merge capability."""
+    def __init__(self, http, pr_number, head_sha, merge_sha, reader):
+        self.http, self.pr_number, self.head_sha, self.merge_sha = http, pr_number, head_sha, merge_sha
+        self.reader = reader
+
+    def analyze(self, state):
+        pr = self.http.github(f"/pulls/{self.pr_number}")
+        ok = (pr.get("number") == self.pr_number and pr.get("merged") is True
+              and pr.get("base", {}).get("ref") == "main"
+              and pr.get("head", {}).get("repo", {}).get("full_name") == REPO
+              and pr.get("head", {}).get("sha") == self.head_sha
+              and pr.get("merge_commit_sha") == self.merge_sha)
+        return {"ok": ok}
+
+    def evidence(self, state):
+        if not self.analyze(state)["ok"]:
+            return {"failure_class":"PERMISSION_STOP"}
+        from seo_autopilot import project_seo_phases
+        # Readback only: never infer a verified deployment from a CLI SHA.
+        report = self.reader()
+        if not self.analyze(state)["ok"]:
+            return {"failure_class":"PERMISSION_STOP"}
+        return {"seo_readback": project_seo_phases(report, self.merge_sha)}
+
+
+def run_seo_readback(http, pr_number, task_id, *, reader):
+    """Reuse the existing durable store; distinct mode prevents merge replay."""
+    if inspect_worker(_PRIVATE_ROOT)["status"] != "LOCAL_PERMISSIONS_VERIFIED":
+        raise ValueError("private worker state not verified")
+    pr = http.github(f"/pulls/{pr_number}")
+    head, merged = pr.get("head", {}).get("sha"), pr.get("merge_commit_sha")
+    if pr.get("merged") is not True or not sha(merged) or not sha(head):
+        raise ValueError("merged PR identity required")
+    if not callable(reader):
+        raise ValueError("trusted reader required")
+    # Hash the task label with the merge SHA as well as immutable PR head.
+    label = "seo-readback:" + hashlib.sha256((task_id + ":" + merged).encode()).hexdigest()
+    task = checkpoint_task_id(label, pr_number, head, merge=False)
+    actions = SeoReadbackActions(http, pr_number, head, merged, reader)
+    if not actions.analyze({})["ok"]:
+        raise ValueError("PR identity mismatch")
+    result = execute_durable(actions, Authority(read_only=True), task,
+                             str(_PRIVATE_ROOT / "checkpoints" / (task + ".sqlite3")))
+    return {"status":result.get("status"),"seo_phases":result.get("seo_phases",{}),
+            "checkpoint":task,"merge_sha":merged}
+
+
+def public_seo_reader():
+    """Fixed anonymous reader; do not inherit owner/provider credentials."""
+    import subprocess
+    root = Path(__file__).resolve().parents[2]
+    env = {"PATH":"/usr/local/bin:/usr/bin:/bin","LC_ALL":"C",
+           "LANGSMITH_TRACING":"false","LANGCHAIN_TRACING_V2":"false"}
+    try:
+        result = subprocess.run(["node","--experimental-strip-types","scripts/seo-production-readback.mjs","--markdown"],
+                                cwd=root,env=env,stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=600,check=False)
+        if result.returncode not in (0,1) or len(result.stdout)>1048576:
+            return {}
+        value = json.loads(result.stdout)
+        return value if isinstance(value,dict) else {}
+    except (OSError,ValueError,subprocess.TimeoutExpired):
+        return {}
 
 
 def main(*, improvement_observer=None):
@@ -222,8 +288,11 @@ def main(*, improvement_observer=None):
     # Fixed, administrator-owned worker state directory; no CLI path injection.
     private_root = _PRIVATE_ROOT
     parser.add_argument("--merge", action="store_true")
+    parser.add_argument("--seo-readback", action="store_true")
     parser.add_argument("--observe-existing-deploy", action="store_true")
     args = parser.parse_args()
+    if args.merge:
+        parser.error("Authenticated host execution required; use execute_reviewed_candidate")
     if args.observe_existing_deploy and not args.merge:
         parser.error("deployment observation requires a merged PR")
     token = os.environ.get("GITHUB_TOKEN", "")
@@ -231,6 +300,12 @@ def main(*, improvement_observer=None):
         parser.error("GITHUB_TOKEN not configured in trusted worker")
     assessment = TrustedAssessment()
     http = SafeHTTP(github_token=token, render_token=os.environ.get("RENDER_API_KEY", ""))
+    if args.seo_readback:
+        result = run_seo_readback(http, args.pr, args.task_id, reader=public_seo_reader)
+        print(json.dumps(result, sort_keys=True))
+        if result["status"] != "READ_ONLY_COMPLETE":
+            raise SystemExit(2)
+        return
     pr = http.github(f"/pulls/{args.pr}")
     record = None
     if args.merge:

@@ -30,6 +30,13 @@ on:
       - 'server/auth.test.mjs'
       - 'shared/hub-routes.mjs'
       - 'scripts/product-accessibility-browser.mjs'
+      - 'scripts/qa/vocabulary-session-browser.mjs'
+      - 'src/features/account/PrivateDashboardPage.tsx'
+      - 'src/features/account/privateNoteCardModel.ts'
+      - 'src/features/account/NotesConflictPanel.tsx'
+      - 'src/components/VocabularyFlashcards.tsx'
+      - 'server/vocabulary-game.mjs'
+      - 'server/vocabulary-checkout.mjs'
       - 'scripts/qa/course-inquiry-browser.mjs'
       - 'scripts/qa/news-archive-browser.mjs'
       - 'scripts/qa/news-archive-ci-fixture.mjs'
@@ -116,6 +123,14 @@ jobs:
           "$CHROME_BIN" --version
           CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/product-accessibility-browser.mjs http://127.0.0.1:17871 \
             | tee artifacts-browser-result.json
+      - name: Vocabulary session isolation, stale responses, keyboard and Leitner QA
+        env:
+          CAPITAL_AI_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
+          test -n "$CHROME_BIN"
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/vocabulary-session-browser.mjs
       - name: Universe Content Studio mobile and desktop visual QA
         run: |
           set -euo pipefail
@@ -171,6 +186,8 @@ jobs:
           name: financial-learning-browser-qa
           path: |
             artifacts/simulator-browser/*.png
+            artifacts/vocabulary-browser/result.json
+            artifacts/vocabulary-browser/*.png
             artifacts/chat-followup-browser/*.png
             artifacts/chat-followup-browser/result.json
             artifacts/scorer-browser/*.png

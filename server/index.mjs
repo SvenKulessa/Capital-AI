@@ -60,7 +60,7 @@ import { licenseMetadata } from '../shared/license-metadata.mjs';
 import { seoMetadataForPath } from '../shared/seo-metadata.mjs';
 import { PUBLIC_SEARCH_FOCUS, GROWTH_PUBLIC_ARTICLE } from '../shared/public-search-focus.mjs';
 import { seoContentForPath } from '../shared/seo-content-manifest.mjs';
-import { agentDiscoveryDocument } from './seo-agent-discovery.mjs';
+import { agentDiscoveryDocument, prefersPublicMarkdown } from './seo-agent-discovery.mjs';
 import { resolveLocale, localeFromLandingPath, localizedLandingPath, landingAlternatesForPath } from '../shared/locale-policy.mjs';
 import { LANGUAGES, messages } from '../src/i18n/messages.ts';
 import { sectionMessages } from '../src/i18n/landingSectionCopy.ts';
@@ -761,7 +761,7 @@ export function createApp(root = defaultRoot, options = {}) {
     res.writeHead(301, { ...headers, Location: seoCanonicalPath + url.search, 'Cache-Control': 'no-store' });
     return res.end();
   }
-  const markdownPath = publicPath === '/' && (req.headers.accept || '').split(',').some(type => type.trim().split(';')[0] === 'text/markdown') ? '/index.md' : publicPath;
+  const markdownPath = publicPath === '/' && prefersPublicMarkdown(req.headers.accept) ? '/index.md' : publicPath;
   const discovery = agentDiscoveryDocument(markdownPath);
   if (discovery) {
     res.writeHead(200, {

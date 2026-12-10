@@ -12,6 +12,7 @@ import re
 from typing import TypedDict
 from hygiene_lifecycle import observe_handoff, finish_lifecycle
 from healthz_receipt import project_receipt
+from execution_telemetry import ExecutionTelemetry
 
 from domain_profile_binding import BoundDomainTask, REPOSITORY, bind_domain_task, load_domain_profiles
 
@@ -46,6 +47,7 @@ class LoopState(TypedDict, total=False):
     hygiene_lifecycle: dict
     improvement_handoff: dict
     healthz_receipt: dict | None
+    seo_phases: dict
 
 
 @dataclass(frozen=True)
@@ -93,7 +95,8 @@ def merge_evidence_verified(evidence: object) -> bool:
 
 
 def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_after=None,
-                bound_task: BoundDomainTask | None = None, repo_root=None, hygiene_observer=None):
+                bound_task: BoundDomainTask | None = None, repo_root=None, hygiene_observer=None,
+                telemetry: ExecutionTelemetry | None = None):
     """Compile LangGraph without granting authority to runtime inputs.
 
     Trusted actions: analyze, implement, test, repair, evidence, merge,
@@ -139,6 +142,12 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
             return {}
 
     def event(state, step, **updates):
+        if type(telemetry) is ExecutionTelemetry:
+            try:
+                telemetry.observe(state, step, updates)
+            except Exception:
+                # Optional analytics never changes the graph result or authority.
+                telemetry.failed = True
         return {"history": [*state.get("history", []), step], **updates}
 
     def analyze(state):
@@ -211,7 +220,15 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
             status = "READ_ONLY_COMPLETE" if state.get("status") == "ANALYZED" else "BLOCKED"
         else:
             status = state.get("status", "NOT_PROVEN")
-        return event(state, "evidence", evidence=filtered, status=status)
+        extra = {}
+        if authority.read_only and "seo_readback" in raw:
+            value = raw["seo_readback"]
+            allowed = {"E02": ("PASS","FAIL","NOT_PROVEN"), "E03": ("PASS","FAIL","NOT_PROVEN"),
+                       "E06": ("SOURCE_SHA_MATCH","NOT_PROVEN")}
+            if isinstance(value, dict):
+                extra["seo_phases"] = {key: value.get(key) if value.get(key) in statuses else "NOT_PROVEN"
+                                       for key, statuses in allowed.items()}
+        return event(state, "evidence", evidence=filtered, status=status, **extra)
 
     def authorize(state):
         if (authority.read_only or not authority.allow_merge
@@ -256,8 +273,17 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         # Only allowlisted evidence crosses the private graph checkpoint boundary.
         receipt = result.get("healthz_receipt")
         projected = project_receipt(receipt, receipt.get("requestId"), state.get("merge_sha")) if isinstance(receipt, dict) else None
+        # Optional SEO projection from the existing trusted runtime adapter; never grants authority.
+        seo_report = result.get("seo_report")
+        extra = {}
+        if isinstance(seo_report, dict):
+            from seo_autopilot import project_seo_phases
+            extra["seo_phases"] = project_seo_phases(seo_report, state.get("merge_sha"), trusted_deployment=ok)
+            extra["seo_phases"]["E05"] = "CI_VERIFIED" if state.get("checks_passed") is True and merge_evidence_verified(state.get("evidence")) else "NOT_PROVEN"
+            if extra["seo_phases"]["E06"] != "VERIFIED":
+                ok = False
         return event(state, "verify_runtime", status="VERIFIED" if ok else "NOT_PROVEN",
-                     healthz_receipt=projected)
+                     healthz_receipt=projected, **extra)
 
     def after_analyze(s):
         if s["status"] == "BLOCKED":
@@ -337,10 +363,11 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
                            interrupt_after=interrupt_after, interrupt_before=["wait"])
 
 
-def execute(actions, authority: Authority, task_id: str, *, hygiene_observer=None) -> LoopState:
+def execute(actions, authority: Authority, task_id: str, *, hygiene_observer=None,
+            telemetry: ExecutionTelemetry | None = None) -> LoopState:
     if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
         raise ValueError("task_id must be a short non-secret identifier")
-    return build_graph(actions, authority, hygiene_observer=hygiene_observer).invoke(
+    return build_graph(actions, authority, hygiene_observer=hygiene_observer, telemetry=telemetry).invoke(
         {"task_id": task_id, "attempts": 0, "history": []},
         {"configurable": {"thread_id": task_id}, "recursion_limit": 24},
     )
@@ -405,7 +432,8 @@ def _repository_write_scope(db_path: str):
 
 
 def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *,
-                    hygiene_observer=None, improvement_observer=None) -> LoopState:
+                    hygiene_observer=None, improvement_observer=None,
+                    telemetry: ExecutionTelemetry | None = None) -> LoopState:
     """Serialize mutating invocations before the existing per-thread checkpoint lock.
 
     WAIT here is an admission result, not a persisted graph checkpoint. Existing
@@ -413,7 +441,8 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
     """
     if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
         raise ValueError("invalid task id")
-    kwargs = dict(hygiene_observer=hygiene_observer, improvement_observer=improvement_observer)
+    kwargs = dict(hygiene_observer=hygiene_observer, improvement_observer=improvement_observer,
+                  telemetry=telemetry)
     if authority.read_only or not (authority.allow_changes or authority.allow_merge):
         return _execute_durable_thread(actions, authority, task_id, db_path, **kwargs)
     # Capture only contention during acquisition, not an exception from graph code.
@@ -427,7 +456,8 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
 
 
 def _execute_durable_thread(actions, authority: Authority, task_id: str, db_path: str, *,
-                    hygiene_observer=None, improvement_observer=None) -> LoopState:
+                    hygiene_observer=None, improvement_observer=None,
+                    telemetry: ExecutionTelemetry | None = None) -> LoopState:
     """Single-writer SQLite-backed LangGraph checkpoint and crash-safe continuation.
 
     A completed thread is returned without repeating actions; a pending checkpoint
@@ -467,7 +497,8 @@ def _execute_durable_thread(actions, authority: Authority, task_id: str, db_path
         conn = sqlite3.connect(path, check_same_thread=False, timeout=5.0)
         try:
             saver = SqliteSaver(conn)
-            graph = build_graph(actions, authority, checkpointer=saver, hygiene_observer=hygiene_observer)
+            graph = build_graph(actions, authority, checkpointer=saver, hygiene_observer=hygiene_observer,
+                                telemetry=telemetry)
             config = {"configurable": {"thread_id": task_id}, "recursion_limit": 24}
             snapshot = graph.get_state(config)
             if snapshot and snapshot.values:

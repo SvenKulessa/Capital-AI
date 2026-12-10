@@ -288,5 +288,56 @@ class BoundReviewedExecutorTests(unittest.TestCase):
         self.assertEqual(self.http.mutations, 0)
         self.assertEqual(list((self.root / "checkpoints").iterdir()), [])
 
+
+class DirectCliBoundaryTests(unittest.TestCase):
+    def test_merge_stops_before_provider_or_assessment(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        for extra in ([], ["--observe-existing-deploy"]):
+            with self.subTest(extra=extra), patch.object(sys, "argv", ["runner", "--pr", "42", "--task-id", "e11", "--merge", *extra]), patch.dict(os.environ, {"GITHUB_TOKEN": "fixture-only"}, clear=True), patch.object(reviewed, "SafeHTTP", side_effect=AssertionError("E11_UNBOUND_PROVIDER_REACHED")) as http, patch.object(reviewed, "assessment_from_private_file") as assessment, patch.object(reviewed, "execute_durable") as durable, redirect_stderr(StringIO()):
+                with self.assertRaises(SystemExit) as exc:
+                    reviewed.main()
+                self.assertEqual(exc.exception.code, 2)
+                http.assert_not_called()
+                assessment.assert_not_called()
+                durable.assert_not_called()
+
+    def test_readonly_does_not_grant_mutation(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        with patch.object(sys, "argv", ["runner", "--pr", "42", "--task-id", "e11"]), patch.dict(os.environ, {"GITHUB_TOKEN": "fixture-only"}, clear=True), patch.object(reviewed, "SafeHTTP") as http, patch.object(reviewed, "GitHubRenderActions") as adapter, patch.object(reviewed, "assessment_from_private_file") as assessment, patch.object(reviewed, "execute_durable", return_value={"status": "READ_ONLY_COMPLETE"}) as durable, redirect_stdout(StringIO()):
+            http.return_value.github.return_value = {"head": {"sha": "b" * 40}}
+            reviewed.main()
+            authority = durable.call_args.args[1]
+            self.assertTrue(authority.read_only)
+            self.assertFalse(authority.allow_changes)
+            self.assertFalse(authority.allow_merge)
+            self.assertFalse(adapter.call_args.kwargs["enable_merge"])
+            assessment.assert_not_called()
+
+class SeoReadbackTests(unittest.TestCase):
+    def test_existing_durable_store_replays_without_second_reader(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root)
+            (directory / "checkpoints").mkdir(mode=0o700)
+            http = Mock()
+            http.github.return_value = {"number":42,"merged":True,"base":{"ref":"main"},
+                "head":{"sha":"a"*40,"repo":{"full_name":reviewed.REPO}},"merge_commit_sha":"b"*40}
+            reader = Mock(return_value={"markdown":{"status":"PASS"},"seoStatus":"PASS",
+                "runtimeIdentity":{"sourceSha":"b"*40,"status":"RUNTIME_VERIFIED","evidence":"RENDER_DEPLOYMENT_ENVIRONMENT"}})
+            with patch.object(reviewed,"_PRIVATE_ROOT",directory), patch.object(reviewed,"inspect_worker",return_value={"status":"LOCAL_PERMISSIONS_VERIFIED"}):
+                first = reviewed.run_seo_readback(http,42,"test",reader=reader)
+                second = reviewed.run_seo_readback(http,42,"test",reader=reader)
+                self.assertEqual(first,second)
+                self.assertEqual(first["seo_phases"]["E06"],"SOURCE_SHA_MATCH")
+                reader.assert_called_once()
+                self.assertEqual(len(list((directory/"checkpoints").glob("*.sqlite3"))),1)
+                http.github.return_value["merged"] = False
+                with self.assertRaises(ValueError):
+                    reviewed.run_seo_readback(http,42,"test",reader=reader)
+                reader.assert_called_once()
+
 if __name__ == "__main__":
     unittest.main()

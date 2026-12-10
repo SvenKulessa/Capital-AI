@@ -38,7 +38,7 @@ permissions:
   contents: read
   pull-requests: read # read PR filenames for fail-closed scope selection
 concurrency:
-  group: docker-security-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'release' || 'validation' }}
+  group: docker-security-${{ github.event_name == 'workflow_dispatch' && 'release' || github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   validate:
