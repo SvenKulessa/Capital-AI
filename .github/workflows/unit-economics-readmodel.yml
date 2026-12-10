@@ -14,6 +14,9 @@ on:
       - 'scripts/growth/loop-agent-productization-acceptance.test.mjs'
       - 'docs/growth/LOOP-AGENT-STRIPE-PRODUCTIZATION-20261121.md'
       - 'docs/growth/evidence/stripe-loop-catalog-*.json'
+      - 'server/kpi-to-roi-runtime.mjs'
+      - 'server/kpi-to-roi-runtime.test.mjs'
+      - 'server/index.mjs'
       - 'server/kpi-to-roi-host.mjs'
       - 'server/kpi-to-roi-host.test.mjs'
       - 'server/kpi-to-roi-translator.mjs'
@@ -58,6 +61,8 @@ jobs:
           node --check scripts/growth/loop-agent-productization-acceptance.mjs
           node --check scripts/growth/loop-agent-productization-acceptance.test.mjs
           node --test server/loop-agent-product.test.mjs scripts/growth/loop-agent-productization-acceptance.test.mjs shared/solo2-commercial-policy.test.mjs scripts/auto-loop/gate-diagnosis.test.mjs
+          node --check server/kpi-to-roi-runtime.mjs
+          node --test server/kpi-to-roi-runtime.test.mjs
           node --check server/kpi-to-roi-host.mjs
           node --test server/kpi-to-roi-host.test.mjs
           node --check server/kpi-to-roi-translator.mjs
