@@ -21,6 +21,7 @@
 | `visual-chat` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
 | `analytics-intelligence` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
 | `data-engineering` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
+| `kpi-to-roi-translator` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
 | `market-advisory` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
 | `market-engineering` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |
 | `quant-research` | 10 | 10 | 10 | 9 | 8 | 98 | DOCUMENTED |

@@ -111,6 +111,7 @@ COPY scripts/growth-agent/auto_loop.py ./scripts/growth-agent/auto_loop.py
 COPY scripts/swe-task-metrics.mjs ./scripts/swe-task-metrics.mjs
 COPY server/evidence-dashboard-readback.mjs server/acodex-p1-v2-archive.mjs server/evidence-dashboard-readback.test.mjs ./server/
 COPY server/issue-intelligence.mjs server/issue-lifecycle.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs ./server/
+COPY server/kpi-to-roi-runtime.mjs server/kpi-to-roi-host.mjs server/kpi-to-roi-translator.mjs server/unit-economics-source-adapters.mjs server/unit-economics-reconciliation.mjs server/unit-economics-readmodel.mjs ./server/
 COPY server/google-analytics-mcp.mjs server/google-analytics-readback.mjs server/google-analytics-readback.test.mjs server/tinyfish-owner-readback.mjs ./server/
 COPY server/growth-ai-gateway.ts server/growth-ai-gateway.test.ts ./server/
 COPY server/oauth-consent.mjs server/oauth-consent.test.mjs ./server/
@@ -264,9 +265,14 @@ RUN node /tmp/write-runtime-identity.mjs render-git "${RENDER_GIT_COMMIT:-}" \
 COPY server/purchase-receipt.mjs server/smartcopy-sandbox-readback.mjs ./server/
 COPY server/agent-operations-pilot.mjs server/agent-operations-pilot-store.mjs ./server/
 COPY .agents/skills/registry.json ./.agents/skills/registry.json
+COPY scripts/skill-routing.mjs scripts/skill-bundles.mjs ./scripts/
+COPY src/contracts/chatCommandRouting.mjs src/contracts/adaptive-skill-intent.mjs ./src/contracts/
+COPY contracts/growth/IDEA_TO_REVENUE_LIFECYCLE@1.json ./contracts/growth/IDEA_TO_REVENUE_LIFECYCLE@1.json
+COPY .agents/app.prompt.json ./.agents/app.prompt.json
 COPY server/skill-routing-catalog.mjs ./server/
 COPY server/openai-provider.mjs server/render-owner-dashboard.mjs server/evidence-dashboard-readback.mjs server/acodex-p1-v2-archive.mjs server/growth-owner-evidence-api.mjs server/growth-owner-evidence-archive.mjs server/growth-owner-engine-readback.mjs server/growth-provider-read.mjs server/growth-gsc-readback.mjs ./server/
 COPY server/issue-intelligence.mjs server/issue-lifecycle.mjs ./server/
+COPY server/kpi-to-roi-runtime.mjs server/kpi-to-roi-host.mjs server/kpi-to-roi-translator.mjs server/unit-economics-source-adapters.mjs server/unit-economics-reconciliation.mjs server/unit-economics-readmodel.mjs ./server/
 COPY server/google-analytics-mcp.mjs server/google-analytics-readback.mjs server/tinyfish-owner-readback.mjs ./server/
 COPY --from=build /opt/ga4-mcp /opt/ga4-mcp
 COPY docs/licenses/googleanalytics-google-analytics-mcp-Apache-2.0.txt ./licenses/Google-Analytics-MCP-Apache-2.0.txt
