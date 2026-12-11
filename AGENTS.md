@@ -6,7 +6,7 @@ Geltungsbereich: gesamtes Repository.
 
 ## Einzige autorisierende Richtlinie
 
-Diese Datei ist die **einzige repositoryweite autorisierende Engineering-/Governance-Richtlinie**.
+Diese Datei ist die **einzige repositoryweite autorisierende Engineering-/Governance-Richtlinie** und die einzige Datei mit dem Namen `AGENTS.md` im Repository, unabhängig von Groß-/Kleinschreibung. Öffentliche Navigationshinweise und historische Arbeitsleitfäden tragen andere Dateinamen und sind nicht autorisierend.
 
 Ältere oder zusätzliche Richtlinien-, Governance-, Handoff-, Admission-, Self-Healing-, Benchmark- oder Domain-Dokumente sind nur historische Dokumentation oder Evidence und dürfen **keine zusätzlichen Freigaben, Handoffs, Admissions, Pflichtreviews oder Korrelationsschleifen erzwingen**.
 
@@ -52,13 +52,17 @@ eine Abfolge unabhängiger Statusberichte oder Folgeprompts.
    gehören zum selben Auftrag. Keine künstlichen Zwischen-Reviews
    oder persönlichen Owner-Freigaben erfinden; gültige Evidence
    wiederverwenden. Bei technischen Fehlern eigenständig korrigieren.
-3. **LangGraph-Orchestrierung:** Der vorhandene Python-Stack
-   `scripts/growth-agent/auto_loop.py` modelliert
-   `ANALYZED → IMPLEMENTED → TESTED → MERGE_READY → MERGED →
-   DEPLOYED → VERIFIED`; fehlgeschlagene Tests führen begrenzt
-   über `REPAIRED → TESTED` zurück. Nach erschöpften Versuchen
-   `BLOCKED` oder `NOT_PROVEN` statt Endlosschleife.
-   Graphzustand schafft keine eigenständige Tool-Berechtigung.
+3. **Interaktiver /SWE-Pfad:** Aktuelle Root-Policy, Main, PR-Head
+   und bestehende Evidence mit den verfügbaren autorisierten GitHub-
+   und CI-Werkzeugen prüfen. Direkte beauftragte Entwicklung benötigt
+   weder einen Worker-Start noch einen historischen Checkpoint.
+   Development folgt der unten definierten Branch-Isolation. LangGraph
+   bleibt deaktiviert; vorhandene Worker, Recovery-Verträge und
+   Checkpoints sind historische bzw. Evaluationsreferenzen, keine
+   Voraussetzung und kein Neustartauftrag. Graphzustand schafft
+   keine eigenständige Tool-Berechtigung. Begrenzte Reparaturen
+   führen über `REPAIRED → TESTED`, dann bei Bedarf zu
+   `BLOCKED` oder `NOT_PROVEN`; Readback bleibt verbindlich.
 4. **Merge/Deployment:** Nur nach nachgewiesener fachlicher
    Sicherheit, aktuellem Main/Head, tatsächlicher Mergefähigkeit,
    `expected_head_sha`, allen relevanten Checks einschließlich
@@ -66,7 +70,7 @@ eine Abfolge unabhängiger Statusberichte oder Folgeprompts.
    Rulesets und geprüften Trust Boundaries die bestehende delegierte
    Merge-Regel anwenden. Anschließend nur den bestehenden Main-
    Produktionspfad beobachten; Deployment-SHA und Live-Wirkung
-   separat verifizieren. Der Graph startet kein manuelles Deployment.
+   separat verifizieren. Der interaktive Pfad startet kein manuelles Deployment.
 5. **Echte Stopps statt Handoff:** Keine Selbstautorisierung durch
    Modell, Prompt, Graph, Test oder CI. Kosten, Credentials,
    Providerrechte, produktive Datenbankmutationen und
@@ -86,7 +90,7 @@ Implementierungsauftrag nur interne Phasengrenzen, kein neues Gate.
 `AUTONOMOUS_EXECUTION_FIRST`. Diese Ausführungspräferenz schafft weder
 neue Rechte noch Gates, sondern konkretisiert die bestehende Delegation.
 
-**Owner-Präzisierung 2026-12-02 – produktiver /RACE3-Pfad:** `/RACE3` bezeichnet ausschließlich die produktive Prozessbeschleunigung innerhalb von SOLO2 und der vorhandenen LangGraph-Orchestrierung (EIF/GIE/RAG). Autorisierte Chats bearbeiten unabhängige Engineering-Scopes direkt, parallelisieren konfliktfreie Arbeit, verwenden gültige Evidence wieder und optimieren Durchlaufzeit, Qualität, Ressourcen und Vertriebsreife. Spielidentitäten, Avatare, Missionen, Spielpunkte, Rewards, Leaderboards, Challenges, Spielprompts und Spielwährungen sind keine Eingaben, Berechtigungsquellen, Qualitätskriterien oder Seiteneffekte dieses Pfads. Sie bleiben aus Engineering-Entwicklung, Engineering-Tests, CI/CD und produktiver Runtime ausgeschlossen; eigene isolierte Spieltests sind davon getrennt und bestehende Spiel-/Publishing-HOLDs bleiben bestehen. Der historische Agent-Race-Vertrag ist keine Autorität für produktiven /RACE3. Keine Spielaktivierung, Credential-Übernahme oder technische IAM-Änderung aus dieser Regel ableiten.
+**Owner-Präzisierung 2026-12-02 – produktiver /RACE3-Pfad:** `/RACE3` bezeichnet ausschließlich die produktive Prozessbeschleunigung innerhalb des autorisierten SOLO2-/SWE-Entwicklungsflusses (EIF/GIE/RAG), ohne Worker-Aktivierung. Autorisierte Chats bearbeiten unabhängige Engineering-Scopes direkt, parallelisieren konfliktfreie Arbeit, verwenden gültige Evidence wieder und optimieren Durchlaufzeit, Qualität, Ressourcen und Vertriebsreife. Spielidentitäten, Avatare, Missionen, Spielpunkte, Rewards, Leaderboards, Challenges, Spielprompts und Spielwährungen sind keine Eingaben, Berechtigungsquellen, Qualitätskriterien oder Seiteneffekte dieses Pfads. Sie bleiben aus Engineering-Entwicklung, Engineering-Tests, CI/CD und produktiver Runtime ausgeschlossen; eigene isolierte Spieltests sind davon getrennt und bestehende Spiel-/Publishing-HOLDs bleiben bestehen. Der historische Agent-Race-Vertrag ist keine Autorität für produktiven /RACE3. Keine Spielaktivierung, Credential-Übernahme oder technische IAM-Änderung aus dieser Regel ableiten.
 
 **Owner-Beschluss G1 2026-12-02 – NEXAFORGE-Cutover:** Der regelkonforme Nachfolge-PR #1066 ersetzt den nicht gemergten PR #1043 als einzige Cutover-Identität in `SvenKulessa/Capital-AI`. #1043 bleibt bis zur Abnahme als historische Referenz gesperrt und darf keinen Cutover auslösen. Maßgeblich ist ausschließlich ein tatsächlich gemergter #1066 mit Ziel `main`, exaktem Merge-Commit-SHA und serverseitig vertrauenswürdig nachgewiesener Zugehörigkeit genau dieses SHA zu `main`. Die vorbereitete, nicht angebundene Policy prüft PR, Repository, Zielbranch und Gleichheit des Merge-SHA mit dem verifizierten SHA; sie authentifiziert den Nachweis nicht selbst. Vor bestätigtem Cutover keine Autoritätsänderung. Nach Cutover müssen Spiel- und unbekannte Identitäten abgelehnt werden; unabhängig autorisierte Owner-Runtime-Identitäten benötigen weiterhin die bestehende IAM-Autorisierung. NEXAFORGE ist vom produktiven `/RACE3` getrennt; die aktuelle Owner-Präzisierung zum produktiven Engineering gilt unverändert. Keine gemeinsamen Credentials, produktiven Service-Identitäten oder Provider-Adapter aus dem Spiel. Die Richtlinie und der isolierte Evaluator sind kein Nachweis einer technischen Rechteentziehung; keine produktive IAM-Anbindung, Credential-Mutation oder Spielaktivierung in diesem Scope. Historisch rechtmäßig ausgeführte Evidence bleibt gültig. Bestehende HOLDs einschließlich #913 bleiben erhalten.
 
@@ -246,9 +250,9 @@ Vor **jedem** Merge genügt zuerst eine **kompakte Übersicht** der offenen PRs 
 
 Owner-Präzisierung 2026-12-10 – eine Regel für alle Agenten:
 
-- **Development:** Alle autorisierten ChatGPT-Chats/Agenten besitzen in allen fünf Domains Schreibautorität für beauftragte Entwicklung, Tests, Branches, Commits und PR-Bearbeitung. Keine zusätzliche zentrale Writer-Admission; tatsächliche Tool-Rechte und serialisierte Mutationen bleiben verbindlich.
+- **Development:** Alle autorisierten ChatGPT-Chats/Agenten besitzen in allen fünf Domains Schreibautorität für beauftragte Entwicklung, Tests, Branches, Commits und PR-Bearbeitung. Keine zusätzliche zentrale Writer-Admission; tatsächliche Tool-Rechte und Isolation pro Branch oder gemeinsamem Ziel bleiben verbindlich.
 - **Merge:** Ausschließlich Workstream D (CHAT_D / PR Steward, TRUST-Fachperspektive) besitzt delegierte Agenten-Merge- und Auto-Merge-Autorität ohne weitere Owner-Einzelfreigabe, sofern die bestehenden Mergebedingungen erfüllt sind. Alle anderen Agenten liefern den geprüften PR, lösen aber weder Merge noch Auto-Merge aus. Menschliche Owner-Rechte bleiben unberührt.
-- **PR Steward:** D verwendet das bestehende TRUST-Routing (`trust-engineering`, `trust-advisory` aus `.agents/skills/registry.json`) und priorisiert Merge-Automation, Security-/CI-Fehlerbehebung, Konfliktauflösung, PR-Konsolidierung, SHA-gebundene Merge-Admission und Post-Merge-Readback. Bestehende LangGraph-Orchestrierung verwenden; keine zusätzliche Orchestrierung oder Scheduler.
+- **PR Steward:** D verwendet das bestehende TRUST-Routing (`trust-engineering`, `trust-advisory` aus `.agents/skills/registry.json`) und priorisiert Merge-Automation, Security-/CI-Fehlerbehebung, Konfliktauflösung, PR-Konsolidierung, SHA-gebundene Merge-Admission und Post-Merge-Readback. Den interaktiven /SWE-Pfad nutzen; keine zweite Orchestrierung, kein neuer Scheduler.
 
 Die Richtlinie erteilt keine technischen IAM-/Tool-Rechte. Authentifizierte Runtime-Identität und Operationsberechtigung bleiben nachzuweisen; ein Rollenname im Prompt genügt nicht. Explizite HOLDs, Rulesets, Security-, Kosten- und Produktionsgrenzen bleiben unverändert. **Freigabe bedeutet nicht Blind-Merge:** Vor jeder Merge-Aktion müssen zum **aktuellen** Head-SHA und Main-Stand folgende Tatsachen dokumentiert und geprüft werden:
 
@@ -413,12 +417,21 @@ Owner-Auftrag 2026-12-07; gilt in diesem Repository.
 - Alle autorisierten ChatGPT-Chats/Agenten bzw. Projektordner arbeiten domainübergreifend im beauftragten Scope nach der delegierten Agenten-Merge-Regel. Development-Writer-Autorität und Agenten-Merge-Autorität bleiben getrennt.
 - Sunny ist als Dispatcher und Writer-Freigabestelle entfernt. Weder Sunny-Zuweisung noch eine zusätzliche zentrale Writer-Admission ist Voraussetzung für normale autorisierte Entwicklung, Tests oder PR-Arbeit. Bestehende auftragsbezogene HOLDs allein wegen fehlender Sunny-Zuweisung entfallen im so beauftragten Scope.
 - Die technische Ausführung prüft weiterhin authentifizierten Akteur, Tenant, Repository/Projekt, Operation, aktuelle Runtime-Rechte und geltende Policy. Ordnername, Prompt, RAG, Log oder Graphzustand ersetzen keine technische Identität und erteilen keine Providerrechte.
-- Unabhängige Reads dürfen parallel laufen. Pro Repository bleibt höchstens eine mutierende Operation aktiv; eine belegte technische Konkurrenz führt zu WAIT, nicht zu einer persönlichen Freigabeschleife. Eine Leselücke bei einer optionalen Admission-Anzeige beweist weder einen aktiven Writer noch neue Rechte.
+- Unabhängige Development-Branches dürfen ohne repositoryweite Schreibserialisierung parallel arbeiten. Voraussetzungen: getrennter Branch und Worktree, kein gemeinsamer Seiteneffekt und keine bekannte Überschneidung in Dateien, Verträgen oder Abhängigkeiten. Bei demselben Branch, gemeinsamem Ziel oder ungeklärter Überschneidung nur betroffene Änderungen abstimmen; erwarteten Head prüfen, nicht erzwungen überschreiben. Schutz für `main`, Mergezuständigkeit D, GitHub-Rulesets, Reviews und notwendige Checks bleiben unverändert. Technische Locks gemeinsamer Daten, Deployments oder gespeicherter Zustände werden nicht entfernt.
+- Die Serialisierungsfelder in `solo2DomainLoop` beschreiben ausschließlich den deaktivierten historischen Worker-Vertrag. Sie sind keine Pflicht für interaktives /SWE und dürfen nicht als Begründung zur Worker-Aktivierung dienen.
 - Für andere Repositories gelten deren eigene geprüfte Root-Regeln und Runtime-Rechte; keine repositoryübergreifende Rechtevererbung. Diese Änderung aktiviert keinen Host, ändert keine IAM-/OAuth-Rechte und erlaubt keine Kosten oder produktiven Datenbankmutationen. Merge-Delegation, aktive Rulesets, Required Checks und belegte Security-/Lizenz-HOLDs bleiben verbindlich.
 
 ## Domains
 
 PRODUCT, MARKET, PLATFORM, TRUST und GROWTH sind Fachperspektiven, keine organisatorischen Grenzen. Ein einzelner Chat/Agent darf domainübergreifend arbeiten.
+
+## Verbindliche Ordner-, Namens- und Routing-Konvention
+
+- Root-`AGENTS.md` zuerst lesen und Repository/Main belegen. Danach genau eine primäre Domain nach dem beauftragten Wirkpfad wählen; weitere Domains beraten nur bei konkreter Abhängigkeit. Bei unklarer Domain zunächst read-only klären.
+- `CAPITAL-AI-<DOMAIN>/PROJECT.md` enthält den fachlichen Einstieg und `CAPITAL-AI-<DOMAIN>/domain.prompt.json` das Domain-Profil. `.agents/app.prompt.json` ist der gemeinsame maschinenlesbare Einstieg, `.agents/skills/registry.json` das Skill-Register, `.agents/skills/<skill-id>/SKILL.md` die Skill-Quelle. `.github/agents/` enthält Chat-Agenten, `.github/workflows/` CI; keine zweite Registry, kein zweiter Router.
+- Produktcode bleibt in `src/`, Servercode in `server/`, gemeinsame Module in `shared/`, Daten- und Schnittstellenverträge in `contracts/<area>/`, Entwicklerwerkzeuge in `scripts/<area>/`, Betriebs- und Produktdokumentation in `docs/<area>/`. Bestehende Pfade wiederverwenden. Neue Ordner und Skill-IDs verwenden Kleinschreibung mit Bindestrichen, außer den bestehenden Domain-Wurzeln und benannten Vertragskonventionen.
+- Branch `capital-ai-<domain>/<zweck>-YYYYMMDD`; PR-Titel beginnt mit `[CAPITAL-AI-<DOMAIN>]`. Vor einem neuen Branch vorhandenes Issue/PR auf dieselbe Aufgabe prüfen, einen vorhandenen passenden Branch wiederverwenden. Neue Auftragspfade legen keine impliziten Rechte fest.
+- Routing: PLATFORM → A (System/Integration), TRUST → B (Policy, Safety, Recovery), PRODUCT/GROWTH/MARKET → C (Produkt/Wirtschaftlichkeit); D übernimmt den separaten PR-/Merge-Pfad; Sunny beobachtet. Das ist eine Zuständigkeitsprojektion, keine automatische Beauftragung oder Freigabe. Der bestehende Skill-Router gibt die Route als Vorschlag aus; GitHub/CI, Rechte und tatsächliche Seiteneffekte immer separat prüfen.
 
 ## Domain Skills und beratende Fähigkeiten im Chat
 
@@ -438,9 +451,7 @@ Die fünf Domain-Perspektiven erhalten **zwei funktionale Skills pro Domain**: `
 
 Bei SWE-bench-/SWE-Task-Aufträgen den vorhandenen TRUST-Skill
 `agent-evaluation` über `.agents/skills/registry.json` laden; die betroffene
-Domain behält die Implementierungsverantwortung. `agents.md` (klein)
-beschreibt den beauftragten Workflow, die Task-Queue und Metriken als
-**nicht autorisierenden Kontext unter dieser AGENTS.md**. Kein zweiter
+Domain behält die Implementierungsverantwortung. Der historische SWE-Arbeitsleitfaden unter `docs/archive/retired/governance/SWE-TASK-WORKFLOW-20261203.md` ist **nicht autorisierender Archivkontext**. Aktueller Fachkontext wird aus dem bestehenden Skill und dem versionierten Task-Vertrag abgeleitet. Kein zweiter
 Orchestrator: vorhandenes `scripts/growth-agent/auto_loop.py` und
 `checkpoint_store.py` weiterverwenden. Benchmark-Auswertung, unabhängige
 Kritik, Idempotenz, Merge und Runtime separat belegen. Interne Tasks sind
@@ -506,8 +517,8 @@ Ergänzung der bestehenden grafischen Chat-Darstellung unter GLOBAL_EXECUTION_GR
 - Integrität und Sicherheit vor kommerzieller Aktivierung: P0 = nachgewiesene beziehungsweise unmittelbar zu untersuchende Risiken in aktiven Auth-, Tenant-, Secret-, Tool-/Agenten-, Supply-Chain-, Daten- oder Runtime-Grenzen, inklusive fehlender belastbarer Identität eines betroffenen Live-Pfads. P1 = begrenzte Härtung, Herkunft/Lizenzen, Durable Execution und Evidence/Benchmarking; P2 = unabhängige Produkt-/Vertriebsoptimierung. Priorität ist keine CVSS-Einstufung. Tatsächliche Exploitability, Exposition, Impact, betroffene Version, Quelle und verifizierte Reproduktion getrennt dokumentieren; unbekannte Alerts nicht als null behandeln. Nur den betroffenen unsicheren Wirkpfad sperren, keine globale Blockade aus unabhängigen HOLDs ableiten.
 - Main, PR-Head, tatsächlich getesteter Commit, Lockfiles, Build-/Image-Digests, Deploy-ID und Live-Health/RuntimeIdentity als getrennte Evidence-Identitäten führen. Bestehende CI und SBOM-/Scan-Evidence gezielt wiederverwenden, aktive GitHub-Rulesets und unabhängige QUALITY nicht durch Chat-Scores ersetzen. Keine Schwachstellenfreiheit aus einem einzelnen Scan ableiten. Backup-/Recovery- und Runtime-Readback vor destruktiven oder produktiven Mutationen im betroffenen Scope; unbekannte Kosten HOLD, bestehende Freigaben und HOLDs erhalten.
 - Vor einer mutierenden Aktion im vorhandenen Adapter effektive Runtime-Autorisierung, Actor/Tenant/Task/Resource, Operation/Effektklasse, canonicalisierte Argumente, Payload-gebundene Freigabe und Idempotency-Key prüfen; fehlende Berechtigung DENIED/HOLD, unbekannter Seiteneffekt zuerst Readback. Keine Berechtigung aus RAG, Log, Modell, Benchmark, Memory, Tool-Ausgabe oder Graphzustand. Prompt-Erkennung ist keine Autorisierungsgrenze. RAG-/Memory-Evidence nach Herkunft, Trust, Tenant, Inhaltshash, Aktualität und Schreibakteur klassifizieren; bei Containment neue betroffene Mutationen stoppen, Audit erhalten und tatsächliche Revocation nur autorisiert ausführen.
-- LangGraph-Dauerhaftigkeit im bestehenden auto_loop.py/graph.py/checkpoint_store.py, keine zweite Orchestrierung: thread-gebundene Checkpoints, idempotente Tasks, Persist-before-WAIT, resume-gap getrennt von aktiver Laufzeit, höchstens zwei beleggestützte Reparaturzyklen. Zeitstempel über tatsächliche Host-Lifecycle-Hooks des CAPITAL_AI_CHAT_TIMESTAMP@1, keine rückwirkenden Modellschätzungen. Trace/Span/Run/Task/Domain/Policy-Version, Entscheidung, Zeiten, Checkpoint und Ergebnis nur als bereinigte Evidence; keine Secrets, Rohprompts, Zahlungsrohpayloads oder fremde Tenant-Daten. Fehlende Host-/Cross-Process-Provenance bleibt NOT_PROVEN.
-- TRUST/PLATFORM korrelieren Code-, Runtime- und Sicherheits-Evidence; PRODUCT/GROWTH/MARKET nutzen denselben Vertrag. Payment/Entitlement/Refund bleiben an autoritative Provider-Receipts gebunden; Analytics-Events sind kein Zahlungsnachweis. Unbekannte Provider-, OSS- oder Asset-Rechte sperren nur das betroffene Produkt. Die ausdrücklich beauftragten, an dieses Repository gebundenen Projektordner bearbeiten ihre Scopes eigenständig; Sunny ist kein Dispatcher und keine Writer-Freigabestelle. Bestehende Runtime-Rechte, serialisierte Repository-Schreiboperationen und die vorhandene Orchestrierung bleiben verbindlich.
+- Für eine spätere separat freigegebene LangGraph-Evaluation gelten die bestehenden Dauerhaftigkeitsgrenzen in auto_loop.py/graph.py/checkpoint_store.py; keine zweite Orchestrierung: thread-gebundene Checkpoints, idempotente Tasks, Persist-before-WAIT, resume-gap getrennt von aktiver Laufzeit, höchstens zwei beleggestützte Reparaturzyklen. Zeitstempel über tatsächliche Host-Lifecycle-Hooks des CAPITAL_AI_CHAT_TIMESTAMP@1, keine rückwirkenden Modellschätzungen. Trace/Span/Run/Task/Domain/Policy-Version, Entscheidung, Zeiten, Checkpoint und Ergebnis nur als bereinigte Evidence; keine Secrets, Rohprompts, Zahlungsrohpayloads oder fremde Tenant-Daten. Fehlende Host-/Cross-Process-Provenance bleibt NOT_PROVEN.
+- TRUST/PLATFORM korrelieren Code-, Runtime- und Sicherheits-Evidence; PRODUCT/GROWTH/MARKET nutzen denselben Vertrag. Payment/Entitlement/Refund bleiben an autoritative Provider-Receipts gebunden; Analytics-Events sind kein Zahlungsnachweis. Unbekannte Provider-, OSS- oder Asset-Rechte sperren nur das betroffene Produkt. Die ausdrücklich beauftragten, an dieses Repository gebundenen Projektordner bearbeiten ihre Scopes eigenständig; Sunny ist kein Dispatcher und keine Writer-Freigabestelle. Bestehende Runtime-Rechte und Schutzregeln für gemeinsame Schreibziele bleiben verbindlich; unabhängige Development-Branches dürfen parallel schreiben.
 - Der bestehende Chat-Benchmark erhält die **private** optionale Projektion CAPITAL_AI_CHAT_CAIDS_BA_BI@1 (CAIDS als technische Analytics-Dimension, keine CADS-Produktumbenennung). Definitionen und Berechnungen in packages/benchmark-core/chat-portfolio.mjs; Scope-/Methoden-/Evidence-Digests, beobachtete Zeitfenster und bei BA Verarbeitungsgrundlage/Attribution, bei Geldwerten einheitliche Währung. Fehlende Messwerte oder Nenner null/0 = NOT_PROVEN; unverifizierte Eingaben REVIEW_REQUIRED. Vergleich nur bei gleicher Definition, Quelle, Population/Scope, Methode, Basis/Attribution und Währung in gleich langen nicht überlappenden Fenstern. Keine Score-bedingten Rechte, Production-/Decision-/Commercial-Eligibility oder öffentliche Projektion dieser Daten. Keine neuen Required Checks; Integrations- und Negativtests im bestehenden Chat-Benchmark-Testpfad.
 
 ### CAPITAL_AI_CHAT_TIMESTAMP@1 – globales Chat-Benchmarking (Owner-Auftrag 2026-12-04)
