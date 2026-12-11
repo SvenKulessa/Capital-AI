@@ -13,7 +13,7 @@ export function strictJson(raw){
    while(true){ws();if(obj){if(raw[i]!=='"')bad();const k=value(d+1);if(keys.has(k)||['__proto__','constructor','prototype'].includes(k))bad();keys.add(k);ws();if(raw[i++]!==':')bad();out[k]=value(d+1);}else out.push(value(d+1));
     ws();const next=raw[i++];if(next===end)return out;if(next!==',')bad();}
   }
-  const m=/^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)/.exec(raw.slice(i));if(!m)bad();i+=m[0].length;const v=JSON.parse(m[0]);if(typeof v==='number'&&!Number.isSafeInteger(v))bad();return v;
+  const m=/^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)/.exec(raw.slice(i));if(!m)bad();i+=m[0].length;const v=JSON.parse(m[0]);if(typeof v==='number'&&(!/^(?:0|-?[1-9]\d*)$/.test(m[0])||!Number.isSafeInteger(v)))bad();return v;
  }
  const v=value(0);ws();if(i!==raw.length)bad();return v;
 }
