@@ -253,7 +253,7 @@ test('shared public chat does not expose the internal blueprint or workstream ex
   assert.match(html,/data-chat-json-actions/);
 });
 
-import { BlueprintGeneratorPreview, buildPublicBlueprintExample } from '../../features/pricing/BlueprintGeneratorPreview';
+import { BlueprintGeneratorPreview, buildPublicBlueprintExample, createSyntheticBlueprintPdf } from '../../features/pricing/BlueprintGeneratorPreview';
 test('public blueprint projection contains only fixed example output fields',()=>{
   const b=buildPublicBlueprintExample('consulting',['summary','risk'],'MANIFEST');
   assert.deepEqual(Object.keys(b),['title','example','outputFormat','status','sections']);
@@ -264,4 +264,22 @@ test('public blueprint projection contains only fixed example output fields',()=
   const html=renderToStaticMarkup(React.createElement(BlueprintGeneratorPreview));
   assert.match(html,/Manifest-Beispiel/); assert.match(html,/PDF-Layoutvorschau/);
   assert.doesNotMatch(html,/blobSha|sourceSha|Workstream-Handoff|AGENTS\.md/);
+});
+
+
+test('synthetic PDF uses only selected fixed example text and actual PDF bytes',async()=>{
+  const pdf=await createSyntheticBlueprintPdf('consulting',['summary','risk']);
+  const raw=pdf.output();
+  assert.match(raw,/^%PDF-/);
+  assert.match(raw,/SYNTHETISCHES BEISPIEL/);
+  assert.match(raw,/Executive Summary/);
+  assert.match(raw,/Risiko & Compliance/);
+  assert.doesNotMatch(raw,/Action Items|blobSha|sourceSha|AGENTS\\.md|https?:\\/\\//);
+  assert.ok(pdf.getNumberOfPages()>=1);
+  assert.ok(pdf.output('arraybuffer').byteLength<100000);
+});
+test('synthetic PDF rejects invalid and empty selections',async()=>{
+  for(const [example,sections] of [['unknown',['summary']],['consulting',[]],['consulting',['summary','summary']],['consulting',['internal']]] as const) {
+    await assert.rejects(()=>createSyntheticBlueprintPdf(example as never,[...sections] as never));
+  }
 });
