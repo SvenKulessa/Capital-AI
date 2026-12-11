@@ -105,6 +105,19 @@ class SafeHTTP:
         return self._request("https://api.github.com/repos/" + REPO + path,
                              token=self._github_token, method=method, body=body)
 
+    def github_profile(self, path):
+        """Authenticated GET only for the eight fixed profile paths at exact SHAs."""
+        from domain_profile_binding import SOURCES
+        if not self._github_token or not isinstance(path, str):
+            raise ValueError("authenticated profile read required")
+        if path == "/branches/main":
+            return self.github(path)
+        if not any(re.fullmatch(r"/contents/" + re.escape(p) + r"\?ref=[a-f0-9]{40}", path)
+                   for p in SOURCES):
+            raise ValueError("profile path not allowed")
+        return self._request("https://api.github.com/repos/" + REPO + path,
+                             token=self._github_token, method="GET")
+
     def render(self, path):
         if path != "/deploys?limit=20":
             raise ValueError("render path not allowed")

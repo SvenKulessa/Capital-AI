@@ -1,6 +1,5 @@
 name: Owner Ruleset PAT Audit
 on:
-  workflow_dispatch:
   pull_request:
     paths:
       - '.github/workflows/ruleset-pat-audit.yml'
@@ -12,6 +11,7 @@ concurrency:
   group: capital-ai-ruleset-readonly-audit
   cancel-in-progress: false
 jobs:
+  # Offline regression only. Privileged live PAT execution requires a separately reviewed runtime admission.
   regression:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -20,20 +20,3 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s scripts/platform -p test_ruleset_audit.py
-  audit:
-    needs: regression
-    environment: ruleset-audit-owner
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'SvenKulessa/Capital-AI' && github.ref == 'refs/heads/main' && github.actor == 'SvenKulessa' && github.triggering_actor == 'SvenKulessa'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          ref: ${{ github.sha }}
-      - name: Offline regression tests
-        run: python3 -m unittest discover -s scripts/platform -p test_ruleset_audit.py
-      - name: Read configuration without publishing private inventory
-        env:
-          RULESET_TOKEN: ${{ secrets.RULESET_ENV_READONLY }}
-        run: python3 scripts/platform/ruleset_audit.py

@@ -1,12 +1,13 @@
 import unittest, json, os
-from unittest.mock import patch
+from unittest.mock import MagicMock, Mock, patch
+from pathlib import Path
 from ruleset_audit import collection_status, COLLECTION_SECTIONS, REQUIRED_SECTIONS, minimum_policy, token_format, environment_gate, environment_inventory, owner_inventory, check_origin_status, public_status, policy_delta, audit_status, validate_ruleset_id, Reader, AuditError, next_page, counts, audit, main, ORIGIN, ROOT
 class Fake:
     def __init__(self, pages): self.data=iter(pages);self.urls=[]
     def get(self,u): self.urls.append(u);return next(self.data)
 class Tests(unittest.TestCase):
     def reader(self,pages):
-        r=Reader('fixture');f=Fake(pages);r.get=f.get;return r,f
+        r=Reader('fixture', opener=Mock());f=Fake(pages);r.get=f.get;return r,f
     def test_pagination(self):
         url=ORIGIN+ROOT+'/actions/secrets?per_page=100&page=2'
         r,f=self.reader([({'total_count':2,'secrets':[{'id':1}]},f'<{url}>; rel="next"'),({'total_count':2,'secrets':[{'id':2}]},'')]);self.assertEqual(len(r.pages('/actions/secrets','secrets')),2)
@@ -22,7 +23,7 @@ class Tests(unittest.TestCase):
         r,f=self.reader([({'oops':1},'')]);self.assertRaises(AuditError,r.pages,'/x')
     def test_token_missing(self): self.assertRaises(AuditError,Reader,'')
     def test_token_newline(self): self.assertRaises(AuditError,Reader,'x\ny')
-    def test_url_scope(self): self.assertRaises(AuditError,Reader('fixture').get,'https://evil.invalid/')
+    def test_url_scope(self): self.assertRaises(AuditError,Reader('fixture', opener=Mock()).get,'https://evil.invalid/')
     def test_alert_redaction(self):
         self.assertEqual(counts([{'state':'open','secret':'sensitive','severity':'critical'}]),{'total':1,'counts':{'open/critical':1}})
     def test_runner_gate(self):
@@ -119,5 +120,26 @@ class Tests(unittest.TestCase):
         start=ORIGIN+ROOT+'/checks?filter=all&per_page=100&page=1'
         end=ORIGIN+ROOT+'/checks?page=2&per_page=100&filter=all'
         self.assertEqual(next_page('<'+end+'>; rel="next"',start),end)
+    def test_default_transport_disabled(self):
+        with patch('urllib.request.build_opener') as build:
+            self.assertRaisesRegex(AuditError,'LIVE_PAT_DISABLED',Reader,'fixture')
+            build.assert_not_called()
+    def test_live_entrypoint_denies_even_matching_owner_context(self):
+        env={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REPOSITORY':'SvenKulessa/Capital-AI','GITHUB_REF':'refs/heads/main','GITHUB_ACTOR':'SvenKulessa','GITHUB_TRIGGERING_ACTOR':'SvenKulessa','GITHUB_SHA':'a'*40,'RULESET_TOKEN':'github_pat_fixture'}
+        with patch.dict(os.environ,env,clear=True), patch('ruleset_audit.Reader') as reader, patch('ruleset_audit.audit') as audit_call, patch('ruleset_audit.token_format') as token:
+            self.assertRaisesRegex(AuditError,'LIVE_PAT_DISABLED',main)
+            reader.assert_not_called(); audit_call.assert_not_called(); token.assert_not_called()
+    def test_injected_fixture_transport_retains_get_only(self):
+        opener=MagicMock(); response=opener.open.return_value.__enter__.return_value
+        response.read.return_value=b'{"id": 1293009324}'; response.headers={}
+        self.assertEqual(Reader('fixture',opener=opener).one(''),{'id':1293009324})
+        request=opener.open.call_args.args[0]
+        self.assertEqual(request.get_method(),'GET'); self.assertEqual(request.full_url,ORIGIN+ROOT)
+    def test_workflow_has_no_privileged_entrypoint(self):
+        workflow=(Path(__file__).resolve().parents[2]/'.github/workflows/ruleset-pat-audit.yml').read_text(encoding='utf-8')
+        self.assertIn('  pull_request:',workflow); self.assertIn('  regression:',workflow)
+        for forbidden in ('workflow_dispatch:', 'secrets.', 'RULESET_TOKEN', 'environment:', '  audit:', 'pull_request_target:', 'workflow_call:', 'schedule:'):
+            self.assertNotIn(forbidden,workflow)
+        self.assertIn('persist-credentials: false',workflow)
 if __name__=='__main__':unittest.main()
 

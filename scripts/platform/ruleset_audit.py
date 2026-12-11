@@ -1,5 +1,5 @@
-"""Bounded, GET-only GitHub configuration audit. No credentials in output."""
-import json, os, re, sys, urllib.request, urllib.error, urllib.parse
+"""Offline-testable, bounded GET-only audit reader. Live PAT execution is disabled."""
+import json, re, sys, urllib.request, urllib.error, urllib.parse
 from pathlib import Path
 REPO='SvenKulessa/Capital-AI'
 ROOT='/repos/'+REPO
@@ -35,7 +35,9 @@ def next_page(link, url):
 class Reader:
     def __init__(self, token, opener=None):
         if not token or '\n' in token or '\r' in token: raise AuditError('TOKEN_MISSING_OR_INVALID')
-        self.token=token; self.opener=opener or urllib.request.build_opener(NoRedirect())
+        # Offline fixtures must inject a transport; never construct a live HTTP client here.
+        if opener is None: raise AuditError('LIVE_PAT_DISABLED')
+        self.token=token; self.opener=opener
     def get(self,url):
         u=urllib.parse.urlsplit(url)
         if u.scheme!='https' or u.netloc!='api.github.com' or not (u.path==ROOT or u.path.startswith(ROOT+'/')) or u.fragment:
@@ -266,13 +268,9 @@ def public_status(section):
     return {'status':section['status'], **({'reason':reason if isinstance(reason,str) and re.fullmatch('[A-Z0-9_]{1,80}',reason) else 'REDACTED'} if reason is not None else {})}
 
 def main():
-    e=os.environ
-    if any(e.get(k)!=v for k,v in {'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REPOSITORY':REPO,'GITHUB_REF':'refs/heads/main','GITHUB_ACTOR':'SvenKulessa','GITHUB_TRIGGERING_ACTOR':'SvenKulessa'}.items()): raise AuditError('TRUSTED_RUNNER_REQUIRED')
-    result=audit(Reader(token_format(e.get('RULESET_TOKEN'))))
-    if result['main_sha']!=e.get('GITHUB_SHA'): raise AuditError('WORKFLOW_SHA_DRIFT')
-    # Public repository: no private inventory, collaborator names or secret names in logs.
-    print(json.dumps({'schema':result['schema'],'main_sha':result['main_sha'],'status':result['status'],'collection_status':result['collection_status'],'sections':{k:public_status(v) for k,v in result['sections'].items()}},sort_keys=True))
-    return 2  # collection success is not security admission
+    # No environment-based override, credential read, or network call is permitted.
+    # A separately reviewed runtime integration must establish admission first.
+    raise AuditError('LIVE_PAT_DISABLED')
 if __name__=='__main__':
     try: sys.exit(main())
     except AuditError as e: print(str(e),file=sys.stderr);sys.exit(1)
