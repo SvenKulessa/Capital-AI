@@ -323,6 +323,7 @@
 !packages/benchmark-core/**
 !packages/eif-product/
 !packages/eif-product/*.mjs
+!packages/eif-product/enterpriseBlueprint.ts
 !apps/
 !apps/cads-github-app/
 !apps/cads-github-app/marketplace-plans.production.json
