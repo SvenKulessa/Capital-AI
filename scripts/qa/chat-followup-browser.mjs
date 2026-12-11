@@ -105,18 +105,20 @@ try {
     assert.equal(layout.touch, true);
     assert.equal(layout.labels, true);
     assert.equal(layout.hasLiveRegion, true);
+    assert.equal(await evaluate("document.querySelectorAll('[data-chat-copy-status]').length"), 1);
+    assert.equal(await evaluate("document.body.textContent.includes('Workstream-Handoff und Enterprise Blueprint')"), false);
     await pressButton(0);
-    await until(() => evaluate("document.querySelector('section [role=status]').textContent.includes('erfolgreich kopiert')"), 'clipboard confirmation');
+    await until(() => evaluate("document.querySelector('section [data-chat-copy-status]').textContent.includes('erfolgreich kopiert')"), 'clipboard confirmation');
     const clipboard = await evaluate("navigator.clipboard.readText().then(text => text.includes('growth-engineering/SKILL.md') && text.includes('SocialMediaEngine') && text.includes('LangGraph'))");
     assert.equal(clipboard, true);
     // Exercise the new JSON controls independently of the three original text actions.
-    await evaluate("document.querySelector('section details').open = true");
-    const jsonLayout = await evaluate("(() => { const buttons = [...document.querySelectorAll('section details button')]; return { count: buttons.length, touch: buttons.every(b => b.getBoundingClientRect().height >= 44), inside: buttons.every(b => b.getBoundingClientRect().right <= innerWidth && b.getBoundingClientRect().left >= 0), labels: buttons.every(b => b.getAttribute('aria-label').includes('JSON kopieren')) }; })()");
+    await evaluate("document.querySelector('section [data-chat-json-actions]').open = true");
+    const jsonLayout = await evaluate("(() => { const buttons = [...document.querySelectorAll('section [data-chat-json-actions] button')]; return { count: buttons.length, touch: buttons.every(b => b.getBoundingClientRect().height >= 44), inside: buttons.every(b => b.getBoundingClientRect().right <= innerWidth && b.getBoundingClientRect().left >= 0), labels: buttons.every(b => b.getAttribute('aria-label').includes('JSON kopieren')) }; })()");
     assert.deepEqual(jsonLayout, { count: 3, touch: true, inside: true, labels: true });
-    assert.equal(await evaluate("(() => { const b = document.querySelector('section details button'); b.focus(); return document.activeElement === b; })()"), true);
+    assert.equal(await evaluate("(() => { const b = document.querySelector('section [data-chat-json-actions] button'); b.focus(); return document.activeElement === b; })()"), true);
     await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', unmodifiedText: '\r', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
     await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
-    await until(() => evaluate("document.querySelector('section details button').textContent === 'Kopiert'"), 'JSON clipboard confirmation');
+    await until(() => evaluate("document.querySelector('section [data-chat-json-actions] button').textContent === 'Kopiert'"), 'JSON clipboard confirmation');
     const envelope = JSON.parse(await evaluate("navigator.clipboard.readText()"));
     assert.equal(envelope.schema, 'CAPITAL_AI_CHAT_FOLLOWUP@1');
     assert.equal(envelope.domain, 'GROWTH');
@@ -124,7 +126,7 @@ try {
     assert.equal(envelope.permissionExpansion, false);
     assert.equal(envelope.executionStatus, 'NOT_PROVEN');
     assert.equal(await evaluate("document.documentElement.scrollWidth > innerWidth"), false);
-    await evaluate("document.querySelector('section details').open = false");
+    await evaluate("document.querySelector('section [data-chat-json-actions]').open = false");
     const png = (await command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })).data;
     await writeFile(join(output, 'chat-' + width + '.png'), Buffer.from(png, 'base64'));
     results.push({ width, buttons: 3, noOverflow: true, touch44: true, screenreaderLabels: true, copied: true, jsonCopied: true });
@@ -140,10 +142,10 @@ try {
   await pressButton(0);
   await until(() => evaluate("typeof window.finishStaleCopy === 'function'"), 'stale clipboard promise pending');
   await evaluate("window.updateChatTask('Prüfe OAuth tenant isolation')");
-  await until(() => evaluate("!document.querySelector('section [role=status]').textContent.includes('erfolgreich kopiert')"), 'task reset before old copy completion');
+  await until(() => evaluate("!document.querySelector('section [data-chat-copy-status]').textContent.includes('erfolgreich kopiert')"), 'task reset before old copy completion');
   await evaluate("window.finishStaleCopy()");
   await new Promise(resolve => setTimeout(resolve, 200));
-  assert.equal(await evaluate("document.querySelector('section [role=status]').textContent.includes('erfolgreich kopiert')"), false);
+  assert.equal(await evaluate("document.querySelector('section [data-chat-copy-status]').textContent.includes('erfolgreich kopiert')"), false);
   const result = { status: 'PASS', scope: 'ISOLATED_CHAT_COMPONENT_NO_PROVIDER_IO', sourceSha: process.env.GITHUB_SHA ?? null, browser, results, deniedClipboardFallback: true, staleCopyCompletionRejected: true };
   await writeFile(join(output, 'result.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
