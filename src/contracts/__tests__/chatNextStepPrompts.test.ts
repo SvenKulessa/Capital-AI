@@ -212,7 +212,7 @@ test('follow-up copying preserves machine restrictions and fails read-only on a 
   assert.ok(long.every(s => !s.prompt.includes('regulär squash-mergen')));
 });
 
-import { createWorkstreamHandoff, parseWorkstreamHandoff, generateEnterpriseBlueprint, BLUEPRINT_SOURCE_SHA, MODULE_CATALOG } from '../enterpriseBlueprint';
+import { createWorkstreamHandoff, parseWorkstreamHandoff, generateEnterpriseBlueprint, BLUEPRINT_SOURCE_SHA, MODULE_CATALOG } from '../../../packages/eif-product/enterpriseBlueprint';
 import pinnedLifecycle from '../../../contracts/growth/ADAPTIVE_PRODUCT_LIFECYCLE@1.json' with { type: 'json' };
 const handoffFixture={sender:'D',recipient:'SUNNY',action:'AUDIT',subject:{type:'PR',number:1193},headSha:'a'.repeat(40),mainSha:'b'.repeat(40)};
 test('CAI-ACT canonical advisory handoff roundtrips without execution rights',()=>{
@@ -246,11 +246,22 @@ test('enterprise blueprint is deterministic source snapshot, not production admi
   assert.ok(subset.relations.every(e=>subset.modules.some(x=>x.id===e.from)&&subset.modules.some(x=>x.id===e.to)));
   for(const invalid of [[],['UNKNOWN'],['GIE','GIE'],'GIE']) assert.throws(()=>generateEnterpriseBlueprint(invalid));
 });
-test('existing chat displays structured handoff and blueprint export without claiming delivery',()=>{
+test('shared public chat does not expose the internal blueprint or workstream export',()=>{
   const html=renderToStaticMarkup(React.createElement(ChatNextStepActions,{task:'Enterprise Architektur prüfen'}));
-  assert.match(html,/Workstream-Handoff und Enterprise Blueprint/);
-  assert.match(html,/Handoff-JSON kopieren/);
-  assert.match(html,/Blueprint-JSON kopieren/);
-  assert.match(html,/kein automatischer Versand/);
-  assert.match(html,/CAI-EIF/);
+  assert.doesNotMatch(html,/Workstream-Handoff und Enterprise Blueprint|Handoff-JSON kopieren|Blueprint-JSON kopieren|PINNED_GIT_TREE_SOURCE_PRESENCE/);
+  assert.match(html,/data-chat-copy-status/);
+  assert.match(html,/data-chat-json-actions/);
+});
+
+import { BlueprintGeneratorPreview, buildPublicBlueprintExample } from '../../features/pricing/BlueprintGeneratorPreview';
+test('public blueprint projection contains only fixed example output fields',()=>{
+  const b=buildPublicBlueprintExample('consulting',['summary','risk'],'MANIFEST');
+  assert.deepEqual(Object.keys(b),['title','example','outputFormat','status','sections']);
+  assert.equal(b.status,'SYNTHETIC_PREVIEW_ONLY');
+  assert.equal(b.sections.length,2);
+  assert.throws(()=>buildPublicBlueprintExample('consulting',['internal' as never],'MANIFEST'));
+  assert.doesNotMatch(JSON.stringify(b),/blobSha|sourceSha|AGENTS\.md|GITHUB|SSR|orchestrat/i);
+  const html=renderToStaticMarkup(React.createElement(BlueprintGeneratorPreview));
+  assert.match(html,/Manifest-Beispiel/); assert.match(html,/PDF-Layoutvorschau/);
+  assert.doesNotMatch(html,/blobSha|sourceSha|Workstream-Handoff|AGENTS\.md/);
 });
