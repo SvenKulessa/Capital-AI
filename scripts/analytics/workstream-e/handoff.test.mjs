@@ -32,3 +32,5 @@ test('T18 nested block maps and null normalization',()=>assert.deepEqual(normali
 test('T19 YAML default deny and payload mismatch',()=>{let raw=yaml(fixture());assert.throws(()=>previewYamlReceipt(raw),/DISABLED/);assert.throws(()=>previewYamlReceipt(raw,{enabled:true,rawDigest:rawHash(raw),binding:binding(fixture({metrics:{}}))}),/PAYLOAD_MISMATCH/);});
 
 test('T20 noncanonical numeric lexemes cannot silently round or underflow',()=>{for(const raw of ['1.0000000000000001','1e-999','-0','1e0','1.0','9007199254740993'])assert.throws(()=>strictJson(raw),/RECEIPT_SYNTAX/);assert.equal(strictJson('9007199254740991'),9007199254740991);assert.throws(()=>normalizeYamlReceipt('x: -0'),/RECEIPT_SYNTAX/);});
+
+import './chat-receipt-mapping.test.mjs';

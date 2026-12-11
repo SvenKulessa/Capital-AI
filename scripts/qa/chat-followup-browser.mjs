@@ -12,7 +12,53 @@ assert.ok(chromeBin, 'Chromium binary required; no success from synthetic browse
 const stylesheet = (await readdir('dist/assets')).find(name => /^index-.*\.css$/.test(name));
 assert.ok(stylesheet, 'Actual production CSS required');
 const css = await readFile(join('dist/assets', stylesheet));
-const entry = "import React from 'react'; import {createRoot} from 'react-dom/client'; import {ChatNextStepActions} from './src/components/ChatNextStepActions'; const root=createRoot(document.getElementById('root')); window.updateChatTask=(task)=>root.render(<ChatNextStepActions task={task} />); window.updateChatTask('GA4 Instagram Social Content Engine Kampagne entwerfen');";
+
+// Inspect the actual Vite output, not merely the isolated chat fixture.
+const internalMarkers = [
+  'CAPITAL_AI_ENTERPRISE_BLUEPRINT@1-CANDIDATE',
+  'CAPITAL_AI_WORKSTREAM_HANDOFF@2-CANDIDATE',
+  'PINNED_GIT_TREE_SOURCE_PRESENCE',
+];
+function assertPublicProjection(text, surface) {
+  for (const marker of internalMarkers) {
+    assert.ok(!text.includes(marker), 'Internal blueprint contract exposed: ' + surface);
+  }
+}
+let inspectedAssets = 0;
+let publicPreviewFound = false;
+async function inspectClientBuild(directory) {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) await inspectClientBuild(path);
+    else if (entry.isFile() && /\.(?:[cm]?js|html|json|map)$/i.test(entry.name)) {
+      const text = await readFile(path, 'utf8');
+      assertPublicProjection(text, path);
+      if (text.includes('SYNTHETIC_PREVIEW_ONLY')) publicPreviewFound = true;
+      inspectedAssets++;
+    }
+  }
+}
+await inspectClientBuild('dist');
+assert.ok(inspectedAssets > 0 && publicPreviewFound, 'Actual client build and public preview required');
+
+// Existing isolated BFF only; no external provider or credentials.
+const bffOrigin = process.argv[2];
+let httpBoundary = 'NOT_RUN';
+if (bffOrigin !== undefined) {
+  assert.equal(bffOrigin, 'http://127.0.0.1:17871');
+  const publicPage = await fetch(bffOrigin + '/blueprints', { redirect: 'manual' });
+  assert.equal(publicPage.status, 200);
+  assertPublicProjection(await publicPage.text(), 'public /blueprints HTML');
+  const protectedFile = await fetch(bffOrigin + '/downloads/blueprints/HYBRID.md', { redirect: 'manual' });
+  assert.equal(protectedFile.status, 404);
+  assertPublicProjection(await protectedFile.text(), 'blocked static blueprint');
+  const protectedDownload = await fetch(bffOrigin + '/api/billing/blueprints/download/CAP-BP-001', { redirect: 'manual' });
+  assert.ok([401, 403, 503].includes(protectedDownload.status), 'Anonymous download must fail closed');
+  assert.equal(protectedDownload.headers.get('content-disposition'), null);
+  assertPublicProjection(await protectedDownload.text(), 'anonymous download denial');
+  httpBoundary = 'PASS';
+}
+const entry = "import React from 'react'; import {createRoot} from 'react-dom/client'; import {ChatNextStepActions} from './src/components/ChatNextStepActions'; import {BlueprintGeneratorPreview} from './src/features/pricing/BlueprintGeneratorPreview'; const root=createRoot(document.getElementById('root')); window.updateChatTask=(task)=>root.render(<ChatNextStepActions task={task} />); if(location.pathname==='/preview') root.render(<BlueprintGeneratorPreview />); else window.updateChatTask('GA4 Instagram Social Content Engine Kampagne entwerfen');";
 const js = (await build({
   stdin: { contents: entry, resolveDir: process.cwd(), loader: 'tsx' },
   bundle: true,
@@ -25,6 +71,7 @@ const routes = {
   '/app.css': ['text/css', css],
   '/app.js': ['application/javascript', js],
 };
+routes['/preview'] = routes['/'];
 const server = createServer((req, res) => {
   const asset = Object.hasOwn(routes, req.url) ? routes[req.url] : null;
   if (!asset) { res.writeHead(404).end(); return; }
@@ -105,18 +152,20 @@ try {
     assert.equal(layout.touch, true);
     assert.equal(layout.labels, true);
     assert.equal(layout.hasLiveRegion, true);
+    assert.equal(await evaluate("document.querySelectorAll('[data-chat-copy-status]').length"), 1);
+    assert.equal(await evaluate("document.body.textContent.includes('Workstream-Handoff und Enterprise Blueprint')"), false);
     await pressButton(0);
-    await until(() => evaluate("document.querySelector('section [role=status]').textContent.includes('erfolgreich kopiert')"), 'clipboard confirmation');
+    await until(() => evaluate("document.querySelector('section [data-chat-copy-status]').textContent.includes('erfolgreich kopiert')"), 'clipboard confirmation');
     const clipboard = await evaluate("navigator.clipboard.readText().then(text => text.includes('growth-engineering/SKILL.md') && text.includes('SocialMediaEngine') && text.includes('LangGraph'))");
     assert.equal(clipboard, true);
     // Exercise the new JSON controls independently of the three original text actions.
-    await evaluate("document.querySelector('section details').open = true");
-    const jsonLayout = await evaluate("(() => { const buttons = [...document.querySelectorAll('section details button')]; return { count: buttons.length, touch: buttons.every(b => b.getBoundingClientRect().height >= 44), inside: buttons.every(b => b.getBoundingClientRect().right <= innerWidth && b.getBoundingClientRect().left >= 0), labels: buttons.every(b => b.getAttribute('aria-label').includes('JSON kopieren')) }; })()");
+    await evaluate("document.querySelector('section [data-chat-json-actions]').open = true");
+    const jsonLayout = await evaluate("(() => { const buttons = [...document.querySelectorAll('section [data-chat-json-actions] button')]; return { count: buttons.length, touch: buttons.every(b => b.getBoundingClientRect().height >= 44), inside: buttons.every(b => b.getBoundingClientRect().right <= innerWidth && b.getBoundingClientRect().left >= 0), labels: buttons.every(b => b.getAttribute('aria-label').includes('JSON kopieren')) }; })()");
     assert.deepEqual(jsonLayout, { count: 3, touch: true, inside: true, labels: true });
-    assert.equal(await evaluate("(() => { const b = document.querySelector('section details button'); b.focus(); return document.activeElement === b; })()"), true);
+    assert.equal(await evaluate("(() => { const b = document.querySelector('section [data-chat-json-actions] button'); b.focus(); return document.activeElement === b; })()"), true);
     await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', unmodifiedText: '\r', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
     await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
-    await until(() => evaluate("document.querySelector('section details button').textContent === 'Kopiert'"), 'JSON clipboard confirmation');
+    await until(() => evaluate("document.querySelector('section [data-chat-json-actions] button').textContent === 'Kopiert'"), 'JSON clipboard confirmation');
     const envelope = JSON.parse(await evaluate("navigator.clipboard.readText()"));
     assert.equal(envelope.schema, 'CAPITAL_AI_CHAT_FOLLOWUP@1');
     assert.equal(envelope.domain, 'GROWTH');
@@ -124,7 +173,7 @@ try {
     assert.equal(envelope.permissionExpansion, false);
     assert.equal(envelope.executionStatus, 'NOT_PROVEN');
     assert.equal(await evaluate("document.documentElement.scrollWidth > innerWidth"), false);
-    await evaluate("document.querySelector('section details').open = false");
+    await evaluate("document.querySelector('section [data-chat-json-actions]').open = false");
     const png = (await command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })).data;
     await writeFile(join(output, 'chat-' + width + '.png'), Buffer.from(png, 'base64'));
     results.push({ width, buttons: 3, noOverflow: true, touch44: true, screenreaderLabels: true, copied: true, jsonCopied: true });
@@ -140,11 +189,31 @@ try {
   await pressButton(0);
   await until(() => evaluate("typeof window.finishStaleCopy === 'function'"), 'stale clipboard promise pending');
   await evaluate("window.updateChatTask('Prüfe OAuth tenant isolation')");
-  await until(() => evaluate("!document.querySelector('section [role=status]').textContent.includes('erfolgreich kopiert')"), 'task reset before old copy completion');
+  await until(() => evaluate("!document.querySelector('section [data-chat-copy-status]').textContent.includes('erfolgreich kopiert')"), 'task reset before old copy completion');
   await evaluate("window.finishStaleCopy()");
   await new Promise(resolve => setTimeout(resolve, 200));
-  assert.equal(await evaluate("document.querySelector('section [role=status]').textContent.includes('erfolgreich kopiert')"), false);
-  const result = { status: 'PASS', scope: 'ISOLATED_CHAT_COMPONENT_NO_PROVIDER_IO', sourceSha: process.env.GITHUB_SHA ?? null, browser, results, deniedClipboardFallback: true, staleCopyCompletionRejected: true };
+  assert.equal(await evaluate("document.querySelector('section [data-chat-copy-status]').textContent.includes('erfolgreich kopiert')"), false);
+  const previewResults = [];
+  for (const width of [320, 390, 1440]) {
+    await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width !== 1440 });
+    await command('Page.navigate', { url: origin + '/preview' });
+    await until(() => evaluate("document.querySelectorAll('fieldset input[type=checkbox]').length === 5"), 'public preview controls');
+    assert.equal(await evaluate("document.querySelectorAll('select').length"), 2);
+    assert.equal(await evaluate("document.querySelector('article').textContent.includes('PDF-Layoutvorschau')"), true);
+    assert.equal(await evaluate("(() => { const el=document.querySelector('select'); el.focus(); return document.activeElement===el; })()"), true);
+    await evaluate("(() => { const el=document.querySelector('select'); el.value='MANIFEST'; el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()");
+    await until(() => evaluate("!!document.querySelector('article pre')"), 'public manifest preview');
+    await evaluate("(() => { document.querySelector('fieldset input[type=checkbox]').click(); return true; })()");
+    await until(() => evaluate("JSON.parse(document.querySelector('article pre').textContent).sections.length===4"), 'public section selection');
+    const projection = await evaluate("document.querySelector('article pre').textContent");
+    assertPublicProjection(projection, 'public preview');
+    assert.deepEqual(Object.keys(JSON.parse(projection)), ['title','example','outputFormat','status','sections']);
+    assert.equal(JSON.parse(projection).status, 'SYNTHETIC_PREVIEW_ONLY');
+    assert.equal(await evaluate("document.documentElement.scrollWidth > innerWidth"), false);
+    assert.equal(await evaluate("Array.from(document.querySelectorAll('select,fieldset label')).every(el=>el.getBoundingClientRect().height>=44)"), true);
+    previewResults.push({ width, formatSelection: true, sectionSelection: true, noOverflow: true, touch44: true });
+  }
+  const result = { status: 'PASS', scope: 'ISOLATED_CHAT_COMPONENT_NO_PROVIDER_IO', sourceSha: process.env.GITHUB_SHA ?? null, prHead: process.env.CAPITAL_AI_PR_HEAD ?? null, browser, results, deniedClipboardFallback: true, staleCopyCompletionRejected: true, previewResults, clientBuildAssetsInspected: inspectedAssets, publicPreviewFound, httpBoundary };
   await writeFile(join(output, 'result.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
 } finally {

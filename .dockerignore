@@ -323,6 +323,7 @@
 !packages/benchmark-core/**
 !packages/eif-product/
 !packages/eif-product/*.mjs
+!packages/eif-product/enterpriseBlueprint.ts
 !apps/
 !apps/cads-github-app/
 !apps/cads-github-app/marketplace-plans.production.json
@@ -642,3 +643,5 @@
 !scripts/analytics/workstream-e/handoff.mjs
 !scripts/analytics/workstream-e/handoff.test.mjs
 !scripts/analytics/workstream-e/receipt-normalization.mjs
+!scripts/analytics/workstream-e/chat-receipt-mapping.mjs
+!scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs
