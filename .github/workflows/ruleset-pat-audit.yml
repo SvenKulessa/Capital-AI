@@ -1,0 +1,24 @@
+name: Owner Ruleset PAT Audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: capital-ai-ruleset-readonly-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'SvenKulessa/Capital-AI' && github.ref == 'refs/heads/main' && github.actor == 'SvenKulessa' && github.triggering_actor == 'SvenKulessa'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Offline regression tests
+        run: python3 -m unittest discover -s scripts/platform -p test_ruleset_audit.py
+      - name: Read configuration without publishing private inventory
+        env:
+          RULESET_TOKEN: ${{ secrets.RULESET }}
+        run: python3 scripts/platform/ruleset_audit.py

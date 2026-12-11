@@ -1,0 +1,34 @@
+import unittest, json, os
+from unittest.mock import patch
+from ruleset_audit import Reader, AuditError, next_page, counts, audit, main, ORIGIN, ROOT
+class Fake:
+    def __init__(self, pages): self.data=iter(pages);self.urls=[]
+    def get(self,u): self.urls.append(u);return next(self.data)
+class Tests(unittest.TestCase):
+    def reader(self,pages):
+        r=Reader('fixture');f=Fake(pages);r.get=f.get;return r,f
+    def test_pagination(self):
+        url=ORIGIN+ROOT+'/actions/secrets?per_page=100&page=2'
+        r,f=self.reader([({'total_count':2,'secrets':[{'id':1}]},f'<{url}>; rel="next"'),({'total_count':2,'secrets':[{'id':2}]},'')]);self.assertEqual(len(r.pages('/actions/secrets','secrets')),2)
+    def test_cross_origin(self):
+        with self.assertRaises(AuditError): next_page('<https://evil.invalid/x>; rel="next"',ORIGIN+ROOT+'/x')
+    def test_cross_path(self):
+        with self.assertRaises(AuditError): next_page('<'+ORIGIN+ROOT+'/y>; rel="next"',ORIGIN+ROOT+'/x')
+    def test_cycle(self):
+        url=ORIGIN+ROOT+'/x?per_page=100&page=1';r,f=self.reader([([],f'<{url}>; rel="next"')]);self.assertRaises(AuditError,r.pages,'/x')
+    def test_count(self):
+        r,f=self.reader([({'total_count':2,'items':[{}]},'')]);self.assertRaises(AuditError,r.pages,'/x','items')
+    def test_shape(self):
+        r,f=self.reader([({'oops':1},'')]);self.assertRaises(AuditError,r.pages,'/x')
+    def test_token_missing(self): self.assertRaises(AuditError,Reader,'')
+    def test_token_newline(self): self.assertRaises(AuditError,Reader,'x\ny')
+    def test_url_scope(self): self.assertRaises(AuditError,Reader('fixture').get,'https://evil.invalid/')
+    def test_alert_redaction(self):
+        self.assertEqual(counts([{'state':'open','secret':'sensitive','severity':'critical'}]),{'total':1,'counts':{'open/critical':1}})
+    def test_runner_gate(self):
+        with patch.dict(os.environ,{},clear=True): self.assertRaises(AuditError,main)
+    def test_repo_binding(self):
+        class R:
+            def one(self,p): return {'id':1}
+        self.assertRaises(AuditError,audit,R())
+if __name__=='__main__':unittest.main()
