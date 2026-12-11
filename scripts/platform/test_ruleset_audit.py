@@ -1,6 +1,6 @@
 import unittest, json, os
 from unittest.mock import patch
-from ruleset_audit import Reader, AuditError, next_page, counts, audit, main, ORIGIN, ROOT
+from ruleset_audit import policy_delta, audit_status, validate_ruleset_id, Reader, AuditError, next_page, counts, audit, main, ORIGIN, ROOT
 class Fake:
     def __init__(self, pages): self.data=iter(pages);self.urls=[]
     def get(self,u): self.urls.append(u);return next(self.data)
@@ -31,4 +31,18 @@ class Tests(unittest.TestCase):
         class R:
             def one(self,p): return {'id':1}
         self.assertRaises(AuditError,audit,R())
+    def test_parameter_drift(self):
+        a=[{'type':'pull_request','parameters':{'required_approving_review_count':1}}]
+        b=[{'type':'pull_request','parameters':{'required_approving_review_count':0}}]
+        self.assertEqual(policy_delta(a,b),{'missing_or_changed':1,'unexpected_or_changed':1})
+    def test_parameter_match(self):
+        a=[{'type':'deletion'},{'type':'pull_request','parameters':{'x':True}}]
+        self.assertEqual(policy_delta(a,list(reversed(a))),{'missing_or_changed':0,'unexpected_or_changed':0})
+    def test_drift_not_complete(self):
+        self.assertEqual(audit_status({'drift':{'status':'READ','data':{'missing_or_changed':1}}}),'POLICY_DRIFT')
+    def test_partial_not_complete(self):
+        self.assertEqual(audit_status({'x':{'status':'NOT_PROVEN'}}),'PARTIAL')
+    def test_invalid_ruleset_id(self):
+        for value in (True,0,-1,'1'):
+            self.assertRaises(AuditError,validate_ruleset_id,value)
 if __name__=='__main__':unittest.main()

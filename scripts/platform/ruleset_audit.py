@@ -59,6 +59,10 @@ class Reader:
         if total is not None and len(rows)!=total: raise AuditError('COUNT_MISMATCH')
         return rows
 
+def validate_ruleset_id(value):
+    if type(value) is not int or value<=0: raise AuditError('RULESET_ID_INVALID')
+    return True
+
 def ruleset(r):
     # Rules and parameters are structured configuration, not alert bodies.
     return project(r,['id','name','target','source_type','source','enforcement','conditions','rules','bypass_actors','updated_at'])
@@ -70,6 +74,21 @@ def counts(rows):
         out[key]=out.get(key,0)+1
     return {'total':len(rows),'counts':out}
 
+def policy_delta(declared, effective):
+    """Compare complete parameters for the same ruleset; unknown differences fail closed."""
+    def canon(rule):
+        return json.dumps({'type':rule['type'],'parameters':rule.get('parameters') or {}},sort_keys=True,separators=(',',':'))
+    from collections import Counter
+    expected=Counter(canon(x) for x in declared)
+    observed=Counter(canon(x) for x in effective)
+    return {'missing_or_changed':sum((expected-observed).values()),'unexpected_or_changed':sum((observed-expected).values())}
+
+def audit_status(sections):
+    if any(x['status']!='READ' for x in sections.values()): return 'PARTIAL'
+    drift=sections.get('drift',{}).get('data',{})
+    if drift.get('missing_or_changed',0) or drift.get('unexpected_or_changed',0): return 'POLICY_DRIFT'
+    return 'READ_COMPLETE'
+
 def audit(r):
     out={}; start=r.one(''); branch=r.one('/branches/main'); sha=branch.get('commit',{}).get('sha')
     if start.get('id')!=1293009324 or start.get('full_name')!=REPO or start.get('default_branch')!='main' or not isinstance(sha,str) or not re.fullmatch('[a-f0-9]{40}',sha): raise AuditError('REPO_BINDING')
@@ -78,7 +97,7 @@ def audit(r):
         except AuditError as e: out[name]={'status':'NOT_PROVEN','reason':str(e)}
         except (TypeError,KeyError,AttributeError,ValueError): out[name]={'status':'NOT_PROVEN','reason':'SCHEMA_INVALID'}
     section('repository',lambda:project(start,['id','full_name','visibility','archived','disabled','default_branch','allow_squash_merge','allow_merge_commit','allow_rebase_merge','allow_auto_merge','allow_update_branch','delete_branch_on_merge','security_and_analysis','permissions','has_issues','has_projects','has_wiki','has_discussions','forking_allowed','allow_forking','web_commit_signoff_required']))
-    section('rulesets',lambda:[ruleset(r.one('/rulesets/'+str(x['id']))) for x in r.pages('/rulesets?includes_parents=true') if type(x['id']) is int])
+    section('rulesets',lambda:[ruleset(r.one('/rulesets/'+str(x['id']))) for x in r.pages('/rulesets?includes_parents=true') if validate_ruleset_id(x['id'])])
     section('effective_main',lambda:[ruleset(x)|project(x,['type','parameters','ruleset_id','ruleset_source_type','ruleset_source']) for x in r.pages('/rules/branches/main')])
     section('classic_protection',lambda:project(r.one('/branches/main/protection'),['required_status_checks','required_pull_request_reviews','enforce_admins','restrictions','required_linear_history','allow_force_pushes','allow_deletions','block_creations','required_conversation_resolution','lock_branch','allow_fork_syncing']))
     for name,path,keys in [('actions','/actions/permissions',['enabled','allowed_actions','sha_pinning_required']),('workflow_permissions','/actions/permissions/workflow',['default_workflow_permissions','can_approve_pull_request_reviews']),('selected_actions','/actions/permissions/selected-actions',['github_owned_allowed','verified_allowed','patterns_allowed'])]:
@@ -104,10 +123,10 @@ def audit(r):
         if len(active)!=1: raise AuditError('BASELINE_RULESET_CHANGED')
         expected={x['type'] for x in active[0]['rules']}; observed={x['type'] for x in effective['data'] if x.get('ruleset_id')==24259174}
         checks=next((x.get('parameters',{}).get('required_status_checks',[]) for x in active[0]['rules'] if x['type']=='required_status_checks'),[])
-        return {'missing_effective_rule_types':sorted(expected-observed),'required_checks':checks,'unbound_check_origins':[x['context'] for x in checks if not x.get('integration_id')],'comparison':'TYPE_ONLY_NOT_FULL_POLICY_EQUIVALENCE'}
+        return policy_delta(active[0]['rules'],[x for x in effective['data'] if x.get('ruleset_id')==24259174]) | {'missing_effective_rule_types':sorted(expected-observed),'required_checks':checks,'unbound_check_origins':[x['context'] for x in checks if not x.get('integration_id')],'comparison':'EXACT_PARAMETERS_CONSERVATIVE'}
     section('drift',drift)
     if r.one('/branches/main').get('commit',{}).get('sha')!=sha: raise AuditError('MAIN_DRIFT')
-    return {'schema':'CAPITAL_AI_RULESET_AUDIT@1','repository':REPO,'main_sha':sha,'authorityGranted':False,'sections':out,'status':'PARTIAL' if any(x['status']!='READ' for x in out.values()) else 'READ_COMPLETE','consistency':'MAIN_SHA_RECHECKED_NOT_ATOMIC_SETTINGS_SNAPSHOT'}
+    return {'schema':'CAPITAL_AI_RULESET_AUDIT@1','repository':REPO,'main_sha':sha,'authorityGranted':False,'sections':out,'status':audit_status(out),'consistency':'MAIN_SHA_RECHECKED_NOT_ATOMIC_SETTINGS_SNAPSHOT'}
 
 def main():
     e=os.environ
