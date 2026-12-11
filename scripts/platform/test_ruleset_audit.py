@@ -1,6 +1,6 @@
 import unittest, json, os
 from unittest.mock import patch
-from ruleset_audit import minimum_policy, token_format, environment_gate, environment_inventory, owner_inventory, check_origin_status, public_status, policy_delta, audit_status, validate_ruleset_id, Reader, AuditError, next_page, counts, audit, main, ORIGIN, ROOT
+from ruleset_audit import collection_status, COLLECTION_SECTIONS, REQUIRED_SECTIONS, minimum_policy, token_format, environment_gate, environment_inventory, owner_inventory, check_origin_status, public_status, policy_delta, audit_status, validate_ruleset_id, Reader, AuditError, next_page, counts, audit, main, ORIGIN, ROOT
 class Fake:
     def __init__(self, pages): self.data=iter(pages);self.urls=[]
     def get(self,u): self.urls.append(u);return next(self.data)
@@ -99,5 +99,25 @@ class Tests(unittest.TestCase):
         self.assertEqual(environment_gate([e]),{'verified':True})
         e['environment']['can_admins_bypass']=True
         self.assertRaises(AuditError,environment_gate,[e])
+    def test_collection_complete_not_admission(self):
+        sections={k:{'status':'READ'} for k in COLLECTION_SECTIONS}
+        self.assertEqual(collection_status(sections),'READ_COMPLETE')
+        self.assertEqual(audit_status(sections),'PARTIAL')
+    def test_empty_not_complete(self):
+        self.assertEqual(collection_status({}),'PARTIAL')
+        self.assertEqual(audit_status({}),'PARTIAL')
+    def test_forged_evidence_not_admission(self):
+        sections={k:{'status':'READ'} for k in REQUIRED_SECTIONS}
+        sections['codeowners']['data']={'coverage':'VERIFIED'}
+        self.assertEqual(audit_status(sections),'PARTIAL')
+    def test_pagination_filter_drift(self):
+        start=ORIGIN+ROOT+'/checks?filter=all&per_page=100&page=1'
+        for tail in ('filter=latest&per_page=100&page=2','per_page=100&page=2','filter=all&per_page=100&page=3','filter=all&filter=latest&per_page=100&page=2'):
+            with self.assertRaises(AuditError):
+                next_page('<'+ORIGIN+ROOT+'/checks?'+tail+'>; rel="next"',start)
+    def test_pagination_filter_preserved(self):
+        start=ORIGIN+ROOT+'/checks?filter=all&per_page=100&page=1'
+        end=ORIGIN+ROOT+'/checks?page=2&per_page=100&filter=all'
+        self.assertEqual(next_page('<'+end+'>; rel="next"',start),end)
 if __name__=='__main__':unittest.main()
 

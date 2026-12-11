@@ -19,6 +19,17 @@ def next_page(link, url):
     u=urllib.parse.urlsplit(matches[0]); old=urllib.parse.urlsplit(url)
     if (u.scheme,u.netloc,u.path)!=(old.scheme,old.netloc,old.path) or u.fragment:
         raise AuditError('PAGINATION_SCOPE')
+    # A next link may advance the page but cannot change the filter.
+    def query(parts):
+        pairs=urllib.parse.parse_qsl(parts.query,keep_blank_values=True,strict_parsing=True)
+        if len({k for k,v in pairs})!=len(pairs): raise AuditError('PAGINATION_QUERY_DUPLICATE')
+        return dict(pairs)
+    try: before,after=query(old),query(u)
+    except ValueError: raise AuditError('PAGINATION_QUERY_INVALID') from None
+    page=after.pop('page',None)
+    previous=before.pop('page','1')
+    if before!=after or not page or not re.fullmatch(r'[1-9][0-9]{0,8}',page) or not re.fullmatch(r'[1-9][0-9]{0,8}',previous) or int(page)!=int(previous)+1:
+        raise AuditError('PAGINATION_QUERY_DRIFT')
     return matches[0]
 
 class Reader:
@@ -129,12 +140,27 @@ def environment_gate(environments):
     if e['environment'].get('can_admins_bypass') is not False: raise AuditError('AUDIT_ENVIRONMENT_BYPASS_UNVERIFIED')
     return {'verified':True}
 
+# Collection completion is not security admission.
+COLLECTION_SECTIONS=frozenset({
+    'repository','rulesets','effective_main','classic_protection','actions',
+    'workflow_permissions','selected_actions','secrets_metadata','collaborators',
+    'environments','dependabot','code_scanning','secret_scanning','checks','codeowners'
+})
+REQUIRED_SECTIONS=COLLECTION_SECTIONS|{'audit_environment','pat_scope_expiry','drift','check_origins','private_evidence'}
+
+def collection_status(sections):
+    if not COLLECTION_SECTIONS<=sections.keys(): return 'PARTIAL'
+    return 'READ_COMPLETE' if all(sections[k].get('status')=='READ' for k in COLLECTION_SECTIONS) else 'PARTIAL'
+
 def audit_status(sections):
     drift=sections.get('drift',{}).get('data',{})
     if drift.get('missing_or_changed',0) or drift.get('unexpected_or_changed',0) or drift.get('minimum_failures'): return 'POLICY_DRIFT'
-    if any(x['status']!='READ' for x in sections.values()): return 'PARTIAL'
-    if sections.get('codeowners',{}).get('data',{}).get('coverage')=='NOT_PROVEN': return 'PARTIAL'
-    return 'READ_COMPLETE'
+    if not REQUIRED_SECTIONS<=sections.keys(): return 'PARTIAL'
+    if any(x.get('status')!='READ' for x in sections.values()): return 'PARTIAL'
+    if sections['codeowners'].get('data',{}).get('coverage')!='VERIFIED': return 'PARTIAL'
+    # No trusted external evidence verifier or private sink exists in this reader.
+    # Caller-supplied statuses are never sufficient for security admission.
+    return 'PARTIAL'
 
 def environment_inventory(r):
     result=[]
@@ -214,6 +240,7 @@ def audit(r):
     section('audit_environment',lambda:environment_gate(out['environments']['data']))
     # GitHub's repository-scoped API cannot prove PAT expiry or absence of additional grants.
     out['pat_scope_expiry']={'status':'NOT_PROVEN','reason':'PAT_METADATA_REQUIRES_OWNER_VERIFICATION'}
+    out['private_evidence']={'status':'NOT_PROVEN','reason':'PRIVATE_EVIDENCE_SINK_UNAVAILABLE'}
     for n,p in [('dependabot','/dependabot/alerts'),('code_scanning','/code-scanning/alerts'),('secret_scanning','/secret-scanning/alerts')]: section(n,lambda p=p:counts(r.pages(p)))
     section('checks',lambda:[project(x,['id','name','head_sha','status','conclusion'])|{'app_id':(x.get('app') or {}).get('id')} for x in r.pages('/commits/'+sha+'/check-runs?filter=all','check_runs')])
     section('codeowners',lambda:owner_inventory(r,sha))
@@ -232,7 +259,7 @@ def audit(r):
         return check_origin_status(out['drift']['data']['required_checks'],out['checks']['data'],sha)
     section('check_origins',origins)
     if r.one('/branches/main').get('commit',{}).get('sha')!=sha: raise AuditError('MAIN_DRIFT')
-    return {'schema':'CAPITAL_AI_RULESET_AUDIT@1','repository':REPO,'main_sha':sha,'authorityGranted':False,'sections':out,'status':audit_status(out),'consistency':'MAIN_SHA_RECHECKED_NOT_ATOMIC_SETTINGS_SNAPSHOT'}
+    return {'schema':'CAPITAL_AI_RULESET_AUDIT@1','repository':REPO,'main_sha':sha,'authorityGranted':False,'sections':out,'status':audit_status(out),'collection_status':collection_status(out),'consistency':'MAIN_SHA_RECHECKED_NOT_ATOMIC_SETTINGS_SNAPSHOT'}
 
 def public_status(section):
     reason=section.get('reason')
@@ -244,8 +271,8 @@ def main():
     result=audit(Reader(token_format(e.get('RULESET_TOKEN'))))
     if result['main_sha']!=e.get('GITHUB_SHA'): raise AuditError('WORKFLOW_SHA_DRIFT')
     # Public repository: no private inventory, collaborator names or secret names in logs.
-    print(json.dumps({'schema':result['schema'],'main_sha':result['main_sha'],'status':result['status'],'sections':{k:public_status(v) for k,v in result['sections'].items()}},sort_keys=True))
-    return 0 if result['status']=='READ_COMPLETE' else 2
+    print(json.dumps({'schema':result['schema'],'main_sha':result['main_sha'],'status':result['status'],'collection_status':result['collection_status'],'sections':{k:public_status(v) for k,v in result['sections'].items()}},sort_keys=True))
+    return 2  # collection success is not security admission
 if __name__=='__main__':
     try: sys.exit(main())
     except AuditError as e: print(str(e),file=sys.stderr);sys.exit(1)
