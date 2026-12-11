@@ -635,3 +635,10 @@
 !scripts/growth/viral-template-cache.test.mjs
 !scripts/growth/adaptive-product-lifecycle.mjs
 !scripts/growth/adaptive-product-lifecycle.test.mjs
+
+# Build-only Workstream E offline regression inputs.
+!scripts/analytics/
+!scripts/analytics/workstream-e/
+!scripts/analytics/workstream-e/handoff.mjs
+!scripts/analytics/workstream-e/handoff.test.mjs
+!scripts/analytics/workstream-e/receipt-normalization.mjs

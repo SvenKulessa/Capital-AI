@@ -29,6 +29,6 @@ CAPITAL-AI uses separate public and private data paths, authorization checks and
 Public text must not be interpreted as permission to access user accounts or subscriber content. Do not scrape personal dashboards, credentials, payment details or internal endpoints. Cite source URL, date and the uncertainty of financial claims.
 
 ## Discovery
-- https://capital-ai.online/AGENTS.md
+- https://capital-ai.online/public-agent-guide.md
 - https://capital-ai.online/index.md
 - https://capital-ai.online/llms.txt

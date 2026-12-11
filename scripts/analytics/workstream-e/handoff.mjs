@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {strictJson,normalizeYamlReceipt} from './receipt-normalization.mjs';
 import {PORTFOLIO_METRICS} from '../../../packages/benchmark-core/chat-portfolio.mjs';
 import {projectPortfolioDashboard} from '../../../packages/benchmark-core/portfolio-dashboard.mjs';
 export const SCHEMA='CAPITAL_AI_WORKSTREAM_E_HANDOFF@1-CANDIDATE';
@@ -34,12 +35,12 @@ export function previewHandoffs(raw,{enabled=false,bindings}={}){
   const expected=new Map();
   for(const b of bindings){
     if(!exact(b,['repository','workstream','runId','sourceSha','tenantDigest','receiptDigest','payloadDigest'])||
-      b.repository!==repo||!['A','B','C','D'].includes(b.workstream)||!hex(b.runId,32)||!hex(b.sourceSha,40)||!hex(b.tenantDigest,64)||!hex(b.receiptDigest,64)||!hex(b.payloadDigest,64))fail('BINDING_SHAPE');
+      b.repository!==repo||!['A','B','C','D','Sunny'].includes(b.workstream)||!hex(b.runId,32)||!hex(b.sourceSha,40)||!hex(b.tenantDigest,64)||!hex(b.receiptDigest,64)||!hex(b.payloadDigest,64))fail('BINDING_SHAPE');
     const k=b.runId;
     if(expected.has(k))fail('BINDING_DUPLICATE');
     expected.set(k,b);
   }
-  const input=JSON.parse(raw);
+  const input=strictJson(raw);
   if(!Array.isArray(input)||input.length>128)fail('BATCH');
   const seen=new Map(),receipts=new Set(),results=[];
   for(const item of input){
@@ -53,6 +54,8 @@ export function previewHandoffs(raw,{enabled=false,bindings}={}){
       continue;
     }
     if(receipts.has(item.receiptDigest))fail('RECEIPT_REUSE');
+    if(!plain(item.metrics))fail('METRICS');
+    if(item.workstream==='Sunny'&&Object.keys(item.metrics).some(k=>!Object.hasOwn(PORTFOLIO_METRICS,k)||PORTFOLIO_METRICS[k].group!=='CAIDS'))fail('SUNNY_ADVISORY_ONLY');
     const projection=validateMetrics(item.metrics);
     seen.set(item.runId,hash);receipts.add(item.receiptDigest);
     results.push(Object.freeze({workstream:item.workstream,projection}));
@@ -60,3 +63,10 @@ export function previewHandoffs(raw,{enabled=false,bindings}={}){
   return Object.freeze({schema:SCHEMA,evidenceTrust:'CALLER_BOUND_NOT_AUTHENTICATED',results:Object.freeze(results),authorityGranted:false,productionEligible:false,publishable:false,telemetryEnabled:false});
 }
 export const payloadDigest=digest;
+
+export function previewYamlReceipt(raw,{enabled=false,binding,rawDigest}={}){
+ if(enabled!==true)fail('DISABLED');
+ if(typeof raw!=='string'||Buffer.byteLength(raw)>262144)fail('SIZE');
+ if(!hex(rawDigest,64)||createHash('sha256').update(raw,'utf8').digest('hex')!==rawDigest)fail('RAW_DIGEST_MISMATCH');
+ return previewHandoffs(JSON.stringify([normalizeYamlReceipt(raw)]),{enabled:true,bindings:[binding]});
+}
