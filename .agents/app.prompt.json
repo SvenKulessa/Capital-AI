@@ -171,7 +171,7 @@
       "allowsManualDeployment": false,
       "allowsUnauthorizedProviderActivation": false
     },
-    "limitations": "Declarative chat/domain configuration only; no claim of live worker activation, hosted scheduler wiring, or completed CI."
+    "limitations": "Interaktiver /SWE-Pfad; Orchestrator-, RAG- und Checkpoint-Referenzen sind nicht autorisierend und keine Voraussetzung. LangGraph bleibt aus; keine Aussage über Scheduler oder CI."
   },
   "resumeRouting": {
     "schema": "CAPITAL_AI_ADAPTIVE_CHAT_RESUME@1",

@@ -15,7 +15,7 @@ const resumeProfile = Object.freeze({"schema":"CAPITAL_AI_ADAPTIVE_CHAT_RESUME@1
 
 // Only an explicit leading chat command selects this non-executing route.
 // A caller must recover trusted chat context and revalidate authority before
-// handing any task to the existing LangGraph or RAG adapters.
+// consulting historical adapters or starting authorized interactive work.
 function selectResumeRoute(task, { domain, app } = {}) {
   if (typeof task !== 'string' || task.length > 8192) {
     throw new TypeError('task must be a string of at most 8192 characters');
@@ -46,6 +46,12 @@ function selectResumeRoute(task, { domain, app } = {}) {
     primaryDomain: domain ?? null,
     status: 'CONTEXT_REVALIDATION_REQUIRED',
     contextRequired: true,
+    nextDecision: {
+      mode: 'INTERACTIVE_SWE',
+      steps: ['READ_CURRENT_GOVERNANCE', 'READ_GITHUB_PR_AND_CI', 'REUSE_VERIFIED_EVIDENCE'],
+      historicalWorkerRequired: false,
+      workerActivationAllowed: false,
+    },
     orchestrator: loop.orchestrator,
     offlineResearch: loop.offlineResearch,
     durableCheckpoints: loop.durableCheckpoints,
@@ -115,7 +121,7 @@ function selectLifecycleRoute(task, {domain} = {}) {
       const n=normalizeSkillText(v);return n.length>=3&&n!=='sql'&&n!=='raci'&&padded.includes(' '+n+' ');
     });
   });
-  const change=/\b(?:implementiere|entwickle|neue idee|neues produkt|monetarisierung|monetarisieren|product lifecycle|produktlebenszyklus|revenue assurance)\b/.test(padded);
+  const change=/\b(?:neue idee|neues produkt|monetarisierung|monetarisieren|product lifecycle|produktlebenszyklus|revenue assurance)\b/.test(padded);
   if(!change&&!matched.length)return null;
   return {schema:contract.schema,status:'ASSESSMENT_REQUIRED',phase:'P1',domain:domain??null,phaseIds,termIds:matched.map(t=>t.vocabularyId),phaseHints:phaseIds.filter(p=>matched.some(t=>t.phases.includes(p))),skill:'revenue-engineering',executionStarted:false,permissionExpansion:false,commercialActivation:false};
 }
