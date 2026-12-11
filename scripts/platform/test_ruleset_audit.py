@@ -1,6 +1,6 @@
 import unittest, json, os
 from unittest.mock import patch
-from ruleset_audit import policy_delta, audit_status, validate_ruleset_id, Reader, AuditError, next_page, counts, audit, main, ORIGIN, ROOT
+from ruleset_audit import environment_inventory, owner_inventory, check_origin_status, public_status, policy_delta, audit_status, validate_ruleset_id, Reader, AuditError, next_page, counts, audit, main, ORIGIN, ROOT
 class Fake:
     def __init__(self, pages): self.data=iter(pages);self.urls=[]
     def get(self,u): self.urls.append(u);return next(self.data)
@@ -45,4 +45,42 @@ class Tests(unittest.TestCase):
     def test_invalid_ruleset_id(self):
         for value in (True,0,-1,'1'):
             self.assertRaises(AuditError,validate_ruleset_id,value)
+    def test_environment_empty(self):
+        class R:
+            def pages(self,p,k): return []
+        self.assertEqual(environment_inventory(R()),[])
+    def test_environment_binding(self):
+        class R:
+            def pages(self,p,k): return [{'name':'production'}]
+            def one(self,p): return {'name':'wrong'}
+        self.assertRaises(AuditError,environment_inventory,R())
+    def test_environment_nested(self):
+        class R:
+            def pages(self,p,k):
+                return [{'name':'prod'}] if p=='/environments' else [{'id':1}]
+            def one(self,p): return {'name':'prod','protection_rules':[],'deployment_branch_policy':{'custom_branch_policies':True}}
+        result=environment_inventory(R())[0]
+        self.assertEqual(result['branch_policies'],[{'id':1}])
+        self.assertEqual(result['custom_protection_rules'],[{'id':1}])
+    def test_codeowners_absent(self):
+        class R:
+            def one(self,p): raise AuditError('HTTP_404')
+        self.assertRaisesRegex(AuditError,'CODEOWNERS_NOT_FOUND',owner_inventory,R(),'a'*40)
+    def test_codeowners_provider_error(self):
+        class R:
+            def one(self,p):
+                if p.startswith('/codeowners/errors'): return {'errors':[{'message':'private'}]}
+                return {'type':'file','encoding':'base64','size':8,'content':'KiBAb3duZXI='}
+        self.assertRaisesRegex(AuditError,'CODEOWNERS_PROVIDER_ERRORS',owner_inventory,R(),'a'*40)
+    def test_check_origin_unbound(self):
+        self.assertRaisesRegex(AuditError,'CHECK_ORIGIN_UNBOUND',check_origin_status,[{'context':'CI'}],[],'a'*40)
+    def test_check_origin_match(self):
+        sha='a'*40
+        check={'name':'CI','app_id':1,'head_sha':sha,'status':'completed','conclusion':'success'}
+        self.assertEqual(check_origin_status([{'context':'CI','integration_id':1}],[check],sha),{'verified':1})
+        self.assertRaisesRegex(AuditError,'CHECK_CONTEXT_AMBIGUOUS',check_origin_status,[{'context':'CI','integration_id':1}],[check,check],sha)
+        self.assertRaisesRegex(AuditError,'CHECK_ORIGIN_MISMATCH',check_origin_status,[{'context':'CI','integration_id':2}],[check],sha)
+    def test_public_redaction(self):
+        self.assertEqual(public_status({'status':'NOT_PROVEN','reason':'private token value','data':{'secret':'private'}}),{'status':'NOT_PROVEN','reason':'REDACTED'})
 if __name__=='__main__':unittest.main()
+

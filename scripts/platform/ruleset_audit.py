@@ -85,9 +85,69 @@ def policy_delta(declared, effective):
 
 def audit_status(sections):
     if any(x['status']!='READ' for x in sections.values()): return 'PARTIAL'
+    if sections.get('codeowners',{}).get('data',{}).get('coverage')=='NOT_PROVEN': return 'PARTIAL'
     drift=sections.get('drift',{}).get('data',{})
     if drift.get('missing_or_changed',0) or drift.get('unexpected_or_changed',0): return 'POLICY_DRIFT'
     return 'READ_COMPLETE'
+
+def environment_inventory(r):
+    result=[]
+    for item in r.pages('/environments','environments'):
+        name=item.get('name')
+        if not isinstance(name,str) or not name: raise AuditError('ENVIRONMENT_NAME_INVALID')
+        prefix='/environments/'+urllib.parse.quote(name,safe='')
+        detail=r.one(prefix)
+        if detail.get('name')!=name: raise AuditError('ENVIRONMENT_BINDING')
+        policy=detail.get('deployment_branch_policy')
+        if 'deployment_branch_policy' not in detail or not isinstance(detail.get('protection_rules'),list): raise AuditError('ENVIRONMENT_SCHEMA')
+        branch_rules=r.pages(prefix+'/deployment-branch-policies','branch_policies') if isinstance(policy,dict) and policy.get('custom_branch_policies') is True else []
+        custom=r.pages(prefix+'/deployment_protection_rules','custom_deployment_protection_rules')
+        result.append({'environment':project(detail,['id','name','protection_rules','deployment_branch_policy']),'branch_policies':branch_rules,'custom_protection_rules':custom})
+    return result
+
+def owner_inventory(r,sha):
+    # GitHub's server-side parser is authoritative for syntax errors.
+    # Do not emulate glob matching or assume that a syntactically valid owner has write access.
+    for path in ('.github/CODEOWNERS','CODEOWNERS','docs/CODEOWNERS'):
+        try: x=r.one('/contents/'+path+'?ref='+sha)
+        except AuditError as e:
+            if str(e)=='HTTP_404': continue
+            raise
+        if x.get('type')!='file' or x.get('encoding')!='base64' or type(x.get('size')) is not int or not 0<x['size']<3_000_000: raise AuditError('CODEOWNERS_FILE_INVALID')
+        import base64
+        raw=base64.b64decode(''.join(x['content'].split()),validate=True)
+        if len(raw)!=x['size']: raise AuditError('CODEOWNERS_SIZE_MISMATCH')
+        errors=r.one('/codeowners/errors?ref='+sha)
+        if not isinstance(errors.get('errors'),list): raise AuditError('CODEOWNERS_ERRORS_SCHEMA')
+        if errors['errors']: raise AuditError('CODEOWNERS_PROVIDER_ERRORS')
+        owners=set()
+        for line in raw.decode('utf-8').splitlines():
+            line=line.strip()
+            if not line or line.startswith('#'): continue
+            fields=line.split()
+            if len(fields)<2: raise AuditError('CODEOWNERS_OWNERLESS_RULE')
+            for owner in fields[1:]:
+                if owner.startswith('#'): break
+                if not re.fullmatch(r'@[A-Za-z0-9][A-Za-z0-9-]*',owner): raise AuditError('CODEOWNERS_OWNER_TYPE_UNVERIFIED')
+                owners.add(owner[1:])
+        if not owners: raise AuditError('CODEOWNERS_EMPTY')
+        for owner in sorted(owners):
+            permission=r.one('/collaborators/'+urllib.parse.quote(owner,safe='')+'/permission')
+            if permission.get('permission') not in ('write','maintain','admin'): raise AuditError('CODEOWNERS_WRITE_UNVERIFIED')
+        return {'path':path,'blob':x.get('sha'),'owner_count':len(owners),'provider_errors':0,'coverage':'NOT_PROVEN'}
+    raise AuditError('CODEOWNERS_NOT_FOUND_OR_INACCESSIBLE')
+
+def check_origin_status(required,observed,sha):
+    if not isinstance(required,list) or not required: raise AuditError('REQUIRED_CHECKS_MISSING')
+    for rule in required:
+        name=rule.get('context'); app=rule.get('integration_id')
+        if not isinstance(name,str) or not name or type(app) is not int or app<=0: raise AuditError('CHECK_ORIGIN_UNBOUND')
+        matches=[x for x in observed if x.get('name')==name and x.get('head_sha')==sha]
+        if len(matches)!=1: raise AuditError('CHECK_CONTEXT_AMBIGUOUS_OR_MISSING')
+        x=matches[0]
+        if x.get('app_id')!=app: raise AuditError('CHECK_ORIGIN_MISMATCH')
+        if x.get('status')!='completed' or x.get('conclusion')!='success': raise AuditError('CHECK_NOT_SUCCESS')
+    return {'verified':len(required)}
 
 def audit(r):
     out={}; start=r.one(''); branch=r.one('/branches/main'); sha=branch.get('commit',{}).get('sha')
@@ -104,17 +164,10 @@ def audit(r):
         section(name,lambda p=path,k=keys:project(r.one(p),k))
     section('secrets_metadata',lambda:[project(x,['name','created_at','updated_at']) for x in r.pages('/actions/secrets','secrets')])
     section('collaborators',lambda:[project(x,['login','id','role_name','permissions']) for x in r.pages('/collaborators?affiliation=all')])
-    section('environments',lambda:[project(x,['id','name','protection_rules','deployment_branch_policy']) for x in r.pages('/environments','environments')])
+    section('environments',lambda:environment_inventory(r))
     for n,p in [('dependabot','/dependabot/alerts'),('code_scanning','/code-scanning/alerts'),('secret_scanning','/secret-scanning/alerts')]: section(n,lambda p=p:counts(r.pages(p)))
     section('checks',lambda:[project(x,['id','name','head_sha','status','conclusion'])|{'app_id':(x.get('app') or {}).get('id')} for x in r.pages('/commits/'+sha+'/check-runs?filter=all','check_runs')])
-    def owners():
-        result={}
-        for path in ('.github/CODEOWNERS','CODEOWNERS','docs/CODEOWNERS'):
-            try:
-                x=r.one('/contents/'+path+'?ref='+sha);result[path]=project(x,['sha','size','type'])
-            except AuditError as e: result[path]={'status':'NOT_FOUND_OR_INACCESSIBLE' if str(e)=='HTTP_404' else 'NOT_PROVEN','reason':str(e)}
-        return result
-    section('codeowners',owners)
+    section('codeowners',lambda:owner_inventory(r,sha))
     # Compare observed rules, not a new policy authority.
     def drift():
         declared=out['rulesets'];effective=out['effective_main']
@@ -125,8 +178,16 @@ def audit(r):
         checks=next((x.get('parameters',{}).get('required_status_checks',[]) for x in active[0]['rules'] if x['type']=='required_status_checks'),[])
         return policy_delta(active[0]['rules'],[x for x in effective['data'] if x.get('ruleset_id')==24259174]) | {'missing_effective_rule_types':sorted(expected-observed),'required_checks':checks,'unbound_check_origins':[x['context'] for x in checks if not x.get('integration_id')],'comparison':'EXACT_PARAMETERS_CONSERVATIVE'}
     section('drift',drift)
+    def origins():
+        if out['drift']['status']!='READ' or out['checks']['status']!='READ': raise AuditError('CHECK_READBACK_INCOMPLETE')
+        return check_origin_status(out['drift']['data']['required_checks'],out['checks']['data'],sha)
+    section('check_origins',origins)
     if r.one('/branches/main').get('commit',{}).get('sha')!=sha: raise AuditError('MAIN_DRIFT')
     return {'schema':'CAPITAL_AI_RULESET_AUDIT@1','repository':REPO,'main_sha':sha,'authorityGranted':False,'sections':out,'status':audit_status(out),'consistency':'MAIN_SHA_RECHECKED_NOT_ATOMIC_SETTINGS_SNAPSHOT'}
+
+def public_status(section):
+    reason=section.get('reason')
+    return {'status':section['status'], **({'reason':reason if isinstance(reason,str) and re.fullmatch('[A-Z0-9_]{1,80}',reason) else 'REDACTED'} if reason is not None else {})}
 
 def main():
     e=os.environ
@@ -134,7 +195,7 @@ def main():
     result=audit(Reader(e.get('RULESET_TOKEN')))
     if result['main_sha']!=e.get('GITHUB_SHA'): raise AuditError('WORKFLOW_SHA_DRIFT')
     # Public repository: no private inventory, collaborator names or secret names in logs.
-    print(json.dumps({'schema':result['schema'],'main_sha':result['main_sha'],'status':result['status'],'sections':{k:project(v,['status','reason']) for k,v in result['sections'].items()}},sort_keys=True))
+    print(json.dumps({'schema':result['schema'],'main_sha':result['main_sha'],'status':result['status'],'sections':{k:public_status(v) for k,v in result['sections'].items()}},sort_keys=True))
     return 0 if result['status']=='READ_COMPLETE' else 2
 if __name__=='__main__':
     try: sys.exit(main())
