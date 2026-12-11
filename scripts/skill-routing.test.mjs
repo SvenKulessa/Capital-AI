@@ -765,3 +765,22 @@ test('standalone technical smoke tests do not activate commercial skill routing'
   }
   assert.equal(commercial.scope, 'ADVISORY_SKILL_PLAN_NO_EXECUTION_OR_AUTHORIZATION');
 });
+
+test('repository routing uses canonical folders and separates development from merge authority', () => {
+  for (const [domain, workstream] of Object.entries({PLATFORM:'A', TRUST:'B', PRODUCT:'C', GROWTH:'C', MARKET:'C'})) {
+    const {repositoryRoute: route} = selectSkillPlan('Repository-Evidence prüfen', {domain});
+    assert.equal(route.authority, 'AGENTS.md');
+    assert.equal(route.domainProfile, `CAPITAL-AI-${domain}/domain.prompt.json`);
+    assert.equal(route.projectBrief, `CAPITAL-AI-${domain}/PROJECT.md`);
+    assert.equal(route.branchPattern, `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`);
+    assert.equal(route.pullRequestPrefix, `[CAPITAL-AI-${domain}]`);
+    assert.equal(route.developmentWorkstream, workstream);
+    assert.equal(route.mergeWorkstream, 'D');
+    assert.equal(route.developmentConcurrency, 'INDEPENDENT_BRANCHES');
+    assert.equal(route.sharedTargets, 'COORDINATE_AND_VERIFY_HEAD');
+    assert.equal(route.permissionExpansion, false);
+  }
+  const bad = readJson('../.agents/skills/registry.json');
+  bad.promptContracts.domains.TRUST = 'CAPITAL-AI-MARKET/domain.prompt.json';
+  assert.throws(() => selectSkillPlan('TRUST prüfen', {domain:'TRUST', registry:bad}), /invalid repository development route/);
+});

@@ -126,6 +126,40 @@ function selectLifecycleRoute(task, {domain} = {}) {
   return {schema:contract.schema,status:'ASSESSMENT_REQUIRED',phase:'P1',domain:domain??null,phaseIds,termIds:matched.map(t=>t.vocabularyId),phaseHints:phaseIds.filter(p=>matched.some(t=>t.phases.includes(p))),skill:'revenue-engineering',executionStarted:false,permissionExpansion:false,commercialActivation:false};
 }
 
+const developmentWorkstreams = Object.freeze({ PLATFORM: 'A', TRUST: 'B', PRODUCT: 'C', GROWTH: 'C', MARKET: 'C' });
+
+function projectRepositoryRoute(domain, registry, app) {
+  const execution = app.projectExecution;
+  const domainRoot = `CAPITAL-AI-${domain}`;
+  const domainProfile = `${domainRoot}/domain.prompt.json`;
+  if (!Object.hasOwn(developmentWorkstreams, domain) ||
+      registry.promptContracts?.domains?.[domain] !== domainProfile ||
+      app.domainPrompts?.[domain] !== domainProfile ||
+      execution?.authority !== 'AGENTS.md' ||
+      execution?.repository !== 'SvenKulessa/Capital-AI' ||
+      execution?.runtimeAuthorizationRequired !== true ||
+      execution?.developmentConcurrency !== 'INDEPENDENT_BRANCHES' ||
+      execution?.serializedWritesPerRepository !== false ||
+      execution?.oneWriterPerSharedTarget !== true) {
+    throw new TypeError('invalid repository development route');
+  }
+  return {
+    authority: 'AGENTS.md',
+    domainRoot,
+    projectBrief: `${domainRoot}/PROJECT.md`,
+    domainProfile,
+    skillRegistry: '.agents/skills/registry.json',
+    branchPattern: `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`,
+    pullRequestPrefix: `[CAPITAL-AI-${domain}]`,
+    developmentWorkstream: developmentWorkstreams[domain],
+    mergeWorkstream: 'D',
+    developmentConcurrency: execution.developmentConcurrency,
+    sharedTargets: 'COORDINATE_AND_VERIFY_HEAD',
+    scope: 'ADVISORY_ONLY',
+    permissionExpansion: false,
+  };
+}
+
 // Advisory plan only: no agent spawning, tool calls or permission changes.
 function selectSkillPlan(task, { domain, relatedDomains = [], registry = defaultRegistry, asOf } = {}) {
   const specialists = selectSpecialists(task, { domain, registry });
@@ -177,6 +211,7 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
     status: commandRoute?.status === 'REVIEW_REQUIRED' ? 'REVIEW_REQUIRED'
       : extra.length || specialists.skills.length || advisoryDomains.length > 1 ? 'MATCHED' : 'REVIEW_REQUIRED',
     advisoryDomains,
+    repositoryRoute: projectRepositoryRoute(domain, registry, app),
     advisoryTracks: advisoryDomains.flatMap(id => topology.filter(profile => profile.id === id)),
     agent: primary.chatAgent,
     skills,

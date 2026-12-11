@@ -170,7 +170,7 @@ Execute in order within the original task's authorized scope:
 5. Route with the existing skill registry and SOLO2 Domain Loop. Use
    `scripts/growth-agent/auto_loop.py` and `checkpoint_store.py` only
    through their existing trusted adapters and task/profile bindings.
-   Parallelize independent reads, serialize scoped repository writes.
+   Parallelize independent reads and development on separate, non-overlapping branches. Coordinate only shared targets; protected main and merge rules still apply.
 6. Research alternatives and decide using evidence, security, rights,
    cost and customer value; implement/reproduce the authorized scope.
 7. Apply TRUST and independent QUALITY perspectives, targeted positive
