@@ -1,3 +1,9 @@
+# Historical SWE-Task workflow — archived, non-authorizing
+
+Original root `agents.md` at commit `db2f4ca6bac8bfad47b54f33db9facbfe484b931`, blob `acbaeb60a6229af92330fc2c4ebffd032ae1a9dd`. Historical instructions below do not determine current runtime, writer rights, or merge admission; only root AGENTS.md governs. Original relative links may refer to the former location.
+
+---
+
 # Capital-AI SWE-Task Workflow
 
 Stand: 2026-12-03 · `CAPITAL_AI_SWE_TASK_WORKFLOW@1`.
