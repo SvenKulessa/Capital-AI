@@ -43,7 +43,7 @@ class Reader:
         return v
     def pages(self,path,key=None):
         url=ORIGIN+ROOT+path+('&' if '?' in path else '?')+'per_page=100&page=1'
-        seen=set(); rows=[]; total=None
+        seen=set(); identities=set(); rows=[]; total=None
         while url:
             if url in seen or len(seen)>=100: raise AuditError('PAGINATION_LIMIT')
             seen.add(url); data,link=self.get(url)
@@ -55,6 +55,15 @@ class Reader:
                     total=n
                 data=data.get(key)
             if not isinstance(data,list) or not all(isinstance(x,dict) for x in data): raise AuditError('PAGE_SHAPE')
+            for row in data:
+                # Rules may share a ruleset ID; distinguish individual rule types and parameters.
+                if 'ruleset_id' in row and 'type' in row: identity=('rule',row['ruleset_id'],row['type'],json.dumps(row.get('parameters',{}),sort_keys=True))
+                elif 'id' in row: identity=('id',str(row['id']))
+                elif 'number' in row: identity=('number',str(row['number']))
+                elif 'name' in row: identity=('name',str(row['name']))
+                else: identity=('record',json.dumps(row,sort_keys=True))
+                if identity in identities: raise AuditError('DUPLICATE_PAGE_RECORD')
+                identities.add(identity)
             rows.extend(data); url=next_page(link,url)
         if total is not None and len(rows)!=total: raise AuditError('COUNT_MISMATCH')
         return rows
@@ -83,11 +92,48 @@ def policy_delta(declared, effective):
     observed=Counter(canon(x) for x in effective)
     return {'missing_or_changed':sum((expected-observed).values()),'unexpected_or_changed':sum((observed-expected).values())}
 
+EXPECTED_CHECKS={'Docker Security Gate':15368,'Domain Governance':15368,'CodeQL':57789}
+AUDIT_ENVIRONMENT='ruleset-audit-owner'
+
+def minimum_policy(rule):
+    """Independent minimum derived from the repository's existing protection contract."""
+    by={x['type']:x.get('parameters',{}) for x in rule.get('rules',[])}
+    pr=by.get('pull_request',{})
+    checks=by.get('required_status_checks',{})
+    origins={x.get('context'):x.get('integration_id') for x in checks.get('required_status_checks',[])}
+    scan=by.get('code_scanning',{}).get('code_scanning_tools',[])
+    failures=[]
+    if rule.get('enforcement')!='active' or rule.get('target')!='branch' or rule.get('bypass_actors')!=[]: failures.append('RULESET_BOUNDARY')
+    if not {'deletion','non_fast_forward','required_linear_history','pull_request','required_status_checks','code_scanning','code_quality'}<=set(by): failures.append('REQUIRED_RULES')
+    if not all(pr.get(k) is True for k in ('require_code_owner_review','required_review_thread_resolution','dismiss_stale_reviews_on_push','require_extra_approval_for_unattributed_changes')) or pr.get('allowed_merge_methods')!=['squash']: failures.append('REVIEW_POLICY')
+    if checks.get('strict_required_status_checks_policy') is not True or any(origins.get(k)!=v for k,v in EXPECTED_CHECKS.items()): failures.append('CHECK_POLICY')
+    if not any(x.get('tool')=='CodeQL' and x.get('security_alerts_threshold') in ('medium_or_higher','all') and x.get('alerts_threshold')=='errors_and_warnings' for x in scan): failures.append('SCAN_POLICY')
+    if by.get('code_quality',{}).get('severity')!='warnings': failures.append('QUALITY_POLICY')
+    refs=rule.get('conditions',{}).get('ref_name',{})
+    if '~DEFAULT_BRANCH' not in refs.get('include',[]) and 'refs/heads/main' not in refs.get('include',[]): failures.append('MAIN_SCOPE')
+    if refs.get('exclude')!=[]: failures.append('MAIN_EXCLUSION_UNVERIFIED')
+    return failures
+
+def token_format(token):
+    # Prefix is only a format check; neither permissions nor expiry are inferred.
+    if not isinstance(token,str) or not re.fullmatch(r'github_pat_[A-Za-z0-9_]+',token): raise AuditError('FINE_GRAINED_PAT_FORMAT_REQUIRED')
+    return token
+
+def environment_gate(environments):
+    matches=[x for x in environments if x['environment'].get('name')==AUDIT_ENVIRONMENT]
+    if len(matches)!=1: raise AuditError('AUDIT_ENVIRONMENT_NOT_PROVEN')
+    e=matches[0]; policy=e['environment'].get('deployment_branch_policy') or {}
+    rules=e['environment'].get('protection_rules',[])
+    if policy.get('custom_branch_policies') is not True or not e['branch_policies'] or any(x.get('name')!='main' or x.get('type')!='branch' for x in e['branch_policies']): raise AuditError('AUDIT_ENVIRONMENT_BRANCH_POLICY')
+    if not any(x.get('type')=='required_reviewers' and x.get('prevent_self_review') is True and x.get('reviewers') for x in rules): raise AuditError('AUDIT_ENVIRONMENT_REVIEW_POLICY')
+    if e['environment'].get('can_admins_bypass') is not False: raise AuditError('AUDIT_ENVIRONMENT_BYPASS_UNVERIFIED')
+    return {'verified':True}
+
 def audit_status(sections):
+    drift=sections.get('drift',{}).get('data',{})
+    if drift.get('missing_or_changed',0) or drift.get('unexpected_or_changed',0) or drift.get('minimum_failures'): return 'POLICY_DRIFT'
     if any(x['status']!='READ' for x in sections.values()): return 'PARTIAL'
     if sections.get('codeowners',{}).get('data',{}).get('coverage')=='NOT_PROVEN': return 'PARTIAL'
-    drift=sections.get('drift',{}).get('data',{})
-    if drift.get('missing_or_changed',0) or drift.get('unexpected_or_changed',0): return 'POLICY_DRIFT'
     return 'READ_COMPLETE'
 
 def environment_inventory(r):
@@ -102,7 +148,7 @@ def environment_inventory(r):
         if 'deployment_branch_policy' not in detail or not isinstance(detail.get('protection_rules'),list): raise AuditError('ENVIRONMENT_SCHEMA')
         branch_rules=r.pages(prefix+'/deployment-branch-policies','branch_policies') if isinstance(policy,dict) and policy.get('custom_branch_policies') is True else []
         custom=r.pages(prefix+'/deployment_protection_rules','custom_deployment_protection_rules')
-        result.append({'environment':project(detail,['id','name','protection_rules','deployment_branch_policy']),'branch_policies':branch_rules,'custom_protection_rules':custom})
+        result.append({'environment':project(detail,['id','name','protection_rules','deployment_branch_policy','can_admins_bypass']),'branch_policies':branch_rules,'custom_protection_rules':custom})
     return result
 
 def owner_inventory(r,sha):
@@ -165,6 +211,9 @@ def audit(r):
     section('secrets_metadata',lambda:[project(x,['name','created_at','updated_at']) for x in r.pages('/actions/secrets','secrets')])
     section('collaborators',lambda:[project(x,['login','id','role_name','permissions']) for x in r.pages('/collaborators?affiliation=all')])
     section('environments',lambda:environment_inventory(r))
+    section('audit_environment',lambda:environment_gate(out['environments']['data']))
+    # GitHub's repository-scoped API cannot prove PAT expiry or absence of additional grants.
+    out['pat_scope_expiry']={'status':'NOT_PROVEN','reason':'PAT_METADATA_REQUIRES_OWNER_VERIFICATION'}
     for n,p in [('dependabot','/dependabot/alerts'),('code_scanning','/code-scanning/alerts'),('secret_scanning','/secret-scanning/alerts')]: section(n,lambda p=p:counts(r.pages(p)))
     section('checks',lambda:[project(x,['id','name','head_sha','status','conclusion'])|{'app_id':(x.get('app') or {}).get('id')} for x in r.pages('/commits/'+sha+'/check-runs?filter=all','check_runs')])
     section('codeowners',lambda:owner_inventory(r,sha))
@@ -176,7 +225,7 @@ def audit(r):
         if len(active)!=1: raise AuditError('BASELINE_RULESET_CHANGED')
         expected={x['type'] for x in active[0]['rules']}; observed={x['type'] for x in effective['data'] if x.get('ruleset_id')==24259174}
         checks=next((x.get('parameters',{}).get('required_status_checks',[]) for x in active[0]['rules'] if x['type']=='required_status_checks'),[])
-        return policy_delta(active[0]['rules'],[x for x in effective['data'] if x.get('ruleset_id')==24259174]) | {'missing_effective_rule_types':sorted(expected-observed),'required_checks':checks,'unbound_check_origins':[x['context'] for x in checks if not x.get('integration_id')],'comparison':'EXACT_PARAMETERS_CONSERVATIVE'}
+        return policy_delta(active[0]['rules'],[x for x in effective['data'] if x.get('ruleset_id')==24259174]) | {'missing_effective_rule_types':sorted(expected-observed),'required_checks':checks,'unbound_check_origins':[x['context'] for x in checks if not x.get('integration_id')],'minimum_failures':minimum_policy(active[0]),'comparison':'INDEPENDENT_MINIMUM_AND_EXACT_EFFECTIVE_PARAMETERS'}
     section('drift',drift)
     def origins():
         if out['drift']['status']!='READ' or out['checks']['status']!='READ': raise AuditError('CHECK_READBACK_INCOMPLETE')
@@ -192,7 +241,7 @@ def public_status(section):
 def main():
     e=os.environ
     if any(e.get(k)!=v for k,v in {'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REPOSITORY':REPO,'GITHUB_REF':'refs/heads/main','GITHUB_ACTOR':'SvenKulessa','GITHUB_TRIGGERING_ACTOR':'SvenKulessa'}.items()): raise AuditError('TRUSTED_RUNNER_REQUIRED')
-    result=audit(Reader(e.get('RULESET_TOKEN')))
+    result=audit(Reader(token_format(e.get('RULESET_TOKEN'))))
     if result['main_sha']!=e.get('GITHUB_SHA'): raise AuditError('WORKFLOW_SHA_DRIFT')
     # Public repository: no private inventory, collaborator names or secret names in logs.
     print(json.dumps({'schema':result['schema'],'main_sha':result['main_sha'],'status':result['status'],'sections':{k:public_status(v) for k,v in result['sections'].items()}},sort_keys=True))

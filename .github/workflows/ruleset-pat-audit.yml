@@ -22,6 +22,7 @@ jobs:
       - run: python3 -m unittest discover -s scripts/platform -p test_ruleset_audit.py
   audit:
     needs: regression
+    environment: ruleset-audit-owner
     if: github.event_name == 'workflow_dispatch' && github.repository == 'SvenKulessa/Capital-AI' && github.ref == 'refs/heads/main' && github.actor == 'SvenKulessa' && github.triggering_actor == 'SvenKulessa'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -34,5 +35,5 @@ jobs:
         run: python3 -m unittest discover -s scripts/platform -p test_ruleset_audit.py
       - name: Read configuration without publishing private inventory
         env:
-          RULESET_TOKEN: ${{ secrets.RULESET }}
+          RULESET_TOKEN: ${{ secrets.RULESET_ENV_READONLY }}
         run: python3 scripts/platform/ruleset_audit.py

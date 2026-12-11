@@ -1,6 +1,6 @@
 import unittest, json, os
 from unittest.mock import patch
-from ruleset_audit import environment_inventory, owner_inventory, check_origin_status, public_status, policy_delta, audit_status, validate_ruleset_id, Reader, AuditError, next_page, counts, audit, main, ORIGIN, ROOT
+from ruleset_audit import minimum_policy, token_format, environment_gate, environment_inventory, owner_inventory, check_origin_status, public_status, policy_delta, audit_status, validate_ruleset_id, Reader, AuditError, next_page, counts, audit, main, ORIGIN, ROOT
 class Fake:
     def __init__(self, pages): self.data=iter(pages);self.urls=[]
     def get(self,u): self.urls.append(u);return next(self.data)
@@ -82,5 +82,22 @@ class Tests(unittest.TestCase):
         self.assertRaisesRegex(AuditError,'CHECK_ORIGIN_MISMATCH',check_origin_status,[{'context':'CI','integration_id':2}],[check],sha)
     def test_public_redaction(self):
         self.assertEqual(public_status({'status':'NOT_PROVEN','reason':'private token value','data':{'secret':'private'}}),{'status':'NOT_PROVEN','reason':'REDACTED'})
+    def test_drift_priority(self):
+        self.assertEqual(audit_status({'drift':{'status':'READ','data':{'minimum_failures':['CHECK_POLICY']}},'other':{'status':'NOT_PROVEN'}}),'POLICY_DRIFT')
+    def test_duplicate_page_record(self):
+        r,f=self.reader([([{'id':1},{'id':1}],'')])
+        self.assertRaisesRegex(AuditError,'DUPLICATE_PAGE_RECORD',r.pages,'/x')
+    def test_minimum_policy_missing(self):
+        self.assertIn('CHECK_POLICY',minimum_policy({'rules':[]}))
+    def test_token_format(self):
+        self.assertEqual(token_format('github_pat_fixture'),'github_pat_fixture')
+        self.assertRaises(AuditError,token_format,'ghp_fixture')
+    def test_environment_gate_missing(self):
+        self.assertRaisesRegex(AuditError,'AUDIT_ENVIRONMENT_NOT_PROVEN',environment_gate,[])
+    def test_environment_gate_protected(self):
+        e={'environment':{'name':'ruleset-audit-owner','can_admins_bypass':False,'deployment_branch_policy':{'custom_branch_policies':True},'protection_rules':[{'type':'required_reviewers','prevent_self_review':True,'reviewers':[{'id':1}]}]},'branch_policies':[{'name':'main','type':'branch'}]}
+        self.assertEqual(environment_gate([e]),{'verified':True})
+        e['environment']['can_admins_bypass']=True
+        self.assertRaises(AuditError,environment_gate,[e])
 if __name__=='__main__':unittest.main()
 
