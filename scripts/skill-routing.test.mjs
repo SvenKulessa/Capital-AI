@@ -293,6 +293,12 @@ test('explicit resume routes to existing domain loop, RAG and checkpoint without
     assert.equal(route.durableCheckpoints, app.solo2DomainLoop.durableCheckpoints);
     assert.equal(route.status, 'CONTEXT_REVALIDATION_REQUIRED');
     assert.equal(route.executionStarted, false);
+    assert.deepEqual(route.nextDecision, {
+      mode: 'INTERACTIVE_SWE',
+      steps: ['READ_CURRENT_GOVERNANCE', 'READ_GITHUB_PR_AND_CI', 'REUSE_VERIFIED_EVIDENCE'],
+      historicalWorkerRequired: false,
+      workerActivationAllowed: false,
+    });
     assert.equal(route.permissionExpansion, false);
     assert.equal(route.runtimeActivation, 'NOT_PROVEN');
   }
@@ -345,6 +351,10 @@ test('lifecycle routing maps canonical terms and seven phases without granting e
  assert.equal(plan.lifecycleRoute.permissionExpansion,false);
  assert.equal(plan.lifecycleRoute.commercialActivation,false);
  assert.equal(selectSkillPlan('Ein unklares Problem',{domain:'PLATFORM'}).lifecycleRoute,undefined);
+ for (const task of ['Implementiere den CI-Fix', 'Entwickle den Build-Adapter']) {
+   assert.equal(selectSkillPlan(task, {domain:'PLATFORM'}).lifecycleRoute, undefined);
+ }
+ assert.equal(selectSkillPlan('Entwickle ein neues Produkt', {domain:'PRODUCT'}).lifecycleRoute.phase, 'P1');
 });
 
 
@@ -754,4 +764,23 @@ test('standalone technical smoke tests do not activate commercial skill routing'
     assert.ok(commercial.skills.includes(skill), skill);
   }
   assert.equal(commercial.scope, 'ADVISORY_SKILL_PLAN_NO_EXECUTION_OR_AUTHORIZATION');
+});
+
+test('repository routing uses canonical folders and separates development from merge authority', () => {
+  for (const [domain, workstream] of Object.entries({PLATFORM:'A', TRUST:'B', PRODUCT:'C', GROWTH:'C', MARKET:'C'})) {
+    const {repositoryRoute: route} = selectSkillPlan('Repository-Evidence prüfen', {domain});
+    assert.equal(route.authority, 'AGENTS.md');
+    assert.equal(route.domainProfile, `CAPITAL-AI-${domain}/domain.prompt.json`);
+    assert.equal(route.projectBrief, `CAPITAL-AI-${domain}/PROJECT.md`);
+    assert.equal(route.branchPattern, `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`);
+    assert.equal(route.pullRequestPrefix, `[CAPITAL-AI-${domain}]`);
+    assert.equal(route.developmentWorkstream, workstream);
+    assert.equal(route.mergeWorkstream, 'D');
+    assert.equal(route.developmentConcurrency, 'INDEPENDENT_BRANCHES');
+    assert.equal(route.sharedTargets, 'COORDINATE_AND_VERIFY_HEAD');
+    assert.equal(route.permissionExpansion, false);
+  }
+  const bad = readJson('../.agents/skills/registry.json');
+  bad.promptContracts.domains.TRUST = 'CAPITAL-AI-MARKET/domain.prompt.json';
+  assert.throws(() => selectSkillPlan('TRUST prüfen', {domain:'TRUST', registry:bad}), /invalid repository development route/);
 });
