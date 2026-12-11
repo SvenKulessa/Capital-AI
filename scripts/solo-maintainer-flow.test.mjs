@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
+import { agentDiscoveryDocument } from '../server/seo-agent-discovery.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const policy = read('AGENTS.md');
@@ -157,5 +158,8 @@ test('one canonical root AGENTS.md regardless of case; public navigation is info
   const names=readdirSync(rootDir).filter(x=>x.toLowerCase()==='agents.md');
   assert.deepEqual(names,['AGENTS.md']);
   assert.equal(readdirSync(new URL('../public/',import.meta.url)).some(x=>x.toLowerCase()==='agents.md'),false);
-  assert.match(read('public/public-agent-guide.md'),/not the internal engineering or authorization policy/);
+  const guide=agentDiscoveryDocument('/public-agent-guide.md');
+  assert.match(guide.body,/not private engineering instructions/);
+  assert.equal(agentDiscoveryDocument('/AGENTS.md').body,guide.body);
+  assert.doesNotMatch(guide.body,/SOLO_MAINTAINER_FLOW|Merge-Admission/);
 });
