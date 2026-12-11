@@ -6,7 +6,7 @@ Geltungsbereich: gesamtes Repository.
 
 ## Einzige autorisierende Richtlinie
 
-Diese Datei ist die **einzige repositoryweite autorisierende Engineering-/Governance-Richtlinie**.
+Diese Datei ist die **einzige repositoryweite autorisierende Engineering-/Governance-Richtlinie** und die einzige Datei mit dem Namen `AGENTS.md` im Repository, unabhängig von Groß-/Kleinschreibung. Öffentliche Navigationshinweise und historische Arbeitsleitfäden tragen andere Dateinamen und sind nicht autorisierend.
 
 Ältere oder zusätzliche Richtlinien-, Governance-, Handoff-, Admission-, Self-Healing-, Benchmark- oder Domain-Dokumente sind nur historische Dokumentation oder Evidence und dürfen **keine zusätzlichen Freigaben, Handoffs, Admissions, Pflichtreviews oder Korrelationsschleifen erzwingen**.
 
@@ -438,9 +438,7 @@ Die fünf Domain-Perspektiven erhalten **zwei funktionale Skills pro Domain**: `
 
 Bei SWE-bench-/SWE-Task-Aufträgen den vorhandenen TRUST-Skill
 `agent-evaluation` über `.agents/skills/registry.json` laden; die betroffene
-Domain behält die Implementierungsverantwortung. `agents.md` (klein)
-beschreibt den beauftragten Workflow, die Task-Queue und Metriken als
-**nicht autorisierenden Kontext unter dieser AGENTS.md**. Kein zweiter
+Domain behält die Implementierungsverantwortung. Der historische SWE-Arbeitsleitfaden unter `docs/archive/retired/governance/SWE-TASK-WORKFLOW-20261203.md` ist **nicht autorisierender Archivkontext**. Aktueller Fachkontext wird aus dem bestehenden Skill und dem versionierten Task-Vertrag abgeleitet. Kein zweiter
 Orchestrator: vorhandenes `scripts/growth-agent/auto_loop.py` und
 `checkpoint_store.py` weiterverwenden. Benchmark-Auswertung, unabhängige
 Kritik, Idempotenz, Merge und Runtime separat belegen. Interne Tasks sind
