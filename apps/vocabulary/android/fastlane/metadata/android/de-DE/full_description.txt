@@ -1,0 +1,7 @@
+Ein Wort fällt dir beim Lesen auf? Markiere es und wähle Vocabulary im Textmenü oder teile es mit der App. Ergänze deine Erklärung und lege die Karte in Fach 1.
+
+Übe mit fünf Fächern. Gewusste Karten kehren später zurück. Unsichere Begriffe siehst du am nächsten Tag wieder.
+
+Die optionale Lernblase bleibt am Bildschirmrand. Dafür benötigt die App die Erlaubnis zur Anzeige über anderen Apps und einen Vordergrunddienst mit Benachrichtigung. Langes Drücken beendet die Bubble.
+
+Diese Ausgabe funktioniert lokal ohne Internet, Anmeldung, Werbung oder Tracking. Sie enthält weder Cloud-Dienste noch KI. Beim Löschen der App gehen die lokalen Karten verloren.

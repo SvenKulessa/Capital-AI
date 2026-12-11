@@ -635,3 +635,11 @@
 !scripts/growth/viral-template-cache.test.mjs
 !scripts/growth/adaptive-product-lifecycle.mjs
 !scripts/growth/adaptive-product-lifecycle.test.mjs
+
+!shared/vocabulary-companion/
+!shared/vocabulary-companion/*.mjs
+!apps/vocabulary/
+!apps/vocabulary/tests/
+!apps/vocabulary/tests/companion.test.mjs
+!supabase/functions/vocabulary-license/
+!supabase/functions/vocabulary-license/verify.mjs

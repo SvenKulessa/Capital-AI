@@ -1,3 +1,5 @@
+import { nextLeitnerReview } from '../shared/vocabulary-companion/core.mjs';
+export { LEITNER_INTERVAL_DAYS, nextLeitnerReview } from '../shared/vocabulary-companion/core.mjs';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { vocabularyMetadata } from '../shared/vocabulary-metadata.mjs';
 import { inspectDueVocabulary, selectDueVocabulary } from './select-due-vocabulary.mjs';
@@ -18,24 +20,6 @@ export const vocabularyGameInitial = () => ({
   right: 0, wrong: 0, timedOut: 0, rounds: 0, earned: {}, outcomes: {}, reviews: {},
   round: null, badge: null, recent: [], leitner: {},
 });
-
-export const LEITNER_INTERVAL_DAYS = Object.freeze([1, 2, 4, 8, 16]);
-const DAY_MS = 86_400_000;
-
-// Only server-graded answers affect this schedule. Legacy states are additive.
-export function nextLeitnerReview(previous, correct, now) {
-  if (typeof correct !== 'boolean' || !Number.isSafeInteger(now) || now < 0 ||
-      now > Number.MAX_SAFE_INTEGER - 16 * DAY_MS) throw Error('INVALID_LEITNER_EVENT');
-  const box = previous?.box ?? 1;
-  if (!Number.isInteger(box) || box < 1 || box > 5) throw Error('INVALID_LEITNER_BOX');
-  // Early correct practice is allowed, but cannot accelerate spaced repetition.
-  const next = correct
-    ? previous && now < previous.nextReviewAt ? box : Math.min(5, box + 1)
-    : 1;
-  const nextReviewAt = correct && previous && now < previous.nextReviewAt
-    ? previous.nextReviewAt : now + LEITNER_INTERVAL_DAYS[next - 1] * DAY_MS;
-  return { box: next, nextReviewAt, answeredAt: now };
-}
 
 const problem = (status, error) => ({ status, error });
 

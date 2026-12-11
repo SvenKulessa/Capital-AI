@@ -168,6 +168,8 @@ COPY scripts/youtube-private-receipt-recovery-db.sql ./scripts/youtube-private-r
 COPY supabase/migrations/20261013035202_capital_social_owner_token_refresh.sql supabase/migrations/20261013153200_x_article_test_once.sql ./supabase/migrations/
 COPY supabase/migrations/20261117122000_x_publish_oauth_client_isolation.sql ./supabase/migrations/
 COPY supabase/functions/capital-social-x-vault/index.ts ./supabase/functions/capital-social-x-vault/index.ts
+COPY supabase/functions/vocabulary-license/verify.mjs ./supabase/functions/vocabulary-license/verify.mjs
+COPY apps/vocabulary/tests/companion.test.mjs ./apps/vocabulary/tests/companion.test.mjs
 COPY supabase/migrations/20261011231207_capital_ai_private_blueprint_bucket_fail_closed.sql ./supabase/migrations/
 COPY supabase/migrations/20261012194631_capital_ai_private_blueprint_commerce_tables_v1.sql supabase/migrations/20261012194652_capital_ai_private_blueprint_rpc_shell_v1.sql supabase/migrations/20261012194709_capital_ai_private_blueprint_rpc_full_v1.sql supabase/migrations/20261013002248_blueprint_contract_confirmation_receipt_20261013.sql ./supabase/migrations/
 COPY shared ./shared
@@ -204,6 +206,7 @@ COPY scripts/social-hub-navigation.test.mjs ./scripts/
 RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mjs server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs \
     && node --test src/components/buddyFrontendPrompt.test.mjs scripts/daily-dependency-watch.test.mjs scripts/static-legal-routes.test.mjs server/google-analytics-readback.test.mjs server/evidence-dashboard-readback.test.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs server/repository-tool-catalog.test.mjs server/tool-update-discovery.test.mjs server/tool-catalog-assessment.test.mjs \
     && node --test scripts/mail-templates.test.mjs server/mta-sts.test.mjs server/well-known.test.mjs server/auth-security.test.mjs server/account-avatar.test.mjs scripts/supabase-auth-config.test.mjs scripts/seo-content-manifest.test.mjs scripts/seo-source-provenance-drift.test.mjs \
+    && node --test apps/vocabulary/tests/companion.test.mjs \
     && node --test scripts/seo-production-readback.test.mjs \
     && node --test scripts/locale-policy.test.mjs server/locale-html.test.mjs \
     && node --import tsx --test src/i18n/messages.test.ts src/i18n/landingSectionCopy.test.ts src/i18n/legalAvailability.test.ts src/i18n/accountWorkspaceCopy.test.ts src/i18n/authCopy.test.ts \

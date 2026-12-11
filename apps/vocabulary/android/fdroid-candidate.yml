@@ -1,0 +1,18 @@
+Categories:
+  - Reading
+  - Writing
+License: Unknown
+SourceCode: https://github.com/SvenKulessa/Capital-AI
+IssueTracker: https://github.com/SvenKulessa/Capital-AI/issues
+RepoType: git
+Repo: https://github.com/SvenKulessa/Capital-AI.git
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    disable: Await free license for source and artwork and a verified release commit
+    commit: UNRELEASED
+    subdir: apps/vocabulary/android/app
+    gradle:
+      - foss
+AutoUpdateMode: None
+UpdateCheckMode: None
