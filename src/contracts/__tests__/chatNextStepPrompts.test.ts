@@ -274,12 +274,28 @@ test('synthetic PDF uses only selected fixed example text and actual PDF bytes',
   assert.match(raw,/SYNTHETISCHES BEISPIEL/);
   assert.match(raw,/Executive Summary/);
   assert.match(raw,/Risiko & Compliance/);
-  assert.doesNotMatch(raw,/Action Items|blobSha|sourceSha|AGENTS\\.md|https?:\\/\\//);
-  assert.ok(pdf.getNumberOfPages()>=1);
+  for (const forbidden of ['Action Items','blobSha','sourceSha','AGENTS.md','http://','https://']) assert.ok(!raw.includes(forbidden));
+  assert.equal(pdf.getNumberOfPages(),1);
+  assert.ok(Math.abs(pdf.internal.pageSize.getWidth()-210)<0.1);
+  assert.ok(Math.abs(pdf.internal.pageSize.getHeight()-297)<0.1);
+  assert.ok(raw.includes('Kundenauftrag'));
+  assert.ok(raw.includes('gegliedert'));
+  assert.ok(raw.includes('Offene Anforderungen'));
   assert.ok(pdf.output('arraybuffer').byteLength<100000);
 });
 test('synthetic PDF rejects invalid and empty selections',async()=>{
   for(const [example,sections] of [['unknown',['summary']],['consulting',[]],['consulting',['summary','summary']],['consulting',['internal']]] as const) {
     await assert.rejects(()=>createSyntheticBlueprintPdf(example as never,[...sections] as never));
   }
+});
+
+test('all fixed examples fit A4 and preserve German Latin-1 text',async()=>{
+  const pdf=await createSyntheticBlueprintPdf('operations',['summary','metrics','process','risk','actions']);
+  const raw=pdf.output();
+  assert.equal(pdf.getNumberOfPages(),1);
+  assert.ok(raw.includes('Verbesserungsprojekt'));
+  assert.ok(raw.includes('erhält'));
+  assert.ok(raw.includes('klären'));
+  assert.ok(raw.includes('Nächste Schritte'));
+  assert.ok(!raw.includes('→'));
 });
