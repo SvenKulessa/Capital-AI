@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { milestone, milestoneDay, sanitizedTitle, sourcePath, draftBlog } from './merge-milestone.mjs';
+import { milestone, milestoneDay, sanitizedTitle, sourcePath, draftBlog, buildMilestoneVlogDraft } from './merge-milestone.mjs';
 import { planMilestoneDrafts } from './merge-milestone-pr-plan.mjs';
 
 const make = number => ({
@@ -20,18 +20,48 @@ test('milestones fire only for complete groups of ten and twenty merges', () => 
   assert.equal(twenty.batch.length, 20);
 });
 
-test('source-linked titles are sanitized and never claim publication', () => {
-  const batch = milestone(Array.from({length: 20}, (_, i) => make(i + 1)), 20);
-  batch.batch[0].title = 'Bump @google/genai from 2.32.0 to 3.0.0';
-  const article = draftBlog(batch, 'a'.repeat(40));
-  assert.match(article, /Entwurf – nicht veröffentlicht/);
-  assert.match(article, /PR #20/);
-  assert.match(article, /PR #1\]\(https:\/\/github\.com\/SvenKulessa\/Capital-AI\/pull\/1\): Repository-Änderung/);
-  assert.ok(!article.includes('@google/genai'));
-  assert.ok(!sanitizedTitle('Rotate SUPABASE_SERVICE_ROLE_KEY').includes('SUPABASE_SERVICE_ROLE_KEY'));
-  assert.equal(sanitizedTitle('<script>alert(1)</script>'), 'script alert(1) /script');
+const scriptTagPattern = /<script\b/i;
+
+test('editorial script tag assertion rejects case variants and attributes', () => {
+  for (const tag of ['<script>', '<SCRIPT>', '<ScRiPt>', '<SCRIPT type="text/javascript">', '<script\n>']) {
+    assert.throws(() => assert.doesNotMatch(tag, scriptTagPattern), {code: 'ERR_ASSERTION'});
+  }
+  assert.doesNotMatch('<p>JavaScript methodology</p>', scriptTagPattern);
 });
 
+test('milestone editorial text never includes raw repository input', () => {
+  const batch = milestone(Array.from({length:20},(_,i)=>make(i+1)),20);
+  batch.batch[0].title = 'PRIVATE_MARKER SUPABASE_SERVICE_ROLE_KEY <script>attack</script>';
+  const article = draftBlog(batch,'a'.repeat(40));
+  assert.match(article,/Entwurf – nicht veröffentlicht/);
+  assert.match(article,/LangGraph/);
+  assert.match(article,/RAG/);
+  assert.doesNotMatch(article,/PRIVATE_MARKER|SUPABASE_SERVICE_ROLE_KEY|github\.com|PR #/);
+  assert.doesNotMatch(article,scriptTagPattern);
+  assert.ok(!sanitizedTitle('Rotate SUPABASE_SERVICE_ROLE_KEY').includes('SUPABASE_SERVICE_ROLE_KEY'));
+});
+test('existing GIE adapter produces an accessible seven-color vlog draft without publication rights',()=>{
+  const candidate=buildMilestoneVlogDraft('2026-12-09');
+  assert.equal(candidate.publicPublishAllowed,false);
+  assert.equal(candidate.palette.length,7);
+  assert.equal(candidate.routing.length,3);
+  assert.equal(candidate.storyboard.length,5);
+  assert.equal(candidate.growthDrafts.length,1);
+  assert.equal(candidate.growthDrafts[0].publicPublishAllowed,false);
+  assert.equal(candidate.growthDrafts[0].visualScene.exportTarget,'VIDEO_DRAFT');
+  assert.equal(candidate.growthDrafts[0].socialPackage.assets[0].evidenceRef,'scripts/merge-milestone.mjs#CAP-GROW-008');
+  assert.equal(candidate.videoTarget.durationSeconds,55);
+  assert.equal(candidate.renderedVideo,'NOT_PROVEN');
+  assert.doesNotMatch(JSON.stringify(candidate),/github\.com|SvenKulessa/);
+});
+test('retired control center news surface cannot import the internal news record',()=>{
+  const page=readFileSync('src/components/ControlCenterPage.tsx','utf8');
+  const catalog=readFileSync('src/components/HubCatalog.tsx','utf8');
+  const navigation=readFileSync('src/utils/appNavigation.ts','utf8');
+  assert.doesNotMatch(page,/ControlCenterNewsPanel|controlCenterNews/);
+  assert.doesNotMatch(catalog,/\/control-center\/news/);
+  assert.doesNotMatch(navigation.match(/CONTROL_CENTER_SECTION_IDS = \[[\s\S]*?\] as const/)[0],/'news'/);
+});
 test('file evidence cannot escape the repository root', () => {
   assert.equal(sourcePath('../secrets'), null);
   assert.equal(sourcePath('/dev/null'), null);
@@ -89,4 +119,10 @@ test('workflow keeps independent provenance, dedicated App authority, legacy ide
   assert.equal((workflow.match(/gh pr create --repo/g) ?? []).length, 1);
   assert.doesNotMatch(workflow, /Roadmap and news milestones have different source PRs/);
   assert.doesNotMatch(workflow, /^\s*(?:gh\s+pr\s+merge|gh\s+release\s+create|node\s+scripts\/[^\n]*publish)/m);
+});
+
+test('curated public news sources do not contain raw milestone repository references',()=>{
+  const catalog=readFileSync('shared/blog-articles.mjs','utf8');
+  const news=readFileSync('src/features/home/homeEditorialEdition.json','utf8');
+  for(const copy of [catalog,news])assert.doesNotMatch(copy,/github\.com\/SvenKulessa|CAPITAL_AI_CONTROL_CENTER_NEWS@1|PR #\d+/);
 });

@@ -168,11 +168,13 @@ function draftLandingPage(item: GrowthContentRecommendation): string {
   return 'https://capital-ai.online/';
 }
 
-export function buildGrowthIntelligenceContentDrafts(raw: unknown) {
+export function buildGrowthIntelligenceContentDrafts(raw: unknown, source: 'CANONICAL' | 'MILESTONE' = 'CANONICAL') {
+  if (source !== 'CANONICAL' && source !== 'MILESTONE') throw Error('GROWTH_DRAFT_SOURCE_INVALID');
   const snapshot = validateGrowthIntelligenceContentPlan(raw);
   return snapshot.recommendations.map((item) => {
     const insight = snapshot.insights.find((source) => source.insight_id === item.source_insight_id);
     if (!insight) throw Error('GROWTH_INSIGHT_REFERENCE_MISSING');
+    if (source === 'MILESTONE' && item.content_id !== 'CAP-GROW-008') throw Error('GROWTH_MILESTONE_CONTENT_ID_INVALID');
     const channel = CHANNELS[item.channel];
     const canonicalUrl = draftLandingPage(item);
     // sha256 of exact snapshot-derived source identity, not a Git commit claim.
@@ -184,7 +186,7 @@ export function buildGrowthIntelligenceContentDrafts(raw: unknown) {
       'Entwurf: redaktionelle und Rechteprüfung ausstehend; keine Veröffentlichung.',
     ].join('\n');
     const campaign = ContentCampaignBriefSchema.parse({
-      campaignId: 'capital-ai-growth-20261120',
+      campaignId: source === 'MILESTONE' ? 'capital-ai-milestone-editorial' : 'capital-ai-growth-20261120',
       productId: 'capital-ai',
       sourceSha,
       canonicalUrl,
@@ -202,7 +204,7 @@ export function buildGrowthIntelligenceContentDrafts(raw: unknown) {
       kind: 'TEXT' as const,
       sha256: createHash('sha256').update(draftText, 'utf8').digest('hex'),
       mimeType: 'text/plain',
-      evidenceRef: 'CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json#' + item.content_id,
+      evidenceRef: (source === 'MILESTONE' ? 'scripts/merge-milestone.mjs#' : 'CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json#') + item.content_id,
       sourceSha,
     };
     const socialPackage = buildDraftContentSocialPackage({
