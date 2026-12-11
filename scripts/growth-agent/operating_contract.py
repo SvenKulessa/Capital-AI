@@ -1,10 +1,13 @@
 """CAP-146 candidate validation only. Never grants authority or starts a worker."""
 import argparse
+from dataclasses import dataclass
 import hashlib
 import hmac
 import json
+import os
 from pathlib import Path
 import re
+import stat
 import sys
 
 CONTRACT = "contracts/platform/AUTONOMOUS_OPERATING_CONTRACT@1.json"
@@ -28,11 +31,54 @@ def _invalid_constant(value):
 
 
 def load_json(path):
-    with Path(path).open("rb") as stream:
-        raw = stream.read(262145)
-    if len(raw) > 262144:
-        raise ValueError("contract input too large")
-    return json.loads(raw, object_pairs_hook=_pairs, parse_constant=_invalid_constant)
+    """Read bounded UTF-8 JSON without following links or blocking on FIFOs.
+
+    Reuses the original CAP-146 candidate's descriptor-based file checks.
+    File identity is not a trusted digest or a runtime authority decision.
+    """
+    maximum = 262144
+    path = Path(path).absolute()
+    if ".." in path.parts or path.name in ("", ".", ".."):
+        raise ValueError("unsafe contract path")
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    directory = os.open(path.anchor, directory_flags)
+    try:
+        for component in path.parts[1:-1]:
+            child = os.open(component, directory_flags, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                     dir_fd=directory)
+        try:
+            before = os.fstat(fd)
+            if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= maximum:
+                raise ValueError("unsafe contract file")
+            raw = bytearray()
+            while len(raw) <= maximum:
+                chunk = os.read(fd, min(8192, maximum + 1 - len(raw)))
+                if not chunk:
+                    break
+                raw.extend(chunk)
+
+            def signature(info):
+                return (info.st_dev, info.st_ino, info.st_size,
+                        info.st_mtime_ns, info.st_ctime_ns)
+
+            if (len(raw) != before.st_size or len(raw) > maximum
+                    or signature(before) != signature(os.fstat(fd))
+                    or signature(before) != signature(os.stat(
+                        path.name, dir_fd=directory, follow_symlinks=False))
+                    or signature(before) != signature(os.stat(path, follow_symlinks=False))):
+                raise ValueError("contract changed during read")
+        finally:
+            os.close(fd)
+    finally:
+        os.close(directory)
+    value = json.loads(raw.decode("utf-8", errors="strict"),
+                       object_pairs_hook=_pairs, parse_constant=_invalid_constant)
+    if type(value) is not dict:
+        raise ValueError("contract object required")
+    return value
 
 
 def digest(value):
@@ -107,6 +153,59 @@ def validate_candidate(contract, schema, *, expected_digest, expected_schema_dig
         raise ValueError("security invariant mismatch")
     return {"status": "PARTIAL_VALIDATED", "authority_granted": False, "activation": False,
             "contract_digest": expected_digest, "schema_digest": expected_schema_digest}
+
+
+@dataclass(frozen=True)
+class ContractBootstrapBinding:
+    """Immutable candidate metadata, never a permission or execution token."""
+    repository: str
+    source_sha: str
+    contract_digest: str
+    schema_digest: str
+    profile_bundle_digest: str
+
+    def checkpoint_metadata(self):
+        return {"schema": "CAPITAL_AI_CONTRACT_BOOTSTRAP@1",
+                "repository": self.repository, "source_sha": self.source_sha,
+                "contract_digest": self.contract_digest,
+                "schema_digest": self.schema_digest,
+                "profile_bundle_digest": self.profile_bundle_digest,
+                "activation": False, "authority_granted": False}
+
+
+def prepare_contract_bootstrap(root, *, expected_digest, expected_schema_digest,
+                               expected_source, current_source_reader,
+                               profile_bundle_digest, checkpoint_metadata=None):
+    """Validate an inactive contract against independent host-provided pins.
+
+    The trusted host must authenticate current_source_reader and profile metadata.
+    No checkpoint, chat text or self-derived digest can grant execution authority.
+    Legacy checkpoint migration is deliberately not automatic.
+    """
+    if not callable(current_source_reader):
+        raise ValueError("trusted source reader required")
+    if type(profile_bundle_digest) is not str or not DIGEST.fullmatch(profile_bundle_digest):
+        raise ValueError("trusted profile digest required")
+    if type(expected_source) is not dict:
+        raise ValueError("trusted source required")
+    expected = dict(expected_source)
+    if current_source_reader() != expected:
+        raise ValueError("current source mismatch")
+    root = Path(root)
+    contract = load_json(root / CONTRACT)
+    schema = load_json(root / SCHEMA)
+    validate_candidate(contract, schema, expected_digest=expected_digest,
+                       expected_schema_digest=expected_schema_digest,
+                       expected_source=expected)
+    if current_source_reader() != expected:
+        raise ValueError("source changed during bootstrap")
+    binding = ContractBootstrapBinding(REPOSITORY, expected["base_sha"],
+                                       expected_digest, expected_schema_digest,
+                                       profile_bundle_digest)
+    if checkpoint_metadata is not None and not _same(
+            checkpoint_metadata, binding.checkpoint_metadata()):
+        raise ValueError("checkpoint contract mismatch; explicit migration required")
+    return binding
 
 
 def main():
