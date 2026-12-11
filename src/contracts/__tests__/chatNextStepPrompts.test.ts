@@ -211,3 +211,46 @@ test('follow-up copying preserves machine restrictions and fails read-only on a 
   assert.match(long[0].prompt, /Eingabe gekürzt/);
   assert.ok(long.every(s => !s.prompt.includes('regulär squash-mergen')));
 });
+
+import { createWorkstreamHandoff, parseWorkstreamHandoff, generateEnterpriseBlueprint, BLUEPRINT_SOURCE_SHA, MODULE_CATALOG } from '../enterpriseBlueprint';
+import pinnedLifecycle from '../../../contracts/growth/ADAPTIVE_PRODUCT_LIFECYCLE@1.json' with { type: 'json' };
+const handoffFixture={sender:'D',recipient:'SUNNY',action:'AUDIT',subject:{type:'PR',number:1193},headSha:'a'.repeat(40),mainSha:'b'.repeat(40)};
+test('CAI-ACT canonical advisory handoff roundtrips without execution rights',()=>{
+  const h=createWorkstreamHandoff(handoffFixture);
+  assert.deepEqual(parseWorkstreamHandoff(JSON.stringify(h)),h);
+  assert.equal(h.authorityGranted,false); assert.equal(h.permissionExpansion,false);
+  assert.equal(h.deliveryStatus,'NOT_SENT'); assert.equal(h.senderIdentity,'DECLARED_ONLY');
+  assert.match(h.subjectUrl,/\/pull\/1193$/);
+  for(const patch of [{recipient:'D'},{recipient:'UNKNOWN'},{action:'IMPLEMENT'},{headSha:'0'.repeat(40)},{mainSha:'latest'},{subject:{type:'PR',number:0}},{authorityGranted:true},{token:'fixture'}]) assert.throws(()=>createWorkstreamHandoff({...handoffFixture,...patch}));
+});
+test('handoff merge review is request-only and restricted to D',()=>{
+  assert.equal(createWorkstreamHandoff({...handoffFixture,sender:'A',recipient:'D',action:'MERGE_REVIEW'}).authorityGranted,false);
+  assert.throws(()=>createWorkstreamHandoff({...handoffFixture,recipient:'B',action:'MERGE_REVIEW'}));
+  assert.throws(()=>createWorkstreamHandoff({...handoffFixture,sender:'A',recipient:'D',action:'MERGE_REVIEW',subject:{type:'ISSUE',number:1193}}));
+  const h=createWorkstreamHandoff(handoffFixture);
+  for(const p of [{authorityGranted:true},{deliveryStatus:'DELIVERED'},{executionStatus:'VERIFIED'},{additionalBudgetEur:1},{requestId:'forged'}]) assert.throws(()=>parseWorkstreamHandoff(JSON.stringify({...h,...p})));
+});
+test('enterprise blueprint is deterministic source snapshot, not production admission',()=>{
+  const b=generateEnterpriseBlueprint();
+  assert.deepEqual(b,generateEnterpriseBlueprint());
+  assert.equal(b.sourceSha,BLUEPRINT_SOURCE_SHA);
+  assert.equal(b.modules.length,MODULE_CATALOG.length);
+  assert.ok(b.modules.every(x=>x.runtimeStatus==='NOT_PROVEN'&&!x.commercialEligible));
+  assert.ok(b.modules.flatMap(x=>x.evidence).every(x=>x.sourceSha===BLUEPRINT_SOURCE_SHA&&/^[a-f0-9]{40}$/.test(x.blobSha)&&x.url.includes(BLUEPRINT_SOURCE_SHA)));
+  assert.deepEqual(b.lifecyclePhases,pinnedLifecycle.phases);
+  assert.equal(b.lifecyclePhases.length,7);
+  assert.equal(b.security.liveAgentTransport,'NOT_PROVEN');
+  assert.equal(b.delivery.checkoutEnabled,false);
+  const subset=generateEnterpriseBlueprint(['CAIDS']);
+  assert.deepEqual(subset.modules.map(x=>x.id),['CAI-EIF','CAIDS']);
+  assert.ok(subset.relations.every(e=>subset.modules.some(x=>x.id===e.from)&&subset.modules.some(x=>x.id===e.to)));
+  for(const invalid of [[],['UNKNOWN'],['GIE','GIE'],'GIE']) assert.throws(()=>generateEnterpriseBlueprint(invalid));
+});
+test('existing chat displays structured handoff and blueprint export without claiming delivery',()=>{
+  const html=renderToStaticMarkup(React.createElement(ChatNextStepActions,{task:'Enterprise Architektur prüfen'}));
+  assert.match(html,/Workstream-Handoff und Enterprise Blueprint/);
+  assert.match(html,/Handoff-JSON kopieren/);
+  assert.match(html,/Blueprint-JSON kopieren/);
+  assert.match(html,/kein automatischer Versand/);
+  assert.match(html,/CAI-EIF/);
+});
