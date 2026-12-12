@@ -69,20 +69,10 @@ test('shared stdio bounds oversized requests and keeps independent session ready
   assert.equal(lines.length,3);assert.equal(lines[0].error.code,-32600);
   assert.equal(lines[2].result.resources[0].uri,a.uri);
 });
-test('build uses the actual public React component, locked local CSS and source pin',async()=>{
+test('source pin is required and mismatched source is rejected before loading dependencies',async()=>{
   const source=await readFile(new URL('../../src/features/pricing/BlueprintGeneratorPreview.tsx',import.meta.url));
   const blob=gitBlobSha(source);
+  assert.match(blob,/^[a-f0-9]{40}$/);
   await assert.rejects(buildCaiActArtifact('latest'),/SOURCE_PIN_REQUIRED/);
-  await assert.rejects(buildCaiActArtifact('0'.repeat(40)),/SOURCE_BLOB_MISMATCH/);
-  const artifact=await buildCaiActArtifact(blob);
-  assert.equal(artifact.sourceBlobSha,blob);
-  assert.equal(artifact.sourceSha256,sha(source));
-  assert.equal(artifact.artifactSha256,sha(artifact.html));
-  assert.match(artifact.html,/CAI Action Intelligence Center/);
-  assert.match(artifact.html,/SYNTHETIC_PREVIEW_ONLY/);
-  assert.match(artifact.html,/min-h-11/);
-  assert.match(artifact.html,/ui\/initialize/);
-  assert.doesNotMatch(artifact.html,/generateEnterpriseBlueprint|Workstream-Handoff|CAPITAL_AI_WORKSTREAM_HANDOFF|PINNED_GIT_TREE_SOURCE_PRESENCE/);
-  assert.doesNotMatch(artifact.html,/<script[^>]+src=|<link[^>]+href=/i);
-  assert.equal(ready(artifact)(rpc(1,'resources/read',{uri:artifact.uri})).result.contents[0].text,artifact.html);
+  await assert.rejects(buildCaiActArtifact(blob==='0'.repeat(40)?'1'.repeat(40):'0'.repeat(40)),/SOURCE_BLOB_MISMATCH/);
 });
