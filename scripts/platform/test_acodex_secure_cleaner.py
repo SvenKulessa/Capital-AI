@@ -174,4 +174,67 @@ class DevGuardV2Tests(unittest.TestCase):
         older.assert_called_once_with("1","2")
 
 
+
+class DevGuardV3Tests(unittest.TestCase):
+    def test_audit_timeout_is_explicit(self):
+        import subprocess
+        import acodex_devguard_v3 as d
+        from types import SimpleNamespace
+        def fail(*args):
+            raise subprocess.TimeoutExpired("private", 45)
+        result = d.audit_job(SimpleNamespace(run=fail))
+        self.assertEqual(result, {"status": "TIMEOUT", "reason": "APK_AUDIT_TIMEOUT"})
+
+    def test_audit_output_is_not_classified(self):
+        import acodex_devguard_v3 as d
+        from types import SimpleNamespace
+        result = d.audit_job(SimpleNamespace(run=lambda *a:
+            SimpleNamespace(returncode=1, stdout="PRIVATE\n")))
+        self.assertEqual(result["status"], "REVIEW_REQUIRED")
+        self.assertEqual(result["apk_audit_exit"], 1)
+        self.assertEqual(result["apk_audit_output_lines"], 1)
+        self.assertNotIn("PRIVATE", json.dumps(result))
+
+    def test_cve_lane_continues_after_audit_timeout(self):
+        import time
+        import acodex_devguard_v3 as d
+        with patch.object(d, "phase", side_effect=[
+            {"status": "TIMEOUT"}, {"status": "LIMITED_SCAN_COMPLETE"}]) as p:
+            out = d.run_security_phases(None, time.monotonic()+300)
+        self.assertEqual(out["apk_audit"]["status"], "TIMEOUT")
+        self.assertEqual(out["security"]["status"], "LIMITED_SCAN_COMPLETE")
+        self.assertEqual([x.args[0] for x in p.call_args_list], ["APK_AUDIT", "SECURITY_SCAN"])
+
+    def test_cve_job_does_not_run_full_audit(self):
+        import acodex_devguard_v3 as d
+        from types import SimpleNamespace
+        query = unittest.mock.Mock(return_value=SimpleNamespace(
+            returncode=0, stdout=json.dumps([{"name":"x","version":"1","origin":"x"}])))
+        security = SimpleNamespace(release_branch=lambda:"v3.24", run=query,
+            read_secdb=lambda *a:[], index_fixes=lambda *a:{},
+            assess=lambda *a:([("x","1","CVE-2026-1234","2")],0), older=lambda *a:True)
+        result = d.security_job(security)
+        self.assertEqual(result["status"], "REVIEW_REQUIRED")
+        self.assertEqual(result["cve_candidates"], 1)
+        self.assertEqual(query.call_count, 1)
+        self.assertEqual(query.call_args.args[0][1], "query")
+        self.assertNotIn("apk_audit_exit", result)
+
+    def test_subprocess_timeout_redacted(self):
+        import subprocess
+        import time
+        import acodex_devguard_v3 as d
+        def fail():
+            raise subprocess.TimeoutExpired("PRIVATE", 1)
+        result = d.phase("TEST", fail, time.monotonic()+3)
+        self.assertEqual(result["status"], "TIMEOUT")
+        self.assertEqual(result["reason"], "SUBPROCESS_TIMEOUT")
+        self.assertNotIn("PRIVATE", json.dumps(result))
+
+    def test_v3_bundle_unchanged(self):
+        import acodex_devguard_v2 as v2
+        import acodex_devguard_v3 as v3
+        self.assertEqual(v2.BUNDLE, v3.BUNDLE)
+
+
 if __name__=='__main__':unittest.main()
