@@ -19,3 +19,7 @@ Native `npm run test:chat-followups` covers canonical envelope generation, rejec
 
 ## Public example and release boundary
 The pricing page offers a format, example and section selector with fixed synthetic output. PDF is a layout preview, not a generated file. Existing News Hub graphic catalog and pinned licensed font assets may be reused after renderer-specific admission. Real customer outputs require server authorization, isolated storage, approved rights, schema allowlisting, private source deployment and independent browser/build/output review. No claims of commercial release, PDF engine availability or protected Git history.
+
+
+## Synthetic PDF export candidate
+The public preview can generate a local example PDF from fixed selection IDs using the existing locked jsPDF 4.2.1 (MIT, package-lock integrity recorded). No new dependencies, WASM, uploaded fonts, customer text, internal source graph, provider calls, payment or server storage. Uses PDF standard Helvetica and fixed disclaimer, no embedded font file. This is not a customer PDF runtime or commercial activation. Existing chat-followup test suite exercises actual PDF bytes, selected text and rejected inputs; exact-head native CI and browser download acceptance required. Parent #1201 must be admitted independently before this stacked change is integrated; no merge or deployment by C.
