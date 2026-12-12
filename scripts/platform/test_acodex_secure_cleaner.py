@@ -308,7 +308,7 @@ class DevGuardV4Tests(unittest.TestCase):
 
     def test_private_report_create_only_and_no_symlink(self):
         import acodex_devguard_v4 as d
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as tmp:
             with patch.object(d,"PRIVATE",tmp):
                 one=d.save_report({"findings":[{"cve":"CVE-2026-1234"}]})
                 two=d.save_report({"findings":[]})
@@ -316,7 +316,7 @@ class DevGuardV4Tests(unittest.TestCase):
                 self.assertNotEqual(one["name"],two["name"])
                 self.assertEqual((Path(tmp)/one["name"]).stat().st_mode & 0o777,0o600)
                 self.assertEqual(len(list(Path(tmp).iterdir())),2)
-            with tempfile.TemporaryDirectory() as other:
+            with tempfile.TemporaryDirectory(dir=Path.home()) as other:
                 alias=Path(other)/"alias"
                 alias.symlink_to(tmp,target_is_directory=True)
                 with patch.object(d,"PRIVATE",str(alias)):
@@ -337,6 +337,71 @@ class DevGuardV4Tests(unittest.TestCase):
         import acodex_devguard_v3 as v3
         import acodex_devguard_v4 as v4
         self.assertEqual(v3.BUNDLE,v4.BUNDLE)
+
+
+
+    def test_existing_stage_collision_never_removed(self):
+        import acodex_devguard_v4 as d
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory(dir=Path.home()) as tmp:
+            stage=Path(tmp)/(".devguard-cve-triage-v4-"+"a"*32+".json.tmp")
+            stage.write_bytes(b"existing-private-file")
+            with patch.object(d,"PRIVATE",tmp), patch.object(d.uuid,"uuid4",return_value=SimpleNamespace(hex="a"*32)):
+                self.assertEqual(d.save_report({})["status"],"BLOCKED_PRIVATE_REPORT")
+            self.assertEqual(stage.read_bytes(),b"existing-private-file")
+
+    def test_writable_ancestor_denied(self):
+        import acodex_devguard_v4 as d
+        with tempfile.TemporaryDirectory(dir=Path.home()) as tmp:
+            parent=Path(tmp)/"unsafe"
+            parent.mkdir(mode=0o700)
+            root=parent/"private"
+            root.mkdir(mode=0o700)
+            parent.chmod(0o777)
+            with patch.object(d,"PRIVATE",str(root)):
+                self.assertEqual(d.save_report({})["status"],"BLOCKED_PRIVATE_REPORT")
+            parent.chmod(0o700)
+
+    def test_cache_comparison_failure_preserves_candidate(self):
+        import acodex_devguard_v4 as d
+        _,groups=d.triage_rows([("a","1","a")],
+            {"a":{"CVE-2026-1234":{"2":{"main"}}}},lambda a,b:int(a)<int(b))
+        def fail(*args):
+            raise ValueError("PRIVATE")
+        self.assertEqual(d.annotate_cache(groups,{("a","a"):{"3"}},"LOCAL_INDEX_ONLY",fail),
+                         {"NOT_PROVEN_COMPARISON":1})
+        self.assertEqual(groups[0]["classification"],"BELOW_ALL_RECORDED_FIXES")
+
+    def test_private_nvd_pin_and_malformed_source(self):
+        import hashlib
+        import acodex_devguard_v4 as d
+        with tempfile.TemporaryDirectory(dir=Path.home()) as tmp:
+            p=Path(tmp)/"nvd-cvss.json"
+            raw=json.dumps({"vulnerabilities":[{"cve":{"id":"CVE-2026-1234","metrics":[]}}]}).encode()
+            p.write_bytes(raw)
+            p.chmod(0o600)
+            with patch.object(d,"PRIVATE",tmp):
+                self.assertEqual(d.read_nvd("0"*64),({},"NOT_PROVEN_PIN"))
+                self.assertEqual(d.read_nvd(hashlib.sha256(raw).hexdigest()),({},"NOT_PROVEN_INPUT"))
+
+    def test_cve_job_legacy_snapshot_summary_and_no_inventory_export(self):
+        import acodex_devguard_v4 as d
+        from types import SimpleNamespace
+        modules=d.load_bundle()
+        real=modules["acodex_session_security"]
+        entries=[{"pkg":{"name":"origin","secfixes":{"2":["CVE-2026-1234"]}}}]
+        inventory=[{"name":"a","version":"1","origin":"origin"},{"name":"b","version":"1","origin":"origin"}]
+        security=SimpleNamespace(release_branch=lambda:"v3.24",read_secdb=lambda branch,repo:entries,
+            index_fixes=real.index_fixes,assess=real.assess,older=lambda a,b:int(a)<int(b),
+            run=lambda *a:SimpleNamespace(returncode=0,stdout=json.dumps(inventory)))
+        with patch.object(d,"cache_index",return_value=({},"NOT_PROVEN_QUERY")):
+            out=d.security_job(security)
+        self.assertEqual(out["v3_candidate_rows_same_snapshot"],2)
+        self.assertEqual(out["unique_candidate_cves"],1)
+        self.assertEqual(out["candidate_origin_version_cve_groups"],1)
+        self.assertEqual(out["severity_unique_candidate_cves"],{"UNKNOWN":1})
+        self.assertNotIn("findings",out)
+        self.assertNotIn('"origin"',json.dumps(out))
 
 
 if __name__=='__main__':unittest.main()

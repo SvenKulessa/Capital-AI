@@ -102,7 +102,7 @@ def triage_rows(inventory, index, older):
     groups = {}
     counts = dict(inventory_rows=len(inventory), duplicate_inventory_rows=len(inventory)-len(set(inventory)),
                   packages_without_secdb_match=0, zero_only_exclusions=0, conflicting_zero_rows=0,
-                  mixed_threshold_rows=0, legacy_candidate_rows=0, candidate_binary_rows=0)
+                  mixed_threshold_rows=0, candidate_binary_rows=0)
     for name, installed, origin in sorted(set(inventory)):
         if origin not in index:
             counts["packages_without_secdb_match"] += 1
@@ -119,7 +119,6 @@ def triage_rows(inventory, index, older):
                 below = [older(installed, v) for v in versions]
                 if all(below):
                     status = "BELOW_ALL_RECORDED_FIXES"
-                    counts["legacy_candidate_rows"] += 1
                     counts["candidate_binary_rows"] += 1
                 elif any(below):
                     status = "MIXED_FIX_THRESHOLDS_REVIEW"
@@ -180,8 +179,12 @@ def annotate_cache(details, available, state, older):
                 matched = []
             else:
                 versions = sorted(available.get((name, group["origin"]), ()))
-                matched = [v for v in versions if all(not older(v, fix) for fix in fixes)]
-                result = "CACHE_MEETS_ALL_RECORDED_FIXES" if matched else "NO_MATCH_IN_LOCAL_INDEX"
+                try:
+                    matched = [v for v in versions if all(not older(v, fix) for fix in fixes)]
+                    result = "CACHE_MEETS_ALL_RECORDED_FIXES" if matched else "NO_MATCH_IN_LOCAL_INDEX"
+                except (ValueError, OSError, subprocess.SubprocessError):
+                    matched = []
+                    result = "NOT_PROVEN_COMPARISON"
             cache.append({"package": name, "status": result, "matching_versions": matched})
             counts[result] = counts.get(result, 0) + 1
         group["local_index"] = cache
@@ -193,11 +196,15 @@ def private_dir():
     fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         for part in PRIVATE.split("/")[1:]:
+            info = os.fstat(fd)
+            if info.st_uid not in (0, os.geteuid()) or info.st_mode & 0o022:
+                raise ValueError("PRIVATE_ANCESTOR")
             child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
             os.close(fd)
             fd = child
         info = os.fstat(fd)
-        if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
+        if ((info.st_uid, info.st_gid) != (os.geteuid(), os.getegid())
+                or stat.S_IMODE(info.st_mode) != 0o700):
             raise ValueError("PRIVATE_DIR_MODE")
         return fd
     except BaseException:
@@ -216,7 +223,8 @@ def read_nvd(pin):
             with os.fdopen(os.open("nvd-cvss.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
                                    dir_fd=fd), "rb") as stream:
                 info = os.fstat(stream.fileno())
-                if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                if (not stat.S_ISREG(info.st_mode)
+                        or (info.st_uid, info.st_gid) != (os.geteuid(), os.getegid())
                         or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600
                         or info.st_size > MAX_NVD):
                     raise ValueError("NVD_FILE_TYPE")
@@ -229,7 +237,7 @@ def read_nvd(pin):
         if not isinstance(data, dict) or not isinstance(data.get("vulnerabilities"), list):
             raise ValueError("NVD_SCHEMA")
         return nvd_scores(data["vulnerabilities"]), "OWNER_PINNED_NVD_FORMAT"
-    except (OSError, ValueError, TypeError, KeyError):
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
         return {}, "NOT_PROVEN_INPUT"
 
 
@@ -288,19 +296,35 @@ def save_report(report):
         return {"status": "BLOCKED_LIMIT"}
     fd = None
     temp = None
+    owned = None
     try:
         fd = private_dir()
         name = "devguard-cve-triage-v4-" + uuid.uuid4().hex + ".json"
         temp = "." + name + ".tmp"
         with os.fdopen(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
                                0o600, dir_fd=fd), "wb") as stream:
+            info = os.fstat(stream.fileno())
+            owned = (info.st_dev, info.st_ino)
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or (info.st_uid, info.st_gid) != (os.geteuid(), os.getegid())
+                    or stat.S_IMODE(info.st_mode) != 0o600):
+                raise ValueError("PRIVATE_REPORT_MODE")
             stream.write(raw)
             stream.flush()
             os.fsync(stream.fileno())
+        info = os.stat(temp, dir_fd=fd, follow_symlinks=False)
+        if (info.st_dev, info.st_ino) != owned:
+            raise ValueError("REPORT_STAGE_CHANGED")
         os.link(temp, name, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
+        os.unlink(temp, dir_fd=fd)
+        temp = None
         with os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
                                dir_fd=fd), "rb") as stream:
-            if stream.read(MAX_REPORT+1) != raw:
+            info = os.fstat(stream.fileno())
+            if ((info.st_dev, info.st_ino) != owned or info.st_nlink != 1
+                    or (info.st_uid, info.st_gid) != (os.geteuid(), os.getegid())
+                    or stat.S_IMODE(info.st_mode) != 0o600
+                    or stream.read(MAX_REPORT+1) != raw):
                 raise ValueError("REPORT_READBACK")
         os.fsync(fd)
         return {"status": "CREATED_READBACK", "name": name, "bytes": len(raw),
@@ -309,9 +333,11 @@ def save_report(report):
         return {"status": "BLOCKED_PRIVATE_REPORT"}
     finally:
         if fd is not None:
-            if temp is not None:
+            if temp is not None and owned is not None:
                 try:
-                    os.unlink(temp, dir_fd=fd)
+                    info = os.stat(temp, dir_fd=fd, follow_symlinks=False)
+                    if (info.st_dev, info.st_ino) == owned:
+                        os.unlink(temp, dir_fd=fd)
                 except OSError:
                     pass
             os.close(fd)
@@ -345,6 +371,11 @@ def security_job(security, report_requested=False, nvd_pin=None):
         return security.older(a, b)
 
     counts, details = triage_rows(inventory, index, compare)
+    # Re-run the exact v3 tuple-based calculation on these same feed and inventory bytes.
+    legacy_rows, _ = security.assess([dict(zip(("name","version","origin"), row))
+                                      for row in inventory],
+                                     security.index_fixes(main + community), compare)
+    counts["v3_candidate_rows_same_snapshot"] = len(legacy_rows)
     emit("SECURITY_PHASE=LOCAL_FIX_INDEX")
     available, state = cache_index(security, details)
     fix_counts = annotate_cache(details, available, state, compare)
