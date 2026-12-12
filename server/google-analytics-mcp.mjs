@@ -13,6 +13,16 @@ export const GA4_MCP_ALLOWED_TOOLS = Object.freeze([
   'run_report',
 ]);
 
+// Only reporting dimension cells use GA4's empty-value equivalence.
+export function normalizeGa4DimensionCell(cell) {
+  if (!cell || typeof cell !== 'object' || !Object.hasOwn(cell, 'value'))
+    throw new Error('GA4_INVALID_DIMENSION');
+  const value = cell.value;
+  if (value === null || value === '' || value === '(not set)') return null;
+  if (typeof value !== 'string') throw new Error('GA4_INVALID_DIMENSION');
+  return value;
+}
+
 const MCP_COMMAND = '/opt/ga4-mcp/bin/analytics-mcp';
 const MCP_PROTOCOL_VERSION = '2025-11-25';
 const REQUEST_TIMEOUT_MS = 15_000;
