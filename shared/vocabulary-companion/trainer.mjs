@@ -1,12 +1,8 @@
-import { card, due, nextLeitnerReview } from './core.mjs';
+import { card, due, localRevision, LOCAL_COMPLETION_SCHEMA, mutatePersonal, lockedPersonalMutation, PERSONAL_SAMPLE } from './core.mjs';
 
 const origin='https://capital-ai.online';
 const accountUrl=origin+'/vocabulary/bubble';
-const sample=[
-  ['liquidity','Liquidität · Wie schnell lässt sich etwas zu einem fairen Preis verkaufen?'],
-  ['latency','Verzögerung · Die Zeit zwischen einer Frage und der ersten Antwort.'],
-  ['compound interest','Zinseszins · Auch bereits gutgeschriebene Zinsen bringen Zinsen.']
-].map(([front,back],i)=>({id:String(i),front,back,deck:'Meine Karten',box:1,nextReviewAt:0}));
+const sample=PERSONAL_SAMPLE;
 
 async function mount(root,{store,selection='',embed=false,popup=false,injected=false}={}) {
   const api=globalThis.browser||globalThis.chrome;
@@ -63,12 +59,16 @@ async function mount(root,{store,selection='',embed=false,popup=false,injected=f
     const data=store?(await store.get('personal')).personal:JSON.parse(localStorage.getItem('cai.personal.v1'));
     return data||structuredClone(sample);
   };
-  async function write(next) {
-    if(!embed) {
-      if(store) await store.set({personal:next});
-      else localStorage.setItem('cai.personal.v1',JSON.stringify(next));
+  async function localMutation(event) {
+    if(embed){ cards=mutatePersonal(cards,event).cards; return; }
+    if(store){
+      const response=await api.runtime.sendMessage({type:'vocabulary-local-mutation',event});
+      if(!response?.ok||!Array.isArray(response.cards)) throw Error(response?.error==='conflict'?'conflict':'failed');
+      cards=response.cards;
+      return;
     }
-    cards=next;
+    cards=await lockedPersonalMutation(navigator.locks,load,
+      next=>localStorage.setItem('cai.personal.v1',JSON.stringify(next)),event);
   }
   async function sync() {
     const next=[];let after;
@@ -86,9 +86,7 @@ async function mount(root,{store,selection='',embed=false,popup=false,injected=f
       const result=await remote('add',input);
       cards=[result.card,...cards.filter(c=>c.id!==result.card.id)];
     }else{
-      const latest=await load();
-      if(latest.some(c=>c.front===input.front))throw Error('conflict');
-      await write([...latest,{...input,id:crypto.randomUUID(),box:1,nextReviewAt:0}]);
+      await localMutation({type:'add',...input,id:crypto.randomUUID()});
     }
     deck=input.deck;draw();status.textContent='Gespeichert · '+input.front;
   }
@@ -117,15 +115,17 @@ async function mount(root,{store,selection='',embed=false,popup=false,injected=f
     }
     const reveal=button(page,'Antwort zeigen',()=>{
       reveal.remove();el('p',page,item.back);
+      const completionId=crypto.randomUUID();
+      let pendingEvent;
       for(const correct of [false,true])button(page,correct?'Gewusst':'Nochmal',async()=>{
         if(cloud){
           const data=await remote('review',{id:item.id,rev:item.rev,correct});
           cards=cards.map(c=>c.id===item.id?data.card:c);
         }else{
-          const latest=embed?cards:await load();
-          const c=latest.find(c=>c.id===item.id);
-          if(!c||c.nextReviewAt!==item.nextReviewAt)throw Error('conflict');
-          Object.assign(c,nextLeitnerReview(c,correct,Date.now()));await write(latest);
+          pendingEvent??={type:'review',schema:LOCAL_COMPLETION_SCHEMA,completionId,cardId:item.id,
+            expectedRevision:localRevision(item),correct,answeredAt:Date.now()};
+          if(pendingEvent.correct!==correct) throw Error('conflict');
+          await localMutation(pendingEvent);
         }
         draw();
       },correct);

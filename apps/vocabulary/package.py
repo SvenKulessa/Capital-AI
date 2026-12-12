@@ -38,7 +38,7 @@ for browser in ['chrome','firefox']:
         del manifest['browser_specific_settings']
         manifest['background']={'service_worker':'background.js'}
     (folder/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
-    shutil.copyfile(source/'background.js',folder/'background.js')
+    (folder/'background.js').write_text((core/'core.mjs').read_text().replace('export ','')+'\n'+(source/'background.js').read_text())
     for icon in manifest['icons'].values():
         shutil.copyfile(out/icon,folder/icon)
     shutil.copyfile(source/'popup.html',folder/'popup.html')

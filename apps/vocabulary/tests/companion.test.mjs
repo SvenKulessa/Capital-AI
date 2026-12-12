@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCompanion,execute} from '../../../shared/vocabulary-companion/gateway.mjs';
 import {interpret,validate} from '../../../shared/vocabulary-companion/interpreter.mjs';
-import {due,nextLeitnerReview} from '../../../shared/vocabulary-companion/core.mjs';
+import {due,nextLeitnerReview,mutatePersonal,localMutationQueue,lockedPersonalMutation,LOCAL_COMPLETION_SCHEMA,PERSONAL_SAMPLE} from '../../../shared/vocabulary-companion/core.mjs';
 import {verifyPurchase,endpoint} from '../../../supabase/functions/vocabulary-license/verify.mjs';
 
 const uid=crypto.randomUUID(),session={userId:uid,emailVerified:true};
@@ -110,4 +110,59 @@ test('checkout is restricted to configured product links outside the embed',asyn
       new URL('https://example.org/vocabulary/bubble'+part));
     assert.equal(html.includes(' checkout='),shown);
   }
+});
+
+const localCard=()=>({id:'0',front:'term',back:'Begriff',deck:'Meine Karten',box:1,nextReviewAt:0});
+const localEvent=patch=>({type:'review',schema:LOCAL_COMPLETION_SCHEMA,completionId:crypto.randomUUID(),
+  cardId:'0',expectedRevision:0,correct:true,answeredAt:10,...patch});
+test('T01 local completion uses existing Leitner rule and leaves input unchanged',()=>{
+  const original=[localCard()],event=localEvent(),result=mutatePersonal(original,event);
+  assert.equal(result.cards[0].box,2);assert.equal(result.cards[0].localRevision,1);
+  assert.equal(result.cards[0].nextReviewAt,172800010);assert.equal(original[0].box,1);
+});
+test('T02 same completion replay never writes twice',async()=>{
+  let state=[localCard()],writes=0;
+  const apply=localMutationQueue(async()=>state,async next=>{writes++;state=next;});
+  const event=localEvent();await Promise.all([apply(event),apply(event)]);
+  assert.equal(writes,1);assert.equal(state[0].localRevision,1);
+});
+test('T03 conflicting replay rejects',()=>{
+  const event=localEvent(),state=mutatePersonal([localCard()],event).cards;
+  assert.throws(()=>mutatePersonal(state,{...event,correct:false}),/conflict/);
+});
+test('T04 stale revision and old receipt reject',()=>{
+  const event=localEvent(),state=mutatePersonal([localCard()],event).cards;
+  assert.throws(()=>mutatePersonal(state,localEvent()),/conflict/);
+  const next=mutatePersonal(state,localEvent({expectedRevision:1,answeredAt:state[0].nextReviewAt})).cards;
+  assert.throws(()=>mutatePersonal(next,event),/conflict/);
+});
+test('T05 invalid event and premature review reject',()=>{
+  for(const patch of [{answeredAt:-1},{answeredAt:Infinity},{correct:1},{expectedRevision:-1},{completionId:'bad'},{extra:true}])
+    assert.throws(()=>mutatePersonal([localCard()],localEvent(patch)));
+  assert.throws(()=>mutatePersonal([{...localCard(),nextReviewAt:11}],localEvent()),/conflict/);
+});
+test('T06 shared queue preserves competing add and review; web lock mandatory',async()=>{
+  let state=[localCard()],writes=0;
+  const read=async()=>structuredClone(state),write=async next=>{state=next;writes++;};
+  const apply=localMutationQueue(read,write);
+  const add={type:'add',id:crypto.randomUUID(),front:'new',back:'neu',deck:'Meine Karten'};
+  const result=await Promise.allSettled([apply(localEvent()),apply(localEvent()),apply(add)]);
+  assert.deepEqual(result.map(x=>x.status),['fulfilled','rejected','fulfilled']);
+  assert.equal(state.length,2);assert.equal(writes,2);
+  await assert.rejects(lockedPersonalMutation(null,read,write,localEvent()),/local_lock_unavailable/);
+  let held=false;
+  await lockedPersonalMutation({request:async(name,options,fn)=>{assert.equal(name,'cai.personal.v1');assert.equal(options.mode,'exclusive');held=true;try{return await fn();}finally{held=false;}}},
+    async()=>{assert.equal(held,true);return state;},async next=>{assert.equal(held,true);state=next;},
+    localEvent({expectedRevision:1,answeredAt:state[0].nextReviewAt}));
+});
+test('T07 legacy sample and other card fields survive migration',()=>{
+  const seed=structuredClone(PERSONAL_SAMPLE);
+  const result=mutatePersonal(seed,localEvent()).cards;
+  assert.equal(result[0].front,seed[0].front);assert.deepEqual(result.slice(1),seed.slice(1));
+  assert.equal(seed[0].localRevision,undefined);
+});
+test('T08 local contract cannot set cloud authority or game state',()=>{
+  for(const patch of [{rev:1},{userId:'other'},{badge:true},{score:100},{telemetry:true}])
+    assert.throws(()=>mutatePersonal([localCard()],localEvent(patch)));
+  assert.deepEqual(nextLeitnerReview(null,true,5),{box:2,nextReviewAt:172800005,answeredAt:5});
 });
