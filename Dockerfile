@@ -69,7 +69,10 @@ COPY CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json ./CAPITAL-AI-GRO
 COPY CAPITAL-AI-PLATFORM/badge.svg ./CAPITAL-AI-PLATFORM/badge.svg
 COPY contracts ./contracts
 COPY packages/benchmark-core ./packages/benchmark-core
+# Build-only offline Workstream E tests; no receipt data or runtime transport.
+COPY scripts/analytics/workstream-e/handoff.mjs scripts/analytics/workstream-e/handoff.test.mjs scripts/analytics/workstream-e/receipt-normalization.mjs scripts/analytics/workstream-e/chat-receipt-mapping.mjs scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs ./scripts/analytics/workstream-e/
 COPY packages/eif-product ./packages/eif-product
+COPY scripts/analytics/workstream-e/golden-vectors.json scripts/analytics/workstream-e/golden-vectors.test.mjs ./scripts/analytics/workstream-e/
 COPY apps/cads-github-app/marketplace-plans.production.json apps/cads-github-app/github-app-registration.production.example.json ./apps/cads-github-app/
 COPY documentary/evidence ./documentary/evidence
 COPY generated/documentary ./generated/documentary
@@ -130,7 +133,7 @@ COPY scripts/universe-hero.test.mjs ./scripts/universe-hero.test.mjs
 # Shared SOLO2 profile: CLI and negative tests execute in the existing offline build stage.
 COPY scripts/solo2-config.mjs scripts/solo2-config.test.mjs ./scripts/
 COPY scripts/platform/drive-artifact-router.mjs scripts/platform/drive-artifact-router.test.mjs scripts/platform/drive-artifact-delivery.mjs scripts/platform/drive-artifact-delivery.test.mjs scripts/platform/drive-create-lease.mjs ./scripts/platform/
-COPY scripts/navigation.test.mjs scripts/skill-routing.test.mjs scripts/skill-routing.mjs scripts/skill-routing-evaluation.mjs scripts/skill-routing-cases.json scripts/skill-routing-challenges.json ./scripts/
+COPY scripts/navigation.test.mjs scripts/skill-routing.test.mjs scripts/skill-routing.mjs scripts/a2a-workstream-policy.mjs scripts/skill-routing-evaluation.mjs scripts/skill-routing-cases.json scripts/skill-routing-challenges.json ./scripts/
 COPY scripts/skill-bundles.mjs ./scripts/
 # Required by npm test in this offline build stage; contains synthetic-only fixtures.
 COPY scripts/market-blueprint-demo.test.mjs ./scripts/market-blueprint-demo.test.mjs

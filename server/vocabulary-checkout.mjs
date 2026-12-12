@@ -137,7 +137,7 @@ export function verifyLearningPurchasedLineItems(items, {
 // Verify the current provider charge, not only the original paid session.
 export function verifyLearningUnreversedPayment(session) {
   const total = session.amount_total;
-  if (total === 0) return session.payment_status === 'no_payment_required' &&
+  if (total === 0) return (session.payment_status === 'no_payment_required' || session.payment_status === 'paid') &&
     session.amount_subtotal === 2500 && session.total_details?.amount_discount === 2500 &&
     session.payment_intent == null;
   const intent = session.payment_intent;

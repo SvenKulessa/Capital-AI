@@ -1,0 +1,33 @@
+{
+  "schema": "CAPITAL_AI_WORKSTREAM_E_RUST_INGESTION@1-CANDIDATE",
+  "enabled": false,
+  "transport": "NOT_PROVEN",
+  "storage": "NOT_PROVISIONED",
+  "authorityGranted": false,
+  "telemetryEnabled": false,
+  "langGraphActivation": false,
+  "maxReceiptBytes": 262144,
+  "canonicalization": "ECMAScript array-index keys ascending then UTF-16 lexical keys; JSON scalar Unicode only; canonical safe integer lexemes; UTF-8 SHA-256",
+  "identity": [
+    "repository",
+    "tenantDigest",
+    "runId"
+  ],
+  "uniqueReceipt": [
+    "repository",
+    "tenantDigest",
+    "receiptDigest"
+  ],
+  "payloadConflict": "DENY",
+  "transaction": "atomic unique constraints plus payload digest comparison; exact duplicate SKIP, conflicting replay DENY",
+  "requirements": [
+    "independent authenticated source and tenant binding",
+    "verified consent and processing basis",
+    "transactional persistence with retention and deletion policy",
+    "Rust/JS canonicalization parity tests",
+    "no raw YAML or PII persistence"
+  ],
+  "status": "OFFLINE_TEST_CANDIDATE",
+  "goldenVectors": "scripts/analytics/workstream-e/golden-vectors.json",
+  "transactionTest": "rusqlite in-memory test only; no runtime linkage; persistent and concurrent admission NOT_PROVEN"
+}

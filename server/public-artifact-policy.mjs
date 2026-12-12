@@ -55,7 +55,7 @@ export function publicArtifactPolicySnapshot() {
 // generated JaJa model. Continuity only: this is NOT a fresh content/licence
 // approval. New paths must be explicitly reviewed and added, not globbed.
 const STATIC_SOURCE_BASELINE = new Set([
-  "AGENTS.md",
+  "public-agent-guide.md",
   "agb/index.html",
   "assets/jaja-avatar-transparent.webp",
   "assets/jaja-figure.glb",

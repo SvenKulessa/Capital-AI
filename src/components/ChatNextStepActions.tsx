@@ -88,12 +88,12 @@ export function ChatNextStepActions({
           </li>
         ))}
       </ol>
-      <details className="mt-2 text-xs text-slate-200">
+      <details data-chat-json-actions className="mt-2 text-xs text-slate-200">
         <summary className="min-h-11 cursor-pointer py-2 focus-visible:outline focus-visible:outline-2">Maschinenlesbare Prompts (JSON)</summary>
         <p className="mb-1 text-slate-300">Nur kopieren; keine Ausführung oder Rechteübertragung.</p>
         {followUps.map(item => <button key={item.id} type="button" aria-label={item.label + ': JSON kopieren'} onClick={() => { void copyPrompt(item.id + ':json', serializeChatFollowUp(item)); }} className="mr-1 mb-1 min-h-11 rounded-lg border border-slate-500 px-2 focus-visible:outline focus-visible:outline-2">{copied === item.id + ':json' ? 'Kopiert' : item.label + ' · JSON'}</button>)}
       </details>
-      <p className="sr-only" role="status" aria-live="polite">
+      <p data-chat-copy-status className="sr-only" role="status" aria-live="polite">
         {copied ? 'Prompt erfolgreich kopiert' : copyFailed ? 'Automatisches Kopieren nicht verfügbar' : ''}
       </p>
       {fallback && (
