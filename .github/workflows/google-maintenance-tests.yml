@@ -5,6 +5,7 @@ on:
       - '.mcp.json'
       - 'server/google-maintenance-api*'
       - 'server/google-learning-setup.test.mjs'
+      - 'server/google-learning-consumer.test.mjs'
       - 'scripts/google-learning-setup.mjs'
       - 'scripts/google-search-config*'
       - '.github/workflows/google-learning-setup.yml'
@@ -47,7 +48,7 @@ jobs:
         with:
           node-version: '24.19.0'
       - name: Test Google REST and MCP boundaries without provider credentials
-        run: node --test server/google-maintenance-api.test.mjs server/google-learning-setup.test.mjs scripts/google-search-config.test.mjs scripts/platform/google-cloud-admin-readback.test.mjs scripts/platform/google-billing-metadata.test.mjs scripts/platform/youtube-verification-*.test.mjs
+        run: node --test server/google-maintenance-api.test.mjs server/google-learning-setup.test.mjs server/google-learning-consumer.test.mjs scripts/google-search-config.test.mjs scripts/platform/google-cloud-admin-readback.test.mjs scripts/platform/google-billing-metadata.test.mjs scripts/platform/youtube-verification-*.test.mjs
       - name: Test local asset audit boundaries without provider credentials
         run: python3 -B -m unittest discover -s scripts/platform/google-asset-audit/tests -v
       - name: Test disabled analytics and local SEO contracts
