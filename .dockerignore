@@ -323,6 +323,7 @@
 !packages/benchmark-core/**
 !packages/eif-product/
 !packages/eif-product/*.mjs
+!packages/eif-product/enterpriseBlueprint.ts
 !apps/
 !apps/cads-github-app/
 !apps/cads-github-app/marketplace-plans.production.json
@@ -560,6 +561,7 @@
 !scripts/navigation.test.mjs
 !scripts/skill-routing.test.mjs
 !scripts/skill-routing.mjs
+!scripts/a2a-workstream-policy.mjs
 !scripts/swe-task-metrics.mjs
 !scripts/skill-bundles.mjs
 !scripts/skill-routing-evaluation.mjs
@@ -635,6 +637,15 @@
 !scripts/growth/viral-template-cache.test.mjs
 !scripts/growth/adaptive-product-lifecycle.mjs
 !scripts/growth/adaptive-product-lifecycle.test.mjs
+
+# Build-only Workstream E offline regression inputs.
+!scripts/analytics/
+!scripts/analytics/workstream-e/
+!scripts/analytics/workstream-e/handoff.mjs
+!scripts/analytics/workstream-e/handoff.test.mjs
+!scripts/analytics/workstream-e/receipt-normalization.mjs
+!scripts/analytics/workstream-e/chat-receipt-mapping.mjs
+!scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs
 
 !shared/vocabulary-companion/
 !shared/vocabulary-companion/*.mjs

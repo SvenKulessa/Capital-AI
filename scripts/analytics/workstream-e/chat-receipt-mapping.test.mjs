@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mapChatReceipt} from './chat-receipt-mapping.mjs';
+import {payloadDigest} from './handoff.mjs';
+const repo='SvenKulessa/Capital-AI',tenantDigest='a'.repeat(64),sourceSha='b'.repeat(40),provenanceDigest='c'.repeat(64);
+const fixture={run_id:'ISSUE_SECURITY_BI_E04_R06_IDENTITY',state:'IDENTITY_RECOVERY_VERIFIED',start_utc:'2026-12-10T20:50:01Z',stop_utc:'2026-12-10T20:50:02Z',duration_seconds:1,source_sha:sourceSha,provenance_digest:provenanceDigest,effects:{github_mutations:0,merge_executed:false}};
+const binding=x=>({repository:repo,workstream:'A',tenantDigest,sourceSha:x.source_sha??null,provenanceDigest:x.provenance_digest??null,runId:x.run_id?payloadDigest([repo,tenantDigest,x.run_id]).slice(0,32):null,receiptDigest:createHash('sha256').update(JSON.stringify(x)).digest('hex')});
+const run=x=>mapChatReceipt(JSON.stringify(x),{enabled:true,binding:binding(x)});
+test('T21 actual chat receipt shape maps deterministically without KPI invention',()=>{let p=run(fixture);assert.deepEqual(p,run(fixture));assert.equal(p.metadata.timing.durationSeconds,1);assert.equal(p.metadata.effects.github_mutations,0);assert.equal(p.metadata.effects.secret_mutations,null);assert.equal(p.projection.results[0].projection.rows.every(x=>x.value===null),true);assert.equal(p.metadata.authorityGranted,false);});
+test('T22 unknown identity, timing and effects remain null',()=>{let p=run({});assert.equal(p.handoff,null);assert.equal(p.metadata.status,'NOT_PROVEN');assert.equal(p.metadata.timing.durationSeconds,null);assert.equal(p.metadata.effects.merge_executed,null);});
+test('T23 provenance mismatch and raw digest mismatch denied',()=>{let b=binding(fixture);assert.throws(()=>mapChatReceipt(JSON.stringify(fixture),{enabled:true,binding:{...b,sourceSha:'d'.repeat(40)}}),/MAPPING_PROVENANCE/);assert.throws(()=>mapChatReceipt(JSON.stringify(fixture)+' ',{enabled:true,binding:b}),/MAPPING_RAW_DIGEST/);});
+test('T24 timing inconsistency and effects types denied',()=>{assert.throws(()=>run({...fixture,duration_seconds:2}),/MAPPING_TIME_ORDER/);assert.throws(()=>run({...fixture,effects:{merge_executed:'false'}}),/MAPPING_FLAG/);assert.throws(()=>run({...fixture,effects:{github_mutations:-1}}),/MAPPING_COUNT/);});
+test('T25 unknown fields and default deny',()=>{assert.throws(()=>run({...fixture,raw_prompt:'fixture'}),/MAPPING_FIELDS/);assert.throws(()=>mapChatReceipt('{}'),/DISABLED/);});

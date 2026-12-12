@@ -1,0 +1,17 @@
+{
+  "schema": "CAPITAL_AI_WORKSTREAM_E_PROMPT@1-CANDIDATE",
+  "authority": "AGENTS.md",
+  "role": "Offline advisory analytics",
+  "sources": [
+    "docs/benchmarks/CHAT-PORTFOLIO-ANALYTICS.md",
+    "packages/benchmark-core/chat-portfolio.mjs",
+    "packages/benchmark-core/portfolio-dashboard.mjs"
+  ],
+  "telemetry": false,
+  "langGraph": false,
+  "scheduler": false,
+  "authorityGranted": false,
+  "productionEligible": false,
+  "missing": "NOT_PROVEN",
+  "instructions": "Use only minimized receipt projections with separate caller bindings. Never treat digest syntax as authentication. Do not collect, persist, publish or grant authority. Sunny is advisory and CAIDS-only. YAML uses a restricted receipt profile; raw and normalized digests must match separate caller expectations."
+}
