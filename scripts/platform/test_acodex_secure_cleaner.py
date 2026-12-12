@@ -113,4 +113,65 @@ class DevGuardTests(unittest.TestCase):
         self.assertNotIn("private", json.dumps(out))
 
 
+
+class DevGuardV2Tests(unittest.TestCase):
+    def test_bundle_matches_originals(self):
+        import hashlib
+        import acodex_devguard_v2 as d
+        names = {"acodex_architecture_policy": "acodex_architecture_policy.py",
+                 "acodex_secure_cleaner": "acodex_secure_cleaner.py",
+                 "acodex_session_security": "acodex-session-security.py"}
+        for name, (pin, source) in d.BUNDLE.items():
+            raw = (Path(__file__).parent / names[name]).read_bytes()
+            self.assertEqual(raw, source.encode("utf-8"))
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), pin)
+
+    def test_bundle_tamper(self):
+        import acodex_devguard_v2 as d
+        with patch.dict(d.BUNDLE, {"acodex_secure_cleaner": ("0"*64, "pass")}):
+            with self.assertRaisesRegex(ValueError, "BUNDLE_DIGEST"):
+                d.load_bundle()
+
+    def test_phase_success(self):
+        import time
+        import acodex_devguard_v2 as d
+        result = d.phase("TEST", lambda: {"status": "VERIFIED"}, time.monotonic()+3)
+        self.assertEqual(result["status"], "VERIFIED")
+
+    def test_phase_timeout(self):
+        import time
+        import acodex_devguard_v2 as d
+        start = time.monotonic()
+        result = d.phase("TEST", lambda: time.sleep(5), start+0.15)
+        self.assertEqual(result["status"], "TIMEOUT")
+        self.assertLess(time.monotonic()-start, 2)
+
+    def test_phase_exception_redacted(self):
+        import time
+        import acodex_devguard_v2 as d
+        def fail():
+            raise ValueError("PRIVATE")
+        result = d.phase("TEST", fail, time.monotonic()+3)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertNotIn("PRIVATE", json.dumps(result))
+
+    def test_cache_reuses_native_comparison(self):
+        import acodex_devguard_v2 as d
+        from types import SimpleNamespace
+        inventory = [{"name":"x","version":"1","origin":"x"}]
+        def assess(rows, fixes, compare):
+            self.assertTrue(compare("1","2"))
+            self.assertTrue(compare("1","2"))
+            return [], 0
+        older = unittest.mock.Mock(return_value=True)
+        s = SimpleNamespace(release_branch=lambda:"v3.24",
+                            run=lambda *a:SimpleNamespace(returncode=0, stdout=json.dumps(inventory)),
+                            read_secdb=lambda *a:[], index_fixes=lambda *a:{},
+                            assess=assess, older=older)
+        result = d.security_job(s)
+        self.assertEqual(result["unique_comparisons"], 1)
+        self.assertEqual(result["cache_hits"], 1)
+        older.assert_called_once_with("1","2")
+
+
 if __name__=='__main__':unittest.main()
