@@ -805,3 +805,23 @@ function a2aPolicyCases(check) {
   check('B12 same role, session or foreign repository rejected',()=>e({...x,to:'A'}).reason==='ROUTE'&&e({...x,recipientSession:x.senderSession}).reason==='IDENTITY_SHAPE'&&e({...x,repository:'other/repo'}).reason==='ROUTE');
 }
 a2aPolicyCases((name,fn)=>test(name,()=>assert.equal(fn(),true)));
+
+test('EDDY is an explicit MARKET analytics route without merge or runtime authority', () => {
+  const app = readJson('../.agents/app.prompt.json');
+  const market = readJson('../CAPITAL-AI-MARKET/domain.prompt.json');
+  const contract = readJson('./analytics/workstream-e/prompt.contract.json');
+  const manifest = app.enterpriseWorkstreams;
+  assert.equal(manifest.workstreams.E.alias, contract.alias);
+  assert.equal(manifest.workstreams.E.domain, market.domain);
+  assert.equal(manifest.permissionExpansion, false);
+  assert.equal(contract.authorityGranted, false);
+  assert.equal(contract.productionEligible, false);
+  const route = selectSkillPlan('WORKSTREAM E EDDY: Analytics KPI', {domain:'MARKET'}).repositoryRoute;
+  assert.equal(route.developmentWorkstream, 'E');
+  assert.equal(route.mergeWorkstream, 'D');
+  assert.equal(route.permissionExpansion, false);
+  assert.equal(route.scope, 'ADVISORY_ONLY');
+  assert.equal(selectSkillPlan('Analytics KPI', {domain:'MARKET'}).repositoryRoute.developmentWorkstream, 'C');
+  assert.equal(selectSkillPlan('Discuss WORKSTREAM E EDDY Analytics KPI', {domain:'MARKET'}).repositoryRoute.developmentWorkstream, 'C');
+  assert.throws(() => selectSkillPlan('WORKSTREAM E EDDY: Analytics KPI', {domain:'TRUST'}), /invalid EDDY advisory route/);
+});
