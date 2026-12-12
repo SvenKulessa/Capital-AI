@@ -79,4 +79,38 @@ class CleanerTests(unittest.TestCase):
     def test_unknown_and_subtree(self):
         self.put('a.exe');(self.root/'nested').mkdir();(self.root/'nested'/'a.pdf').write_bytes(b'abc');r=self.scan();self.assertEqual(r['counts']['unknown'],1);self.assertEqual(r['counts']['hashed'],0)
 
+
+class DevGuardTests(unittest.TestCase):
+    def test_pinned_sources(self):
+        import acodex_devguard as d
+        self.assertEqual(set(d.read_sources(str(Path(__file__).resolve().parent))), set(d.PINS))
+
+    def test_changed_source_denied(self):
+        import acodex_devguard as d
+        with tempfile.TemporaryDirectory() as tmp:
+            for filename, _ in d.PINS.values():
+                (Path(tmp) / filename).write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "SOURCE_DIGEST"):
+                d.read_sources(tmp)
+
+    def test_symlink_source_denied(self):
+        import acodex_devguard as d
+        with tempfile.TemporaryDirectory() as tmp:
+            first = next(iter(d.PINS.values()))[0]
+            (Path(tmp) / first).symlink_to(Path(__file__).resolve())
+            with self.assertRaises(OSError):
+                d.read_sources(tmp)
+
+    def test_security_output_allowlist(self):
+        import acodex_devguard as d
+        from types import SimpleNamespace
+        def fake():
+            print("PACKAGES_SCANNED=12")
+            print("SECRET=private")
+            return 0
+        out = d.security_scan(SimpleNamespace(main=fake))
+        self.assertEqual(out["counts"], {"PACKAGES_SCANNED": 12})
+        self.assertNotIn("private", json.dumps(out))
+
+
 if __name__=='__main__':unittest.main()
