@@ -50,7 +50,11 @@ export function packageCaiActArtifact({sourceBlobSha, sourceSha256, js, css}) {
   return Object.freeze({html,sourceBlobSha,sourceSha256,artifactSha256,uri:uriFor(sourceBlobSha,artifactSha256)});
 }
 
-function allowedModule(id) {
+export function allowedModule(id) {
+  // Vite 8/Rolldown emits this exact virtual runtime module, not a file or external dependency.
+  // https://github.com/vitejs/vite/blob/main/packages/vite/src/node/config.ts
+  if (typeof id !== 'string') return false;
+  if (id === '\0rolldown/runtime.js') return true;
   const normalized = id.replace(/^\0/, '').split('?')[0];
   if (['commonjsHelpers.js','vite/preload-helper.js','vite/modulepreload-polyfill'].includes(normalized)) return true;
   const path = relative(ROOT, normalized).split(sep).join('/');
@@ -70,14 +74,15 @@ export async function buildCaiActArtifact(expectedSourceBlob) {
     mode:'production', logLevel:'silent', plugins:[react(),tailwind()],
     build:{write:false, sourcemap:false, target:'es2022', cssCodeSplit:false,
       lib:{entry:resolve(ROOT, ENTRY),formats:['es'],fileName:'cai-act-widget'},
-      rollupOptions:{output:{inlineDynamicImports:true}}},
+      rolldownOptions:{output:{codeSplitting:false}}},
   });
   const output = (Array.isArray(result) ? result : [result]).flatMap(value => value.output ?? []);
   const chunks = output.filter(value => value.type === 'chunk');
   const styles = output.filter(value => value.type === 'asset' && value.fileName.endsWith('.css'));
-  if (output.length !== 2 || chunks.length !== 1 || styles.length !== 1 ||
-      chunks[0].imports.length || chunks[0].dynamicImports.length ||
-      Object.keys(chunks[0].modules).some(id => !allowedModule(id))) throw Error('WIDGET_MODULE_BOUNDARY');
+  if (output.length !== 2 || chunks.length !== 1 || styles.length !== 1) throw Error('WIDGET_MODULE_BOUNDARY: output shape '+JSON.stringify({outputs:output.length,chunks:chunks.length,styles:styles.length}));
+  if (chunks[0].imports.length || chunks[0].dynamicImports.length) throw Error('WIDGET_MODULE_BOUNDARY: external or split imports');
+  const denied=Object.keys(chunks[0].modules).filter(id=>!allowedModule(id));
+  if (denied.length) throw Error('WIDGET_MODULE_BOUNDARY: unapproved module fingerprints '+denied.map(id=>hash(id).slice(0,12)).join(','));
   if (await verifySource(expectedSourceBlob) !== sourceSha256) throw Error('SOURCE_CHANGED_DURING_BUILD');
   return packageCaiActArtifact({sourceBlobSha:expectedSourceBlob,sourceSha256,js:chunks[0].code,
     css:typeof styles[0].source==='string' ? styles[0].source : Buffer.from(styles[0].source).toString('utf8')});
