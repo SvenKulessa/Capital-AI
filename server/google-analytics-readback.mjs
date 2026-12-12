@@ -1,3 +1,4 @@
+import { normalizeGa4DimensionCell } from './google-analytics-mcp.mjs';
 // CAPITAL_AI_GOOGLE_ANALYTICS_RENDER_READBACK@1
 // Owner-only, read-only, cached GA4 evidence projected through the official Analytics MCP.
 import { createGoogleAnalyticsMcpClient, GA4_MCP_ALLOWED_TOOLS } from './google-analytics-mcp.mjs';
@@ -29,6 +30,7 @@ const OWNER_SAFE_GA4_FAILURES = new Set([
   'GA4_REQUIRED_TOOL_MISSING',
   'GA4_READBACK_TIMEOUT',
   'GA4_INVALID_EVENT_COUNT',
+  'GA4_INVALID_DIMENSION',
   'GA4_GROWTH_INVALID_REPORT',
   'GA4_READBACK_BUSY',
   'GA4_MCP_WRITE_FAILED',
@@ -129,7 +131,9 @@ function readCell(container, camel, snake) {
 
 function eventCounts(payload) {
   return findRows(payload).slice(0, 25).map(row => {
-    const eventName = String(readCell(row, 'dimensionValues', 'dimension_values') || '').slice(0, 120);
+    const dimensions = row?.dimensionValues ?? row?.dimension_values;
+    if (!Array.isArray(dimensions) || dimensions.length !== 1) throw new Error('GA4_INVALID_DIMENSION');
+    const eventName = normalizeGa4DimensionCell(dimensions[0])?.slice(0, 120) ?? null;
     const rawCount = String(readCell(row, 'metricValues', 'metric_values') ?? '');
     const parsed = /^\d+$/.test(rawCount) ? Number(rawCount) : NaN;
     if (!Number.isSafeInteger(parsed) || parsed < 0) throw new Error('GA4_INVALID_EVENT_COUNT');
@@ -331,8 +335,12 @@ export async function buildXCampaignGa4Readback({client, propertyNumber, now=Dat
   let matched=null;
   for(const row of rows){
     const values=row.dimensionValues??row.dimension_values;
-    if(!Array.isArray(values)||values.length!==4||values.some(v=>typeof v?.value!=='string'||v.value==='(other)'))throw Error('GA4_GROWTH_INVALID_REPORT');
-    if(!values.every((v,i)=>v.value===X_CAMPAIGN[i]))continue;
+    if(!Array.isArray(values)||values.length!==4)throw Error('GA4_GROWTH_INVALID_REPORT');
+    let normalized;
+    try { normalized=values.map(normalizeGa4DimensionCell); }
+    catch { throw Error('GA4_GROWTH_INVALID_REPORT'); }
+    if(normalized.includes('(other)'))throw Error('GA4_GROWTH_INVALID_REPORT');
+    if(!normalized.every((v,i)=>v===X_CAMPAIGN[i]))continue;
     if(matched!==null)throw Error('GA4_GROWTH_INVALID_REPORT');
     const cells=row.metricValues??row.metric_values;
     const count=v=>{const s=String(v??'');const n=/^\d+$/.test(s)?Number(s):NaN;if(!Number.isSafeInteger(n)||n<0)throw Error('GA4_GROWTH_INVALID_REPORT');return n;};
