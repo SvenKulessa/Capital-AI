@@ -1,3 +1,4 @@
+import '../../scripts/analytics/workstream-e/handoff.test.mjs';
 import './portfolio-dashboard.test.mjs';
 import './chat-portfolio.test.mjs';
 import assert from 'node:assert/strict';
