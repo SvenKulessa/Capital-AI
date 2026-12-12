@@ -59,7 +59,10 @@ def inventory(path, *, allowed=ROOTS, max_entries=1000, max_bytes=64*1024*1024,
     complete = True
     fd = open_root(path, allowed)
     try:
-        root_before = signature(os.fstat(fd))
+        root_stat = os.fstat(fd)
+        require(root_stat.st_uid == os.geteuid() and not root_stat.st_mode & 0o022,
+                'UNSAFE_ROOT')
+        root_before = signature(root_stat)
         # Flat inventory only: no descent into repositories, mounts or subdirectories.
         with os.scandir(fd) as entries:
             for entry in entries:
@@ -76,7 +79,7 @@ def inventory(path, *, allowed=ROOTS, max_entries=1000, max_bytes=64*1024*1024,
                     if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_dev != root_before[0]:
                         counts['unsafe'] += 1
                         continue
-                    if before.st_uid != os.geteuid() or before.st_mode & 0o022:
+                    if before.st_uid != os.geteuid() or before.st_mode & 0o7133:
                         counts['unsafe'] += 1
                         continue
                     if Path(name).suffix.casefold() not in EXTENSIONS:

@@ -50,6 +50,29 @@ class CleanerTests(unittest.TestCase):
         self.put('a.pdf');self.put('b.pdf');r=self.scan();self.assertEqual(r['files_deleted']+r['files_moved'],0);self.assertEqual(len(list(self.root.iterdir())),2)
     def test_t15_idempotent(self):
         self.put('a.pdf');self.assertEqual(self.scan(now=100),self.scan(now=100))
+    def test_t16_writable_root_denied(self):
+        self.root.chmod(0o777)
+        with self.assertRaisesRegex(ValueError, 'UNSAFE_ROOT'):
+            self.scan()
+
+    def test_t17_executable_artifact_excluded(self):
+        p = self.put('report.pdf')
+        p.chmod(0o700)
+        self.put('other.pdf')
+        result = self.scan()
+        self.assertEqual(result['counts']['unsafe'], 1)
+        self.assertEqual(result['duplicate_candidates'], 0)
+
+    def test_t18_special_mode_excluded(self):
+        p = self.put('report.pdf')
+        p.chmod(0o2600)
+        self.assertEqual(self.scan()['counts']['unsafe'], 1)
+
+    def test_t19_group_writable_artifact_excluded(self):
+        p = self.put('report.pdf')
+        p.chmod(0o660)
+        self.assertEqual(self.scan()['counts']['unsafe'], 1)
+
     def test_root_symlink(self):
         (self.root/'alias').symlink_to(self.root,target_is_directory=True)
         with self.assertRaises(OSError): c.inventory(str(self.root/'alias'),allowed=(str(self.root/'alias'),))
