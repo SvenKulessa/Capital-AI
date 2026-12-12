@@ -272,3 +272,130 @@ test('HTTP 200 with malformed falsy JSON never masquerades as a direct key 404',
     assert.equal(calls, 1);
   }
 });
+
+// CAP-052: exercise the exact consumer imported by the production browser probe.
+// All input bodies below are local synthetic fixtures, never live evidence.
+const learningProjection = () => import('./learning-commerce-health.mjs');
+const learningHealth = () => ({ ...health(), runtimeIdentity: {
+  sourceSha: SHA, evidence: 'RENDER_DEPLOYMENT_ENVIRONMENT',
+} });
+const renderLearningHealth = (sourceSha = SHA) => ({ ...learningHealth(),
+  renderGitBuildIdentity: { sourceSha, evidence: sourceSha === null ? 'NOT_PROVEN' : 'RENDER_GIT_BUILD_ARG_UNATTESTED' },
+});
+
+test('learning projection preserves the four legacy fields for historical unbound reports', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  const report = projectLearningHealth(200, learningHealth());
+  const { httpStatus, sourceSha, identityEvidence, buildBound } = report;
+  assert.deepEqual({ httpStatus, sourceSha, identityEvidence, buildBound }, {
+    httpStatus: 200, sourceSha: SHA, identityEvidence: 'RENDER_DEPLOYMENT_ENVIRONMENT', buildBound: false,
+  });
+  assert.deepEqual(report.runtimeIdentity, { sourceSha: SHA, evidence: 'RENDER_DEPLOYMENT_ENVIRONMENT' });
+  assert.equal(report.renderGitBuildIdentity, null);
+  assert.equal(report.buildQualification.githubBuild, 'NOT_PROVEN_UNBOUND');
+  assert.equal(report.ociAttestation, 'NOT_PROVEN');
+});
+
+test('learning projection keeps matching Render build an unattested claim', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  const report = projectLearningHealth(200, renderLearningHealth());
+  assert.deepEqual(report.renderGitBuildIdentity, projectHealth(200, renderLearningHealth()).renderGitBuildIdentity);
+  assert.equal(report.buildQualification.renderGitBuild, 'RENDER_GIT_SHA_CLAIM_MATCH_ONLY');
+  assert.equal(report.buildQualification.runtime, 'HTTP_RUNTIME_SHA_CLAIM_ONLY');
+  assert.equal(report.buildBound, false);
+  assert.equal(report.ociAttestation, 'NOT_PROVEN');
+});
+
+test('learning projection exposes Render drift without fabricating a bound GitHub build', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  const report = projectLearningHealth(200, renderLearningHealth('b'.repeat(40)));
+  assert.equal(report.renderGitBuildIdentity.matchesRuntime, false);
+  assert.equal(report.buildQualification.renderGitBuild, 'NOT_PROVEN_RENDER_SHA_DRIFT');
+  assert.equal(report.buildBound, false);
+});
+
+test('learning projection separates a missing Render build SHA from a mismatch', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  const report = projectLearningHealth(200, renderLearningHealth(null));
+  assert.equal(report.renderGitBuildIdentity.matchesRuntime, null);
+  assert.equal(report.buildQualification.renderGitBuild, 'NOT_PROVEN_RENDER_GIT_SHA');
+});
+
+test('learning projection treats GitHub-bound identity as an HTTP claim only', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  const body = learningHealth();
+  body.buildIdentity = { bound: true, sourceSha: SHA, builder: BUILDER };
+  const report = projectLearningHealth(200, body);
+  assert.deepEqual(report.buildIdentity, projectHealth(200, body).buildIdentity);
+  assert.equal(report.buildBound, true);
+  assert.equal(report.buildQualification.githubBuild, 'HTTP_BOUND_BUILDER_CLAIM_NOT_ATTESTED');
+  assert.equal(report.evidenceType, 'ANONYMOUS_HTTP_CLAIM_NOT_OCI_ATTESTATION');
+  assert.equal(report.ociAttestation, 'NOT_PROVEN');
+});
+
+test('learning projection surfaces baked GitHub build drift', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  const body = learningHealth();
+  body.buildIdentity = { bound: true, sourceSha: 'b'.repeat(40), builder: BUILDER };
+  assert.equal(projectLearningHealth(200, body).buildQualification.githubBuild, 'NOT_PROVEN_BAKED_RUNTIME_SHA_DRIFT');
+});
+
+test('learning projection does not promote an absent runtime SHA', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  const body = learningHealth();
+  body.runtimeIdentity.sourceSha = null;
+  body.buildIdentity = { bound: true, sourceSha: SHA, builder: BUILDER };
+  const report = projectLearningHealth(200, body);
+  assert.equal(report.buildQualification.runtime, 'NOT_PROVEN_RUNTIME_EVIDENCE');
+  assert.equal(report.buildQualification.githubBuild, 'NOT_PROVEN_RUNTIME_SHA_MISSING');
+});
+
+test('learning projection refuses mixed Render and GitHub builder claims', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  const body = renderLearningHealth();
+  body.buildIdentity = { bound: true, sourceSha: SHA, builder: BUILDER };
+  assert.throws(() => projectLearningHealth(200, body), /RENDER_BUILD_PROVENANCE_CONFLICT/);
+});
+
+test('learning projection rejects coerced SHA types through the canonical TRUST projector', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  for (const body of [
+    { ...learningHealth(), runtimeIdentity: { sourceSha: [SHA] } },
+    { ...learningHealth(), buildIdentity: { bound: true, sourceSha: [SHA], builder: BUILDER } },
+    renderLearningHealth([SHA]),
+  ]) assert.throws(() => projectLearningHealth(200, body), /INVALID_SOURCE_SHA/);
+});
+
+test('learning projection rejects foreign evidence and malformed identity objects', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  assert.throws(() => projectLearningHealth(200, {
+    ...renderLearningHealth(), renderGitBuildIdentity: { sourceSha: SHA, evidence: 'GITHUB_ATTESTED' },
+  }), /RENDER_BUILD_PROVENANCE_CONFLICT/);
+  assert.throws(() => projectLearningHealth(200, { ...learningHealth(), buildIdentity: { bound: 'true' } }), /BUILD_BOUND_INVALID/);
+  assert.throws(() => projectLearningHealth(200, { ...learningHealth(), buildIdentity: undefined }), /HEALTH_IDENTITY_MISSING/);
+  assert.throws(() => projectLearningHealth(302, learningHealth()), /HTTP_STATUS_NOT_200/);
+});
+
+test('learning projection never copies arbitrary runtime evidence or unknown body fields', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  const body = renderLearningHealth();
+  body.runtimeIdentity.evidence = 'synthetic-private-marker';
+  body.runtimeIdentity.extra = 'synthetic-private-marker';
+  body.renderGitBuildIdentity.extra = 'synthetic-private-marker';
+  body.buildIdentity.extra = 'synthetic-private-marker';
+  body.ociAttestation = 'VERIFIED';
+  const report = projectLearningHealth(200, body);
+  assert.equal(report.identityEvidence, 'NOT_PROVEN');
+  assert.equal(report.runtimeIdentity.evidence, 'NOT_PROVEN');
+  assert.equal(report.buildQualification.runtime, 'NOT_PROVEN_RUNTIME_EVIDENCE');
+  assert.equal(report.ociAttestation, 'NOT_PROVEN');
+  assert.doesNotMatch(JSON.stringify(report), /synthetic-private-marker|should-never-be-projected/);
+});
+
+test('learning projection safely qualifies a historical missing runtime evidence field', async () => {
+  const { projectLearningHealth } = await learningProjection();
+  const report = projectLearningHealth(200, health());
+  assert.equal(report.sourceSha, SHA);
+  assert.equal(report.identityEvidence, 'NOT_PROVEN');
+  assert.equal(report.buildQualification.runtime, 'NOT_PROVEN_RUNTIME_EVIDENCE');
+});
