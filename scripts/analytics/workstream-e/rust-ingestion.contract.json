@@ -1,0 +1,31 @@
+{
+  "schema": "CAPITAL_AI_WORKSTREAM_E_RUST_INGESTION@1-CANDIDATE",
+  "enabled": false,
+  "transport": "NOT_PROVEN",
+  "storage": "NOT_PROVISIONED",
+  "authorityGranted": false,
+  "telemetryEnabled": false,
+  "langGraphActivation": false,
+  "maxReceiptBytes": 262144,
+  "canonicalization": "sorted JSON object keys, safe integers, UTF-8; cross-language golden vectors required before activation",
+  "identity": [
+    "repository",
+    "tenantDigest",
+    "runId"
+  ],
+  "uniqueReceipt": [
+    "repository",
+    "tenantDigest",
+    "receiptDigest"
+  ],
+  "payloadConflict": "DENY",
+  "transaction": "atomic unique constraints plus payload digest comparison; exact duplicate SKIP, conflicting replay DENY",
+  "requirements": [
+    "independent authenticated source and tenant binding",
+    "verified consent and processing basis",
+    "transactional persistence with retention and deletion policy",
+    "Rust/JS canonicalization parity tests",
+    "no raw YAML or PII persistence"
+  ],
+  "status": "DESIGN_ONLY"
+}
