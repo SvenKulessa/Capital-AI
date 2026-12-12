@@ -17,33 +17,8 @@ done
 mkdir -p "$MIRROR" "$REPORT_DIR" "$APORTS_DIR"
 export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1
 
-# Check exact source SHA, image config identity, all 21 recipe refs and 34 APK binaries.
-python3 - "$LOCK" "$INVENTORY" <<'PY'
-import json, re, sys
-lock=json.load(open(sys.argv[1],encoding='utf8'))
-inv=json.load(open(sys.argv[2],encoding='utf8'))
-assert lock['schema']=='CAPITAL_AI_OS_RECIPE_LOCK@1'
-assert inv['schema']=='OS_SOURCE_NOTICE_INVENTORY@1'
-assert lock['sourceSha']==inv['sourceSha']
-assert lock['testedMergeSha']==inv['testedSha']
-assert lock['localImageConfigDigest']==inv['imageConfigDigest']
-assert lock['installedApkDbSha256']==inv['installedApkDbSha256']
-assert lock['publishedOCIManifestDigest'] is None
-assert lock['status']['redistributionApproved'] is False
-assert len(lock['recipes'])==21==len(inv['sourceRecipeLocators'])
-assert len(inv['packages'])==34
-idx={x['package']:x for x in inv['sourceRecipeLocators']}
-assert len(idx)==21
-for r in lock['recipes']:
-    assert re.fullmatch(r'[a-z0-9][a-z0-9+_.-]*',r['sourcePackage'])
-    assert re.fullmatch(r'[a-f0-9]{40}',r['aportsCommit'])
-    assert re.fullmatch(r'[a-f0-9]{40}',r['apkbuildGitBlob'])
-    assert r['path']==f"main/{r['sourcePackage']}/APKBUILD"
-    assert idx[r['sourcePackage']]['aportsCommit']==r['aportsCommit']
-    p=[x for x in inv['packages'] if x['sourcePackage']==r['sourcePackage']]
-    assert p and all(x['version']==r['version'] for x in p)
-print('LOCK_INVENTORY_CROSSCHECK_PASS: 21 source recipes / 34 binary packages')
-PY
+# Validate the actual recipe/image binding using the existing offline verifier.
+node "$(dirname "$REPO_VERIFIER")/fetch-os-distfiles.mjs" "$LOCK" "$INVENTORY" "$MIRROR" --check
 
 if [[ ! -d "$APORTS_DIR/.git" ]]; then
   git init -q "$APORTS_DIR"
@@ -55,11 +30,11 @@ fi
 python3 - "$LOCK" <<'PY' > "$REPORT_DIR/recipes.tsv"
 import json,sys
 for x in json.load(open(sys.argv[1],encoding='utf8'))['recipes']:
-    print('\t'.join(x[k] for k in ('sourcePackage','aportsCommit','apkbuildGitBlob','version')))
+    print('\t'.join(x[k] for k in ('sourcePackage','aportsCommit','apkbuildGitBlob','version','path')))
 PY
 
 failures=0
-while IFS=$'\t' read -r name commit expected_blob expected_version; do
+while IFS=$'\t' read -r name commit expected_blob expected_version recipe_path; do
   [[ -n "$name" ]] || continue
   echo "Collecting pinned aports recipe: $name @ $commit" >&2
   mkdir -p "$MIRROR/$name" "$MIRROR/$name/distfiles"
@@ -68,55 +43,18 @@ while IFS=$'\t' read -r name commit expected_blob expected_version; do
     echo 'APORTS_FETCH_FAILED' >>"$log"; failures=$((failures+1)); continue
   fi
   # Extract all commit-pinned recipe-directory files (includes Alpine patches and build inputs).
-  if ! (git -C "$APORTS_DIR" archive "$commit" "main/$name" | tar -x --strip-components=2 -C "$MIRROR/$name") >>"$log" 2>&1; then
+  if ! (git -C "$APORTS_DIR" archive "$commit" "${recipe_path%/APKBUILD}" | tar -x --strip-components=2 -C "$MIRROR/$name") >>"$log" 2>&1; then
     echo 'APORTS_ARCHIVE_FAILED' >>"$log"; failures=$((failures+1)); continue
   fi
   found_blob="$(git hash-object "$MIRROR/$name/APKBUILD")"
   if [[ "$found_blob" != "$expected_blob" ]]; then
     echo "APKBUILD_BLOB_MISMATCH" >>"$log"; failures=$((failures+1)); continue
   fi
-  # Never grant additional permissions. abuild may source APKBUILD shell code:
-  # this step MUST execute inside an unprivileged, no-secret isolated container.
-  if ! (cd "$MIRROR/$name" && SRCDEST="$MIRROR/$name/distfiles" abuild fetch verify) >>"$log" 2>&1; then
-    # Only use a named official Alpine distfiles mirror for known unavailable upstream archives.
-    # A fallback is accepted ONLY after comparing actual bytes to the pinned APKBUILD SHA-512.
-    archive_name=''
-    case "$name" in
-      apk-tools) archive_name='apk-tools-v3.0.8.tar.gz' ;;
-      ca-certificates) archive_name='ca-certificates-20261020.tar.bz2' ;;
-      ncurses) archive_name='ncurses-6.6-20260516.tgz' ;;
-    esac
-    found=0
-    if [[ -n "$archive_name" ]]; then
-      expected_sha=$(python3 - "$MIRROR/$name/APKBUILD" "$archive_name" <<'PYHASH'
-import pathlib,re,sys
-content=pathlib.Path(sys.argv[1]).read_text(encoding='utf8')
-block=re.search(r'^sha512sums="([\s\S]*?)"',content,re.M)
-values=[entry.split() for entry in (block.group(1) if block else '').splitlines() if re.fullmatch(r'[0-9a-f]{128}\s+\S+',entry.strip())]
-matched=[v[0] for v in values if len(v)==2 and v[1]==sys.argv[2]]
-if len(matched)!=1:raise SystemExit('missing or ambiguous pinned source SHA512')
-print(matched[0])
-PYHASH
-)
-      for mirror_release in v3.24 v3.18; do
-        out=$(mktemp "$MIRROR/$name/distfiles/.source-check.XXXXXXXX")
-        if curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-          --connect-timeout 10 --max-time 80 \
-          "https://distfiles.alpinelinux.org/distfiles/$mirror_release/$archive_name" -o "$out" \
-          >>"$log" 2>&1 && [[ "$(sha512sum "$out" | awk '{print $1}')" == "$expected_sha" ]]; then
-          mv -- "$out" "$MIRROR/$name/distfiles/$archive_name"
-          echo "OFFICIAL_ALPINE_SOURCE_MIRROR_SHA512_PASS: $archive_name ($mirror_release)" >>"$log"
-          found=1
-          break
-        fi
-        rm -f -- "$out"
-      done
-    fi
-    if [[ "$found" != 1 ]] || ! (cd "$MIRROR/$name" && SRCDEST="$MIRROR/$name/distfiles" abuild fetch verify) >>"$log" 2>&1; then
-      echo 'ABUILD_FETCH_VERIFY_FAILED' >>"$log"; failures=$((failures+1)); continue
-    fi
+  # Fetch only declared, hash-verified files; never evaluate upstream APKBUILD code.
+  if ! node "$(dirname "$REPO_VERIFIER")/fetch-os-distfiles.mjs" "$LOCK" "$INVENTORY" "$MIRROR" "$name" >>"$log" 2>&1; then
+    echo 'DECLARED_SOURCE_FETCH_FAILED' >>"$log"; failures=$((failures+1)); continue
   fi
-  echo 'APORTS_BLOB_AND_ABUILD_FETCH_VERIFY_PASS' >>"$log"
+  echo 'APORTS_BLOB_AND_DECLARED_SHA512_PASS' >>"$log"
 done < "$REPORT_DIR/recipes.tsv"
 
 # Independent offline SHA512 / exact APKBUILD Git blob / image-inventory verification.
@@ -128,7 +66,7 @@ import hashlib,json,pathlib,sys
 root=pathlib.Path(sys.argv[1]); failures=int(sys.argv[2]); p=root/'os-source-verification.json'
 report=json.loads(p.read_text()) if p.exists() else {}
 files=[{'name':q.name,'sha256':hashlib.sha256(q.read_bytes()).hexdigest()} for q in sorted(root.glob('*.log'))]
-failed_recipes=sorted(q.stem for q in root.glob('*.log') if q.read_text(encoding='utf8',errors='replace').rstrip().endswith(('APORTS_FETCH_FAILED','APORTS_ARCHIVE_FAILED','APKBUILD_BLOB_MISMATCH','ABUILD_FETCH_VERIFY_FAILED')))
+failed_recipes=sorted(q.stem for q in root.glob('*.log') if q.read_text(encoding='utf8',errors='replace').rstrip().endswith(('APORTS_FETCH_FAILED','APORTS_ARCHIVE_FAILED','APKBUILD_BLOB_MISMATCH','DECLARED_SOURCE_FETCH_FAILED')))
 # alpine-base is a pure metadata/release recipe with no external source declaration.
 unhashed=[n for n in report.get('noSha512Declarations',[]) if n != 'alpine-base']
 status='SOURCE_HASHES_VERIFIED_NON_AUTHORIZING' if failures==0 and report.get('archiveHashesVerified') is True and not unhashed else 'BLOCKED_NOT_PROVEN'
