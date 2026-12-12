@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { evaluateProductionHandoff } from './verify-production-handoff.mjs';
 import { bindRuntimeIdentity, runtimeIdentityDocument } from './write-runtime-identity.mjs';
 
@@ -48,24 +49,15 @@ function fixtures() {
       },
     },
     license: { status: 'APPROVED', deployEligible: true, applicationSourceSha: sourceSha },
-    rulesets: [{
-      name: 'main-production-protection',
-      target: 'branch',
-      enforcement: 'active',
-      conditions: { ref_name: { include: ['refs/heads/main'], exclude: [] } },
-      bypass_actors: [],
-      rules: [
-        { type: 'required_linear_history' },
-        { type: 'deletion' },
-        { type: 'non_fast_forward' },
-        { type: 'pull_request', parameters: { allowed_merge_methods: ['squash'] } },
-        { type: 'required_status_checks', parameters: {
-          strict_required_status_checks_policy: true,
-          do_not_enforce_on_create: false,
-          required_status_checks: [{ context: 'Docker Security Gate', integration_id: 15368 }],
-        } },
-      ],
-    }],
+    rulesets: [JSON.parse(readFileSync(new URL('../deploy/main-production-ruleset.json', import.meta.url), 'utf8'))],
+    analysisResults: ['code_scanning', 'code_quality'].map(type => ({
+      type, sourceSha, status: 'PASS',
+      evidenceUrl: 'https://api.github.com/repos/SvenKulessa/Capital-AI/rulesets/rule-suites/1',
+      providerEvidence: {
+        sourceBound: true, afterSha: sourceSha, ref: 'refs/heads/main',
+        suiteResult: 'pass', ruleType: type, ruleResult: 'pass', ruleSuiteId: 1,
+      },
+    })),
     service: { id: expectedServiceId, ownerId: expectedOwnerId, type: 'web_service', imagePath: imageRef },
     deploy: { id: 'dep-test', status: 'live', image: { ref: imageRef, sha: digest } },
     health: { buildIdentity: runtimeIdentityDocument(sourceSha) },
@@ -182,7 +174,7 @@ test('handoff must consume the linear-history ruleset validator', () => {
 
 test('activated CodeQL and code-quality rules need separate source-bound result evidence', () => {
   const input = fixtures();
-  input.rulesets[0].rules.push({ type: 'code_scanning' }, { type: 'code_quality' });
+  input.analysisResults = [];
   const report = evaluateProductionHandoff(input);
   assert.ok(report.remainingGates.includes('REQUIRED_CODE_SCANNING_RESULTS'));
   assert.ok(report.remainingGates.includes('REQUIRED_CODE_QUALITY_RESULTS'));
@@ -218,10 +210,20 @@ test('single manifest is valid with null OCI index slot and correct platform dig
 
 test('a forged analysis PASS without commit-bound provider suite evidence fails closed', () => {
   const input = fixtures();
-  input.rulesets[0].rules.push({ type: 'code_scanning' });
   input.analysisResults = [{
     type: 'code_scanning', sourceSha, status: 'PASS',
     evidenceUrl: 'https://api.github.com/repos/SvenKulessa/Capital-AI/code-scanning/alerts',
   }];
   assert.ok(evaluateProductionHandoff(input).remainingGates.includes('REQUIRED_CODE_SCANNING_RESULTS'));
+});
+
+test('production handoff rejects wrong CodeQL origin and branch-create drift', () => {
+  for (const change of [
+    p => { p.required_status_checks[2].integration_id = 15368; },
+    p => { p.do_not_enforce_on_create = true; },
+  ]) {
+    const input = fixtures();
+    change(input.rulesets[0].rules.find(r => r.type === 'required_status_checks').parameters);
+    assert.ok(evaluateProductionHandoff(input).remainingGates.includes('MAIN_PROTECTION'));
+  }
 });
