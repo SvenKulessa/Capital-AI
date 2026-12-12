@@ -204,3 +204,30 @@ export function projectDistributionReview({previousCatalog,currentCatalog,asOf,i
     sourceAuthentication:'NOT_PROVEN',historyPersistence:'NOT_PROVEN',automaticChanges:false,publicPublishAllowed:false,liveSalesAllowed:false,providerCalls:0,campaignSpend:0};
   return {...result,reviewSha256:hash(result)};
 }
+
+
+// Advisory-only naming rubric. No provider, trademark clearance, CAIDS measurement or publishing authority.
+export function rankBrandCandidates(candidates) {
+  const weights = Object.freeze({fit:30,distinctiveness:25,recall:20,extensibility:15,searchIntent:10});
+  const fields = Object.keys(weights);
+  const exact = (x,keys) => x !== null && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === keys.length && keys.every(k=>Object.hasOwn(x,k));
+  const isDate = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && Number.isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0,10) === x;
+  const isPublicReference = x => {
+    try {
+      if (!exact(x,['sourceUrl','observedOn']) || !isDate(x.observedOn) || typeof x.sourceUrl !== 'string' || x.sourceUrl.length > 500) return false;
+      const u = new URL(x.sourceUrl);
+      return u.protocol === 'https:' && !u.username && !u.password && !u.port && !u.search && !u.hash && /^[a-z][a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname) && !u.hostname.endsWith('.local');
+    } catch { return false; }
+  };
+  if (!Array.isArray(candidates) || candidates.length < 1 || candidates.length > 100) throw Error('BRAND_CANDIDATES_INVALID');
+  const ids = new Set(), names = new Set();
+  const ranking = candidates.map(c => {
+    if (!exact(c,['id','name','ratings','collision','references']) || typeof c.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(c.id) || typeof c.name !== 'string' || c.name.length < 1 || c.name.length > 80 || c.name !== c.name.trim() || /[\x00-\x1f\x7f<>]/.test(c.name) || !exact(c.ratings,fields) || !fields.every(k=>Number.isInteger(c.ratings[k]) && c.ratings[k]>=0 && c.ratings[k]<=10) || !['CONFLICT_OBSERVED','NO_CONFLICT_OBSERVED','NOT_PROVEN'].includes(c.collision) || !Array.isArray(c.references) || c.references.length > 12 || !c.references.every(isPublicReference) || (c.collision !== 'NOT_PROVEN' && c.references.length === 0)) throw Error('BRAND_CANDIDATE_INVALID');
+    const key = c.name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+    if (!key || ids.has(c.id) || names.has(key)) throw Error('BRAND_CANDIDATE_DUPLICATE');
+    ids.add(c.id); names.add(key);
+    const score = fields.reduce((n,k)=>n+c.ratings[k]*weights[k],0)/10;
+    return {id:c.id,name:c.name,ratings:Object.fromEntries(fields.map(k=>[k,c.ratings[k]])),score,collision:c.collision,references:c.references.map(r=>({...r})),recommendation:c.collision==='CONFLICT_OBSERVED'?'HOLD_COLLISION':'VALIDATE',trademarkClearance:false};
+  }).sort((a,b)=>b.score-a.score||(a.id<b.id?-1:a.id>b.id?1:0));
+  return {contractVersion:'CAPITAL_AI_BRAND_NAME_ADVISORY@1',method:'CALLER_RUBRIC_NOT_INDEPENDENTLY_VERIFIED',weights,ranking,caidsMetric:false,decisionEligible:false,publicPublishAllowed:false,liveSalesAllowed:false,providerCalls:0,campaignSpend:0};
+}
