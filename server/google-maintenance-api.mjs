@@ -42,6 +42,13 @@ function adsMetrics(m) {
   return { averageMonthlySearches: adsCount(m.avgMonthlySearches), monthly, competition,
     competitionIndex: adsCount(m.competitionIndex,100), lowTopOfPageBidMicros: low, highTopOfPageBidMicros: high };
 }
+// Fixed reporting dimensions only; no new public tool or arbitrary field access.
+export function ga4EmptyDimensionFilter(fieldName, exclude = false) {
+  if (!['country','eventName','landingPage','sessionDefaultChannelGroup'].includes(fieldName))
+    throw new Error('GA4_FILTER_FIELD_NOT_ALLOWED');
+  const expression = { filter: { fieldName, emptyFilter: {} } };
+  return exclude ? { notExpression: expression } : expression;
+}
 const ADMIN_ORIGIN = 'https://analyticsadmin.googleapis.com';
 const DATA_ORIGIN = 'https://analyticsdata.googleapis.com';
 const CLOUD_ORIGIN = 'https://cloudresourcemanager.googleapis.com';
@@ -384,6 +391,7 @@ export function createGoogleMaintenance({ env = process.env, fetchImpl = fetch, 
         dimensionFilter: { andGroup: { expressions: [
           { filter: { fieldName: 'sessionDefaultChannelGroup', stringFilter: { matchType: 'EXACT', value: 'Organic Search' } } },
           { filter: { fieldName: 'country', inListFilter: { values: ['Germany', 'Italy', 'Spain', 'Portugal', 'United Kingdom'] } } },
+          ga4EmptyDimensionFilter('landingPage', true),
           { filter: { fieldName: 'landingPage', stringFilter: { matchType: 'FULL_REGEXP', value: '/(learning|vocabulary)(/.*)?' } } },
           ...(name === 'ga4_learning_lead_report' ? [{ filter: { fieldName: 'eventName', stringFilter: { matchType: 'EXACT', value: 'generate_lead' } } }] : []),
         ] } }, limit: '100', returnPropertyQuota: true,
