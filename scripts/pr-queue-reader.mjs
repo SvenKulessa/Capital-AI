@@ -41,6 +41,58 @@ export function scopedChecks(checks,p){
       p.head.repo?.id===1293009324 && p.base.repo?.id===1293009324 &&
       p.base.ref==='main' && typeof p.head.ref==='string' && p.head.ref.length>0));
 }
+// Draft readiness is not merge admission. No mutation or new rights in this reader.
+const DRAFT_REQUIRED = ['Docker Security Gate','Domain Governance','CodeQL'];
+export function draftReadiness(p, main, overlaps = []) {
+  const reasons=[];
+  if(p.draft!==true) return null;
+  if(!Number.isSafeInteger(p.number)||p.number<1||p.repositoryId!==1293009324||p.sameRepo!==true||p.open!==true) reasons.push('IDENTITY');
+  if(typeof main!=='string'||!SHA.test(main)||typeof p.head!=='string'||!SHA.test(p.head)||p.observedHead!==p.head||p.base!==main||p.behind!==0) reasons.push('STALE');
+  if(p.filesComplete!==true||!Array.isArray(overlaps)||overlaps.length!==0) reasons.push('OVERLAP_OR_UNKNOWN');
+  // Draft state itself can cause GitHub's blocked mergeability state.
+  // Never infer that a draft is mergeable, nor require clean mergeState to start review.
+  if(p.mergeable!==true) reasons.push('CONFLICT_OR_UNKNOWN');
+  if(p.unresolvedThreads!==0) reasons.push('REVIEW_THREADS');
+  if(p.hold===true) reasons.push('EXPLICIT_HOLD');
+  else if(p.hold!==false) reasons.push('HOLD_CLEARANCE_NOT_PROVEN');
+  if(p.checksComplete!==true||p.checkRef!==p.head||!Array.isArray(p.checks)||!DRAFT_REQUIRED.every(name=>{
+    const checks=p.checks.filter(c=>c.name===name);
+    return checks.length===1&&checks[0].status==='completed'&&checks[0].conclusion==='success'&&checks[0].head_sha===p.head&&checks[0].app?.id===(name==='CodeQL'?57789:15368);
+  })) reasons.push('CI');
+  return {number:p.number,head:p.head,main,reasons,state:reasons.length?'DRAFT_WAIT':'DRAFT_READY_CANDIDATE',
+    operation:'MARK_READY_FOR_REVIEW',mutationAllowed:false,mergeAuthority:false};
+}
+
+// A trusted host must independently attest current scope, clearance and effective
+// rulesets, and provide a genuinely conditional transition primitive. GitHub's
+// ordinary markPullRequestReadyForReview mutation does not bind expected HEAD;
+// do not wire it directly or substitute a preflight read for atomic protection.
+export async function transitionDraft({expected,readCurrent,conditionalReady}={}) {
+  const result=(state)=>({state,mergeAuthority:false});
+  if(!expected||expected.repositoryId!==1293009324||!Number.isSafeInteger(expected.number)||expected.number<1||
+     typeof expected.head!=='string'||!SHA.test(expected.head)||typeof expected.main!=='string'||!SHA.test(expected.main)) return result('INVALID_SCOPE');
+  if(typeof readCurrent!=='function'||typeof conditionalReady!=='function') return result('HOST_UNAVAILABLE');
+  let attempted=false;
+  try {
+    const current=await readCurrent(expected.number);
+    if(current?.main!==expected.main||current?.pr?.number!==expected.number||current.pr.head!==expected.head) return result('STALE');
+    if(current?.hostBinding?.repositoryId!==1293009324||current.hostBinding.number!==expected.number||
+       current.hostBinding.head!==expected.head||current.hostBinding.main!==expected.main||
+       current.hostBinding.operation!=='MARK_READY_FOR_REVIEW'||current.hostBinding.authorized!==true||
+       current.hostBinding.rulesetVerified!==true||current.hostBinding.conditionalTransitionVerified!==true) return result('HOST_UNAVAILABLE');
+    const candidate=draftReadiness(current.pr,current.main,current.overlaps);
+    if(candidate?.state!=='DRAFT_READY_CANDIDATE') return result('DRAFT_WAIT');
+    attempted=true;
+    const effect=await conditionalReady(Object.freeze({repositoryId:1293009324,number:expected.number,head:expected.head,main:expected.main,operation:'MARK_READY_FOR_REVIEW'}));
+    if(effect?.state!=='APPLIED') return result('EFFECT_NOT_PROVEN');
+    const after=await readCurrent(expected.number);
+    if(after?.main!==expected.main||after?.pr?.repositoryId!==1293009324||after.pr.number!==expected.number||
+       after.pr.head!==expected.head||after.pr.base!==expected.main||after.pr.draft!==false||after.pr.open!==true||
+       after.pr.sameRepo!==true) return result('EFFECT_NOT_PROVEN');
+    return result('READY_FOR_REVIEW');
+  }catch{return result(attempted?'EFFECT_NOT_PROVEN':'HOST_UNAVAILABLE')}
+}
+
 export async function collectQueue(api, threads){
   const main = async () => {
     const sha = (await api('/git/ref/heads/main', 'MAIN_REF'))?.object?.sha;
@@ -125,7 +177,7 @@ export async function collectQueue(api, threads){
   if (mainSha !== endMainSha) fail('MAIN_DRIFT', 'MAIN_REF');
   const report=projectQueue({mainSha,endMainSha,complete:true,prs});
   // Live clearance and effective ruleset adapter are intentionally absent in shadow phase.
-  return {...report,shadowGraph:shadowConflictGraph(report),shadow:prs.map(p=>shadowAdmission(p,mainSha,{dependencies:report.edges.filter(e=>e.a===p.number||e.b===p.number).map(e=>e.a===p.number?e.b:e.a)}))};
+  return {...report,draftReadiness:prs.filter(p=>p.draft===true).map(p=>draftReadiness(p,mainSha,report.edges.filter(e=>e.a===p.number||e.b===p.number))),shadowGraph:shadowConflictGraph(report),shadow:prs.map(p=>shadowAdmission(p,mainSha,{dependencies:report.edges.filter(e=>e.a===p.number||e.b===p.number).map(e=>e.a===p.number?e.b:e.a)}))};
 }
 
 export async function collectStableQueue(api, threads, {now = () => performance.now(), onRetry = () => {}} = {}) {
