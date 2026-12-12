@@ -13,5 +13,10 @@
   "authorityGranted": false,
   "productionEligible": false,
   "missing": "NOT_PROVEN",
-  "instructions": "Use only minimized receipt projections with separate caller bindings. Never treat digest syntax as authentication. Do not collect, persist, publish or grant authority. Sunny is advisory and CAIDS-only. YAML uses a restricted receipt profile; raw and normalized digests must match separate caller expectations."
+  "instructions": "Use only minimized receipt projections with separate caller bindings. Never treat digest syntax as authentication. Do not collect, persist, publish or grant authority. Sunny is advisory and CAIDS-only. YAML uses a restricted receipt profile; raw and normalized digests must match separate caller expectations. Explicit EDDY routing is non-authorizing. Existing offline handoff stays limited to A-D and Sunny sources; no E self-ingestion, collection, persistence or runtime activation is implied.",
+  "alias": "WORKSTREAM E EDDY",
+  "workstream": "E",
+  "domain": "MARKET",
+  "enterpriseManifest": ".agents/app.prompt.json#enterpriseWorkstreams",
+  "mergeWorkstream": "D"
 }

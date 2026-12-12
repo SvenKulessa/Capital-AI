@@ -128,7 +128,21 @@ function selectLifecycleRoute(task, {domain} = {}) {
 
 const developmentWorkstreams = Object.freeze({ PLATFORM: 'A', TRUST: 'B', PRODUCT: 'C', GROWTH: 'C', MARKET: 'C' });
 
-function projectRepositoryRoute(domain, registry, app) {
+function projectRepositoryRoute(domain, registry, app, task = '') {
+  // Explicit chat alias selects advisory routing only; it never authenticates the actor.
+  const eddy = /^\s*WORKSTREAM E EDDY(?=\s|:|$)/i.test(task);
+  if (eddy) {
+    const manifest = app.enterpriseWorkstreams;
+    const entry = manifest?.workstreams?.E;
+    if (domain !== 'MARKET' || manifest?.schema !== 'CAPITAL_AI_ENTERPRISE_WORKSTREAM_MANIFEST@1' ||
+        manifest.authority !== 'AGENTS.md' || manifest.repository !== 'SvenKulessa/Capital-AI' ||
+        manifest.kind !== 'NON_AUTHORIZING_CONTEXT' || manifest.permissionExpansion !== false ||
+        manifest.telemetry !== false || manifest.langGraph !== false || manifest.scheduler !== false ||
+        manifest.runtimeActivation !== 'NOT_PROVEN' || manifest.mergeWorkstream !== 'D' ||
+        entry?.alias !== 'WORKSTREAM E EDDY' || entry.domain !== 'MARKET' ||
+        entry.role !== 'ANALYTICS' || entry.routing !== 'EXPLICIT_ALIAS_ONLY' ||
+        entry.mergeWorkstream !== 'D') throw new TypeError('invalid EDDY advisory route');
+  }
   const execution = app.projectExecution;
   const domainRoot = `CAPITAL-AI-${domain}`;
   const domainProfile = `${domainRoot}/domain.prompt.json`;
@@ -151,7 +165,7 @@ function projectRepositoryRoute(domain, registry, app) {
     skillRegistry: '.agents/skills/registry.json',
     branchPattern: `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`,
     pullRequestPrefix: `[CAPITAL-AI-${domain}]`,
-    developmentWorkstream: developmentWorkstreams[domain],
+    developmentWorkstream: eddy ? 'E' : developmentWorkstreams[domain],
     mergeWorkstream: 'D',
     developmentConcurrency: execution.developmentConcurrency,
     sharedTargets: 'COORDINATE_AND_VERIFY_HEAD',
@@ -211,7 +225,7 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
     status: commandRoute?.status === 'REVIEW_REQUIRED' ? 'REVIEW_REQUIRED'
       : extra.length || specialists.skills.length || advisoryDomains.length > 1 ? 'MATCHED' : 'REVIEW_REQUIRED',
     advisoryDomains,
-    repositoryRoute: projectRepositoryRoute(domain, registry, app),
+    repositoryRoute: projectRepositoryRoute(domain, registry, app, task),
     advisoryTracks: advisoryDomains.flatMap(id => topology.filter(profile => profile.id === id)),
     agent: primary.chatAgent,
     skills,
