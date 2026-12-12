@@ -646,3 +646,6 @@
 !scripts/analytics/workstream-e/receipt-normalization.mjs
 !scripts/analytics/workstream-e/chat-receipt-mapping.mjs
 !scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs
+
+!scripts/analytics/workstream-e/golden-vectors.json
+!scripts/analytics/workstream-e/golden-vectors.test.mjs

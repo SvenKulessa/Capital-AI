@@ -70,7 +70,7 @@ COPY CAPITAL-AI-PLATFORM/badge.svg ./CAPITAL-AI-PLATFORM/badge.svg
 COPY contracts ./contracts
 COPY packages/benchmark-core ./packages/benchmark-core
 # Build-only offline Workstream E tests; no receipt data or runtime transport.
-COPY scripts/analytics/workstream-e/handoff.mjs scripts/analytics/workstream-e/handoff.test.mjs scripts/analytics/workstream-e/receipt-normalization.mjs scripts/analytics/workstream-e/chat-receipt-mapping.mjs scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs ./scripts/analytics/workstream-e/
+COPY scripts/analytics/workstream-e/handoff.mjs scripts/analytics/workstream-e/handoff.test.mjs scripts/analytics/workstream-e/receipt-normalization.mjs scripts/analytics/workstream-e/chat-receipt-mapping.mjs scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs scripts/analytics/workstream-e/golden-vectors.json scripts/analytics/workstream-e/golden-vectors.test.mjs ./scripts/analytics/workstream-e/
 COPY packages/eif-product ./packages/eif-product
 COPY apps/cads-github-app/marketplace-plans.production.json apps/cads-github-app/github-app-registration.production.example.json ./apps/cads-github-app/
 COPY documentary/evidence ./documentary/evidence
