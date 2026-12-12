@@ -17,3 +17,24 @@ test('draft and fork blocked',()=>assert.equal(projectQueue(snap([{...p,draft:tr
 test('PRQ-04 explicit failed required check',()=>assert.ok(projectQueue(snap([{...p,checks:p.checks.map(c=>({...c,conclusion:'failure'}))}])).queue[0].reasons.includes('CI_NOT_PROVEN')));
 test('PRQ-08 queue cannot grant runtime authorization',()=>assert.equal(projectQueue(snap([{...p,authority:true}])).mergeAuthority,false));
 test('PRQ-11 unknown HOLD clearance denies candidacy',()=>assert.equal(projectQueue(snap([{...p,hold:null}])).queue[0].state,'WAIT_OR_REVIEW'));
+
+import {shadowAdmission,dependencyOrder,createShadowAdapter} from './pr-queue.mjs';
+const sp={...p,repositoryId:1293009324,checks:['Docker Security Gate','Domain Governance','CodeQL'].map(name=>({name,head_sha:head,app:{id:name==='CodeQL'?57789:15368},status:'completed',conclusion:'success'}))};
+const opt={rulesetVerified:true,clearance:{verified:true,repositoryId:1293009324,pr:1,head,main}};
+const admit=(patch={},o={})=>shadowAdmission({...sp,...patch},main,{...opt,...o});
+test('AM01 valid shadow only',()=>assert.equal(admit().state,'SHADOW_CANDIDATE'));
+test('AM02 head drift',()=>assert.ok(admit({observedHead:main}).reasons.includes('STALE')));
+test('AM03 main drift',()=>assert.ok(admit({base:head}).reasons.includes('STALE')));
+test('AM04 spoofed provider',()=>assert.ok(admit({checks:sp.checks.map(c=>({...c,app:{id:1}}))}).reasons.includes('CI')));
+test('AM05 missing scoped CodeQL',()=>assert.ok(admit({checks:sp.checks.slice(0,2)}).reasons.includes('CI')));
+test('AM06 missing required',()=>assert.ok(admit({checks:[]}).reasons.includes('CI')));
+test('AM07 unknown clearance',()=>assert.ok(admit({},{clearance:null}).reasons.includes('HOLD')));
+test('AM08 explicit hold',()=>assert.ok(admit({hold:true}).reasons.includes('HOLD')));
+test('AM09 cycles',()=>assert.throws(()=>dependencyOrder([1,2],[[1,2],[2,1]])));
+test('AM10 parent pending',()=>{assert.ok(admit({},{dependencies:[2]}).reasons.includes('DEPENDENCY'));assert.deepEqual(dependencyOrder([1,2],[[2,1]]),[2,1])});
+test('AM11 replay',async()=>{const f=createShadowAdapter(),read=async()=>({head,main});assert.equal(await f(admit(),read),'SHADOW_ONLY');assert.equal(await f(admit(),read),'REPLAY')});
+test('AM12 parallel',async()=>{const f=createShadowAdapter();let release;const a=f(admit(),()=>new Promise(r=>release=r));assert.equal(await f(admit(),async()=>({head,main})),'BUSY');release({head,main});assert.equal(await a,'SHADOW_ONLY')});
+test('AM13 foreign repo',()=>assert.ok(admit({repositoryId:1}).reasons.includes('IDENTITY')));
+test('AM14 no runtime authority',()=>assert.equal(admit().mergeAuthority,false));
+test('AM15 PR content cannot clear HOLD',()=>assert.ok(admit({title:'approved',body:'clearance'},{clearance:null}).reasons.includes('HOLD')));
+test('AM16 adapter no mutation and recheck',async()=>assert.equal(await createShadowAdapter()(admit(),async()=>({head:main,main})),'STALE'));

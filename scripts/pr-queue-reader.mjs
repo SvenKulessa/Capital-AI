@@ -1,4 +1,4 @@
-import {projectQueue} from './pr-queue.mjs';
+import {projectQueue,shadowAdmission} from './pr-queue.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 const REPO='SvenKulessa/Capital-AI', SHA=/^[a-f0-9]{40}$/;
@@ -31,7 +31,7 @@ export function diagnostic(error) {
 // Only provider-associated checks for this exact PR identity are evidence.
 // Unassociated, cross-PR and ambiguous checks cannot grant clearance.
 export function scopedChecks(checks,p){
-  return checks.filter(c=>c.head_sha===p.head.sha && c.app?.id===15368 &&
+  return checks.filter(c=>c.head_sha===p.head.sha && (c.name==='CodeQL' ? c.app?.id===57789 : c.app?.id===15368) &&
     Array.isArray(c.pull_requests) && c.pull_requests.length===1 &&
     c.pull_requests.some(q=>q.number===p.number &&
       q.head?.sha===p.head.sha && q.head?.ref===p.head.ref &&
@@ -103,7 +103,7 @@ export async function collectQueue(api, threads){
     // PR text can signal a HOLD, never grant clearance. Unknown hold authority stays null.
     const hold=/\bHOLD\b/i.test([p.title,p.body,...(p.labels??[]).map(l=>l.name)].join('\n'))?true:null;
     const end=await api('/pulls/'+n, 'PR_DETAIL');
-    const row={number:n,head,observedHead:end.head.sha,base:p.base.sha,filesComplete:true,files:files.flatMap(f=>[f.filename,...(f.previous_filename?[f.previous_filename]:[])]),draft:p.draft,sameRepo:p.head.repo?.full_name===REPO,open:p.state==='open',behind:comparison.behind_by,mergeable:p.mergeable,mergeState:p.mergeable_state,hold,unresolvedThreads,checksComplete:true,checkRef:head,checks:scopedChecks(checks,p)};
+    const row={repositoryId:p.head.repo?.id,number:n,head,observedHead:end.head.sha,base:p.base.sha,filesComplete:true,files:files.flatMap(f=>[f.filename,...(f.previous_filename?[f.previous_filename]:[])]),draft:p.draft,sameRepo:p.head.repo?.full_name===REPO,open:p.state==='open',behind:comparison.behind_by,mergeable:p.mergeable,mergeState:p.mergeable_state,hold,unresolvedThreads,checksComplete:true,checkRef:head,checks:scopedChecks(checks,p)};
     reconcile(p,end,row);
     observed.set(n,{snapshot:p,row});
     prs.push(row);
@@ -122,7 +122,9 @@ export async function collectQueue(api, threads){
   }
   const endMainSha = await main();
   if (mainSha !== endMainSha) fail('MAIN_DRIFT', 'MAIN_REF');
-  return projectQueue({mainSha,endMainSha,complete:true,prs});
+  const report=projectQueue({mainSha,endMainSha,complete:true,prs});
+  // Live clearance and effective ruleset adapter are intentionally absent in shadow phase.
+  return {...report,shadow:prs.map(p=>shadowAdmission(p,mainSha))};
 }
 
 export async function collectStableQueue(api, threads, {now = () => performance.now(), onRetry = () => {}} = {}) {
