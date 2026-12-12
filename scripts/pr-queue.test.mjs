@@ -38,3 +38,8 @@ test('AM13 foreign repo',()=>assert.ok(admit({repositoryId:1}).reasons.includes(
 test('AM14 no runtime authority',()=>assert.equal(admit().mergeAuthority,false));
 test('AM15 PR content cannot clear HOLD',()=>assert.ok(admit({title:'approved',body:'clearance'},{clearance:null}).reasons.includes('HOLD')));
 test('AM16 adapter no mutation and recheck',async()=>assert.equal(await createShadowAdapter()(admit(),async()=>({head:main,main})),'STALE'));
+
+import {shadowConflictGraph} from './pr-shadow-admission.mjs';
+test('AM17 overlap never invents dependency direction',()=>{const graph=shadowConflictGraph({edges:[{a:1,b:2}]});assert.equal(graph.order,null);assert.equal(graph.edges[0].directionVerified,false);assert.equal(graph.authority,false)});
+test('AM18 no live ruleset proof blocks shadow admission',()=>assert.ok(admit({},{rulesetVerified:false}).reasons.includes('RULESET')));
+test('AM19 clearance bound to exact main and head',()=>{for(const key of ['main','head'])assert.ok(admit({},{clearance:{...opt.clearance,[key]:'f'.repeat(40)}}).reasons.includes('HOLD'))});

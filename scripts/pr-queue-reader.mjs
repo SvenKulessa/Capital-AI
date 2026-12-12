@@ -1,4 +1,5 @@
 import {projectQueue,shadowAdmission} from './pr-queue.mjs';
+import {shadowConflictGraph} from './pr-shadow-admission.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 const REPO='SvenKulessa/Capital-AI', SHA=/^[a-f0-9]{40}$/;
@@ -124,7 +125,7 @@ export async function collectQueue(api, threads){
   if (mainSha !== endMainSha) fail('MAIN_DRIFT', 'MAIN_REF');
   const report=projectQueue({mainSha,endMainSha,complete:true,prs});
   // Live clearance and effective ruleset adapter are intentionally absent in shadow phase.
-  return {...report,shadow:prs.map(p=>shadowAdmission(p,mainSha))};
+  return {...report,shadowGraph:shadowConflictGraph(report),shadow:prs.map(p=>shadowAdmission(p,mainSha,{dependencies:report.edges.filter(e=>e.a===p.number||e.b===p.number).map(e=>e.a===p.number?e.b:e.a)}))};
 }
 
 export async function collectStableQueue(api, threads, {now = () => performance.now(), onRetry = () => {}} = {}) {

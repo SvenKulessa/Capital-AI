@@ -47,3 +47,9 @@ export function createShadowAdapter(){
     }finally{busy=false}
   };
 }
+
+ // An overlap alone is not proof of dependency direction. Keep unknown edges blocking.
+export function shadowConflictGraph(report) {
+  const edges=report.edges.map(e=>({from:e.a,to:e.b,kind:'UNRESOLVED_OVERLAP',directionVerified:false}));
+  return {edges,order:null,authority:false};
+}
