@@ -92,3 +92,44 @@ References: [GitHub OIDC claims](https://docs.github.com/en/actions/reference/se
 [Google WIF](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines),
 [Cloud Storage object read](https://cloud.google.com/storage/docs/json_api/v1/objects/get),
 [YouTube upload](https://developers.google.com/youtube/v3/docs/videos/insert).
+
+## Historical media verification (isolated recovery operation)
+
+`verify-youtube-demo` is a separate manual, main-only, first-attempt job in the
+existing operator workflow. It never uses the uploader, YouTube OAuth secrets,
+claims or media artifacts. It reads only `youtube-verification/demo.mp4.enc`,
+generation `1794546552721401`, exactly 6921370 encrypted bytes, through the
+existing dedicated service identity and read-only Storage scope. There is no
+fallback to another object, identity or generation. The original upload path
+and rotated-object condition remain unchanged. The documented IAM correction
+may intentionally deny the historical object; a denial is a stop, not grounds
+for expanding IAM. If the existing identity is denied, recovery remains HOLD.
+
+The protected `youtube-verification` environment must already provide the
+`YOUTUBE_DEMO_BUCKET` variable and the `YOUTUBE_DEMO_MEDIA_KEY` and
+`YOUTUBE_DEMO_SHA256` secrets. The latter must match the historical approved
+plaintext digest in this document. Do not copy secret values into dispatch
+inputs or logs. Media is checked in memory with the existing AES-256-GCM
+implementation and its SHA-256 and MP4 `ftyp` header checks; this does not
+constitute full video playback or verification of Google consent footage.
+
+Before dispatch, an authorized operator must independently verify actual
+remaining Actions quota/billing and Storage request, retrieval and network
+transfer charges for the exact recovery run. No automatic dispatch is added.
+The protected environment's `YOUTUBE_RECOVERY_COST_RECEIPT` variable is a
+scope-bound operator-reviewed record, not provider evidence by itself. It must
+contain `schema: CAPITAL_AI_YOUTUBE_RECOVERY_COST@1`, numeric `repositoryId`
+1293009324, exact `sourceSha` (current main), `bucket`, `object`, `generation`,
+`maxBytes` (6921370), numeric `ciIncrementalEur` and `storageIncrementalEur`
+(both zero), `ownerApproved: true`, a bounded `evidenceRef` referring to the
+independently reviewed billing evidence, and integer `observedAtMs` and
+`expiresAtMs` (UTC epoch milliseconds, maximum validity 15 minutes). Missing,
+stale or mismatched records stop before federation or Storage access. A job
+cannot guarantee its own runner cost before dispatch, so do not dispatch
+without the prior independent cost check. This change creates no variable,
+secret, IAM binding or approval and does not establish a zero-cost fact.
+
+The sanitized log receipt contains only the repository/source/generation,
+byte count and validation statuses. No raw provider errors, plaintext media,
+secret values, public publishing or video insert. The prior upload policy,
+concurrency group, existing required checks and production HOLDs are retained.
