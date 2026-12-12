@@ -1,11 +1,11 @@
 // Isolated MCP Apps view: mount the same public component as /blueprints.
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BlueprintGeneratorPreview } from '../../src/features/pricing/BlueprintGeneratorPreview.tsx';
+import { BlueprintPreviewSurface } from '../../src/features/pricing/BlueprintPreviewSurface.tsx';
 import '../../src/features/pricing/cai-act-widget.css';
 
 const root = document.getElementById('root');
-createRoot(root).render(React.createElement(BlueprintGeneratorPreview));
+createRoot(root).render(React.createElement(BlueprintPreviewSurface, {}));
 
 // The UI is entirely local and has no tool calls, user data or network requests.
 // Only lifecycle and height are communicated to the enclosing MCP Apps host.

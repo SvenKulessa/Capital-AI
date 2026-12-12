@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createHandler } from './mcp.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const SOURCE = 'src/features/pricing/BlueprintGeneratorPreview.tsx';
+const SOURCE = 'src/features/pricing/BlueprintPreviewSurface.tsx';
 const ENTRY = 'packages/eif-product/cai-act-widget.mjs';
 const CSS = 'src/features/pricing/cai-act-widget.css';
 const TOOL_NAME = 'cai_act_blueprint_preview';

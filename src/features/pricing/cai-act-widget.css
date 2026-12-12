@@ -1,6 +1,6 @@
 /* Only the existing public Blueprint component is scanned, not the private app. */
 @import "tailwindcss" source(none);
-@source "./BlueprintGeneratorPreview.tsx";
+@source "./BlueprintPreviewSurface.tsx";
 
 @layer base {
   body {

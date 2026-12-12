@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'esbuild';
+import { buildCaiActArtifact, createCaiActHandler, gitBlobSha } from '../../packages/eif-product/cai-act-app.mjs';
 
 const chromeBin = process.env.CAPITAL_AI_CHROME_BIN;
 assert.ok(chromeBin, 'Chromium binary required; no success from synthetic browser results');
@@ -72,10 +73,34 @@ const routes = {
   '/app.js': ['application/javascript', js],
 };
 routes['/preview'] = routes['/'];
+// Exercise the real packaged MCP resource, not a second React fixture.
+const mcpSourceBlob = gitBlobSha(await readFile('src/features/pricing/BlueprintPreviewSurface.tsx'));
+const mcpArtifact = await buildCaiActArtifact(mcpSourceBlob);
+const mcp = createCaiActHandler(mcpArtifact);
+const rpc = (id, method, params) => ({jsonrpc:'2.0', id, method, params});
+assert.ok(mcp(rpc(1,'initialize',{protocolVersion:'2025-11-25',clientInfo:{name:'loopback-qa',version:'1'},capabilities:{}})).result);
+mcp({jsonrpc:'2.0',method:'notifications/initialized'});
+const resource=mcp(rpc(2,'resources/read',{uri:mcpArtifact.uri})).result.contents[0];
+assert.equal(resource.text,mcpArtifact.html);
+assertPublicProjection(resource.text,'MCP widget resource');
+assert.deepEqual(resource._meta.ui.csp.connectDomains,[]);
+assert.deepEqual(resource._meta.ui.csp.resourceDomains,[]);
+// Top-level sandbox response tests DOM interactions under an opaque origin;
+// separate iframe fixture tests the real postMessage lifecycle, not a provider host.
+routes['/mcp-widget']=['text/html; charset=utf-8',resource.text,{'Content-Security-Policy':'sandbox allow-scripts'}];
+routes['/mcp-host']=['text/html; charset=utf-8',`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><script>
+window.mcpMessages=[];
+addEventListener('message',e=>{
+  const frame=document.querySelector('iframe');
+  if(!frame||e.source!==frame.contentWindow||e.origin!=='null'||e.data?.jsonrpc!=='2.0')return;
+  if(window.mcpMessages.length<50)window.mcpMessages.push(e.data.method);
+  if(e.data.method==='ui/initialize')frame.contentWindow.postMessage({jsonrpc:'2.0',id:e.data.id,result:{protocolVersion:'2026-01-26',hostCapabilities:{},hostInfo:{name:'loopback-qa',version:'1'}}},'*');
+});
+</script><iframe title="Local MCP QA" sandbox="allow-scripts" src="/mcp-widget" style="border:0;width:100%;height:900px"></iframe>`];
 const server = createServer((req, res) => {
   const asset = Object.hasOwn(routes, req.url) ? routes[req.url] : null;
   if (!asset) { res.writeHead(404).end(); return; }
-  res.writeHead(200, { 'Content-Type': asset[0] }).end(asset[1]);
+  res.writeHead(200, { 'Content-Type': asset[0], ...(asset[2]||{}) }).end(asset[1]);
 });
 const profile = await mkdtemp(join(tmpdir(), 'capital-chat-followup-'));
 const output = 'artifacts/chat-followup-browser';
@@ -194,6 +219,9 @@ try {
   await new Promise(resolve => setTimeout(resolve, 200));
   assert.equal(await evaluate("document.querySelector('section [data-chat-copy-status]').textContent.includes('erfolgreich kopiert')"), false);
   const previewResults = [];
+  const downloadDir = await mkdtemp(join(profile, 'synthetic-pdf-'));
+  await command('Browser.setDownloadBehavior', {behavior:'allow', downloadPath:downloadDir});
+  const pdfName = 'capital-ai-blueprint-beispiel.pdf';
   for (const width of [320, 390, 1440]) {
     await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width !== 1440 });
     await command('Page.navigate', { url: origin + '/preview' });
@@ -211,9 +239,51 @@ try {
     assert.equal(JSON.parse(projection).status, 'SYNTHETIC_PREVIEW_ONLY');
     assert.equal(await evaluate("document.documentElement.scrollWidth > innerWidth"), false);
     assert.equal(await evaluate("Array.from(document.querySelectorAll('select,fieldset label')).every(el=>el.getBoundingClientRect().height>=44)"), true);
-    previewResults.push({ width, formatSelection: true, sectionSelection: true, noOverflow: true, touch44: true });
+    // Real download, not a mocked save or a layout-only assertion.
+    await evaluate("(() => { const el=document.querySelector('select'); el.value='PDF'; el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()");
+    await until(() => evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Synthetisches Beispiel-PDF erstellen'&&!b.disabled)"), 'PDF export control');
+    assert.equal(await evaluate("(() => { const b=Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Synthetisches Beispiel-PDF erstellen'); b.focus(); return document.activeElement===b && b.getBoundingClientRect().height>=44; })()"), true);
+    await command('Input.dispatchKeyEvent', {type:'keyDown',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+    await command('Input.dispatchKeyEvent', {type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+    await until(async()=>{const files=await readdir(downloadDir);return files.length===1&&files[0]===pdfName;}, 'completed PDF download');
+    const pdfBytes=await readFile(join(downloadDir,pdfName));
+    const pdfText=pdfBytes.toString('latin1');
+    assert.ok(pdfBytes.length>1000&&pdfBytes.length<100000);
+    assert.ok(pdfText.startsWith('%PDF-'));
+    assert.ok(pdfText.trimEnd().endsWith('%%EOF'));
+    assert.ok(pdfText.includes('SYNTHETISCHES BEISPIEL'));
+    assert.ok(pdfText.includes('Risiko & Compliance'));
+    assert.ok(pdfText.includes('Nächste Schritte'));
+    assert.ok(!pdfText.includes('Executive Summary'));
+    assert.match(pdfText,/\/MediaBox\s*\[0\s+0\s+595\.\d+\s+841\.\d+\]/);
+    assertPublicProjection(pdfText,'downloaded PDF');
+    await rm(join(downloadDir,pdfName));
+    previewResults.push({ width, formatSelection: true, sectionSelection: true, noOverflow: true, touch44: true, pdfDownload:true, pdfBytes:pdfBytes.length });
   }
-  const result = { status: 'PASS', scope: 'ISOLATED_CHAT_COMPONENT_NO_PROVIDER_IO', sourceSha: process.env.GITHUB_SHA ?? null, prHead: process.env.CAPITAL_AI_PR_HEAD ?? null, browser, results, deniedClipboardFallback: true, staleCopyCompletionRejected: true, previewResults, clientBuildAssetsInspected: inspectedAssets, publicPreviewFound, httpBoundary };
+  const mcpResults = [];
+  for (const width of [320,390,1440]) {
+    await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width!==1440});
+    await command('Page.navigate',{url:origin+'/mcp-widget'});
+    await until(()=>evaluate("document.querySelectorAll('fieldset input[type=checkbox]').length===5"),'MCP public preview');
+    assert.equal(await evaluate("self.origin"),'null');
+    assert.equal(await evaluate("document.querySelector('article').textContent.includes('PDF-Layoutvorschau')"),true);
+    assert.equal(await evaluate("document.querySelector('[role=status]').textContent.includes('Download in dieser MCP-Ansicht nicht freigegeben')"),true);
+    assert.equal(await evaluate("document.querySelectorAll('button').length"),0);
+    await evaluate("(()=>{const el=document.querySelector('select');el.value='MANIFEST';el.dispatchEvent(new Event('change',{bubbles:true}));return true;})()");
+    await until(()=>evaluate("!!document.querySelector('article pre')"),'MCP manifest');
+    await evaluate("(()=>{document.querySelector('fieldset input[type=checkbox]').click();return true;})()");
+    await until(()=>evaluate("JSON.parse(document.querySelector('article pre').textContent).sections.length===4"),'MCP section selection');
+    assertPublicProjection(await evaluate("document.querySelector('article pre').textContent"),'MCP manifest');
+    assert.equal(await evaluate("document.documentElement.scrollWidth>innerWidth"),false);
+    assert.equal(await evaluate("Array.from(document.querySelectorAll('select,fieldset label')).every(el=>el.getBoundingClientRect().height>=44)"),true);
+    await command('Page.navigate',{url:origin+'/mcp-host'});
+    await until(()=>evaluate("window.mcpMessages?.includes('ui/notifications/initialized')&&window.mcpMessages.includes('ui/notifications/size-changed')"),'MCP iframe lifecycle');
+    assert.equal(await evaluate("document.querySelector('iframe').getAttribute('sandbox')"),'allow-scripts');
+    assert.equal(await evaluate("window.mcpMessages.every(m=>['ui/initialize','ui/notifications/initialized','ui/notifications/size-changed'].includes(m))"),true);
+    assert.deepEqual(await readdir(downloadDir),[]);
+    mcpResults.push({width,opaqueOrigin:true,previewOnly:true,manifestSelection:true,iframeLifecycle:true,noDownload:true,registeredHost:'NOT_PROVEN'});
+  }
+  const result = { mcpResults, mcpSourceBlob, mcpArtifactSha256:mcpArtifact.artifactSha256, status: 'PASS', scope: 'ISOLATED_CHAT_COMPONENT_NO_PROVIDER_IO', sourceSha: process.env.GITHUB_SHA ?? null, prHead: process.env.CAPITAL_AI_PR_HEAD ?? null, browser, results, deniedClipboardFallback: true, staleCopyCompletionRejected: true, previewResults, clientBuildAssetsInspected: inspectedAssets, publicPreviewFound, httpBoundary };
   await writeFile(join(output, 'result.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
 } finally {

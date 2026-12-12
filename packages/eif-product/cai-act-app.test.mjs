@@ -70,7 +70,7 @@ test('shared stdio bounds oversized requests and keeps independent session ready
   assert.equal(lines[2].result.resources[0].uri,a.uri);
 });
 test('source pin is required and mismatched source is rejected before loading dependencies',async()=>{
-  const source=await readFile(new URL('../../src/features/pricing/BlueprintGeneratorPreview.tsx',import.meta.url));
+  const source=await readFile(new URL('../../src/features/pricing/BlueprintPreviewSurface.tsx',import.meta.url));
   const blob=gitBlobSha(source);
   assert.match(blob,/^[a-f0-9]{40}$/);
   await assert.rejects(buildCaiActArtifact('latest'),/SOURCE_PIN_REQUIRED/);
@@ -79,5 +79,11 @@ test('source pin is required and mismatched source is rejected before loading de
 
 test('only the exact Rolldown virtual runtime is additionally admitted',()=>{
   assert.equal(allowedModule('\0rolldown/runtime.js'),true);
+  for (const relativePath of [
+    '../../src/features/pricing/BlueprintGeneratorPreview.tsx',
+    '../../node_modules/jspdf/dist/jspdf.es.min.js',
+    '../../node_modules/html2canvas/dist/html2canvas.js',
+    '../../node_modules/dompurify/dist/purify.es.mjs',
+  ]) assert.equal(allowedModule(new URL(relativePath, import.meta.url).pathname),false);
   for(const id of ['rolldown/runtime.js','\0rolldown/runtime.js?other','\0rolldown/private.js','/tmp/rolldown/runtime.js','\0anything','server/private-knowledge-vault.mjs',null])assert.equal(allowedModule(id),false);
 });

@@ -37,7 +37,7 @@ test('widget envelope distinguishes inline code strings from external document r
   ]) assert.throws(()=>assertWidgetEnvelope(altered));
 });
 test('build uses the actual public React component, locked local CSS and source pin',async()=>{
-  const source=await readFile(new URL('../../src/features/pricing/BlueprintGeneratorPreview.tsx',import.meta.url));
+  const source=await readFile(new URL('../../src/features/pricing/BlueprintPreviewSurface.tsx',import.meta.url));
   const blob=gitBlobSha(source);
   const artifact=await buildCaiActArtifact(blob);
   assert.equal(artifact.sourceBlobSha,blob);
@@ -45,6 +45,11 @@ test('build uses the actual public React component, locked local CSS and source 
   assert.equal(artifact.artifactSha256,sha(artifact.html));
   assert.match(artifact.html,/CAI Action Intelligence Center/);
   assert.match(artifact.html,/SYNTHETIC_PREVIEW_ONLY/);
+  assert.match(artifact.html,/Download in dieser MCP-Ansicht nicht freigegeben/);
+  assert.doesNotMatch(artifact.html,/SYNTHETISCHES BEISPIEL - keine Kundendaten|jspdf\.es\.min|jspdf\.umd\.min/);
+  const websiteSource=await readFile(new URL('../../src/features/pricing/BlueprintGeneratorPreview.tsx',import.meta.url));
+  assert.match(websiteSource.toString(),/import\('jspdf'\)/);
+  await assert.rejects(buildCaiActArtifact(gitBlobSha(websiteSource)),/SOURCE_BLOB_MISMATCH/);
   assert.match(artifact.html,/min-h-11/);
   assert.match(artifact.html,/ui\/initialize/);
   assert.doesNotMatch(artifact.html,/generateEnterpriseBlueprint|Workstream-Handoff|CAPITAL_AI_WORKSTREAM_HANDOFF|PINNED_GIT_TREE_SOURCE_PRESENCE/);
