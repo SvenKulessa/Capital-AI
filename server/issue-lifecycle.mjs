@@ -14,11 +14,12 @@ export function extractIssueDeclaration(row) {
   const caps=unique(matches(text,/\b(CAP-\d{3,5})\b/g));
   // Support compact CAP-130/131/132 declarations.
   for(const m of text.matchAll(/\bCAP-\d{3,5}((?:\/\d{3,5})+)\b/g)) for(const n of m[1].slice(1).split('/')) caps.push('CAP-'+n);
+  const packageIds=unique((text.match(/\b(?:SSR|ACTI|LG|RB|WPI|RUSTI|WS)(?:[-_][A-Z0-9]+|\d+)*\b/gi)??[]).map(x=>x.toUpperCase())).slice(0,128);
   const workstream=single(matches(scope,/\b(?:primary(?:\s+workstream)?|Workstream)\s+([A-D])\b/gi).map(x=>x.toUpperCase()).concat(matches(scope,/\bprimary\s+(?:PRODUCT|GROWTH|MARKET|PLATFORM|TRUST|SECURITY)\s*\(workstream\s+([A-D])\)/gi).map(x=>x.toUpperCase())));
   const priority=single(matches(text,/\b(P[0-3])\b/g));
   const declaredState=single(matches(scope,/\b(?:State|Status)\s*:?\s*([A-Z_]+)\b/g).filter(x=>STATES.includes(x)));
   const prs=unique(matches(text,/\bPR\s*#([1-9]\d{0,8})\b/gi).concat(matches(text,/https:\/\/github\.com\/SvenKulessa\/Capital-AI\/pull\/([1-9]\d{0,8})(?!\d)/g))).map(Number).sort((a,b)=>a-b);
-  return {domain,workstream,capIds:unique(caps),priority,declaredState,prCandidates:prs,classification:'DECLARED_NOT_VERIFIED',verifiedLifecycle:null,evidenceStatus:'NOT_PROVEN'};
+  return {domain,workstream,capIds:unique(caps),packageIds,priority,declaredState,prCandidates:prs,classification:'DECLARED_NOT_VERIFIED',verifiedLifecycle:null,evidenceStatus:'NOT_PROVEN'};
 }
 export function projectLifecycle(issues,declarations,observedAt) {
   const rows=issues.map(i=>({...i,...(declarations[i.number]??extractIssueDeclaration({}))}));

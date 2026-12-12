@@ -2,7 +2,7 @@
 export const OPERATIONS_SCHEMA = 'CAPITAL_AI_EVIDENCE_DASHBOARD_READBACK@1';
 export const AGENT_ROLES = ['TRUST', 'SECURITY', 'PLATFORM', 'PRODUCT', 'MARKET', 'GROWTH'] as const;
 export type AgentRole = typeof AGENT_ROLES[number];
-export type OperationsView = 'overview' | 'github' | 'render' | 'analytics' | 'evidence';
+export type OperationsView = 'overview' | 'github' | 'render' | 'analytics' | 'evidence' | 'workpackages';
 export type ProviderEvidence = { status: string; observedAt?: string; reason?: string };
 export type PullRequest = { number: number; title: string; draft: boolean; headSha: string | null; updatedAt: string | null };
 export type CheckRun = { name: string; status: string; conclusion: string | null; requiredByRootPolicy: boolean };
@@ -58,6 +58,7 @@ export type DashboardReadback = {
     runtimeBuildIdentity: string;
     runtimeSha?: { sourceSha: string; observedAt: string };
   };
+  issueIntelligence?: unknown;
   acodex?: AcodeXArchive;
   baseline?: { status: string; valuesImported: boolean };
 };
