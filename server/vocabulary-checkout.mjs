@@ -164,6 +164,7 @@ export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch,
   const productId = env.STRIPE_VOCABULARY_PRODUCT_ID || DEFAULT_VOCABULARY_PRODUCT_ID;
   const legacyPriceId = env.STRIPE_VOCABULARY_PRICE_ID || DEFAULT_LEGACY_PRICE_ID;
   const webhookSecret=env.STRIPE_LEARNING_WEBHOOK_SECRET || '';
+  const revocationEnabled=env.CAPITAL_AI_LEARNING_REVOCATION_ENABLED === 'true';
   const baseUrl = (env.PUBLIC_BASE_URL || 'https://capital-ai.online').replace(/\/$/, '');
 
   async function stripe(path, body) {
@@ -238,16 +239,58 @@ export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch,
     // This check does not revoke an entitlement already recorded in the database.
     if (!verifyLearningUnreversedPayment(session)) return null;
 
-    await rpc(fetchImpl, supabase, 'capital_ai_grant_vocabulary_entitlement', {
+    const grant = await rpc(fetchImpl, supabase, 'capital_ai_grant_vocabulary_entitlement', {
       _user_id: userId,
       _stripe_checkout_session_id: session.id,
       _stripe_customer_id: stripeId(session.customer, 'cus_') || null,
       _stripe_payment_intent_id: stripeId(session.payment_intent?.id, 'pi_') || null,
     });
+    if (grant?.revoked === true) return null;
+    if (revocationEnabled && (grant?.lifecycleVersion !== 1 || grant.granted !== true)) throw Error('LEARNING_GRANT_UNCONFIRMED');
     return { sessionId: session.id, purchase: learningPaid && session.livemode === true ? {
       transactionId: createHmac('sha256', secret).update('learning-analytics:' + session.id).digest('hex'),
       value: total / 100, currency: 'EUR',
     } : null };
+  }
+
+  async function revokeFromEvent(event) {
+    if (!revocationEnabled || !supabase || !secret) throw Error('LEARNING_REVOCATION_NOT_CONFIGURED');
+    const object = event.data?.object;
+    const refund = event.type === 'charge.refunded';
+    const chargeId = refund ? object?.id : object?.charge;
+    const live = /^(sk|rk)_live_/.test(secret);
+    if (!/^(sk|rk)_(test|live)_/.test(secret) || event.livemode !== live ||
+        !/^ch_[A-Za-z0-9_]{1,250}$/.test(chargeId || '')) throw Error('INVALID_REVERSAL_EVENT');
+    const charge = await stripe('/charges/' + encodeURIComponent(chargeId));
+    const pid = charge?.payment_intent;
+    if (charge?.id !== chargeId || charge.livemode !== live ||
+        !/^pi_[A-Za-z0-9_]{1,250}$/.test(pid || '') ||
+        charge.currency !== 'eur' || charge.paid !== true || charge.captured !== true ||
+        !Number.isSafeInteger(charge.amount) || charge.amount <= 0 ||
+        !Number.isSafeInteger(charge.amount_refunded) || charge.amount_refunded < 0 ||
+        charge.amount_refunded > charge.amount) throw Error('INVALID_REVERSAL_CHARGE');
+    // Partial refund does not revoke existing rights; a new grant is already blocked.
+    if (refund && (charge.refunded !== true || charge.amount_refunded !== charge.amount)) return;
+    // A signed dispute-created event stays terminal even if a later provider read
+    // shows a closed dispute. Reinstatement is a separate explicit decision.
+    const sessions = await stripe('/checkout/sessions?payment_intent=' + encodeURIComponent(pid) + '&limit=2');
+    if (sessions?.has_more !== false || !Array.isArray(sessions.data) || sessions.data.length > 1) throw Error('AMBIGUOUS_REVERSAL_SESSION');
+    if (sessions.data.length === 0) return;
+    const session = sessions.data[0];
+    const sku = session?.metadata?.sku;
+    if (![SKU,LEGACY_SKU].includes(sku)) return;
+    const uid = session.client_reference_id;
+    if (!/^cs_[A-Za-z0-9_]{1,250}$/.test(session.id || '') || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(uid || '') ||
+        uid !== session.metadata.user_id || session.payment_intent !== pid ||
+        session.livemode !== live || session.mode !== 'payment' || session.status !== 'complete' ||
+        session.currency !== 'eur' || session.amount_total !== charge.amount) throw Error('INVALID_REVERSAL_SESSION');
+    if (sku === SKU && env.NODE_ENV === 'production' && (!priceId || !learningProductId)) throw Error('LEARNING_PRICE_NOT_CONFIGURED');
+    const items = await stripe('/checkout/sessions/' + encodeURIComponent(session.id) + '/line_items?limit=2');
+    if (!verifyLearningPurchasedLineItems(items,{sku,learningPriceId:priceId,learningProductId,legacyPriceId,legacyProductId:productId})) throw Error('INVALID_REVERSAL_CATALOG');
+    const receipt = await rpc(fetchImpl,supabase,'capital_ai_revoke_learning_entitlement',{
+      _user_id:uid,_session_id:session.id,_payment_intent_id:pid,_reason:refund?'refunded':'disputed',
+    });
+    if (receipt?.lifecycleVersion !== 1 || receipt.revoked !== true) throw Error('LEARNING_REVOCATION_UNCONFIRMED');
   }
 
   return {
@@ -257,7 +300,13 @@ export function createVocabularyCheckout({ env = process.env, fetchImpl = fetch,
         let raw,event;
         try {raw=await readBody(req,65536);if(!verifyLearningWebhookSignature(raw,req.headers['stripe-signature'],webhookSecret)) return json(res,400,{error:'invalid_webhook_signature'}),true;event=JSON.parse(raw);}
         catch {return json(res,400,{error:'invalid_webhook_payload'}),true;}
-        if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type)) return json(res,200,{received:true,ignored:true}),true;
+        // Disabled candidate retains the pre-existing ignored-event response.
+        if (revocationEnabled && ['charge.refunded','charge.dispute.created'].includes(event?.type)) {
+          try { await revokeFromEvent(event); json(res,200,{received:true}); }
+          catch { json(res,503,{error:'learning_revocation_unavailable'}); }
+          return true;
+        }
+        if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event?.type)) return json(res,200,{received:true,ignored:true}),true;
         const session=event.data?.object;
         if(!session || !/^[a-f0-9-]{36}$/i.test(session.client_reference_id||'')) return json(res,200,{received:true,ignored:true}),true;
         try {
