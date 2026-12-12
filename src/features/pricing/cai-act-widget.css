@@ -1,0 +1,15 @@
+/* Only the existing public Blueprint component is scanned, not the private app. */
+@import "tailwindcss" source(none);
+@source "./BlueprintGeneratorPreview.tsx";
+
+@layer base {
+  body {
+    margin: 0;
+    padding: 12px;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #071126;
+    color: #f8fafc;
+  }
+  #root { min-width: 0; overflow-wrap: anywhere; }
+  :focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+}
