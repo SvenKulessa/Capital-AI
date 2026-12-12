@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { createCaiActHandler, packageCaiActArtifact, buildCaiActArtifact, gitBlobSha } from './cai-act-app.mjs';
+import { createCaiActHandler, packageCaiActArtifact, buildCaiActArtifact, gitBlobSha, allowedModule } from './cai-act-app.mjs';
 import { runStdio } from './stdio.mjs';
 
 const rpc=(id,method,params)=>({jsonrpc:'2.0',id,method,...(params===undefined?{}:{params})});
@@ -75,4 +75,9 @@ test('source pin is required and mismatched source is rejected before loading de
   assert.match(blob,/^[a-f0-9]{40}$/);
   await assert.rejects(buildCaiActArtifact('latest'),/SOURCE_PIN_REQUIRED/);
   await assert.rejects(buildCaiActArtifact(blob==='0'.repeat(40)?'1'.repeat(40):'0'.repeat(40)),/SOURCE_BLOB_MISMATCH/);
+});
+
+test('only the exact Rolldown virtual runtime is additionally admitted',()=>{
+  assert.equal(allowedModule('\0rolldown/runtime.js'),true);
+  for(const id of ['rolldown/runtime.js','\0rolldown/runtime.js?other','\0rolldown/private.js','/tmp/rolldown/runtime.js','\0anything','server/private-knowledge-vault.mjs',null])assert.equal(allowedModule(id),false);
 });
