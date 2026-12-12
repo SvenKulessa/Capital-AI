@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { buildCaiActArtifact, createCaiActHandler, gitBlobSha } from '../../packages/eif-product/cai-act-app.mjs';
 
 const chromeBin = process.env.CAPITAL_AI_CHROME_BIN;
@@ -108,6 +109,18 @@ await mkdir(output, { recursive: true });
 let chrome, socket, seq = 0;
 const pending = new Map();
 const results = [];
+let captureMcp = false;
+const mcpDiagnostics = [];
+function recordMcpDiagnostic(event) {
+  if (!captureMcp || mcpDiagnostics.length >= 16) return;
+  const {method,params} = event;
+  if (method === 'Runtime.exceptionThrown') {
+    const description = String(params?.exceptionDetails?.exception?.description ?? '');
+    mcpDiagnostics.push(/process is not defined/.test(description) ? 'PROCESS_UNDEFINED' : /ReferenceError/.test(description) ? 'REFERENCE_ERROR' : /SyntaxError/.test(description) ? 'SYNTAX_ERROR' : 'JS_EXCEPTION');
+  } else if (method === 'Log.entryAdded' && params?.entry?.level === 'error') {
+    mcpDiagnostics.push(params.entry.source === 'security' ? 'SECURITY_ERROR' : params.entry.source === 'network' ? 'NETWORK_ERROR' : 'BROWSER_ERROR');
+  }
+}
 
 async function until(check, name) {
   const limit = Date.now() + 15000;
@@ -155,7 +168,9 @@ try {
     socket.addEventListener('error', reject, { once: true });
   });
   socket.addEventListener('message', event => {
-    const { id, result, error } = JSON.parse(event.data);
+    const message = JSON.parse(event.data);
+    recordMcpDiagnostic(message);
+    const { id, result, error } = message;
     const current = pending.get(id);
     if (!current) return;
     pending.delete(id);
@@ -166,6 +181,8 @@ try {
   await command('Browser.grantPermissions', { origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
   const browser = (await command('Browser.getVersion')).product;
   await command('Page.enable');
+  await command('Runtime.enable');
+  await command('Log.enable');
 
   for (const width of [320, 390, 1440]) {
     await command('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width !== 1440 });
@@ -259,12 +276,24 @@ try {
     assertPublicProjection(pdfText,'downloaded PDF');
     await rm(join(downloadDir,pdfName));
     previewResults.push({ width, formatSelection: true, sectionSelection: true, noOverflow: true, touch44: true, pdfDownload:true, pdfBytes:pdfBytes.length });
+    console.log(JSON.stringify({checkpoint:'WEBSITE_PDF_VIEWPORT',width,pdfBytes:pdfBytes.length,sourceSha:process.env.GITHUB_SHA??null,prHead:process.env.CAPITAL_AI_PR_HEAD??null}));
   }
   const mcpResults = [];
   for (const width of [320,390,1440]) {
     await command('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width!==1440});
+    captureMcp = true;
+    mcpDiagnostics.length = 0;
     await command('Page.navigate',{url:origin+'/mcp-widget'});
-    await until(()=>evaluate("document.querySelectorAll('fieldset input[type=checkbox]').length===5"),'MCP public preview');
+    try {
+      await until(()=>evaluate("document.querySelectorAll('fieldset input[type=checkbox]').length===5"),'MCP public preview');
+    } catch (error) {
+      // Read back DOM payload identity; do not dump script bytes, URLs or browser messages.
+      const state = await evaluate("({origin:self.origin,rootChildren:document.getElementById('root')?.childElementCount??-1,scriptCount:document.scripts.length,scriptText:document.querySelector('script[type=module]')?.textContent??'',styleText:document.querySelector('style')?.textContent??''})");
+      const digest = value=>createHash('sha256').update(value).digest('base64');
+      const csp = mcpArtifact.html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)?.[1]??'';
+      console.log(JSON.stringify({checkpoint:'MCP_MOUNT_FAILURE',width,opaqueOrigin:state.origin==='null',rootChildren:state.rootChildren,scriptCount:state.scriptCount,scriptHashMatches:csp.includes("script-src 'sha256-"+digest(state.scriptText)+"'"),styleHashMatches:csp.includes("style-src 'sha256-"+digest(state.styleText)+"'"),diagnostics:mcpDiagnostics,sourceBlob:mcpSourceBlob,prHead:process.env.CAPITAL_AI_PR_HEAD??null}));
+      throw error;
+    }
     assert.equal(await evaluate("self.origin"),'null');
     assert.equal(await evaluate("document.querySelector('article').textContent.includes('PDF-Layoutvorschau')"),true);
     assert.equal(await evaluate("document.querySelector('[role=status]').textContent.includes('Download in dieser MCP-Ansicht nicht freigegeben')"),true);
@@ -282,6 +311,8 @@ try {
     assert.equal(await evaluate("window.mcpMessages.every(m=>['ui/initialize','ui/notifications/initialized','ui/notifications/size-changed'].includes(m))"),true);
     assert.deepEqual(await readdir(downloadDir),[]);
     mcpResults.push({width,opaqueOrigin:true,previewOnly:true,manifestSelection:true,iframeLifecycle:true,noDownload:true,registeredHost:'NOT_PROVEN'});
+    captureMcp=false;
+    console.log(JSON.stringify({checkpoint:'MCP_SANDBOX_VIEWPORT',...mcpResults.at(-1),sourceBlob:mcpSourceBlob,prHead:process.env.CAPITAL_AI_PR_HEAD??null}));
   }
   const result = { mcpResults, mcpSourceBlob, mcpArtifactSha256:mcpArtifact.artifactSha256, status: 'PASS', scope: 'ISOLATED_CHAT_COMPONENT_NO_PROVIDER_IO', sourceSha: process.env.GITHUB_SHA ?? null, prHead: process.env.CAPITAL_AI_PR_HEAD ?? null, browser, results, deniedClipboardFallback: true, staleCopyCompletionRejected: true, previewResults, clientBuildAssetsInspected: inspectedAssets, publicPreviewFound, httpBoundary };
   await writeFile(join(output, 'result.json'), JSON.stringify(result, null, 2));

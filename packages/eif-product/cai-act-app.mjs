@@ -72,6 +72,9 @@ export async function buildCaiActArtifact(expectedSourceBlob) {
   const result = await build({
     root:ROOT, configFile:false, envFile:false, envPrefix:[], publicDir:false,
     mode:'production', logLevel:'silent', plugins:[react(),tailwind()],
+    // Vite library mode deliberately preserves process.env references by default.
+    // The isolated browser has no Node process global. Bind only this constant.
+    define:{'process.env.NODE_ENV':JSON.stringify('production')},
     build:{write:false, sourcemap:false, target:'es2022', cssCodeSplit:false,
       lib:{entry:resolve(ROOT, ENTRY),formats:['es'],fileName:'cai-act-widget'},
       rolldownOptions:{output:{codeSplitting:false}}},

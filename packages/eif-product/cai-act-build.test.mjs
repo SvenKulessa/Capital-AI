@@ -54,5 +54,6 @@ test('build uses the actual public React component, locked local CSS and source 
   assert.match(artifact.html,/ui\/initialize/);
   assert.doesNotMatch(artifact.html,/generateEnterpriseBlueprint|Workstream-Handoff|CAPITAL_AI_WORKSTREAM_HANDOFF|PINNED_GIT_TREE_SOURCE_PRESENCE/);
   assertWidgetEnvelope(artifact.html);
+  assert.doesNotMatch(artifact.html,/\bprocess\s*\.\s*env\s*\.\s*NODE_ENV\b/);
   assert.equal(ready(artifact)(rpc(1,'resources/read',{uri:artifact.uri})).result.contents[0].text,artifact.html);
 });
