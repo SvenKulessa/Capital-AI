@@ -15,6 +15,8 @@ on:
       - 'scripts/platform/acodex_architecture_policy.py'
       - 'scripts/platform/acodex_script_naming_review.py'
       - 'scripts/platform/test_acodex_script_naming_review.py'
+      - 'scripts/platform/acodex_drive_review.py'
+      - 'scripts/platform/test_acodex_drive_review.py'
       - 'scripts/platform/acodex_owner_review.py'
       - 'scripts/platform/test_acodex_owner_review.py'
       - '.agents/contracts/acode-shared-delivery.json'
@@ -64,3 +66,6 @@ jobs:
 
       - name: AcodeX owner review negative tests
         run: /usr/bin/python3 -B -m unittest discover -s scripts/platform -p test_acodex_owner_review.py -v
+
+      - name: AcodeX Drive metadata review tests
+        run: /usr/bin/python3 -B -m unittest discover -s scripts/platform -p test_acodex_drive_review.py -v
