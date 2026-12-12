@@ -237,4 +237,106 @@ class DevGuardV3Tests(unittest.TestCase):
         self.assertEqual(v2.BUNDLE, v3.BUNDLE)
 
 
+
+class DevGuardV4Tests(unittest.TestCase):
+    def index(self):
+        return {"source":{"CVE-2026-1234":{"2-r1":{"main"}},
+                          "CVE-2026-2345":{"0":{"main"}},
+                          "CVE-2026-3456":{"0":{"main"},"2-r1":{"community"}},
+                          "CVE-2026-4567":{"1-r0":{"main"},"3-r0":{"community"}}}}
+
+    def test_group_subpackages_and_duplicate_inventory(self):
+        import acodex_devguard_v4 as d
+        rows = [("a","1-r0","source"),("a","1-r0","source"),("b","1-r0","source")]
+        order = {"1-r0":0,"2-r1":1,"3-r0":2}
+        counts, groups = d.triage_rows(rows,self.index(),lambda a,b:order[a]<order[b])
+        self.assertEqual(counts["candidate_binary_rows"],2)
+        self.assertEqual(counts["candidate_origin_version_cve_groups"],1)
+        self.assertEqual(counts["unique_candidate_cves"],1)
+        self.assertEqual(counts["subpackage_duplicate_rows"],1)
+        self.assertEqual(counts["duplicate_inventory_rows"],1)
+        self.assertEqual(counts["zero_only_exclusions"],2)
+        self.assertEqual(counts["conflicting_zero_rows"],2)
+        self.assertEqual(counts["mixed_threshold_rows"],2)
+        self.assertEqual(len(groups),3)
+
+    def test_distinct_origins_same_cve(self):
+        import acodex_devguard_v4 as d
+        index = {"a":{"CVE-2026-1234":{"2":{"main"}}},
+                 "b":{"CVE-2026-1234":{"2":{"community"}}}}
+        counts,_ = d.triage_rows([("a","1","a"),("b","1","b")],index,lambda a,b:int(a)<int(b))
+        self.assertEqual(counts["unique_candidate_cves"],1)
+        self.assertEqual(counts["candidate_origin_version_cve_groups"],2)
+
+    def test_native_semantics_and_zero_not_compared(self):
+        import acodex_devguard_v4 as d
+        from unittest.mock import Mock
+        cmp = Mock(return_value=False)
+        counts,groups = d.triage_rows([("a","1-r10","source")],
+            {"source":{"CVE-2026-1234":{"1-r2":{"main"}},"CVE-2026-2345":{"0":{"main"}}}},cmp)
+        cmp.assert_called_once_with("1-r10","1-r2")
+        self.assertEqual(counts["candidate_binary_rows"],0)
+        self.assertEqual(groups,[])
+
+    def test_cache_index_requires_name_and_origin_and_all_thresholds(self):
+        import acodex_devguard_v4 as d
+        counts,groups = d.triage_rows([("a","1","a")],
+            {"a":{"CVE-2026-1234":{"2":{"main"},"3":{"community"}}}},lambda a,b:int(a)<int(b))
+        index={("a","a"):{"2","3"},("a","wrong"):{"99"}}
+        out=d.annotate_cache(groups,index,"LOCAL_INDEX_ONLY",lambda a,b:int(a)<int(b))
+        self.assertEqual(out,{"CACHE_MEETS_ALL_RECORDED_FIXES":1})
+        self.assertEqual(groups[0]["local_index"][0]["matching_versions"],["3"])
+        self.assertEqual(groups[0]["installability"],"NOT_PROVEN")
+
+    def test_cache_failure_is_not_safe(self):
+        import acodex_devguard_v4 as d
+        _,groups = d.triage_rows([("a","1","a")],
+            {"a":{"CVE-2026-1234":{"2":{"main"}}}},lambda a,b:int(a)<int(b))
+        self.assertEqual(d.annotate_cache(groups,{},"NOT_PROVEN_QUERY",lambda a,b:False),{"NOT_PROVEN":1})
+
+    def test_severity_unknown_and_dedup(self):
+        import acodex_devguard_v4 as d
+        entry={"cve":{"id":"CVE-2026-1234","metrics":{"cvssMetricV31":[
+            {"source":"nvd@nist.gov","type":"Primary","cvssData":{"version":"3.1","baseScore":9.8}}]}}}
+        scores=d.nvd_scores([entry])
+        self.assertEqual(scores["CVE-2026-1234"]["severity"],"CRITICAL")
+        self.assertEqual(d.nvd_scores([entry,entry]),{})
+        groups=[{"cve":"CVE-2026-1234","classification":"BELOW_ALL_RECORDED_FIXES"},
+                {"cve":"CVE-2026-1234","classification":"BELOW_ALL_RECORDED_FIXES"},
+                {"cve":"CVE-2026-2345","classification":"BELOW_ALL_RECORDED_FIXES"}]
+        self.assertEqual(d.annotate_severity(groups,scores),{"CRITICAL":1,"UNKNOWN":1})
+
+    def test_private_report_create_only_and_no_symlink(self):
+        import acodex_devguard_v4 as d
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(d,"PRIVATE",tmp):
+                one=d.save_report({"findings":[{"cve":"CVE-2026-1234"}]})
+                two=d.save_report({"findings":[]})
+                self.assertEqual(one["status"],"CREATED_READBACK")
+                self.assertNotEqual(one["name"],two["name"])
+                self.assertEqual((Path(tmp)/one["name"]).stat().st_mode & 0o777,0o600)
+                self.assertEqual(len(list(Path(tmp).iterdir())),2)
+            with tempfile.TemporaryDirectory() as other:
+                alias=Path(other)/"alias"
+                alias.symlink_to(tmp,target_is_directory=True)
+                with patch.object(d,"PRIVATE",str(alias)):
+                    self.assertEqual(d.save_report({})["status"],"BLOCKED_PRIVATE_REPORT")
+
+    def test_nvd_input_pin_required(self):
+        import acodex_devguard_v4 as d
+        self.assertEqual(d.read_nvd(None),({},"NOT_PROVIDED"))
+        self.assertEqual(d.read_nvd("invalid"),({},"NOT_PROVEN_PIN"))
+
+    def test_input_rejects_option_and_control_characters(self):
+        import acodex_devguard_v4 as d
+        for invalid in ("-bad","x\nsecret","*"):
+            with self.assertRaises(ValueError):
+                d.rows_from([{"name":invalid,"version":"1","origin":"a"}])
+
+    def test_bundle_unchanged(self):
+        import acodex_devguard_v3 as v3
+        import acodex_devguard_v4 as v4
+        self.assertEqual(v3.BUNDLE,v4.BUNDLE)
+
+
 if __name__=='__main__':unittest.main()
