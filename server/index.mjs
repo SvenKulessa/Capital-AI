@@ -556,6 +556,7 @@ export function createApp(root = defaultRoot, options = {}) {
       return json(res, 429, { error: 'rate_limited' });
     }
   }
+  if (eventsEndpoint.metadata(req, res)) return;
   if (url.pathname === '/api/cai-act/mcp') return eventsEndpoint.handle(req, res);
   if (serveMtaSts(req, res, url)) return;
   if (serveWellKnown(req, res, url)) return;

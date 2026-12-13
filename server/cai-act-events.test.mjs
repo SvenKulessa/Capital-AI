@@ -366,3 +366,72 @@ scenario('B cannot retrieve A status and changed role credentials invalidate cla
   f.env.CAI_ACT_A_SHA256 = random();
   rejected(await f.call('B', 'claim', claim));
 });
+
+const metadataPath = '/.well-known/oauth-protected-resource/api/cai-act/mcp';
+const resource = 'https://capital-ai-uvsl.onrender.com/api/cai-act/mcp';
+async function bootstrapFixture(t, env) {
+  let effects = 0;
+  const forbidden = () => { effects++; throw Error('bootstrap effect'); };
+  const endpoint = createEventsEndpoint(env, { open: forbidden, send: forbidden });
+  const server = createServer((req, res) => {
+    if (!endpoint.metadata(req, res)) return endpoint.handle(req, res);
+  });
+  server.once('close', endpoint.close);
+  const url = await listen(t, server);
+  return { url, effects: () => effects };
+}
+test('OAuth bootstrap metadata stays off without an exact explicit flag', async (t) => {
+  for (const flag of [undefined, 'false', 'TRUE', '1', true]) {
+    const f = await bootstrapFixture(t, { CAI_ACT_OAUTH_BOOTSTRAP_ENABLED: flag });
+    assert.equal((await fetch(new URL(metadataPath, f.url))).status, 404);
+    assert.equal((await fetch(f.url, { method: 'POST' })).status, 404);
+    assert.equal(f.effects(), 0);
+  }
+});
+test('OAuth bootstrap metadata pins resource and issuer without trusting Host or Origin', async (t) => {
+  const f = await bootstrapFixture(t, { CAI_ACT_OAUTH_BOOTSTRAP_ENABLED: 'true' });
+  const reply = await fetch(new URL(metadataPath, f.url), {
+    headers: { host: 'attacker.example', origin: 'https://attacker.example' },
+  });
+  assert.equal(reply.status, 200);
+  assert.equal(reply.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await reply.json(), {
+    resource,
+    authorization_servers: ['https://ryzywoktpmyhwzxmstyu.supabase.co/auth/v1'],
+  });
+  assert.equal(f.effects(), 0);
+});
+test('OAuth bootstrap rejects method and query substitution', async (t) => {
+  const f = await bootstrapFixture(t, { CAI_ACT_OAUTH_BOOTSTRAP_ENABLED: 'true' });
+  for (const method of ['POST', 'HEAD', 'DELETE']) {
+    const reply = await fetch(new URL(metadataPath, f.url), { method });
+    assert.equal(reply.status, 405);
+    assert.equal(reply.headers.get('allow'), 'GET');
+  }
+  assert.equal((await fetch(new URL(metadataPath + '?resource=https://attacker.example', f.url))).status, 404);
+  assert.equal(f.effects(), 0);
+});
+test('OAuth bootstrap cannot fall through to legacy bearer pilot or touch the store', async (t) => {
+  const token = random();
+  const f = await bootstrapFixture(t, {
+    CAI_ACT_OAUTH_BOOTSTRAP_ENABLED: 'true', CAI_ACT_ENABLED: 'true', CAI_ACT_A_SHA256: hash(token),
+  });
+  for (const bearer of [undefined, token, 'eyJhbGciOiJub25lIn0.e30.']) {
+    const reply = await fetch(f.url, {
+      method: 'POST', headers: { 'content-type': 'application/json', ...(bearer ? { authorization: 'Bearer ' + bearer } : {}) },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'offer', arguments: offer } }),
+    });
+    assert.equal(reply.status, 401);
+    assert.equal(reply.headers.get('www-authenticate'), `Bearer resource_metadata="https://capital-ai-uvsl.onrender.com${metadataPath}"`);
+    assert.deepEqual(await reply.json(), { error: 'oauth_transport_not_configured' });
+  }
+  assert.equal(f.effects(), 0);
+});
+test('real BFF serves only pinned OAuth bootstrap metadata and blocks MCP actions', async (t) => {
+  const { createApp } = await import('./index.mjs');
+  const url = await listen(t, createApp(undefined, { env: { CAI_ACT_OAUTH_BOOTSTRAP_ENABLED: 'true' } }));
+  const meta = await fetch(new URL(metadataPath, url));
+  assert.equal(meta.status, 200);
+  assert.equal((await meta.json()).resource, resource);
+  assert.equal((await fetch(url, { method: 'POST' })).status, 401);
+});

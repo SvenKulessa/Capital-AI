@@ -16,6 +16,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 
 const repository = 'SvenKulessa/Capital-AI';
+const oauthResource = 'https://capital-ai-uvsl.onrender.com/api/cai-act/mcp';
+const oauthMetadataPath = '/.well-known/oauth-protected-resource/api/cai-act/mcp';
+const oauthIssuer = 'https://ryzywoktpmyhwzxmstyu.supabase.co/auth/v1';
 const dbPath = '/var/data/cai-act-events.sqlite';
 const sha = (value) => createHash('sha256').update(value).digest('hex');
 const hex = (s) => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s) && !/^0+$/.test(s);
@@ -177,6 +180,26 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
   const run = (sql, ...args) => db.prepare(sql).run(...args);
   const prefix = 'CAI_ACT_';
   const config = (name) => env[prefix + name];
+  // Bootstrap is discovery only, never token validation or transport admission.
+  // Keep the legacy pilot inaccessible while this separate mode is selected.
+  const oauthBootstrap = () => config('OAUTH_BOOTSTRAP_ENABLED') === 'true';
+  function metadata(req, res) {
+    if (req.url?.split('?')[0] !== oauthMetadataPath) return false;
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'application/json');
+    if (!oauthBootstrap() || req.url !== oauthMetadataPath) {
+      res.writeHead(404);
+      res.end();
+    } else if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET');
+      res.writeHead(405);
+      res.end();
+    } else {
+      res.writeHead(200);
+      res.end(JSON.stringify({ resource: oauthResource, authorization_servers: [oauthIssuer] }));
+    }
+    return true;
+  }
   function identity(role) {
     const a = config('A_SHA256'),
       b = config('B_SHA256'),
@@ -450,6 +473,11 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(value === undefined ? undefined : JSON.stringify(value));
     };
+    if (oauthBootstrap()) {
+      if (req.url !== '/api/cai-act/mcp') return respond(404);
+      res.setHeader('WWW-Authenticate', `Bearer resource_metadata="https://capital-ai-uvsl.onrender.com${oauthMetadataPath}"`);
+      return respond(401, { error: 'oauth_transport_not_configured' });
+    }
     if (config('ENABLED') !== 'true') return respond(404);
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST');
@@ -507,6 +535,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
   }
   return {
     handle,
+    metadata,
     close: () => {
       db?.close();
       db = undefined;
