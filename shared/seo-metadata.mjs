@@ -116,12 +116,44 @@ export function seoJsonLdForPath(pathname) {
   };
 }
 
+// Title/description for important public routes that are deliberately NOINDEX
+// (see seo-indexing-policy.mjs). They still need their own title/description
+// instead of the homepage defaults; robots stays noindex and no JSON-LD
+// promotion is added for them.
+const ROUTE_METADATA = Object.freeze({
+  '/marketscreener': { title: 'Analyse-Demo: Daten prüfen und Bewertungen nachvollziehen | Capital-AI', description: 'Synthetische Analyse-Demo: Datenqualität prüfen, Faktoren vergleichen und verstehen, wie nachvollziehbare Bewertungen entstehen. Keine Live-Kurse, keine Handelssignale.' },
+  '/marketscreener/scorer': { title: 'Scoring-Methodik: gewichteter Score Schritt für Schritt | Capital-AI', description: 'Methodik-Demo mit Faktoren, Gewichten und Beiträgen: So entsteht ein erklärbarer Score. Synthetisches Beispiel, kein Ranking und kein Handelssignal.' },
+  '/studio/blueprints': { title: 'Digitale Blueprints: Daten- und Analysemethoden | Capital-AI', description: 'Blueprints dokumentieren Daten- und Analysemethoden verständlich. Verkauf noch nicht freigeschaltet; Vormerkung über Kontakt möglich.' },
+  '/blueprints': { title: 'Blueprints: Architekturkonzepte für Screener-Komponenten | Capital-AI', description: 'Versionierte Blueprint-Dokumente zu Screener-Komponenten und Datenkonzepten. Kein ausführbarer Produktionscode, keine Marktdatenrechte.' },
+  '/pricing': { title: 'Tarife und Leistungen | Capital-AI', description: 'Tarifinformationen und Learning-Zugang: Starter, Pro und Enterprise mit Preisen, Verfügbarkeit und Checkout-Voraussetzungen prüfen.' },
+  '/login': { title: 'Anmelden | Capital-AI', description: 'Bei Capital-AI anmelden mit Passkey, Google oder E-Mail und Passwort, optional mit TOTP-Authenticator über eine geschützte Sitzung.' },
+  '/kontakt': { title: 'Kontakt | Capital-AI', description: 'Kontakt zu Capital-AI: Fragen zu Learning Hub, Blueprints, Tarifen und Datenschutz stellen.' },
+});
+
 export function seoMetadataForPath(pathname) {
   const documentRoute = DOCUMENT_ROUTES[pathname.replace(/\/+$/, '')];
   const hubRoute = hubRouteForPath(pathname) ?? (documentRoute ? {title: ({'/dokumentation/pipeline-architekturen':'Pipeline-Architekturen','/dokumentation/preiskatalog':'Preiskatalog','/dokumentation/domains':'Domains','/dokumentation/oss-market':'OSS Market Architektur'})[pathname],path:pathname} : null);
   if (hubRoute) return Object.freeze({title:`${hubRoute.title} | CAPITAL-AI`,description:`${hubRoute.title} im CAPITAL-AI Hub.`,canonical:SEO_SITE_ORIGIN+hubRoute.path,robots:'noindex, follow',language:'de',ogType:'website',ogSiteName:'Capital-AI',ogLocale:'de_DE',ogImage:SEO_SOCIAL_IMAGE,ogImageAlt:'Capital-AI',twitterCard:'summary_large_image',twitterSite:'@CapitalAIOnline',jsonLd:{'@context':'https://schema.org','@type':'WebPage',url:SEO_SITE_ORIGIN+hubRoute.path,name:hubRoute.title}});
   const entry = seoContentForPath(pathname);
-  if (!entry) return null;
+  if (!entry) {
+    const routeMeta = ROUTE_METADATA[pathname.replace(/\/+$/, '') || '/'];
+    if (!routeMeta) return null;
+    return Object.freeze({
+      title: routeMeta.title,
+      description: routeMeta.description,
+      canonical: SEO_SITE_ORIGIN + pathname,
+      robots: 'noindex, follow',
+      language: 'de',
+      ogType: 'website',
+      ogSiteName: 'Capital-AI',
+      ogLocale: 'de_DE',
+      ogImage: SEO_SOCIAL_IMAGE,
+      ogImageAlt: 'Capital-AI.online — Globus in Blau und Gold',
+      twitterCard: 'summary_large_image',
+      twitterSite: '@CapitalAIOnline',
+      jsonLd: null,
+    });
+  }
 
   return Object.freeze({
     title: entry.title,
