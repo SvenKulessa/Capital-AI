@@ -187,7 +187,7 @@ function injectSeoMetadata(html, pathname) {
     .replace(/(<meta name="twitter:image" content=")[^"]*("\s*\/?>)/, `$1${escapeHtml(metadata.ogImage)}$2`)
     .replace(/(<meta name="twitter:image:alt" content=")[^"]*("\s*\/?>)/, `$1${escapeHtml(metadata.ogImageAlt)}$2`);
 
-  body = upsertSeoJsonLd(body, metadata.jsonLd);
+  body = metadata.jsonLd ? upsertSeoJsonLd(body, metadata.jsonLd) : removeSeoJsonLd(body);
   return body;
 }
 
