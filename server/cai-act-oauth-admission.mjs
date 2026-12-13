@@ -1,5 +1,6 @@
 // Isolated authentication candidate. No production reader or transport is enabled.
 import { createPublicKey, verify } from 'node:crypto';
+import { boundedJson } from './http-security.mjs';
 const issuer = 'https://ryzywoktpmyhwzxmstyu.supabase.co/auth/v1';
 const audience = 'https://capital-ai-uvsl.onrender.com/api/cai-act/mcp';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -60,4 +61,35 @@ export function createOAuthAdmission({enabled=false,clientId,requiredScopes=[],r
       return Object.freeze({authenticated:true,authorityGranted:false,transportAllowed:false});
     } catch { return deny(); }
   };
+}
+
+// Production readers have fixed destinations. Neither JWT headers nor MCP metadata
+// can select a key server, project, RPC, tenant or authority source.
+export function createOAuthAdmissionFromEnvironment(env, {fetchImpl=fetch, now=Date.now}={}) {
+  const project = 'https://ryzywoktpmyhwzxmstyu.supabase.co';
+  const clients = String(env.CAPITAL_AI_OAUTH_ALLOWED_CLIENT_IDS || '').split(',').map(x=>x.trim()).filter(Boolean);
+  const clientId = clients.length === 1 ? clients[0] : '';
+  const key = String(env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '');
+  const configured = env.CAI_ACT_OAUTH_ADMISSION_ENABLED === 'true' &&
+    env.CAI_ACT_OAUTH_BOOTSTRAP_ENABLED === 'true' && env.SUPABASE_URL === project &&
+    uuid.test(clientId) && (/^sb_secret_[A-Za-z0-9_-]{20,}$/.test(key) || /^eyJ[A-Za-z0-9_.-]+$/.test(key));
+  const readKey = async ({kid, signal}) => {
+    const response = await fetchImpl(issuer+'/.well-known/jwks.json', {
+      headers:{Accept:'application/json'}, redirect:'error', signal,
+    });
+    const document = await boundedJson(response, 65536);
+    if (!Array.isArray(document.keys) || document.keys.length > 10) return null;
+    const matches = document.keys.filter(k=>k?.kid===kid);
+    return matches.length === 1 ? matches[0] : null;
+  };
+  const readBinding = async ({clientId, userId, sessionId, signal}) => {
+    const response = await fetchImpl(project+'/rest/v1/rpc/capital_ai_read_oauth_binding', {
+      method:'POST', redirect:'error', signal,
+      headers:{Accept:'application/json','Content-Type':'application/json',apikey:key,
+        ...(key.startsWith('eyJ') ? {Authorization:'Bearer '+key} : {})},
+      body:JSON.stringify({p_client_id:clientId,p_user_id:userId,p_session_id:sessionId}),
+    });
+    return boundedJson(response, 8192);
+  };
+  return createOAuthAdmission({enabled:configured,clientId,requiredScopes:['openid'],readKey,readBinding,now});
 }
