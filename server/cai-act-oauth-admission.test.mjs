@@ -408,8 +408,9 @@ test('OAuth optional lanes are mutually exclusive across legacy and MCP2 for all
   const f=await enrollmentFixture(t);
   const version='2026-07-28';
   f.env.CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED='true';
+  const conversationMeta={'openai/session':'synthetic-A','openai/subject':'synthetic-owner'};
   const meta={'io.modelcontextprotocol/protocolVersion':version,'io.modelcontextprotocol/clientCapabilities':{},
-    'openai/session':'synthetic-A','openai/subject':'synthetic-owner'};
+    ...conversationMeta};
   const modern=(method,p={})=>f.request('A',method,{_meta:meta,...p},{
     'mcp-protocol-version':version,'mcp-method':method,accept:'application/json, text/event-stream',
     ...(p.name?{'mcp-name':p.name}:{})});
@@ -430,10 +431,22 @@ test('OAuth optional lanes are mutually exclusive across legacy and MCP2 for all
       assert.equal(value.authenticated,true);
       assert.equal(value.authorityGranted,false);
       assert.equal(value.transportAllowed,false);
-      const observation=await request('tools/call',{name:probe,arguments:{},_meta:meta});
-      if(diagnostic) assert.equal(JSON.parse(observation.body.result.content[0].text).authorityGranted,false);
+      // Legacy tool calls carry correlation hints only. Modern calls add the
+      // protocol envelope and its matching HTTP mirrors in the wrapper.
+      const observation=await request('tools/call',{name:probe,arguments:{},
+        ...(request===modern?{}:{_meta:conversationMeta})});
+      if(diagnostic) {
+        assert.equal(observation.status,200);
+        assert.ok(observation.body.result?.content?.[0],JSON.stringify(observation.body.error));
+        assert.equal(JSON.parse(observation.body.result.content[0].text).authorityGranted,false);
+      }
       else assert.ok(observation.body.error);
     }
+    // A modern envelope sent without its HTTP mirrors must never fall back
+    // to legacy diagnostic or enrollment, regardless of optional flag state.
+    const mixed=await f.request('A','tools/call',{name:probe,arguments:{},_meta:meta});
+    assert.equal(mixed.status,400);
+    assert.equal(mixed.body.error.code,-32020);
     const binding=await f.request('A','tools/call',{name:identity,arguments:{}});
     assert.equal(Boolean(binding.body.result),enrollment);
     const events=await f.request('A','events/list');
