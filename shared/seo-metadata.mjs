@@ -99,6 +99,7 @@ function primarySchema(entry) {
 }
 
 export function seoJsonLdForPath(pathname) {
+  if (Object.hasOwn(ROUTE_METADATA, pathname.replace(/\/+$/, '') || '/')) return null;
   const documentRoute = DOCUMENT_ROUTES[pathname.replace(/\/+$/, '')];
   const hubRoute = hubRouteForPath(pathname) ?? (documentRoute ? {title: ({'/dokumentation/pipeline-architekturen':'Pipeline-Architekturen','/dokumentation/preiskatalog':'Preiskatalog','/dokumentation/domains':'Domains','/dokumentation/oss-market':'OSS Market Architektur'})[pathname],path:pathname} : null);
   if (hubRoute) return Object.freeze({title:`${hubRoute.title} | CAPITAL-AI`,description:`${hubRoute.title} im CAPITAL-AI Hub.`,canonical:SEO_SITE_ORIGIN+hubRoute.path,robots:'noindex, follow',language:'de',ogType:'website',ogSiteName:'Capital-AI',ogLocale:'de_DE',ogImage:SEO_SOCIAL_IMAGE,ogImageAlt:'Capital-AI',twitterCard:'summary_large_image',twitterSite:'@CapitalAIOnline',jsonLd:{'@context':'https://schema.org','@type':'WebPage',url:SEO_SITE_ORIGIN+hubRoute.path,name:hubRoute.title}});
@@ -131,17 +132,12 @@ const ROUTE_METADATA = Object.freeze({
 });
 
 export function seoMetadataForPath(pathname) {
-  const documentRoute = DOCUMENT_ROUTES[pathname.replace(/\/+$/, '')];
-  const hubRoute = hubRouteForPath(pathname) ?? (documentRoute ? {title: ({'/dokumentation/pipeline-architekturen':'Pipeline-Architekturen','/dokumentation/preiskatalog':'Preiskatalog','/dokumentation/domains':'Domains','/dokumentation/oss-market':'OSS Market Architektur'})[pathname],path:pathname} : null);
-  if (hubRoute) return Object.freeze({title:`${hubRoute.title} | CAPITAL-AI`,description:`${hubRoute.title} im CAPITAL-AI Hub.`,canonical:SEO_SITE_ORIGIN+hubRoute.path,robots:'noindex, follow',language:'de',ogType:'website',ogSiteName:'Capital-AI',ogLocale:'de_DE',ogImage:SEO_SOCIAL_IMAGE,ogImageAlt:'Capital-AI',twitterCard:'summary_large_image',twitterSite:'@CapitalAIOnline',jsonLd:{'@context':'https://schema.org','@type':'WebPage',url:SEO_SITE_ORIGIN+hubRoute.path,name:hubRoute.title}});
-  const entry = seoContentForPath(pathname);
-  if (!entry) {
-    const routeMeta = ROUTE_METADATA[pathname.replace(/\/+$/, '') || '/'];
-    if (!routeMeta) return null;
+  const routeMeta = ROUTE_METADATA[pathname.replace(/\/+$/, '') || '/'];
+  if (routeMeta) {
     return Object.freeze({
       title: routeMeta.title,
       description: routeMeta.description,
-      canonical: SEO_SITE_ORIGIN + pathname,
+      canonical: SEO_SITE_ORIGIN + (pathname.replace(/\/+$/, '') || '/'),
       robots: 'noindex, follow',
       language: 'de',
       ogType: 'website',
@@ -154,6 +150,12 @@ export function seoMetadataForPath(pathname) {
       jsonLd: null,
     });
   }
+
+  const documentRoute = DOCUMENT_ROUTES[pathname.replace(/\/+$/, '')];
+  const hubRoute = hubRouteForPath(pathname) ?? (documentRoute ? {title: ({'/dokumentation/pipeline-architekturen':'Pipeline-Architekturen','/dokumentation/preiskatalog':'Preiskatalog','/dokumentation/domains':'Domains','/dokumentation/oss-market':'OSS Market Architektur'})[pathname],path:pathname} : null);
+  if (hubRoute) return Object.freeze({title:`${hubRoute.title} | CAPITAL-AI`,description:`${hubRoute.title} im CAPITAL-AI Hub.`,canonical:SEO_SITE_ORIGIN+hubRoute.path,robots:'noindex, follow',language:'de',ogType:'website',ogSiteName:'Capital-AI',ogLocale:'de_DE',ogImage:SEO_SOCIAL_IMAGE,ogImageAlt:'Capital-AI',twitterCard:'summary_large_image',twitterSite:'@CapitalAIOnline',jsonLd:{'@context':'https://schema.org','@type':'WebPage',url:SEO_SITE_ORIGIN+hubRoute.path,name:hubRoute.title}});
+  const entry = seoContentForPath(pathname);
+  if (!entry) return null;
 
   return Object.freeze({
     title: entry.title,

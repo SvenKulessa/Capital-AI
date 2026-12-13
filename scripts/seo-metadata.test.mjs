@@ -95,6 +95,8 @@ test('important NOINDEX routes carry their own title and description without JSO
     assert.equal(seoJsonLdForPath(route), null, route);
     assert.ok(!titles.has(metadata.title), route);
     titles.add(metadata.title);
+    assert.deepEqual(seoMetadataForPath(route + '/'), metadata, route);
+    assert.equal(seoJsonLdForPath(route + '/'), null, route);
   }
 });
 
