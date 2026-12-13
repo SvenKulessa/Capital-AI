@@ -9,10 +9,10 @@ verifier through fixed-destination JWKS and fresh Auth-catalog readers.
 
 ## Boundaries
 
-The OAuth connection lane implements `initialize`, `ping`, `tools/list`, and one
+The default OAuth connection lane implements `initialize`, `ping`, `tools/list`, and one
 read-only `cai_act_connection_status` tool. It never opens the transport SQLite
 store, calls the legacy actor dispatcher, subscribes, claims, sends or ACKs.
-It advertises tools only, without an Events capability. OAuth authentication
+Without separately enabled receiver enrollment it advertises tools only, without an Events capability. OAuth authentication
 does not grant A/B/D identity, repository mutation or merge authority.
 
 Every request checks the ES256 signature, pinned issuer and exact resource
@@ -92,3 +92,99 @@ Apply through the approved configuration path. If reverting the Auth hook,
 restore the inspected previous hook configuration before dropping either new
 function. Neither rollback grants legacy access nor restores revoked sessions.
 No new scheduler, telemetry, provider subscription or paid resource is needed.
+
+
+## Optional A/B receiver enrollment (transport remains disabled)
+
+This change supplies the missing connection-to-subscription preparation path.
+It does **not** make a ChatGPT URL an authenticated receiver, assign TRUST/PLATFORM
+execution authority, enable offers/claims/ACKs or attest a real target chat.
+
+1. Keep `CAI_ACT_ENABLED=false`. The existing OAuth flags must remain enabled.
+   After independent PR acceptance and the existing deployment, an operator can
+   separately enable `CAI_ACT_OAUTH_BINDING_ENABLED=true`. Its default is off.
+2. In each intended target, invoke the new read-only `cai_act_binding_identity`
+   tool. Its digest is SHA256 of the UTF-8 JSON array
+   `[issuer, client_id, sub, session_id]`, calculated only after the existing
+   signature and fresh client/session/consent checks. Raw claims and tokens are
+   never returned. This is a **connection** identifier, not a chat identifier.
+   The same connected Primary account may produce the same digest in both chats.
+   If so, stop: do not copy it into both roles or manufacture a second identity.
+   Establish separately authenticated supported connections using the platform's
+   account controls, then repeat. Whether that account capability exists is a
+   runtime prerequisite, not a promise from this implementation.
+3. Correlate each collected digest with the owner-selected private target in the
+   existing registry. Apply the server-only configuration below using the existing
+   authorized operator path. It grants receiver enrollment only, never host action
+   or merge authority. No manifest or private target URL is committed by this PR.
+4. A pending role has `callbackSha256:null, secretScryptHex:null`. ChatGPT's real
+   `events/subscribe` request returns only callback/signing-secret **digests** in
+   a categorized rejection. It does not open storage, contact the receiver, create
+   a subscription or return a secret. Obtain these digests from the actual target
+   subscription attempt; never invent its callback URL. The exact
+   `CAI_ACT_CALLBACK_HOST` must come from the actual platform callback and be
+   approved by the operator. The OAuth redirect is not this callback.
+5. Approve both digests through the same operator configuration path. Retry from
+   that actual target. The existing public-address validation, signed challenge,
+   encrypted subscription store, deterministic IDs, refresh and unsubscribe are
+   reused. A and B require distinct identity, target, callback and keyed signing-secret
+   pins. The manifest is limited to one hour, pinned to the running Render
+   source SHA, and must be renewed explicitly; there is no scheduler.
+6. Existing `/var/data/cai-act-events.sqlite`, its exact two-table schema,
+   private ownership/mode and recovery admission must already be verified. This
+   change never creates or migrates it. Reuse an approved `CAI_ACT_SEAL_KEY_HEX`;
+   never use an identity digest as an encryption key.
+
+Server-only `CAI_ACT_OAUTH_TARGET_BINDINGS_JSON` shape (placeholders below are
+not valid production values):
+
+```json
+{
+  "repository": "SvenKulessa/Capital-AI",
+  "contextId": "CAI-ORCH-20261213-7F42A1",
+  "sourceSha": "<exact-running-render-commit>",
+  "tenantSha256": "<verified-existing-tenant-digest>",
+  "issuedAtMs": 0,
+  "expiresAtMs": 0,
+  "roles": {
+    "A": {"identitySha256":"<verified-A-connection>","targetSha256":"<sha256-of-exact-private-A-url>","callbackSha256":null,"secretScryptHex":null},
+    "B": {"identitySha256":"<verified-B-connection>","targetSha256":"<sha256-of-exact-private-B-url>","callbackSha256":null,"secretScryptHex":null}
+  }
+}
+```
+
+Use the exact selected registry URL's UTF-8 bytes for each target digest; do not
+silently canonicalize or substitute a Share URL. Source comparison uses
+`RENDER_GIT_COMMIT` as environment identity, **not** independent attestation.
+Webhook pins and enrollment scope use native scrypt (N=16384, r=8, p=1,
+32-byte output, 32 MiB maxmem) with a purpose-specific salt consisting of
+the UTF-8 label CAI-ACT/ENROLLMENT/v2/webhook-pin (or /scope), a NUL byte,
+and the existing private 32-byte seal key. The input is the decoded webhook
+key (or canonical scope material). This is a keyed verifier for machine keys,
+not a password-storage policy. Existing webhook signatures remain HMAC-SHA256.
+Never export the seal key. Legacy secretSha256 and secretHmacSha256 manifests
+are rejected; collect fresh pins through the existing pending enrollment path
+after independent review. A single-entry scope cache invalidates on key or
+material change; authorization, expiry and fresh provider checks are not cached.
+Pin derivation is bounded but synchronous; measure latency and resource use
+before production enrollment. Key rotation invalidates old pins and scope.
+No automatic migration or production configuration change.
+Digest pins are operator-approved routing configuration, not a new Authority or
+TrustedHostBinding. Any pin/target/source/expiry change changes the subscription
+scope, preventing reuse of previous bindings. Keep the prior configuration for
+controlled rollback; restoring it must not revive expired/revoked access.
+
+The OAuth lane exposes only the two read-only tools. Even with both receiver
+subscriptions it cannot dispatch legacy `offer`, `claim`, `status` or `ack`.
+Connection status continues to report `transportAllowed:false` and
+`targetChatBinding:NOT_PROVEN`: a successful callback challenge proves receiver
+control, while exact chat association still needs authenticated platform evidence
+or an explicitly recorded owner confirmation tied to that subscription. Neither
+can grant native A/D host capability. SEC01–SEC07, real task/result delivery,
+revocation acceptance and genuine ACK remain open for the subsequent transport
+slice. C/D/E/Sunny enrollment is not introduced before A/B acceptance.
+
+Rollback this optional slice by disabling `CAI_ACT_OAUTH_BINDING_ENABLED`; default
+connection-only authentication remains. Do not delete the existing database or
+rotate unrelated secrets. No provider settings, flags, production data or
+subscriptions are changed by the PR itself.
