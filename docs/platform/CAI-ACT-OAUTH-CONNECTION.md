@@ -243,3 +243,11 @@ initialize and legacy OAuth behavior are preserved. No new dependencies, store,
 provider settings or costs are introduced by this code. Roll back by disabling
 the new flag. Platform origin, shared-user conversation binding, actual modern
 client interoperability, subscription admission and ACK remain NOT_PROVEN.
+
+### Conflicting optional flags (D02-F01)
+
+If both `CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED` and
+`CAI_ACT_OAUTH_BINDING_ENABLED` are exactly `true`, both optional lanes are
+blocked across legacy and modern dispatchers. OAuth connection status remains
+available; modern discovery remains read-only. Disable one flag to select an
+exclusive mode. No production configuration is changed by this repair.

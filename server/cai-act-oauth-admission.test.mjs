@@ -352,6 +352,7 @@ test('MCP2 read-only discovery validates per-request protocol and preserves lega
   assert.equal((await modern('server/discover')).status,400);
   assert.deepEqual((await f.request('A','initialize')).body.result.capabilities,{tools:{},events:{}});
   f.env.CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED='true';
+  f.env.CAI_ACT_OAUTH_BINDING_ENABLED='false';
   f.env.CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED='true';
   const discovery=await modern('server/discover');
   assert.equal(discovery.status,200);
@@ -394,7 +395,55 @@ test('MCP2 read-only discovery validates per-request protocol and preserves lega
     assert.equal((await modern('tools/call',{name})).body.error.code,-32602);
   }
   assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
+  assert.deepEqual((await f.request('A','initialize')).body.result.capabilities,{tools:{}});
+  f.env.CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED='false';
+  f.env.CAI_ACT_OAUTH_BINDING_ENABLED='true';
   assert.deepEqual((await f.request('A','initialize')).body.result.capabilities,{tools:{},events:{}});
+  assert.deepEqual((await modern('tools/list')).body.result.tools.map(x=>x.name),['cai_act_connection_status']);
   f.revoke();
   assert.equal((await modern('server/discover')).status,401);
+});
+
+test('OAuth optional lanes are mutually exclusive across legacy and MCP2 for all four flag combinations',async t=>{
+  const f=await enrollmentFixture(t);
+  const version='2026-07-28';
+  f.env.CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED='true';
+  const meta={'io.modelcontextprotocol/protocolVersion':version,'io.modelcontextprotocol/clientCapabilities':{},
+    'openai/session':'synthetic-A','openai/subject':'synthetic-owner'};
+  const modern=(method,p={})=>f.request('A',method,{_meta:meta,...p},{
+    'mcp-protocol-version':version,'mcp-method':method,accept:'application/json, text/event-stream',
+    ...(p.name?{'mcp-name':p.name}:{})});
+  const probe='cai_act_conversation_probe', identity='cai_act_binding_identity', status='cai_act_connection_status';
+  for(const [p,e] of [[false,false],[true,false],[false,true],[true,true]]){
+    f.env.CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED=String(p);
+    f.env.CAI_ACT_OAUTH_BINDING_ENABLED=String(e);
+    const diagnostic=p&&!e, enrollment=e&&!p;
+    const init=await f.request('A','initialize');
+    assert.deepEqual(init.body.result.capabilities,enrollment?{tools:{},events:{}}:{tools:{}});
+    assert.deepEqual((await f.request('A','tools/list')).body.result.tools.map(x=>x.name),
+      [status,...(enrollment?[identity]:[]),...(diagnostic?[probe]:[])]);
+    assert.deepEqual((await modern('server/discover')).body.result.capabilities,{tools:{}});
+    assert.deepEqual((await modern('tools/list')).body.result.tools.map(x=>x.name),[status,...(diagnostic?[probe]:[])]);
+    for(const request of [(method,params)=>f.request('A',method,params),modern]){
+      const res=await request('tools/call',{name:status,arguments:{}});
+      const value=JSON.parse(res.body.result.content[0].text);
+      assert.equal(value.authenticated,true);
+      assert.equal(value.authorityGranted,false);
+      assert.equal(value.transportAllowed,false);
+      const observation=await request('tools/call',{name:probe,arguments:{},_meta:meta});
+      if(diagnostic) assert.equal(JSON.parse(observation.body.result.content[0].text).authorityGranted,false);
+      else assert.ok(observation.body.error);
+    }
+    const binding=await f.request('A','tools/call',{name:identity,arguments:{}});
+    assert.equal(Boolean(binding.body.result),enrollment);
+    const events=await f.request('A','events/list');
+    assert.equal(Boolean(events.body.result),enrollment);
+    assert.ok((await modern('tools/call',{name:identity})).body.error);
+    for(const method of ['events/list','events/subscribe','events/unsubscribe']){
+      assert.ok((await modern(method)).body.error);
+      if(!enrollment) assert.ok((await f.request('A',method,f.params('A'))).body.error);
+    }
+    assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
+  }
+  assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
 });

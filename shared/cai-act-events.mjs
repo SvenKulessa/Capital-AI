@@ -244,12 +244,15 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     }
     return true;
   }
+  // Both optional lanes fail closed on conflicting flags; connection status stays available.
   const oauthEnrollment = () => oauthBootstrap() && config('OAUTH_ADMISSION_ENABLED') === 'true' &&
-    config('OAUTH_BINDING_ENABLED') === 'true';
+    config('OAUTH_BINDING_ENABLED') === 'true' &&
+    config('OAUTH_CONVERSATION_PROBE_ENABLED') !== 'true';
   // A diagnostic only: MCP metadata is request data, not a trusted chat or role claim.
   const conversationProbe = () => oauthBootstrap() &&
     config('OAUTH_ADMISSION_ENABLED') === 'true' &&
-    config('OAUTH_CONVERSATION_PROBE_ENABLED') === 'true';
+    config('OAUTH_CONVERSATION_PROBE_ENABLED') === 'true' &&
+    config('OAUTH_BINDING_ENABLED') !== 'true';
   function observeConversation(params, admission) {
     const proof = admission.verifiedIdentity;
     check(proof && hex(proof.sha256) && Number.isSafeInteger(proof.expiresAtMs) && proof.expiresAtMs > now());
