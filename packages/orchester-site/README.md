@@ -57,3 +57,18 @@ Quota remains NOT_PROVEN: Sites metadata exposes no remaining usage. The 5 GB Re
 Run `node --test worker/*.test.js`, `bash scripts/build.sh` and `node scripts/validate-artifact.mjs`. Build copies only the four runtime modules, excluding preview scripts and tests. The dependency-free local preview is `npm run dev`; `/__qa/mobile` provides a same-origin 390px iframe for layout QA only and is absent from production Worker routes. Local preview deliberately has no forged Sites user identity; Refresh is denied and retains the snapshot. Real public GitHub/health reads are tested separately through the actual collector. This does not establish hosted session authorization, runtime acceptance, screen-reader certification or physical Android-device testing.
 
 Do not publish, install, enable publish-on-push or activate transport without separate Owner approval. Save the source candidate only. Rollback by reverting the isolated dashboard source commit or restoring the existing private Site version after a separately authorized publication.
+
+## E04: SHA-bound GitHub refresh (save-only)
+
+The dashboard keeps the existing Universe layout and adds a focus table for #1216, #1229 and #1231. The table reports the confirmed HEAD, draft/open/closed/merged state, exact-HEAD PR workflow results, and required check status independently. Workflow counts use the latest run per workflow for the same repository/PR/head and exclude the separately displayed CodeQL gate. A missing or changed PR cannot inherit Main evidence. The collector reads active Main ruleset #24259174 and expects Docker Security Gate, Domain Governance and CodeQL with their respective GitHub App origins. Ruleset drift, ambiguous checks and inconclusive reads remain NOT_PROVEN. No visitor credentials are forwarded.
+
+The evidence timestamp is explicit, snapshots are labelled as saved, and the browser marks evidence older than 30 minutes as stale on load, focus or visibility change. Failed refreshes preserve the last displayed snapshot. Refresh is manual; there is no polling or scheduler.
+
+The native Sites MCP catalog exposes only the four original tools, unchanged. Local discovery advertises tools only and rejects all three Events methods with JSON-RPC Method not found. The existing Render broker remains the candidate; no proxy, subscription, second storage, transport activation or delivery is claimed. SEC01–SEC07 remain open.
+
+Save the candidate only. Do not publish, activate or change the current audience in this step.
+
+
+## Refresh sign-in recovery
+
+Anonymous visitors of the public Site retain the read-only snapshot. Refresh stays behind the existing Sites authenticated-user identity. The toolbar now offers the platform-owned, same-origin `/signin-with-chatgpt?return_to=%2F` link with top-level navigation; a 401 explains this personal step and preserves stale data. No OAuth server, login handler, proxy token, credential storage, anonymous refresh grant or automatic navigation was added. The exact return path is fixed. Authenticated refresh hides the redundant sign-in link after success.

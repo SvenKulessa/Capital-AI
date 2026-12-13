@@ -1,8 +1,43 @@
 // Verified, minimized source snapshot. Never represents live runtime or future refresh.
 export const INITIAL_EVIDENCE = {
   "schema": "CAI_EIF_INTEGRATION_EVIDENCE@1",
-  "taskId": "CAI-ORCHESTER-EIF-DASHBOARD-E01",
-  "observedAt": "2026-12-13T11:19:41Z",
+  "trackedPRs": [
+    {
+      "number": 1216,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1216",
+      "state": "DRAFT",
+      "headSha": "13aa1a146172bf0645d2210981b2ef81a08a7092",
+      "workflows": {
+        "total": 6,
+        "passed": 6
+      },
+      "required": "VERIFIED"
+    },
+    {
+      "number": 1229,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1229",
+      "state": "DRAFT",
+      "headSha": "14fa875ab576b31f34635df603a1eb0feab756be",
+      "workflows": {
+        "total": 5,
+        "passed": 5
+      },
+      "required": "VERIFIED"
+    },
+    {
+      "number": 1231,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1231",
+      "state": "OPEN",
+      "headSha": "b0e014aeb3bfb7b6c558f252793b9537d074817d",
+      "workflows": {
+        "total": 3,
+        "passed": 3
+      },
+      "required": "VERIFIED"
+    }
+  ],
+  "taskId": "CAI-ORCHESTER-SITE-INTEGRATION-E04",
+  "observedAt": "2026-12-13T11:41:30.631Z",
   "mainSha": "d3c0e817073871afaca811d72695f47b6bf64f09",
   "method": {
     "version": "EVIDENCE_STAGE_COVERAGE@1",
@@ -36,10 +71,11 @@ export const INITIAL_EVIDENCE = {
         {
           "stage": "CI",
           "state": "VERIFIED",
-          "reason": "Docker Security Gate + Domain Governance am exakten SHA erfolgreich.",
+          "reason": "Docker Security Gate, Domain Governance und CodeQL am exakten SHA erfolgreich.",
           "refs": [
             "https://github.com/SvenKulessa/Capital-AI/runs/150975947076",
-            "https://github.com/SvenKulessa/Capital-AI/runs/150975946980"
+            "https://github.com/SvenKulessa/Capital-AI/runs/150975946980",
+            "https://github.com/SvenKulessa/Capital-AI/runs/150976056463"
           ]
         },
         {
@@ -101,7 +137,7 @@ export const INITIAL_EVIDENCE = {
       "contractUrl": "https://github.com/SvenKulessa/Capital-AI/blob/d3c0e817073871afaca811d72695f47b6bf64f09/packages/eif-product/enterpriseBlueprint.ts",
       "acceptance": [
         "Quellumfang gemäß MODULE_CATALOG und Root-/Registry-Bindung",
-        "Beide native Required Checks am selben Komponenten-SHA",
+        "Alle aktiven Pflichtchecks am selben Komponenten-SHA",
         "Aktuelle Main-Integration oder explizit bestätigter Kandidaten-Merge",
         "Komponentenspezifische Deployment-/Image-Provenienz",
         "Vollständige Runtime-Abnahme mit Autoritäts- und Sicherheitsnachweisen"
@@ -126,7 +162,7 @@ export const INITIAL_EVIDENCE = {
         {
           "stage": "CI",
           "state": "NOT_PROVEN",
-          "reason": "Beide Required Checks müssen eindeutig vom GitHub-Actions-App-Ursprung am selben SHA vorliegen.",
+          "reason": "Alle Pflichtchecks müssen eindeutig am selben SHA und mit erwartetem App-Ursprung vorliegen.",
           "refs": []
         },
         {
@@ -170,7 +206,7 @@ export const INITIAL_EVIDENCE = {
       "contractUrl": "https://github.com/SvenKulessa/Capital-AI/blob/d3c0e817073871afaca811d72695f47b6bf64f09/packages/eif-product/enterpriseBlueprint.ts",
       "acceptance": [
         "Quellumfang gemäß MODULE_CATALOG und Root-/Registry-Bindung",
-        "Beide native Required Checks am selben Komponenten-SHA",
+        "Alle aktiven Pflichtchecks am selben Komponenten-SHA",
         "Aktuelle Main-Integration oder explizit bestätigter Kandidaten-Merge",
         "Komponentenspezifische Deployment-/Image-Provenienz",
         "Vollständige Runtime-Abnahme mit Autoritäts- und Sicherheitsnachweisen"
@@ -196,7 +232,7 @@ export const INITIAL_EVIDENCE = {
         {
           "stage": "CI",
           "state": "NOT_PROVEN",
-          "reason": "Beide Required Checks müssen eindeutig vom GitHub-Actions-App-Ursprung am selben SHA vorliegen.",
+          "reason": "Alle Pflichtchecks müssen eindeutig am selben SHA und mit erwartetem App-Ursprung vorliegen.",
           "refs": []
         },
         {
@@ -246,7 +282,7 @@ export const INITIAL_EVIDENCE = {
       "contractUrl": "https://github.com/SvenKulessa/Capital-AI/blob/d3c0e817073871afaca811d72695f47b6bf64f09/packages/eif-product/enterpriseBlueprint.ts",
       "acceptance": [
         "Quellumfang gemäß MODULE_CATALOG und Root-/Registry-Bindung",
-        "Beide native Required Checks am selben Komponenten-SHA",
+        "Alle aktiven Pflichtchecks am selben Komponenten-SHA",
         "Aktuelle Main-Integration oder explizit bestätigter Kandidaten-Merge",
         "Komponentenspezifische Deployment-/Image-Provenienz",
         "Vollständige Runtime-Abnahme mit Autoritäts- und Sicherheitsnachweisen"
@@ -305,7 +341,7 @@ export const INITIAL_EVIDENCE = {
         {
           "stage": "CI",
           "state": "NOT_PROVEN",
-          "reason": "Beide Required Checks müssen eindeutig vom GitHub-Actions-App-Ursprung am selben SHA vorliegen.",
+          "reason": "Alle Pflichtchecks müssen eindeutig am selben SHA und mit erwartetem App-Ursprung vorliegen.",
           "refs": []
         },
         {
@@ -593,10 +629,11 @@ export const INITIAL_EVIDENCE = {
         {
           "stage": "CI",
           "state": "VERIFIED",
-          "reason": "Docker Security Gate + Domain Governance am exakten SHA erfolgreich.",
+          "reason": "Docker Security Gate, Domain Governance und CodeQL am exakten SHA erfolgreich.",
           "refs": [
             "https://github.com/SvenKulessa/Capital-AI/runs/151022530332",
-            "https://github.com/SvenKulessa/Capital-AI/runs/151022530570"
+            "https://github.com/SvenKulessa/Capital-AI/runs/151022530570",
+            "https://github.com/SvenKulessa/Capital-AI/runs/151022690249"
           ]
         },
         {
@@ -646,7 +683,7 @@ export const INITIAL_EVIDENCE = {
       "contractUrl": "https://github.com/SvenKulessa/Capital-AI/blob/d3c0e817073871afaca811d72695f47b6bf64f09/packages/eif-product/enterpriseBlueprint.ts",
       "acceptance": [
         "Quellumfang gemäß MODULE_CATALOG und Root-/Registry-Bindung",
-        "Beide native Required Checks am selben Komponenten-SHA",
+        "Alle aktiven Pflichtchecks am selben Komponenten-SHA",
         "Aktuelle Main-Integration oder explizit bestätigter Kandidaten-Merge",
         "Komponentenspezifische Deployment-/Image-Provenienz",
         "Vollständige Runtime-Abnahme mit Autoritäts- und Sicherheitsnachweisen"
@@ -715,8 +752,8 @@ export const INITIAL_EVIDENCE = {
   "openPRs": [
     {
       "number": 1232,
-      "title": "[CAPITAL-AI-PLATFORM] Eigene private Orchester-Site mit MCP-Plugin",
-      "headSha": "31ffb9d0f5e48a8594bfc7bd8409da7cb8263f6f",
+      "title": "[CAPITAL-AI-PLATFORM] CAI-EIF Integration Control Center mit belegten Fortschrittsquoten",
+      "headSha": "73a61009c43ae20d8fc2f1c9a672e3656b43e370",
       "draft": true,
       "url": "https://github.com/SvenKulessa/Capital-AI/pull/1232"
     },
@@ -969,12 +1006,127 @@ export const INITIAL_EVIDENCE = {
   "prInventoryComplete": true,
   "sources": [
     {
-      "name": "GitHub · authentifizierter Snapshot",
+      "name": "Main",
       "state": "VERIFIED",
-      "reason": "Main, vollständige Trees, Engine-Verträge, PRs und SHA-gebundene Check-Runs über bestehende GitHub-Verbindung gelesen."
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Main-Tree",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "PR #1229",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Social-Abnahmevertrag",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "PR #1231",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Engine-Katalog",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Main-Ruleset",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "PR #1216",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Main CI",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Workflows PR #1231",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Pflichtchecks PR #1231",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Workflows PR #1229",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Pflichtchecks PR #1229",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Quellen PR #1216",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Quellen PR #1229",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Pflichtchecks PR #1216",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Workflows PR #1216",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Offene PRs Seite 1",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Render /healthz",
+      "state": "PARTIAL",
+      "reason": "Selbstauskunft des Health-Endpunkts; kein Engine-Abnahme-Receipt."
+    },
+    {
+      "name": "HEAD-Readback PR #1231",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "HEAD-Readback PR #1229",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "HEAD-Readback PR #1216",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
+    },
+    {
+      "name": "Main-Readback",
+      "state": "VERIFIED",
+      "reason": "GitHub read-only API"
     }
   ],
-  "health": null,
+  "health": {
+    "state": "HTTP_RECEIVED",
+    "reportedSha": "d3c0e817073871afaca811d72695f47b6bf64f09",
+    "attestation": "NOT_PROVEN",
+    "reason": "Selbstauskunft des Health-Endpunkts; kein Engine-Abnahme-Receipt."
+  },
   "roundtrip": {
     "status": "NOT_PROVEN",
     "ack": "NOT_PROVEN",

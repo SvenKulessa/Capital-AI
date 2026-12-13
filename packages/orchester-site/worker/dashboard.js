@@ -3,6 +3,9 @@ export const REPO = 'SvenKulessa/Capital-AI';
 export const STAGES = ['CODE','CI','MERGE','DEPLOYMENT','RUNTIME'];
 export const SCHEMA = 'CAI_EIF_INTEGRATION_EVIDENCE@1';
 const SHA = /^[a-f0-9]{40}$/;
+const PINNED_PRS = [1216,1229,1231];
+const ORIGINS = {'Docker Security Gate':15368,'Domain Governance':15368,CodeQL:57789};
+const REQUIRED = Object.keys(ORIGINS);
 const ROOT = 'https://api.github.com/repos/' + REPO;
 const GITHUB = 'https://github.com/' + REPO;
 export const SECURITY = [
@@ -31,16 +34,23 @@ export function calculateProgress(criteria,fullAcceptance=false,blocked=false){
 }
 function pathMap(tree){return new Map((tree?.truncated?[]:tree?.tree??[]).filter(x=>x.type==='blob'&&typeof x.path==='string'&&SHA.test(x.sha)).map(x=>[x.path,x.sha]));}
 function sourceUrl(sha,path){return GITHUB+'/blob/'+sha+'/'+path.split('/').map(encodeURIComponent).join('/');}
-function checkCI(raw,sha){
+export function resolveRuleset(raw){
+ const rules=raw?.rules?.filter(r=>r.type==='required_status_checks');
+ const names=rules?.[0]?.parameters?.required_status_checks;
+ if(raw?.id!==24259174||raw.enforcement!=='active'||raw.target!=='branch'||!raw.conditions?.ref_name?.include?.includes('refs/heads/main')||rules?.length!==1
+  ||!Array.isArray(names)||names.length!==REQUIRED.length||!REQUIRED.every(n=>names.some(x=>x.context===n&&(x.integration_id==null||x.integration_id===ORIGINS[n]))))return null;
+ return REQUIRED;
+}
+function checkCI(raw,sha,required){
+ if(!required)return unknown('Aktive Pflichtchecks nicht eindeutig bestätigt.');
  if(!SHA.test(sha??'')||!Array.isArray(raw?.check_runs)||!Number.isSafeInteger(raw.total_count)||raw.total_count>raw.check_runs.length)return unknown('Checks fehlen oder Pagination ist unvollständig.');
- const required=['Docker Security Gate','Domain Governance'];
- const checks=required.map(name=>raw.check_runs.filter(c=>c.name===name&&c.head_sha===sha&&c.app?.id===15368));
- if(checks.some(x=>x.length!==1))return unknown('Beide Required Checks müssen eindeutig vom GitHub-Actions-App-Ursprung am selben SHA vorliegen.');
+ const checks=required.map(name=>raw.check_runs.filter(c=>c.name===name&&c.head_sha===sha&&c.app?.id===ORIGINS[name]));
+ if(checks.some(x=>x.length!==1))return unknown('Alle Pflichtchecks müssen eindeutig am selben SHA und mit erwartetem App-Ursprung vorliegen.');
  const list=checks.flat();
  const refs=list.map(c=>GITHUB+'/runs/'+c.id);
  if(list.some(c=>c.status==='completed'&&!['success'].includes(c.conclusion)))return proof('BLOCKED','Mindestens ein Required Check ist fehlgeschlagen oder nicht erfolgreich.',refs);
  if(list.some(c=>c.status!=='completed'))return proof('PARTIAL','Native CI läuft; kein PASS abgeleitet.',refs);
- return proof('VERIFIED','Docker Security Gate + Domain Governance am exakten SHA erfolgreich.',refs);
+ return proof('VERIFIED','Docker Security Gate, Domain Governance und CodeQL am exakten SHA erfolgreich.',refs);
 }
 export function parseCatalog(text){
  if(typeof text!=='string'||text.length>262144)throw Error('INVALID_CATALOG');
@@ -50,14 +60,27 @@ export function parseCatalog(text){
  for(const row of data){if(typeof row.id!=='string'||!Array.isArray(row.evidence)||row.evidence.length>50||row.evidence.some(e=>typeof e.path!=='string'||!/^([A-Za-z0-9_.@-]+\/)*[A-Za-z0-9_.@-]+$/.test(e.path)||e.path.split('/').some(s=>s==='..')))throw Error('INVALID_CATALOG');}
  return data;
 }
+function validPR(p,n){return !!p&&p.number===n&&p.head?.repo?.full_name===REPO&&p.base?.repo?.full_name===REPO&&p.base.ref==='main'&&SHA.test(p.head?.sha??'')&&['open','closed'].includes(p.state)&&typeof p.merged==='boolean';}
+export function workflowSummary(raw,pr){
+ if(!Array.isArray(raw?.workflow_runs)||!Number.isSafeInteger(raw.total_count)||raw.total_count!==raw.workflow_runs.length)return null;
+ const latest=new Map();
+ for(const r of raw.workflow_runs){
+  if(r.event!=='pull_request')continue;
+  if(r.head_sha!==pr.head.sha||r.head_repository?.full_name!==REPO||!r.pull_requests?.some(p=>p.number===pr.number)
+    ||!Number.isSafeInteger(r.workflow_id)||!Number.isSafeInteger(r.id))return null;
+  if(!latest.has(r.workflow_id)||latest.get(r.workflow_id).id<r.id)latest.set(r.workflow_id,r);
+ }
+ const rows=[...latest.values()];
+ return rows.length?{total:rows.length,passed:rows.filter(r=>r.status==='completed'&&r.conclusion==='success').length}:null;
+}
 export function projectDashboard(input){
  const main=SHA.test(input.mainSha??'')?input.mainSha:null;
  const mainPaths=pathMap(input.mainTree);
  const engines=SPEC.map(spec=>{
   const pr=input.prs?.[spec.pr];
-  const validPR=pr?.number===spec.pr&&pr?.head?.repo?.full_name===REPO&&pr?.base?.repo?.full_name===REPO&&pr.base.ref==='main'&&SHA.test(pr?.head?.sha??'');
-  const candidate=validPR&&!pr.merged?pr.head.sha:main;
-  const tree=validPR&&!pr.merged?input.prTrees?.[spec.pr]:input.mainTree;
+  const bound=validPR(pr,spec.pr);
+  const candidate=spec.pr&&!bound?null:bound&&!pr.merged?pr.head.sha:main;
+  const tree=spec.pr&&!bound?null:bound&&!pr.merged?input.prTrees?.[spec.pr]:input.mainTree;
   const paths=pathMap(tree);
   const catalogRow=input.catalog?.find(x=>x.id===spec.id);
   const requirements=[...new Set([...(catalogRow?.evidence?.map(x=>x.path)??[]),...(spec.extra??[])])];
@@ -70,16 +93,22 @@ export function projectDashboard(input){
   const code=contractBound&&refs.length&&refs.every(x=>x.state==='VERIFIED')&&policyBound
    ?proof('VERIFIED','Vertraglich referenzierte Quellen vorhanden; belegt Quellumfang, keine vollständige Funktionsabnahme.',refs.map(x=>x.url))
    :unknown('Referenzierte Quellen oder Root-/Registry-Bindung unvollständig.');
-  const ci=checkCI(validPR&&!pr.merged?input.prChecks?.[spec.pr]:input.mainChecks,candidate);
-  const merge=spec.pr? !validPR?unknown('PR-Metadaten nicht bestätigt.'):pr.merged&&SHA.test(pr.merge_commit_sha??'')&&input.mergeAncestry?.[spec.pr]===true&&mainPaths.size?proof('VERIFIED','PR-Merge bestätigt; aktuelle Main-Quellen separat gelesen.',[GITHUB+'/pull/'+spec.pr]):pr.merged?unknown('PR-Merge gemeldet; Main-Ancestry nicht bestätigt.'):proof('BLOCKED','Kandidat ist nicht gemergt.',[GITHUB+'/pull/'+spec.pr])
+  const ci=checkCI(bound&&!pr.merged?input.prChecks?.[spec.pr]:input.mainChecks,candidate,input.requiredChecks);
+  const merge=spec.pr? !bound?unknown('PR-Metadaten nicht bestätigt.'):pr.merged&&SHA.test(pr.merge_commit_sha??'')&&input.mergeAncestry?.[spec.pr]===true&&mainPaths.size?proof('VERIFIED','PR-Merge bestätigt; aktuelle Main-Quellen separat gelesen.',[GITHUB+'/pull/'+spec.pr]):pr.merged?unknown('PR-Merge gemeldet; Main-Ancestry nicht bestätigt.'):proof('BLOCKED','Kandidat ist nicht gemergt.',[GITHUB+'/pull/'+spec.pr])
    :refs.length&&refs.every(x=>mainPaths.has(x.path))&&policyBound?proof('VERIFIED','Referenzierte Quellen auf dem frisch gelesenen Main; keine Aussage über spätere offene PRs.',[GITHUB+'/commit/'+main]):unknown('Aktuelle Main-Integration nicht belegt.');
   const deployment=unknown('Kein autorisierter komponentenspezifischer Provider-Deploy-/Image-Readback. Health-SHA genügt nicht.');
   const runtime=unknown(spec.id==='AB'?'Getrennte Zielchats, Live-Roundtrip und ausgeführter ACK fehlen.':'Kein vollständiger Engine-Abnahme-Receipt aus der geschützten CAI-EIF-Schnittstelle.');
   const criteria=[code,ci,merge,deployment,runtime].map((c,i)=>({stage:STAGES[i],...c}));
   const declaredBlock=spec.id==='SOCIAL'&&input.socialGate?.currentEvaluation?.result==='BLOCKED';
-  return {...spec,sourceSha:candidate,mainSha:main,criteria,sources:refs,progress:calculateProgress(criteria,false,spec.id==='AB'||declaredBlock),contract:spec.id==='SOCIAL'?'CAPITAL-AI-GROWTH/social-engine-completion-gate.json':'packages/eif-product/enterpriseBlueprint.ts',contractUrl:main?sourceUrl(main,spec.id==='SOCIAL'?'CAPITAL-AI-GROWTH/social-engine-completion-gate.json':'packages/eif-product/enterpriseBlueprint.ts'):null,acceptance:spec.id==='SOCIAL'?(input.socialGate?.passDefinition??[]):['Quellumfang gemäß MODULE_CATALOG und Root-/Registry-Bindung','Beide native Required Checks am selben Komponenten-SHA','Aktuelle Main-Integration oder explizit bestätigter Kandidaten-Merge','Komponentenspezifische Deployment-/Image-Provenienz','Vollständige Runtime-Abnahme mit Autoritäts- und Sicherheitsnachweisen'],declaredBlockers:declaredBlock?(input.socialGate.currentEvaluation.blockers??[]):[]};
+  return {...spec,sourceSha:candidate,mainSha:main,criteria,sources:refs,progress:calculateProgress(criteria,false,spec.id==='AB'||declaredBlock),contract:spec.id==='SOCIAL'?'CAPITAL-AI-GROWTH/social-engine-completion-gate.json':'packages/eif-product/enterpriseBlueprint.ts',contractUrl:main?sourceUrl(main,spec.id==='SOCIAL'?'CAPITAL-AI-GROWTH/social-engine-completion-gate.json':'packages/eif-product/enterpriseBlueprint.ts'):null,acceptance:spec.id==='SOCIAL'?(input.socialGate?.passDefinition??[]):['Quellumfang gemäß MODULE_CATALOG und Root-/Registry-Bindung','Alle aktiven Pflichtchecks am selben Komponenten-SHA','Aktuelle Main-Integration oder explizit bestätigter Kandidaten-Merge','Komponentenspezifische Deployment-/Image-Provenienz','Vollständige Runtime-Abnahme mit Autoritäts- und Sicherheitsnachweisen'],declaredBlockers:declaredBlock?(input.socialGate.currentEvaluation.blockers??[]):[]};
  });
- return {schema:SCHEMA,taskId:'CAI-ORCHESTER-EIF-DASHBOARD-E01',observedAt:input.observedAt??null,mainSha:main,method:{version:'EVIDENCE_STAGE_COVERAGE@1',description:'Nachweisquote = VERIFIED-Kriterien / 5. Alle fünf Kategorien zählen gleich. Unbekannte Kriterien bleiben im Nenner. Keine Zeit-, Aufwands- oder Gesamtsystemschätzung. COMPLETED erfordert zusätzlich die vollständige Engine-Abnahme.',denominator:5},engines,security:SECURITY,openPRs:input.openPRs??[],prInventoryComplete:input.prInventoryComplete===true,sources:input.sourceStatus??[],health:input.health??null,roundtrip:{status:'NOT_PROVEN',ack:'NOT_PROVEN',targetA:'NOT_PROVEN',targetB:'NOT_PROVEN',source:GITHUB+'/pull/1229#issuecomment-7671132926'},hosting:{remaining:'NOT_PROVEN',diskGb:5,note:'5 GB ist die konfigurierte Render-Disk, kein Sites-Restkontingent. Der Sites-Connector liefert keinen Kontingent-Restwert.'},activation:'HOLD',privateReadback:{status:'NOT_PROVEN',path:'/api/profile/growth-intelligence/engine-readback',reason:'Bestehender Owner-Endpunkt benötigt eigene autorisierte Sitzung. Keine Site-Cookies oder Identitäten dorthin weitergereicht.'},policy:policyPathsFrom(mainPaths,main)};
+ const trackedPRs=PINNED_PRS.map(n=>{
+  const p=input.prs?.[n];
+  if(!validPR(p,n))return {number:n,url:GITHUB+'/pull/'+n,state:'NOT_PROVEN',headSha:null,workflows:null,required:'NOT_PROVEN'};
+  return {number:n,url:GITHUB+'/pull/'+n,state:p.merged?'MERGED':p.state==='closed'?'CLOSED':p.draft?'DRAFT':'OPEN',
+   headSha:p.head.sha,workflows:workflowSummary(input.prWorkflows?.[n],p),required:checkCI(input.prChecks?.[n],p.head.sha,input.requiredChecks).state};
+ });
+ return {schema:SCHEMA,trackedPRs,taskId:'CAI-ORCHESTER-SITE-INTEGRATION-E04',observedAt:input.observedAt??null,mainSha:main,method:{version:'EVIDENCE_STAGE_COVERAGE@1',description:'Nachweisquote = VERIFIED-Kriterien / 5. Alle fünf Kategorien zählen gleich. Unbekannte Kriterien bleiben im Nenner. Keine Zeit-, Aufwands- oder Gesamtsystemschätzung. COMPLETED erfordert zusätzlich die vollständige Engine-Abnahme.',denominator:5},engines,security:SECURITY,openPRs:input.openPRs??[],prInventoryComplete:input.prInventoryComplete===true,sources:input.sourceStatus??[],health:input.health??null,roundtrip:{status:'NOT_PROVEN',ack:'NOT_PROVEN',targetA:'NOT_PROVEN',targetB:'NOT_PROVEN',source:GITHUB+'/pull/1229#issuecomment-7671132926'},hosting:{remaining:'NOT_PROVEN',diskGb:5,note:'5 GB ist die konfigurierte Render-Disk, kein Sites-Restkontingent. Der Sites-Connector liefert keinen Kontingent-Restwert.'},activation:'HOLD',privateReadback:{status:'NOT_PROVEN',path:'/api/profile/growth-intelligence/engine-readback',reason:'Bestehender Owner-Endpunkt benötigt eigene autorisierte Sitzung. Keine Site-Cookies oder Identitäten dorthin weitergereicht.'},policy:policyPathsFrom(mainPaths,main)};
 }
 function policyPathsFrom(paths,sha){return ['AGENTS.md','.agents/app.prompt.json','.agents/skills/registry.json'].map(path=>({path,blob:paths.get(path)??null,url:sha?sourceUrl(sha,path):null}));}
 async function boundedJSON(url,fetchImpl){
@@ -98,25 +127,44 @@ export async function collectDashboard(fetchImpl=fetch){
  const branch=await get('/branches/main','Main');
  const main=branch?.commit?.sha;
  if(!SHA.test(main??''))throw Error('MAIN_READ_FAILED');
- const [tree,checks,catalogData,socialData,...prs]=await Promise.all([
+ const [tree,checks,catalogData,socialData,ruleData,...prs]=await Promise.all([
   get('/git/trees/'+main+'?recursive=1','Main-Tree'),get('/commits/'+main+'/check-runs?per_page=100&filter=latest','Main CI'),
   get('/contents/packages/eif-product/enterpriseBlueprint.ts?ref='+main,'Engine-Katalog'),get('/contents/CAPITAL-AI-GROWTH/social-engine-completion-gate.json?ref='+main,'Social-Abnahmevertrag'),
-  ...[1216,1229,1232].map(n=>get('/pulls/'+n,'PR #'+n))
+  get('/rulesets/24259174','Main-Ruleset'),
+  ...PINNED_PRS.map(n=>get('/pulls/'+n,'PR #'+n))
  ]);
  if(tree?.truncated||!Array.isArray(tree?.tree))throw Error('MAIN_TREE_INCOMPLETE');
  const text=x=>{if(x?.encoding!=='base64'||typeof x.content!=='string'||x.content.length>400000)throw Error('INVALID_SOURCE_CONTENT');return new TextDecoder().decode(Uint8Array.from(atob(x.content.replace(/\s/g,'')),c=>c.charCodeAt(0)));};
  let catalog=null,socialGate=null;
  try{catalog=parseCatalog(text(catalogData));}catch{sourceStatus.push({name:'Engine-Katalogschema',state:'NOT_PROVEN',reason:'Nicht lesbar oder Schema geändert.'});}
  try{socialGate=JSON.parse(text(socialData));}catch{sourceStatus.push({name:'Social-Vertragsschema',state:'NOT_PROVEN',reason:'Nicht lesbar oder Schema geändert.'});}
- const prMap=Object.fromEntries([1216,1229,1232].map((n,i)=>[n,prs[i]]));
- const prTrees={},prChecks={},mergeAncestry={};
- await Promise.all([1216,1229].map(async n=>{const sha=prMap[n]?.head?.sha;if(!SHA.test(sha??''))return;[prTrees[n],prChecks[n]]=await Promise.all([get('/git/trees/'+sha+'?recursive=1','Quellen PR #'+n),get('/commits/'+sha+'/check-runs?per_page=100&filter=latest','CI PR #'+n)]);}));
+ const requiredChecks=resolveRuleset(ruleData);
+ if(!requiredChecks)sourceStatus.push({name:'Main-Pflichtchecks',state:'NOT_PROVEN',reason:'Regelsatz fehlt oder weicht von den erwarteten Pflichtchecks ab.'});
+ const prMap=Object.fromEntries(PINNED_PRS.map((n,i)=>[n,prs[i]]));
+ const prTrees={},prChecks={},prWorkflows={},mergeAncestry={};
+ await Promise.all(PINNED_PRS.map(async n=>{
+  const p=prMap[n];if(!validPR(p,n))return;
+  const sha=p.head.sha;
+  [prTrees[n],prChecks[n],prWorkflows[n]]=await Promise.all([
+   n===1231?null:get('/git/trees/'+sha+'?recursive=1','Quellen PR #'+n),
+   get('/commits/'+sha+'/check-runs?per_page=100&filter=latest','Pflichtchecks PR #'+n),
+   get('/actions/runs?event=pull_request&head_sha='+sha+'&per_page=100','Workflows PR #'+n)]);
+ }));
  for(const n of [1216,1229]){const p=prMap[n];if(p?.merged&&SHA.test(p.merge_commit_sha??'')){const c=await get('/compare/'+p.merge_commit_sha+'...'+main,'Main-Ancestry PR #'+n);mergeAncestry[n]=c?.merge_base_commit?.sha===p.merge_commit_sha&&c?.behind_by===0;}}
  let openPRs=[],prInventoryComplete=false;
  for(let page=1;page<=3;page++){const rows=await get('/pulls?state=open&per_page=100&page='+page,'Offene PRs Seite '+page);if(!Array.isArray(rows))break;openPRs.push(...rows.filter(p=>Number.isSafeInteger(p.number)&&SHA.test(p.head?.sha??'')).map(p=>({number:p.number,title:String(p.title).slice(0,200),headSha:p.head.sha,draft:p.draft===true,url:GITHUB+'/pull/'+p.number})));if(rows.length<100){prInventoryComplete=true;break;}}
  let health=null;
  try{const h=await boundedJSON('https://capital-ai-uvsl.onrender.com/healthz',fetchImpl);const reported=h.runtimeIdentity?.sourceSha??h.renderGitBuildIdentity?.sourceSha??h.buildIdentity?.sourceSha;health={state:'HTTP_RECEIVED',reportedSha:SHA.test(reported??'')?reported:null,attestation:'NOT_PROVEN',reason:'Selbstauskunft des Health-Endpunkts; kein Engine-Abnahme-Receipt.'};sourceStatus.push({name:'Render /healthz',state:'PARTIAL',reason:health.reason});}catch(error){sourceStatus.push({name:'Render /healthz',state:'NOT_PROVEN',reason:error.message});}
+ // Confirm PR identities even if the bounded open inventory could not be completed.
+ await Promise.all(PINNED_PRS.map(async n=>{
+  const before=prMap[n];if(!validPR(before,n))return;
+  const after=await get('/pulls/'+n,'HEAD-Readback PR #'+n);
+  if(!validPR(after,n)||after.head.sha!==before.head.sha||after.state!==before.state||after.merged!==before.merged||after.draft!==before.draft||after.merge_commit_sha!==before.merge_commit_sha){
+   prMap[n]=null;
+   sourceStatus.push({name:'PR #'+n,state:'NOT_PROVEN',reason:'PR-Identität änderte sich oder konnte nicht erneut bestätigt werden.'});
+  }
+ }));
  // Prevent a mixed-main refresh from presenting one coherent current projection.
  const after=await get('/branches/main','Main-Readback');if(after?.commit?.sha!==main)throw Error('MAIN_CHANGED_OR_READBACK_FAILED');
- return projectDashboard({mainSha:main,mainTree:tree,mainChecks:checks,catalog,socialGate,prs:prMap,prTrees,prChecks,mergeAncestry,openPRs,prInventoryComplete,sourceStatus,health,observedAt:new Date().toISOString()});
+ return projectDashboard({mainSha:main,mainTree:tree,mainChecks:checks,catalog,socialGate,prs:prMap,prTrees,prChecks,prWorkflows,requiredChecks,mergeAncestry,openPRs,prInventoryComplete,sourceStatus,health,observedAt:new Date().toISOString()});
 }
