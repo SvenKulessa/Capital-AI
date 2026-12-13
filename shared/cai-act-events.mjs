@@ -89,7 +89,7 @@ async function post(url, headers, body, authorize) {
     ),
   ]);
   check(addresses.length && addresses.every((x) => publicAddress(x.address)));
-  authorize();
+  await authorize();
   return new Promise((resolve, reject) => {
     const req = request(
       url,
@@ -200,7 +200,58 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     }
     return true;
   }
+  const oauthEnrollment = () => oauthBootstrap() && config('OAUTH_ADMISSION_ENABLED') === 'true' &&
+    config('OAUTH_BINDING_ENABLED') === 'true';
+  function enrollmentConfig() {
+    check(oauthEnrollment());
+    const raw = config('OAUTH_TARGET_BINDINGS_JSON');
+    check(typeof raw === 'string' && Buffer.byteLength(raw) <= 8192);
+    const grant = JSON.parse(raw);
+    check(exact(grant, ['repository','contextId','sourceSha','tenantSha256','issuedAtMs','expiresAtMs','roles']) &&
+      grant.repository === repository && grant.contextId === 'CAI-ORCH-20261213-7F42A1' &&
+      /^[0-9a-f]{40}$/.test(grant.sourceSha || '') && grant.sourceSha === env.RENDER_GIT_COMMIT &&
+      hex(grant.tenantSha256) && Number.isSafeInteger(grant.issuedAtMs) && grant.issuedAtMs <= now() &&
+      Number.isSafeInteger(grant.expiresAtMs) && grant.expiresAtMs > now() &&
+      grant.expiresAtMs > grant.issuedAtMs && grant.expiresAtMs - grant.issuedAtMs <= 3600000 && exact(grant.roles, ['A','B']));
+    for (const role of ['A','B']) check(exact(grant.roles[role], ['identitySha256','targetSha256','callbackSha256','secretSha256']) &&
+      hex(grant.roles[role].identitySha256) && hex(grant.roles[role].targetSha256) &&
+      ((grant.roles[role].callbackSha256 === null && grant.roles[role].secretSha256 === null) ||
+       (hex(grant.roles[role].callbackSha256) && hex(grant.roles[role].secretSha256))));
+    for (const field of ['identitySha256','targetSha256','callbackSha256','secretSha256'])
+      if (grant.roles.A[field] !== null && grant.roles.B[field] !== null)
+        check(grant.roles.A[field] !== grant.roles.B[field]);
+    check(hex(config('SEAL_KEY_HEX')));
+    return grant;
+  }
+  function enrollmentActor(admission) {
+    const proof = admission.verifiedIdentity;
+    check(proof && hex(proof.sha256) && Number.isSafeInteger(proof.expiresAtMs) && proof.expiresAtMs > now());
+    const grant = enrollmentConfig();
+    const role = ['A','B'].find(r => same(proof.sha256, grant.roles[r].identitySha256));
+    check(role);
+    const actor = identity(role);
+    return {...actor, expires:Math.min(actor.expires, proof.expiresAtMs)};
+  }
+  function ensureStore() {
+    if (db) return;
+    let candidate;
+    try {
+      candidate = open();
+      candidate.prepare('SELECT principal,generation,sealed FROM cai_sub LIMIT 0').all();
+      candidate.prepare('SELECT id,claimed,ack FROM cai_task LIMIT 0').all();
+      db = candidate;
+    } catch (error) { candidate?.close(); throw error; }
+  }
   function identity(role) {
+    if (oauthEnrollment()) {
+      const grant = enrollmentConfig();
+      check(['A','B'].includes(role));
+      // Pins are operator configuration, never a request-supplied role grant.
+      const scope = sha(JSON.stringify([repository,grant.contextId,grant.sourceSha,grant.tenantSha256,
+        ...['A','B'].map(r => ['identitySha256','targetSha256','callbackSha256','secretSha256'].map(k => grant.roles[r][k])),
+        grant.expiresAtMs]));
+      return {role,scope,expires:grant.expiresAtMs,principal:sha(scope+role),key:Buffer.from(config('SEAL_KEY_HEX'),'hex')};
+    }
     const a = config('A_SHA256'),
       b = config('B_SHA256'),
       tenant = config('TENANT_SHA256');
@@ -268,6 +319,12 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     );
     const { url, secret } = p.delivery;
     callback(url);
+    if (oauthEnrollment()) {
+      // Do not infer the chat URL from a webhook URL or its OAuth redirect.
+      const approved = enrollmentConfig().roles[actor.role];
+      check(hex(approved.callbackSha256) && same(sha(url), approved.callbackSha256));
+      if (!remove) check(hex(approved.secretSha256) && same(sha(secret), approved.secretSha256));
+    }
     const id = sha(JSON.stringify([actor.principal, url, p.name, repository]));
     if (remove) {
       run('DELETE FROM cai_sub WHERE id=? AND principal=?', id, actor.principal);
@@ -290,15 +347,18 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
         const challenge = randomBytes(32).toString('hex');
         try {
           const response = JSON.parse(
-            await deliver(id, delivery, { type: 'verification', challenge }, () =>
-              check(identity(actor.role).principal === actor.principal && now() < expires),
-            ),
+            await deliver(id, delivery, { type: 'verification', challenge }, async () => {
+              check(identity(actor.role).principal === actor.principal && now() < expires);
+              await actor.recheck?.();
+              check(identity(actor.role).principal === actor.principal && now() < expires);
+            }),
           );
           check(typeof response.challenge === 'string' && same(challenge, response.challenge));
         } catch {
           throw Object.assign(Error('CallbackEndpointError'), { callback: true });
         }
       }
+      await actor.recheck?.();
       check(expires > now() && identity(actor.role).principal === actor.principal);
       const sealed = seal(actor.key, id, delivery);
       // Compare-and-swap prevents a late refresh from reviving a removed subscription.
@@ -485,7 +545,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       }
       if (req.headers.origin) return respond(403);
       if (req.headers['content-type']?.split(';')[0] !== 'application/json') return respond(415);
-      // This separate OAuth lane cannot enter legacy actors, openStore or rpc().
+      // OAuth enrollment can reuse subscription RPCs only; legacy task tools stay unreachable.
       let admission;
       try { admission = await admitOAuth(req.headers.authorization); } catch { /* deny */ }
       if (admission?.authenticated !== true || admission.authorityGranted !== false || admission.transportAllowed !== false) {
@@ -512,11 +572,66 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
           const version = msg.params?.protocolVersion;
           result = { protocolVersion: ['2025-03-26','2025-06-18','2025-11-25'].includes(version) ? version : '2025-03-26',
             serverInfo: { name: 'capital-intelligence-mcp', version: '1.0.0' }, capabilities: { tools: {} } };
+          if (oauthEnrollment()) {
+            try { enrollmentActor(admission); result.capabilities.events = {}; } catch { /* connection only */ }
+          }
         } else if (msg.method === 'ping') result = {};
         else if (msg.method === 'tools/list') result = { tools: [{ name: 'cai_act_connection_status',
           description: 'Read verified OAuth connection state. Does not grant roles, execute actions, send prompts or acknowledge delivery.',
           inputSchema: { type: 'object', properties: {}, additionalProperties: false },
           annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }] };
+        if (msg.method === 'tools/list' && oauthEnrollment()) result.tools.push({
+          name:'cai_act_binding_identity',
+          description:'Read this verified OAuth connection digest for operator enrollment. It is not a chat identity or role grant; separate A/B connection digests are required.',
+          inputSchema:{type:'object',properties:{},additionalProperties:false},
+          annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+        });
+        if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_binding_identity' && oauthEnrollment() &&
+            record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
+          const proof = admission.verifiedIdentity;
+          check(proof && hex(proof.sha256) && Number.isSafeInteger(proof.expiresAtMs) && proof.expiresAtMs > now());
+          result = {content:[{type:'text',text:JSON.stringify({...status,
+            connectionIdentitySha256:proof.sha256,expiresAt:new Date(proof.expiresAtMs).toISOString(),
+            receipt:'CONNECTION_IDENTITY_ONLY_NOT_CHAT_BINDING'})}],isError:false};
+        } else if (['events/list','events/subscribe','events/unsubscribe'].includes(msg.method) && oauthEnrollment()) {
+          let actor;
+          try {
+            actor = enrollmentActor(admission);
+            actor.recheck = async () => {
+              const fresh = await admitOAuth(req.headers.authorization);
+              check(fresh?.authenticated === true && fresh.authorityGranted === false && fresh.transportAllowed === false);
+              const current = enrollmentActor(fresh);
+              check(current.principal === actor.principal && current.expires > now());
+            };
+          } catch {
+            return respond(200,{jsonrpc:'2.0',id,error:{code:-32602,message:'Approved separate target bindings required'}});
+          }
+          if (msg.method === 'events/subscribe' && enrollmentConfig().roles[actor.role].callbackSha256 === null) {
+            // Collect only hashes from the real platform-supplied request. No
+            // receiver contact, stored reservation, secret output or authority.
+            const p = msg.params;
+            check(p.name === eventName(actor.role) && exact(p.arguments,['repository']) &&
+              p.arguments.repository === repository && p.delivery?.mode === 'webhook' && p.cursor == null);
+            callback(p.delivery.url); webhookKey(p.delivery.secret);
+            return respond(200,{jsonrpc:'2.0',id,error:{code:-32602,
+              message:'Operator callback approval required before subscription',data:{
+                roleLabel:actor.role,callbackSha256:sha(p.delivery.url),secretSha256:sha(p.delivery.secret),
+                receipt:'HASH_COLLECTION_ONLY_NOT_SUBSCRIPTION',transportAllowed:false}}});
+          }
+          if (msg.method !== 'events/list') {
+            try { ensureStore(); } catch { return respond(503,{error:'subscription_store_unavailable'}); }
+          }
+          try {
+            result = await rpc(actor,msg.method,msg.params ?? {});
+            if (msg.method === 'events/list') result.events[0].description =
+              'Receiver enrollment only. No application events or task execution are enabled.';
+          } catch (error) {
+            return respond(200,{jsonrpc:'2.0',id,error:error.callback ?
+              {code:-32015,message:'CallbackEndpointError',data:{reason:'challenge_failed'}} :
+              {code:-32602,message:'Subscription rejected'}});
+          }
+        }
+        else if (result !== undefined) { /* initialize, discovery or enrollment result */ }
         else if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_connection_status' &&
           record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
           result = { content: [{ type: 'text', text: JSON.stringify(status) }], isError: false };

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,sign} from 'node:crypto';
+import {generateKeyPairSync,sign,createHash} from 'node:crypto';
 import {createOAuthAdmission,createOAuthAdmissionFromEnvironment} from './cai-act-oauth-admission.mjs';
-import {createEventsEndpoint} from '../shared/cai-act-events.mjs';
+import {createEventsEndpoint,eventsSchema} from '../shared/cai-act-events.mjs';
 import {createServer} from 'node:http';
 const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
 const jwk={...publicKey.export({format:'jwk'}),kid:'fixture',alg:'ES256',use:'sig'};
@@ -141,4 +141,130 @@ test('real BFF constructs production OAuth readers and admits the signed fixture
   });
   assert.equal(r.status,200);assert.equal((await r.json()).result.tools[0].name,'cai_act_connection_status');
   assert.equal(f.calls.filter(c=>c.url.endsWith('/.well-known/jwks.json')||c.url.endsWith('/rpc/capital_ai_read_oauth_binding')).length,2);
+});
+
+
+// Synthetic OAuth sessions and callbacks: these tests do not attest a live chat.
+import {DatabaseSync} from 'node:sqlite';
+const digest = value => createHash('sha256').update(value).digest('hex');
+const secondSession='44444444-4444-4444-8444-444444444444';
+const identityDigest = session => digest(JSON.stringify([claims.iss,clientId,userId,session]));
+test('verified connection tuple proof is frozen and excluded from public serialization',async()=>{
+  const a=await make()(token());
+  assert.equal(a.verifiedIdentity.sha256,identityDigest(sessionId));
+  assert.equal(a.verifiedIdentity.expiresAtMs,claims.exp*1000);
+  assert.ok(Object.isFrozen(a.verifiedIdentity));
+  assert.deepEqual(Object.keys(a),['authenticated','authorityGranted','transportAllowed']);
+  assert.ok(!JSON.stringify(a).includes(userId));
+  assert.ok(!(await make()(token({aud:'authenticated'}))).verifiedIdentity);
+});
+async function enrollmentFixture(t) {
+  const env={...runtimeEnv,CAI_ACT_ENABLED:'false',CAI_ACT_OAUTH_BINDING_ENABLED:'true',
+    CAI_ACT_SEAL_KEY_HEX:'9'.repeat(64),CAI_ACT_CALLBACK_HOST:'callbacks.example.org',RENDER_GIT_COMMIT:'1'.repeat(40)};
+  const manifest={repository:'SvenKulessa/Capital-AI',contextId:'CAI-ORCH-20261213-7F42A1',
+    sourceSha:'1'.repeat(40),tenantSha256:'8'.repeat(64),issuedAtMs:time*1000,expiresAtMs:(time+60)*1000,
+    roles:{A:{identitySha256:identityDigest(sessionId),targetSha256:digest('synthetic-target-A'),callbackSha256:digest('https://callbacks.example.org/A'),secretSha256:digest('whsec_'+Buffer.alloc(32,1).toString('base64'))},
+           B:{identitySha256:identityDigest(secondSession),targetSha256:digest('synthetic-target-B'),callbackSha256:digest('https://callbacks.example.org/B'),secretSha256:digest('whsec_'+Buffer.alloc(32,2).toString('base64'))}}};
+  const save=()=>{env.CAI_ACT_OAUTH_TARGET_BINDINGS_JSON=JSON.stringify(manifest);};save();
+  let clock=time*1000, challenges=0, applications=0, opened=0, revoked=false, onChallenge=()=>{};
+  const db=new DatabaseSync(':memory:');db.exec(eventsSchema);
+  const admit=make({now:()=>clock,readBinding:async x=>({...binding,sessionId:x.sessionId,consentActive:!revoked})});
+  const endpoint=createEventsEndpoint(env,{admitOAuth:admit,now:()=>clock,open:()=>{opened++;return db;},
+    send:async(_url,_headers,body)=>{const event=JSON.parse(body);if(!event.challenge){applications++;throw Error('no task delivery');}
+      challenges++;await onChallenge();return {status:200,body:JSON.stringify({challenge:event.challenge})};}});
+  const server=createServer(endpoint.handle);await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  t.after(()=>new Promise(r=>server.close(()=>{endpoint.close();r();})));
+  const request=async(role,method,params={})=>{
+    const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/cai-act/mcp',{
+      method:'POST',headers:{'content-type':'application/json',Authorization:token({session_id:role==='B'?secondSession:sessionId})},
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+    return {status:response.status,body:await response.json()};
+  };
+  const params=role=>({name:role==='A'?'cai.result':'cai.task',arguments:{repository:'SvenKulessa/Capital-AI'},
+    delivery:{mode:'webhook',url:'https://callbacks.example.org/'+role,secret:'whsec_'+Buffer.alloc(32,role==='A'?1:2).toString('base64')}});
+  return {env,manifest,save,request,params,db,counts:()=>({challenges,applications,opened}),advance:ms=>{clock+=ms;},revoke:()=>{revoked=true;},afterChallenge:fn=>{onChallenge=fn;}};
+}
+test('OAuth enrollment reuses the existing subscription store and never exposes task tools',async t=>{
+  const f=await enrollmentFixture(t);
+  assert.deepEqual((await f.request('A','initialize')).body.result.capabilities,{tools:{},events:{}});
+  const tools=(await f.request('A','tools/list')).body.result.tools;
+  assert.deepEqual(tools.map(x=>x.name),['cai_act_connection_status','cai_act_binding_identity']);
+  assert.ok(tools.every(x=>x.annotations.readOnlyHint));
+  for(const role of ['A','B']){
+    const identity=JSON.parse((await f.request(role,'tools/call',{name:'cai_act_binding_identity',arguments:{}})).body.result.content[0].text);
+    assert.equal(identity.connectionIdentitySha256,identityDigest(role==='B'?secondSession:sessionId));
+    assert.equal(identity.authorityGranted,false);assert.equal(identity.transportAllowed,false);assert.equal(identity.targetChatBinding,'NOT_PROVEN');
+    const result=await f.request(role,'events/subscribe',f.params(role));assert.ok(result.body.result?.id);
+    assert.equal(Date.parse(result.body.result.refreshBefore),(time+60)*1000);
+  }
+  assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,2);
+  const sealed=f.db.prepare('select sealed from cai_sub').all().map(x=>Buffer.from(x.sealed).toString()).join('');
+  assert.ok(!sealed.includes('whsec_')&&!sealed.includes('https:'));
+  for(const name of ['offer','claim','ack','status']) assert.equal((await f.request('A','tools/call',{name,arguments:{}})).body.error.code,-32601);
+  assert.equal(f.counts().applications,0);assert.equal(f.counts().challenges,2);
+});
+test('OAuth enrollment fails closed for duplicate identities, targets, callbacks, wrong project and expired grants',async t=>{
+  const f=await enrollmentFixture(t);const original=JSON.stringify(f.manifest);
+  for(const field of ['identitySha256','targetSha256','callbackSha256','secretSha256']){
+    f.manifest.roles.B[field]=f.manifest.roles.A[field];f.save();
+    assert.equal((await f.request('A','events/list')).body.error.code,-32602);
+    Object.assign(f.manifest,JSON.parse(original));
+  }
+  for(const delta of [{repository:'other/repo'},{contextId:'another-project'},
+    {expiresAtMs:time*1000},{expiresAtMs:(time+3601)*1000},{issuedAtMs:(time+1)*1000},{sourceSha:'2'.repeat(40)},{tenantSha256:'0'.repeat(64)}]){
+    Object.assign(f.manifest,delta);f.save();assert.equal((await f.request('A','events/list')).body.error.code,-32602);
+    Object.assign(f.manifest,JSON.parse(original));
+  }
+  assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
+});
+test('OAuth role substitution, callback replacement and repository injection never contact a receiver',async t=>{
+  const f=await enrollmentFixture(t);
+  for(const change of [p=>{p.name='cai.task';},p=>{p.delivery.url='https://callbacks.example.org/B';},
+    p=>{p.arguments.repository='attacker/repo';},p=>{p.arguments.role='B';},p=>{p.delivery.url='https://127.0.0.1/A';}]){
+    const p=f.params('A');change(p);assert.ok((await f.request('A','events/subscribe',p)).body.error);
+  }
+  assert.equal(f.counts().challenges,0);assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+});
+test('OAuth registration refresh and unsubscribe are scoped; configuration rotation and token expiry revoke access',async t=>{
+  const f=await enrollmentFixture(t);const first=(await f.request('A','events/subscribe',f.params('A'))).body.result;
+  assert.equal((await f.request('A','events/subscribe',f.params('A'))).body.result.id,first.id);
+  const remove=f.params('A');delete remove.delivery.secret;
+  assert.ok((await f.request('B','events/unsubscribe',remove)).body.error);
+  assert.deepEqual((await f.request('A','events/unsubscribe',remove)).body.result,{});
+  assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+  f.manifest.roles.A.identitySha256=digest('other session');f.save();
+  assert.ok((await f.request('A','events/list')).body.error);
+  f.advance(60000);assert.equal((await f.request('A','events/list')).status,401);
+});
+test('OAuth enrollment feature off or absent approved manifest preserves connection-only mode',async t=>{
+  for(const flag of ['false','true']){
+    const f=await enrollmentFixture(t);f.env.CAI_ACT_OAUTH_BINDING_ENABLED=flag;delete f.env.CAI_ACT_OAUTH_TARGET_BINDINGS_JSON;
+    assert.deepEqual((await f.request('A','initialize')).body.result.capabilities,{tools:{}});
+    assert.ok((await f.request('A','events/subscribe',f.params('A'))).body.error);
+    assert.equal(f.counts().opened,0);assert.equal(f.counts().challenges,0);
+  }
+});
+
+test('OAuth pending callback collects only hashes without opening storage or contacting a receiver',async t=>{
+  const f=await enrollmentFixture(t);f.manifest.roles.A.callbackSha256=null;f.manifest.roles.A.secretSha256=null;f.save();
+  const r=await f.request('A','events/subscribe',f.params('A'));
+  assert.equal(r.body.error.data.callbackSha256,digest(f.params('A').delivery.url));
+  assert.equal(r.body.error.data.secretSha256,digest(f.params('A').delivery.secret));
+  assert.equal(r.body.error.data.receipt,'HASH_COLLECTION_ONLY_NOT_SUBSCRIPTION');
+  assert.equal(r.body.error.data.transportAllowed,false);
+  assert.ok(!JSON.stringify(r.body).includes('whsec_')&&!JSON.stringify(r.body).includes('https:'));
+  assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
+});
+test('OAuth unapproved signing secret cannot refresh or replace a stored callback',async t=>{
+  const f=await enrollmentFixture(t);assert.ok((await f.request('A','events/subscribe',f.params('A'))).body.result);
+  const p=f.params('A');p.delivery.secret=f.params('B').delivery.secret;
+  assert.ok((await f.request('A','events/subscribe',p)).body.error);
+  assert.equal(f.counts().challenges,1);
+});
+
+test('OAuth consent revoked during callback verification cannot commit an active receiver',async t=>{
+  const f=await enrollmentFixture(t);f.afterChallenge(()=>f.revoke());
+  assert.ok((await f.request('A','events/subscribe',f.params('A'))).body.error);
+  assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+  assert.equal(f.counts().applications,0);
 });

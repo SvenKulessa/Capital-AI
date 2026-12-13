@@ -1,5 +1,5 @@
-// Isolated authentication candidate. No production reader or transport is enabled.
-import { createPublicKey, verify } from 'node:crypto';
+// Server-side OAuth connection authentication. Routing and host authority remain separate.
+import { createPublicKey, verify, createHash } from 'node:crypto';
 import { boundedJson } from './http-security.mjs';
 const issuer = 'https://ryzywoktpmyhwzxmstyu.supabase.co/auth/v1';
 const audience = 'https://capital-ai-uvsl.onrender.com/api/cai-act/mcp';
@@ -58,7 +58,14 @@ export function createOAuthAdmission({enabled=false,clientId,requiredScopes=[],r
         b.clientActive!==true||b.sessionActive!==true||b.consentActive!==true||
         requiredScopes.some(s=>!scopes(b.sessionScopes).has(s)||!scopes(b.consentScopes).has(s))||
         claims.exp<=Math.floor(now()/1000)) return deny();
-      return Object.freeze({authenticated:true,authorityGranted:false,transportAllowed:false});
+      // Internal pseudonymous tuple proof. Never serialize the raw claims or token.
+      // This authenticates a connection, not a chat or a workstream role.
+      const admission = {authenticated:true,authorityGranted:false,transportAllowed:false};
+      Object.defineProperty(admission, 'verifiedIdentity', {value:Object.freeze({
+        sha256:createHash('sha256').update(JSON.stringify([issuer,clientId,claims.sub,claims.session_id])).digest('hex'),
+        expiresAtMs:claims.exp*1000,
+      })});
+      return Object.freeze(admission);
     } catch { return deny(); }
   };
 }
