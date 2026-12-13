@@ -302,6 +302,18 @@ class DirectCliBoundaryTests(unittest.TestCase):
                 assessment.assert_not_called()
                 durable.assert_not_called()
 
+    def test_direct_cli_denies_deploy_observation_and_observer_before_provider(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        for extra, observer in ((["--observe-existing-deploy"], None), ([], lambda *_: None)):
+            with self.subTest(extra=extra), patch.object(sys, "argv", ["runner", "--pr", "42", "--task-id", "e11", *extra]), patch.object(reviewed, "SafeHTTP") as http, patch.object(reviewed, "assessment_from_private_file") as assessment, patch.object(reviewed, "execute_durable") as durable, redirect_stderr(StringIO()):
+                with self.assertRaises(SystemExit) as exc:
+                    reviewed.main(improvement_observer=observer)
+                self.assertEqual(exc.exception.code, 2)
+                http.assert_not_called()
+                assessment.assert_not_called()
+                durable.assert_not_called()
+
     def test_readonly_does_not_grant_mutation(self):
         from contextlib import redirect_stdout
         from io import StringIO

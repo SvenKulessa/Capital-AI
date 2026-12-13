@@ -163,21 +163,23 @@ coverage require their own actual host/permission/readback evidence.
 ## Invoking on an explicitly trusted worker
 
 The entrypoint `scripts/growth-agent/run_reviewed_pr.py` defaults to read-only.
-A merge additionally requires `--merge`, credentials from the trusted worker
-environment, and a **privately owned, mode 0600**, 15-minute-expiring JSON
-assessment file outside the repository. The assessment must bind the exact
+Direct CLI `--merge` is rejected before credentials, provider access, assessment
+or checkpoint execution. `--observe-existing-deploy` is also rejected by this CLI.
+Only the separately authenticated host may call `execute_reviewed_candidate`
+with its existing scoped transport, `TrustedHostBinding` and live
+`authority_reader`. That host path requires a **privately owned, mode 0600**,
+15-minute-expiring JSON assessment file outside the repository. The assessment must bind the exact
 PR `head_sha`, `base_sha` and PR number, with schema
 `CAPITAL_AI_TRUSTED_PR_ASSESSMENT@1` and four true review flags
 `scope_complete`, `trust_boundaries_clear`, `no_active_hold` and
 `applicable_checks_green`. The file must originate from a separately performed
 real technical review, not copied PR prose or LLM output.
 
-Example (requires authorized separate credentials and a reviewed PR):
+Read-only example (requires authorized separate credentials):
 
 ```bash
 python3 scripts/growth-agent/run_reviewed_pr.py \
-  --pr 123 --task-id platform-pr-123 \
-  --merge --observe-existing-deploy
+  --pr 123 --task-id platform-pr-123
 ```
 
 `GITHUB_TOKEN` is required; `RENDER_API_KEY` is used solely for readback.
@@ -189,10 +191,10 @@ manual deploys or automatic publication were introduced.
 the offline `test_*.py` suites on relevant PRs using the pinned Python lock.
 Existing Docker Security Gate and Domain Governance are unchanged.
 
-The trusted CLI keeps state under `/var/lib/capital-ai-agent/checkpoints/`
+The read-only CLI and separately authenticated host keep state under `/var/lib/capital-ai-agent/checkpoints/`
 with a collision-resistant filename derived from task ID, PR number, immutable
-PR head SHA and read-only/merge mode (never the raw task label) and reads the
-approval for PR 123 only
+PR head SHA and read-only/merge mode (never the raw task label) ; only the authenticated host reads the
+approval for PR 123
 from `/var/lib/capital-ai-agent/approvals/123.json`. Both directories must
 be configured owner-private by the existing trusted operator. No arbitrary
 checkpoint or approval filesystem path is accepted from CLI input.
@@ -214,7 +216,8 @@ no second provider/CLI/checkpoint stack is introduced.
 
 The existing branch retains the earlier `provider_actions.py` contract and tests for
 review and backward compatibility. The current `provider_adapters.py` and the
-owner-only `run_reviewed_pr.py` remain the **sole supported operator workflow**.
+owner-only `run_reviewed_pr.py` read-only CLI and authenticated host entrypoint remain the
+**sole supported operator workflow**.
 Do not authorize an alternative merge path or new worker from the presence of
 these files. Separate tests must confirm no conflicting provider authority.
 
@@ -426,8 +429,9 @@ actual GitHub commit identity reproduction and independent host signatures are N
 ### Persistent host composition (2026-12-02)
 
 The existing trusted host may compose `improvement_host.make_host_observer`
-and inject it into `execute_durable` or the programmatic `run_reviewed_pr.main`
-entrypoint (only its existing approved merge mode, no CLI authority flag).
+and inject it into `execute_durable` only through a separately authorized host.
+The direct `run_reviewed_pr.main` entrypoint is read-only and cannot enable
+an improvement observer or merge through a CLI flag.
 The host owns the existing private serialized SQLite connection/lock and
 independently authenticated receipt, proposal, review and App-token callbacks.
 On a pending three-completion batch, a trusted proposal is materialized by
