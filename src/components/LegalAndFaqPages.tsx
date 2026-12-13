@@ -284,6 +284,7 @@ export function LegalAndFaqPages({ route, onNavigate: navigate }: LegalAndFaqPag
               {([{ path: '/faq', label: 'FAQ · Häufige Fragen' }, { path: '/datenschutz', label: 'Datenschutz' }, { path: '/agb', label: 'AGB' }, { path: '/impressum', label: 'Impressum' }, { path: '/kontakt', label: 'Kontakt Formular' }] as const).map(item => (
                 <button key={item.path} type="button" onClick={() => navigate(item.path)} className="legal-topic-card min-h-11 rounded-xl border p-4 text-left text-sm font-semibold text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2" style={{ '--tab-accent': legalPageAccent(item.path) } as React.CSSProperties}>{item.label} →</button>
               ))}
+              <a href="/agb#widerruf" className="legal-topic-card flex min-h-11 items-center rounded-xl border p-4 text-left text-sm font-semibold text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2" style={{ '--tab-accent': legalPageAccent('/agb') } as React.CSSProperties}>Widerruf →</a>
             </div>
 
           </div>
@@ -641,11 +642,14 @@ export function LegalAndFaqPages({ route, onNavigate: navigate }: LegalAndFaqPag
               </section>
 
               <section className="space-y-3">
-                <h2 className="text-base font-bold text-white text-pink-300">§ 3 Archivierter Tarifkatalog und bestehende Vertragsverhältnisse</h2>
+                <h2 className="text-base font-bold text-white text-pink-300">§ 3 Tarife und bestehende Vertragsverhältnisse</h2>
                 <p>
-                  Der bisherige Starter-/Pro-/Enterprise-Katalog ist derzeit archiviert und wird nicht als
-                  neu bestellbares entgeltliches Angebot dargestellt. Bis zur Veröffentlichung eines neuen
-                  Angebots werden für diesen Katalog keine neuen zahlungspflichtigen Bestellungen angeboten.
+                  CAPITAL-AI bietet die Tarife Starter, Pro und Enterprise als Abonnement an. Die derzeitigen
+                  Preise betragen für Starter 7,00 € monatlich oder 75,60 € jährlich, für Pro 29,00 € monatlich
+                  oder 248,00 € jährlich und für Enterprise 109,00 € monatlich oder 1.280,00 € jährlich.
+                  Leistungsumfang, Abrechnungsperiode, Laufzeit und Verlängerung des gewählten Tarifs werden vor
+                  der zahlungspflichtigen Bestellung im Bestellprozess angezeigt; maßgeblich ist der dort
+                  ausgewiesene Gesamtpreis.
                 </p>
                 <p>
                   Für bereits bestehende entgeltliche Vertragsverhältnisse bleiben die bei Vertragsschluss
@@ -653,10 +657,6 @@ export function LegalAndFaqPages({ route, onNavigate: navigate }: LegalAndFaqPag
                   bestehender Abonnements sowie Kündigungs-, Widerrufs- und sonstige Verbraucherrechte bleiben
                   unberührt. Für die Verwaltung bestehender Verträge steht der im Impressum genannte Kontakt zur Verfügung;
                   dein Abo kannst du unter Profil → Abo verwalten im Kundenportal verwalten.
-                </p>
-                <p className="text-[11px] text-slate-500">
-                  Der frühere Preiskatalog bleibt ausschließlich als historische Vertrags- und Nachweisevidence erhalten.
-                  Ein zukünftiges Pricing-Modell wird durch diese Fassung nicht vorweggenommen.
                 </p>
               </section>
 
@@ -671,7 +671,7 @@ export function LegalAndFaqPages({ route, onNavigate: navigate }: LegalAndFaqPag
                 </p>
               </section>
 
-              <section className="space-y-2">
+              <section id="widerruf" className="space-y-2">
                 <h2 className="text-base font-bold text-white text-pink-300">§ 5 Widerruf bei Verbraucherverträgen</h2>
                 <p>
                   Verbrauchern steht bei Fernabsatzverträgen, soweit die gesetzlichen Voraussetzungen
