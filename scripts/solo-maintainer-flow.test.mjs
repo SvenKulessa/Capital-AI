@@ -166,7 +166,7 @@ test('one canonical root AGENTS.md regardless of case; public navigation is info
 
 test('TRUST orchestrator can merge directly alongside D without extending auto-merge', () => {
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
-  assert.match(merge, /TRUST-Orchestrator \(Workstream A im Projekt TRUST\) und Workstream D .* jeweils eigenständig/);
+  assert.match(merge, /TRUST-Orchestrator \(Workstream A im gemeinsamen ChatGPT-Projekt ORCHESTER\) und Workstream D .* jeweils eigenständig/);
   assert.match(merge, /A benötigt keine Freigabe durch den PR Steward/);
   assert.match(merge, /Zuordnung zu Workstream A allein genügt nicht/);
   assert.match(merge, /Nur Workstream D darf Auto-Merge unter denselben Mergebedingungen/);
