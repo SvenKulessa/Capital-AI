@@ -117,7 +117,7 @@ execution authority, enable offers/claims/ACKs or attest a real target chat.
    existing registry. Apply the server-only configuration below using the existing
    authorized operator path. It grants receiver enrollment only, never host action
    or merge authority. No manifest or private target URL is committed by this PR.
-4. A pending role has `callbackSha256:null, secretHmacSha256:null`. ChatGPT's real
+4. A pending role has `callbackSha256:null, secretScryptHex:null`. ChatGPT's real
    `events/subscribe` request returns only callback/signing-secret **digests** in
    a categorized rejection. It does not open storage, contact the receiver, create
    a subscription or return a secret. Obtain these digests from the actual target
@@ -147,8 +147,8 @@ not valid production values):
   "issuedAtMs": 0,
   "expiresAtMs": 0,
   "roles": {
-    "A": {"identitySha256":"<verified-A-connection>","targetSha256":"<sha256-of-exact-private-A-url>","callbackSha256":null,"secretHmacSha256":null},
-    "B": {"identitySha256":"<verified-B-connection>","targetSha256":"<sha256-of-exact-private-B-url>","callbackSha256":null,"secretHmacSha256":null}
+    "A": {"identitySha256":"<verified-A-connection>","targetSha256":"<sha256-of-exact-private-A-url>","callbackSha256":null,"secretScryptHex":null},
+    "B": {"identitySha256":"<verified-B-connection>","targetSha256":"<sha256-of-exact-private-B-url>","callbackSha256":null,"secretScryptHex":null}
   }
 }
 ```
@@ -156,13 +156,19 @@ not valid production values):
 Use the exact selected registry URL's UTF-8 bytes for each target digest; do not
 silently canonicalize or substitute a Share URL. Source comparison uses
 `RENDER_GIT_COMMIT` as environment identity, **not** independent attestation.
-Webhook pins use HMAC-SHA256 of the decoded webhook key with a purpose-specific
-key derived from the existing private seal key via HMAC-SHA256 and the label
-CAI-ACT/ENROLLMENT/v1/webhook-pin. The scope uses a separate derived key with
-the label CAI-ACT/ENROLLMENT/v1/scope. Never export the seal key. Legacy
-secretSha256 manifests are rejected; collect fresh pins through the existing
-pending enrollment path after independent review. Key rotation invalidates old
-pins and scope. No automatic migration or production configuration change.
+Webhook pins and enrollment scope use native scrypt (N=16384, r=8, p=1,
+32-byte output, 32 MiB maxmem) with a purpose-specific salt consisting of
+the UTF-8 label CAI-ACT/ENROLLMENT/v2/webhook-pin (or /scope), a NUL byte,
+and the existing private 32-byte seal key. The input is the decoded webhook
+key (or canonical scope material). This is a keyed verifier for machine keys,
+not a password-storage policy. Existing webhook signatures remain HMAC-SHA256.
+Never export the seal key. Legacy secretSha256 and secretHmacSha256 manifests
+are rejected; collect fresh pins through the existing pending enrollment path
+after independent review. A single-entry scope cache invalidates on key or
+material change; authorization, expiry and fresh provider checks are not cached.
+Pin derivation is bounded but synchronous; measure latency and resource use
+before production enrollment. Key rotation invalidates old pins and scope.
+No automatic migration or production configuration change.
 Digest pins are operator-approved routing configuration, not a new Authority or
 TrustedHostBinding. Any pin/target/source/expiry change changes the subscription
 scope, preventing reuse of previous bindings. Keep the prior configuration for

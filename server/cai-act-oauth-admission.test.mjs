@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,sign,createHash,createHmac} from 'node:crypto';
+import {generateKeyPairSync,sign,createHash,scryptSync} from 'node:crypto';
 import {createOAuthAdmission,createOAuthAdmissionFromEnvironment} from './cai-act-oauth-admission.mjs';
 import {createEventsEndpoint,eventsSchema} from '../shared/cai-act-events.mjs';
 import {createServer} from 'node:http';
@@ -148,8 +148,8 @@ test('real BFF constructs production OAuth readers and admits the signed fixture
 import {DatabaseSync} from 'node:sqlite';
 const digest = value => createHash('sha256').update(value).digest('hex');
 const secretPin = (secret, keyHex='9'.repeat(64)) => {
-  const key=createHmac('sha256',Buffer.from(keyHex,'hex')).update('CAI-ACT/ENROLLMENT/v1/webhook-pin').digest();
-  return createHmac('sha256',key).update(Buffer.from(secret.slice(6),'base64')).digest('hex');
+  const salt=Buffer.concat([Buffer.from('CAI-ACT/ENROLLMENT/v2/webhook-pin\0'),Buffer.from(keyHex,'hex')]);
+  return scryptSync(Buffer.from(secret.slice(6),'base64'),salt,32,{N:16384,r:8,p:1,maxmem:32*1024*1024}).toString('hex');
 };
 const secondSession='44444444-4444-4444-8444-444444444444';
 const identityDigest = session => digest(JSON.stringify([claims.iss,clientId,userId,session]));
@@ -167,8 +167,8 @@ async function enrollmentFixture(t) {
     CAI_ACT_SEAL_KEY_HEX:'9'.repeat(64),CAI_ACT_CALLBACK_HOST:'callbacks.example.org',RENDER_GIT_COMMIT:'1'.repeat(40)};
   const manifest={repository:'SvenKulessa/Capital-AI',contextId:'CAI-ORCH-20261213-7F42A1',
     sourceSha:'1'.repeat(40),tenantSha256:'8'.repeat(64),issuedAtMs:time*1000,expiresAtMs:(time+60)*1000,
-    roles:{A:{identitySha256:identityDigest(sessionId),targetSha256:digest('synthetic-target-A'),callbackSha256:digest('https://callbacks.example.org/A'),secretHmacSha256:secretPin('whsec_'+Buffer.alloc(32,1).toString('base64'))},
-           B:{identitySha256:identityDigest(secondSession),targetSha256:digest('synthetic-target-B'),callbackSha256:digest('https://callbacks.example.org/B'),secretHmacSha256:secretPin('whsec_'+Buffer.alloc(32,2).toString('base64'))}}};
+    roles:{A:{identitySha256:identityDigest(sessionId),targetSha256:digest('synthetic-target-A'),callbackSha256:digest('https://callbacks.example.org/A'),secretScryptHex:secretPin('whsec_'+Buffer.alloc(32,1).toString('base64'))},
+           B:{identitySha256:identityDigest(secondSession),targetSha256:digest('synthetic-target-B'),callbackSha256:digest('https://callbacks.example.org/B'),secretScryptHex:secretPin('whsec_'+Buffer.alloc(32,2).toString('base64'))}}};
   const save=()=>{env.CAI_ACT_OAUTH_TARGET_BINDINGS_JSON=JSON.stringify(manifest);};save();
   let clock=time*1000, challenges=0, applications=0, opened=0, revoked=false, onChallenge=()=>{};
   const db=new DatabaseSync(':memory:');db.exec(eventsSchema);
@@ -209,7 +209,7 @@ test('OAuth enrollment reuses the existing subscription store and never exposes 
 });
 test('OAuth enrollment fails closed for duplicate identities, targets, callbacks, wrong project and expired grants',async t=>{
   const f=await enrollmentFixture(t);const original=JSON.stringify(f.manifest);
-  for(const field of ['identitySha256','targetSha256','callbackSha256','secretHmacSha256']){
+  for(const field of ['identitySha256','targetSha256','callbackSha256','secretScryptHex']){
     f.manifest.roles.B[field]=f.manifest.roles.A[field];f.save();
     assert.equal((await f.request('A','events/list')).body.error.code,-32602);
     Object.assign(f.manifest,JSON.parse(original));
@@ -250,10 +250,10 @@ test('OAuth enrollment feature off or absent approved manifest preserves connect
 });
 
 test('OAuth pending callback collects only hashes without opening storage or contacting a receiver',async t=>{
-  const f=await enrollmentFixture(t);f.manifest.roles.A.callbackSha256=null;f.manifest.roles.A.secretHmacSha256=null;f.save();
+  const f=await enrollmentFixture(t);f.manifest.roles.A.callbackSha256=null;f.manifest.roles.A.secretScryptHex=null;f.save();
   const r=await f.request('A','events/subscribe',f.params('A'));
   assert.equal(r.body.error.data.callbackSha256,digest(f.params('A').delivery.url));
-  assert.equal(r.body.error.data.secretHmacSha256,secretPin(f.params('A').delivery.secret));
+  assert.equal(r.body.error.data.secretScryptHex,secretPin(f.params('A').delivery.secret));
   assert.equal(r.body.error.data.receipt,'HASH_COLLECTION_ONLY_NOT_SUBSCRIPTION');
   assert.equal(r.body.error.data.transportAllowed,false);
   assert.ok(!JSON.stringify(r.body).includes('whsec_')&&!JSON.stringify(r.body).includes('https:'));
@@ -277,14 +277,32 @@ test('OAuth enrollment denies old unkeyed pins and invalidates approved pins on 
   const f=await enrollmentFixture(t);
   const a=f.manifest.roles.A;
   a.secretSha256=digest(f.params('A').delivery.secret);
-  delete a.secretHmacSha256;f.save();
+  delete a.secretScryptHex;f.save();
   assert.ok((await f.request('A','events/subscribe',f.params('A'))).body.error);
   delete a.secretSha256;
-  a.secretHmacSha256=digest(f.params('A').delivery.secret);f.save();
+  a.secretHmacSha256='7'.repeat(64);f.save();
   assert.ok((await f.request('A','events/subscribe',f.params('A'))).body.error);
-  a.secretHmacSha256=secretPin(f.params('A').delivery.secret);f.save();
+  delete a.secretHmacSha256;
+  a.secretScryptHex=digest(f.params('A').delivery.secret);f.save();
+  assert.ok((await f.request('A','events/subscribe',f.params('A'))).body.error);
+  a.secretScryptHex=secretPin(f.params('A').delivery.secret);f.save();
   f.env.CAI_ACT_SEAL_KEY_HEX='a'.repeat(64);
   assert.ok((await f.request('A','events/subscribe',f.params('A'))).body.error);
   assert.equal(f.counts().challenges,0);
   assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+});
+
+test('OAuth enrollment scope cache never preserves a prior approval after seal-key rotation',async t=>{
+  const f=await enrollmentFixture(t);
+  const old=(await f.request('A','events/subscribe',f.params('A'))).body.result;
+  assert.ok(old?.id);
+  f.env.CAI_ACT_SEAL_KEY_HEX='a'.repeat(64);
+  assert.ok((await f.request('A','events/subscribe',f.params('A'))).body.error);
+  for(const role of ['A','B']) f.manifest.roles[role].secretScryptHex=secretPin(f.params(role).delivery.secret,f.env.CAI_ACT_SEAL_KEY_HEX);
+  f.save();
+  const next=(await f.request('A','events/subscribe',f.params('A'))).body.result;
+  assert.ok(next?.id);
+  assert.notEqual(next.id,old.id);
+  assert.equal(f.counts().challenges,2);
+  assert.equal(f.counts().applications,0);
 });

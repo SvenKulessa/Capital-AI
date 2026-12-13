@@ -2,6 +2,7 @@
 import {
   createHash,
   createHmac,
+  scryptSync,
   randomBytes,
   randomUUID,
   timingSafeEqual,
@@ -28,11 +29,11 @@ const same = (a, b) => {
   const left = Buffer.from(a), right = Buffer.from(b);
   return left.length === right.length && timingSafeEqual(left, right);
 };
-function enrollmentMac(keyHex, purpose, value) {
-  check(hex(keyHex));
-  const key = createHmac('sha256', Buffer.from(keyHex, 'hex'))
-    .update('CAI-ACT/ENROLLMENT/v1/' + purpose).digest();
-  return createHmac('sha256', key).update(value).digest('hex');
+// A keyed, domain-separated enrollment verifier; not the webhook signing primitive.
+function enrollmentVerifier(keyHex, purpose, value) {
+  check(hex(keyHex) && ['scope', 'webhook-pin'].includes(purpose));
+  const salt = Buffer.concat([Buffer.from('CAI-ACT/ENROLLMENT/v2/' + purpose + '\0'), Buffer.from(keyHex, 'hex')]);
+  return scryptSync(value, salt, 32, { N: 16384, r: 8, p: 1, maxmem: 32 * 1024 * 1024 }).toString('hex');
 }
 const record = (obj) => !!obj && typeof obj === 'object' && !Array.isArray(obj);
 const exact = (obj, keys) =>
@@ -187,6 +188,8 @@ function validateEvidence(args) {
 
 export function createEventsEndpoint(env, { open = openStore, send = post, now = Date.now, admitOAuth } = {}) {
   let db;
+  // Single-entry cache of derived scope only. Fresh manifest/expiry checks still run.
+  let enrollmentScopeCache;
   const get = (sql, ...args) => db.prepare(sql).get(...args);
   const run = (sql, ...args) => db.prepare(sql).run(...args);
   const prefix = 'CAI_ACT_';
@@ -224,11 +227,11 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       hex(grant.tenantSha256) && Number.isSafeInteger(grant.issuedAtMs) && grant.issuedAtMs <= now() &&
       Number.isSafeInteger(grant.expiresAtMs) && grant.expiresAtMs > now() &&
       grant.expiresAtMs > grant.issuedAtMs && grant.expiresAtMs - grant.issuedAtMs <= 3600000 && exact(grant.roles, ['A','B']));
-    for (const role of ['A','B']) check(exact(grant.roles[role], ['identitySha256','targetSha256','callbackSha256','secretHmacSha256']) &&
+    for (const role of ['A','B']) check(exact(grant.roles[role], ['identitySha256','targetSha256','callbackSha256','secretScryptHex']) &&
       hex(grant.roles[role].identitySha256) && hex(grant.roles[role].targetSha256) &&
-      ((grant.roles[role].callbackSha256 === null && grant.roles[role].secretHmacSha256 === null) ||
-       (hex(grant.roles[role].callbackSha256) && hex(grant.roles[role].secretHmacSha256))));
-    for (const field of ['identitySha256','targetSha256','callbackSha256','secretHmacSha256'])
+      ((grant.roles[role].callbackSha256 === null && grant.roles[role].secretScryptHex === null) ||
+       (hex(grant.roles[role].callbackSha256) && hex(grant.roles[role].secretScryptHex))));
+    for (const field of ['identitySha256','targetSha256','callbackSha256','secretScryptHex'])
       if (grant.roles.A[field] !== null && grant.roles.B[field] !== null)
         check(grant.roles.A[field] !== grant.roles.B[field]);
     check(hex(config('SEAL_KEY_HEX')));
@@ -258,9 +261,15 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       const grant = enrollmentConfig();
       check(['A','B'].includes(role));
       // Pins are operator configuration, never a request-supplied role grant.
-      const scope = enrollmentMac(config('SEAL_KEY_HEX'), 'scope', JSON.stringify([repository,grant.contextId,grant.sourceSha,grant.tenantSha256,
-        ...['A','B'].map(r => ['identitySha256','targetSha256','callbackSha256','secretHmacSha256'].map(k => grant.roles[r][k])),
-        grant.expiresAtMs]));
+      const material = JSON.stringify([repository,grant.contextId,grant.sourceSha,grant.tenantSha256,
+        ...['A','B'].map(r => ['identitySha256','targetSha256','callbackSha256','secretScryptHex'].map(k => grant.roles[r][k])),
+        grant.issuedAtMs,grant.expiresAtMs]);
+      const sealKey = config('SEAL_KEY_HEX');
+      if (!enrollmentScopeCache || enrollmentScopeCache.material !== material ||
+          !same(enrollmentScopeCache.sealKey, sealKey)) {
+        enrollmentScopeCache = { material, sealKey, scope: enrollmentVerifier(sealKey, 'scope', material) };
+      }
+      const scope = enrollmentScopeCache.scope;
       return {role,scope,expires:grant.expiresAtMs,principal:sha(scope+role),key:Buffer.from(config('SEAL_KEY_HEX'),'hex')};
     }
     const a = config('A_SHA256'),
@@ -334,7 +343,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       // Do not infer the chat URL from a webhook URL or its OAuth redirect.
       const approved = enrollmentConfig().roles[actor.role];
       check(hex(approved.callbackSha256) && same(sha(url), approved.callbackSha256));
-      if (!remove) check(hex(approved.secretHmacSha256) && same(enrollmentMac(config('SEAL_KEY_HEX'), 'webhook-pin', webhookKey(secret)), approved.secretHmacSha256));
+      if (!remove) check(hex(approved.secretScryptHex) && same(enrollmentVerifier(config('SEAL_KEY_HEX'), 'webhook-pin', webhookKey(secret)), approved.secretScryptHex));
     }
     const id = sha(JSON.stringify([actor.principal, url, p.name, repository]));
     if (remove) {
@@ -626,7 +635,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
             callback(p.delivery.url); webhookKey(p.delivery.secret);
             return respond(200,{jsonrpc:'2.0',id,error:{code:-32602,
               message:'Operator callback approval required before subscription',data:{
-                roleLabel:actor.role,callbackSha256:sha(p.delivery.url),secretHmacSha256:enrollmentMac(config('SEAL_KEY_HEX'), 'webhook-pin', webhookKey(p.delivery.secret)),
+                roleLabel:actor.role,callbackSha256:sha(p.delivery.url),secretScryptHex:enrollmentVerifier(config('SEAL_KEY_HEX'), 'webhook-pin', webhookKey(p.delivery.secret)),
                 receipt:'HASH_COLLECTION_ONLY_NOT_SUBSCRIPTION',transportAllowed:false}}});
           }
           if (msg.method !== 'events/list') {
