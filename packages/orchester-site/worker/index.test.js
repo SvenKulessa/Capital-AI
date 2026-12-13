@@ -20,3 +20,50 @@ test('API requires authentication and exact request shape',async()=>{const reque
 test('site assets parse, deny inline scripts and external calls',async()=>{const html=await worker.fetch(new Request('https://orchester.example/handoff'));assert.match(html.headers.get('content-security-policy'),/script-src 'self'/);assert.match(await html.text(),/Dein Ensemble/);const script=await(await worker.fetch(new Request('https://orchester.example/app.js'))).text();new Script(script);assert.ok(!script.includes('localStorage'));assert.match(script,/fetch\('\/api\/tool'/);});
 test('no subscriptions endpoint and no wrong-method mutation',async()=>{assert.equal((await worker.fetch(new Request('https://orchester.example/subscribe'))).status,404);assert.equal((await worker.fetch(new Request('https://orchester.example/mcp'))).status,405);const r=await(await rpc('events/subscribe')).json();assert.equal(r.error.code,-32601);});
 test('snapshot arguments cannot override source evidence',async()=>{await assert.rejects(runTool('orchester_status',{source_sha:'x'}));});
+
+const presenceRpc=async(meta={},user='synthetic-user')=>{
+ const headers=user===null?{}:{'oai-authenticated-user-id':user};
+ const response=await rpc('tools/call',{name:'orchester_status',arguments:{},_meta:meta},headers);
+ return {status:response.status,body:await response.json()};
+};
+test('HP01 subject presence returns no raw identity',async()=>{
+ const ids=['fixture-user-HP01','fixture-subject-HP01','fixture-session-HP01'];
+ const {body}=await presenceRpc({'openai/subject':ids[1],'openai/session':ids[2]},ids[0]);
+ const p=body.result._meta['cai/host-presence'];
+ assert.equal(p.present.subject,true);assert.equal(p.present.gateway_user,true);
+ assert.match(p.correlation.subject,/^[a-f0-9]{64}$/);
+ for(const id of ids)assert.ok(!JSON.stringify(body).includes(id));
+ assert.equal(p.authority_granted,false);
+});
+test('HP02 same synthetic session correlates inside one worker',async()=>{
+ const m={'openai/subject':'subject-fixture','openai/session':'session-fixture'};
+ const a=(await presenceRpc(m)).body.result._meta['cai/host-presence'];
+ const b=(await presenceRpc(m)).body.result._meta['cai/host-presence'];
+ assert.equal(a.correlation.session,b.correlation.session);
+ assert.equal(a.correlation.subject,b.correlation.subject);
+});
+test('HP03 distinct synthetic sessions differ and domains remain separate',async()=>{
+ const a=(await presenceRpc({'openai/subject':'same','openai/session':'same'})).body.result._meta['cai/host-presence'];
+ const b=(await presenceRpc({'openai/subject':'same','openai/session':'different'})).body.result._meta['cai/host-presence'];
+ assert.notEqual(a.correlation.session,b.correlation.session);
+ assert.notEqual(a.correlation.subject,a.correlation.session);
+ assert.equal(a.correlation.subject,b.correlation.subject);
+});
+test('HP04 optional organization absent or malformed stays absent',async()=>{
+ for(const value of [undefined,{},'','a,b','x'.repeat(513)]){
+ const p=(await presenceRpc({'openai/organization':value})).body.result._meta['cai/host-presence'];
+ assert.equal(p.present.organization,false);assert.equal(Object.hasOwn(p.correlation,'organization'),false);
+ }
+ const p=(await presenceRpc({'openai/organization':'org-fixture'})).body.result._meta['cai/host-presence'];
+ assert.equal(p.present.organization,true);assert.match(p.correlation.organization,/^[a-f0-9]{64}$/);
+});
+test('HP05 metadata cannot authorize or bypass existing gateway check',async()=>{
+ const m={'openai/subject':'spoof','openai/session':'spoof',role:'A',authority_granted:true};
+ assert.equal((await presenceRpc(m,null)).status,401);
+ const {body}=await presenceRpc(m);
+ const p=body.result._meta['cai/host-presence'];
+ assert.equal(p.authority_granted,false);assert.equal(p.chat_binding,'NOT_PROVEN');
+ assert.equal(p.provenance,'UNVERIFIED_INPUT');
+ assert.equal(JSON.parse(body.result.content[0].text).transport,'NOT_PROVEN');
+ assert.equal(TOOLS.length,4);
+});
