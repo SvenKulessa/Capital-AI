@@ -33,3 +33,27 @@ A/B target-chat addressing, distinct authenticated principals, atomic claims, te
 Additional budget is 0 EUR. No paid add-on, subscription, storage or secret configured. Account hosting quota and future price entitlements remain NOT_PROVEN; this implementation makes no unlimited/free hosting claim. Stop before any paid upgrade.
 
 Rollback: restore the previous saved private Site version, or unpublish this new Site; revert the isolated source PR through the normal protected-main process. No broker data to migrate and no credentials to revoke in this implementation.
+
+## CAI-EIF Integration Control Center (unpublished E01)
+
+Task `CAI-ORCHESTER-EIF-DASHBOARD-E01` extends the existing private Site in its existing source/PR scope. The homepage contains five engine evidence views, A–E/Sunny, unchanged SEC01–SEC07, SHA/PR links, last evidence timestamp, manual Refresh, live-roundtrip/ACK status and hosting unknowns. Original manual handoff and role prompts remain under `/handoff`. No plugin tool, permission, transport, subscription or activation endpoint added.
+
+### Percentage meaning
+
+`EVIDENCE_STAGE_COVERAGE@1`: verified criteria divided by the five explicitly requested evidence categories, equally counted: CODE (contract-referenced source inventory), CI (both required checks on the exact component SHA from the GitHub Actions App), MERGE (current main source inventory or candidate merge with verified ancestry), DEPLOYMENT (component-specific provider/image provenance), RUNTIME (complete engine acceptance). Unknown criteria stay in the denominator, failed evidence is not credited. This is a **proof coverage ratio**, not an estimate of engineering effort or the completeness of an entire engine. The full integration percentage is NOT_PROVEN while complete engine acceptance is unavailable. The UI states both facts. Social's existing passDefinition and BLOCKED declaration remain visible; a source snapshot cannot clear them or the seven security findings. None of the current engines is COMPLETED.
+
+The initial minimized source snapshot is a real GitHub connector read, not sample data. Its own timestamp and heads are retained. The original engine catalog's historical blob IDs are not reused as current evidence: paths are re-resolved in complete current SHA-bound trees. Open PR inventory is explicitly bounded and completeness disclosed.
+
+### Read-only Refresh
+
+`POST /api/dashboard` requires the existing Sites authenticated-user header and same-origin requests. It accepts exactly `{}`. All provider targets are server-owned constants. Server code reads the public GitHub repository through unauthenticated GET APIs and the existing public Render `/healthz`; no visitor tokens, cookies, service credentials or backup-plugin rights are copied. Source metadata is bounded, redirects rejected, requests time out, and main is read again to reject mixed-main projections. CI source ambiguity, wrong SHA/App, pagination gaps, rate limits and provider failures stay unproven. The last displayed snapshot is retained with a stale warning after a failed Refresh; Refresh does not run on a timer or automatically on load.
+
+The existing protected `/api/profile/growth-intelligence/engine-readback` is identified but is not called with Site identity. No Sites-compatible private connector eligibility endpoint is available in this session. No private connected-app access is bypassed; only public GitHub/health reads are used. Hosted visitor refresh/consent remains NOT_PROVEN until an independently authorized future publication and live check. Existing backend readback is a build-artifact projection and cannot itself prove full engine runtime acceptance.
+
+Quota remains NOT_PROVEN: Sites metadata exposes no remaining usage. The 5 GB Render mount is separately labelled configured disk capacity, not Sites quota.
+
+### Validation and publication boundary
+
+Run `node --test worker/*.test.js`, `bash scripts/build.sh` and `node scripts/validate-artifact.mjs`. Build copies only the four runtime modules, excluding preview scripts and tests. The dependency-free local preview is `npm run dev`; `/__qa/mobile` provides a same-origin 390px iframe for layout QA only and is absent from production Worker routes. Local preview deliberately has no forged Sites user identity; Refresh is denied and retains the snapshot. Real public GitHub/health reads are tested separately through the actual collector. This does not establish hosted session authorization, runtime acceptance, screen-reader certification or physical Android-device testing.
+
+Do not publish, install, enable publish-on-push or activate transport without separate Owner approval. Save the source candidate only. Rollback by reverting the isolated dashboard source commit or restoring the existing private Site version after a separately authorized publication.
