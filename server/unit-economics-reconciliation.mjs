@@ -157,7 +157,7 @@ export function createUnitEconomicsReconciliation({
         if (prior) {
           // Replay of an equivalent business object is idempotent despite
           // distinct Stripe event IDs and payload hashes.
-          if (['kind','chargeId','sourceId','grossMinor','taxMinor','feeMinor']
+          if (['kind','chargeId','sourceId','grossMinor','taxMinor','feeMinor','balanceTransactionId']
             .some(k => prior[k] !== event[k])) fail();
         } else stripeByObject.set(event.businessKey,event);
       }
