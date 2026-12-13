@@ -9,7 +9,7 @@ export const ROLES=[
  {id:'E',name:'EDDY',domain:'MARKET',description:'Analytics, BI, Datenqualität und Wirtschaftlichkeit.'},
  {id:'Sunny',name:'Executive Watchdog',domain:'ADVISORY',description:'Beobachtung und Beratung; keine automatische Disposition.'}
 ];
-export const SNAPSHOT={context_id:CONTEXT,repository:'SvenKulessa/Capital-AI',source_sha:MAIN,observed_at:'2026-12-13T10:58:00Z',source_kind:'GITHUB_READBACK_SNAPSHOT',transport:'NOT_PROVEN',target_chat_binding:'NOT_PROVEN',a_b_roundtrip:'NOT_PROVEN',activation:'HOLD',langgraph:'OFF',telemetry:'OFF',scheduler:false,additional_budget_eur:0,cost_entitlement:'NOT_PROVEN',prs:[{number:1216,head:'13aa1a146172bf0645d2210981b2ef81a08a7092',title:'CAI-ACT · MCP Apps UI',state:'OPEN_DRAFT'},{number:1229,head:'14fa875ab576b31f34635df603a1eb0feab756be',title:'A/B · MCP Events',state:'OPEN_DRAFT'},{number:1231,head:'bf876b20b0e1dccaed0c31549ce98553a1131a57',title:'Orchester · Governance',state:'OPEN'}]};
+export const SNAPSHOT={context_id:CONTEXT,repository:'SvenKulessa/Capital-AI',source_sha:MAIN,observed_on:'2026-12-13',source_kind:'GITHUB_READBACK_SNAPSHOT',transport:'NOT_PROVEN',target_chat_binding:'NOT_PROVEN',a_b_roundtrip:'NOT_PROVEN',activation:'HOLD',langgraph:'OFF',telemetry:'OFF',scheduler:false,additional_budget_eur:0,cost_entitlement:'NOT_PROVEN',prs:[{number:1216,head:'13aa1a146172bf0645d2210981b2ef81a08a7092',title:'CAI-ACT · MCP Apps UI',state:'OPEN_DRAFT'},{number:1229,head:'14fa875ab576b31f34635df603a1eb0feab756be',title:'A/B · MCP Events',state:'OPEN_DRAFT'},{number:1231,head:'bf876b20b0e1dccaed0c31549ce98553a1131a57',title:'Orchester · Governance',state:'OPEN'}]};
 const ids=['A','B'];
 const pattern=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/;
 const hex40=/^[a-f0-9]{40}$/;
