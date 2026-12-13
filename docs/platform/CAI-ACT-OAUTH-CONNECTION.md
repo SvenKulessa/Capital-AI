@@ -217,3 +217,29 @@ ChatGPT's documented mTLS client authentication is a candidate, not proven on
 the existing Render ingress. No changes to existing subscription admission,
 Scrypt verifiers, callbacks, claims or ACKs are made here. Roll back by disabling
 the probe flag. No new service, storage or scheduler.
+
+## Opt-in MCP 2.0 read-only compatibility slice
+
+OpenAI documents both legacy initialize and modern server/discover for event
+discovery. This candidate implements only the authenticated modern read-only
+subset, not modern Events enrollment or full MCP certification.
+Sources:
+- https://modelcontextprotocol.io/specification/2026-07-28/server/discover
+- https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+- https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+- https://developers.openai.com/plugins/build/mcp-events
+
+After native CI, independent review and scoped deployment approval, optionally
+set CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED=true on the existing endpoint. Default
+off; keep CAI_ACT_ENABLED=false and CAI_ACT_OAUTH_BINDING_ENABLED=false.
+The modern lane requires existing OAuth admission, per-request version and
+client capabilities, matching protocol/method/name HTTP mirrors, and returns
+complete results with server identity metadata. Header mismatches and unsupported
+versions are rejected. No modern session identifier is minted. Only discovery,
+ping, tools/list and the read-only status and separately enabled diagnostic
+probe are exposed. Modern events, subscriptions, binding identity and task
+tools remain inaccessible even if the old enrollment flag is enabled. Legacy
+initialize and legacy OAuth behavior are preserved. No new dependencies, store,
+provider settings or costs are introduced by this code. Roll back by disabling
+the new flag. Platform origin, shared-user conversation binding, actual modern
+client interoperability, subscription admission and ACK remain NOT_PROVEN.

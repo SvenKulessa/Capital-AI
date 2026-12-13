@@ -178,9 +178,9 @@ async function enrollmentFixture(t) {
       challenges++;await onChallenge();return {status:200,body:JSON.stringify({challenge:event.challenge})};}});
   const server=createServer(endpoint.handle);await new Promise(r=>server.listen(0,'127.0.0.1',r));
   t.after(()=>new Promise(r=>server.close(()=>{endpoint.close();r();})));
-  const request=async(role,method,params={})=>{
+  const request=async(role,method,params={},extraHeaders={})=>{
     const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/cai-act/mcp',{
-      method:'POST',headers:{'content-type':'application/json',Authorization:token({session_id:role==='B'?secondSession:sessionId})},
+      method:'POST',headers:{'content-type':'application/json',Authorization:token({session_id:role==='B'?secondSession:sessionId}),...extraHeaders},
       body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
     return {status:response.status,body:await response.json()};
   };
@@ -341,4 +341,60 @@ test('conversation probe is separately opt-in, diagnostic only and never grants 
   assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
   f.revoke();
   assert.equal((await f.request('A','tools/call',params('conversation-A'))).status,401);
+});
+
+test('MCP2 read-only discovery validates per-request protocol and preserves legacy OAuth',async t=>{
+  const f=await enrollmentFixture(t);
+  const version='2026-07-28', vk='io.modelcontextprotocol/protocolVersion', ck='io.modelcontextprotocol/clientCapabilities';
+  const meta={[vk]:version,[ck]:{}};
+  const headers=(method,name)=>({'mcp-protocol-version':version,'mcp-method':method,accept:'application/json, text/event-stream',...(name?{'mcp-name':name}:{})});
+  const modern=(method,p={},extra={})=>f.request('A',method,{_meta:meta,...p},{...headers(method,p.name),...extra});
+  assert.equal((await modern('server/discover')).status,400);
+  assert.deepEqual((await f.request('A','initialize')).body.result.capabilities,{tools:{},events:{}});
+  f.env.CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED='true';
+  f.env.CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED='true';
+  const discovery=await modern('server/discover');
+  assert.equal(discovery.status,200);
+  assert.equal(discovery.body.result.resultType,'complete');
+  assert.deepEqual(discovery.body.result.supportedVersions,[version]);
+  assert.deepEqual(discovery.body.result.capabilities,{tools:{}});
+  assert.equal(discovery.body.result._meta['io.modelcontextprotocol/serverInfo'].name,'capital-intelligence-mcp');
+  assert.equal((await modern('ping')).body.result.resultType,'complete');
+  const tools=await modern('tools/list');
+  assert.deepEqual(tools.body.result.tools.map(x=>x.name),['cai_act_connection_status','cai_act_conversation_probe']);
+  assert.ok(tools.body.result.tools.every(x=>x.annotations.readOnlyHint));
+  const status=await modern('tools/call',{name:'cai_act_connection_status',arguments:{}});
+  assert.equal(status.body.result.resultType,'complete');
+  assert.equal(JSON.parse(status.body.result.content[0].text).transportAllowed,false);
+  const encoded='=?base64?'+Buffer.from('cai_act_connection_status').toString('base64')+'?=';
+  assert.equal((await modern('tools/call',{name:'cai_act_connection_status'},{'mcp-name':encoded})).status,200);
+  const probe=await modern('tools/call',{name:'cai_act_conversation_probe',_meta:{...meta,'openai/session':'synthetic-A','openai/subject':'synthetic-owner'}});
+  const observation=JSON.parse(probe.body.result.content[0].text);
+  assert.equal(observation.observationStatus,'UNTRUSTED_METADATA_OBSERVED');
+  assert.equal(observation.metadataAuthenticity,'NOT_PROVEN');
+  assert.equal(observation.authorityGranted,false);
+  assert.equal(observation.transportAllowed,false);
+  assert.equal((await modern('server/discover',{_meta:{[vk]:version}})).body.error.code,-32602);
+  assert.equal((await f.request('A','server/discover',{_meta:meta},{'mcp-method':'server/discover'})).body.error.code,-32020);
+  assert.equal((await modern('server/discover',{}, {'mcp-protocol-version':'2025-11-25'})).body.error.code,-32020);
+  assert.equal((await modern('server/discover',{}, {'mcp-method':'tools/list'})).body.error.code,-32020);
+  const unknown=await modern('server/discover',{_meta:{...meta,[vk]:'2099-01-01'}},{'mcp-protocol-version':'2099-01-01'});
+  assert.equal(unknown.status,400);assert.equal(unknown.body.error.code,-32022);
+  assert.deepEqual(unknown.body.error.data.supported,[version]);
+  assert.equal((await modern('tools/call',{name:'cai_act_connection_status'},{'mcp-name':'cai_act_conversation_probe'})).body.error.code,-32020);
+  assert.equal((await f.request('A','tools/call',{_meta:meta,name:'cai_act_connection_status'},headers('tools/call'))).body.error.code,-32020);
+  assert.equal((await modern('tools/call',{name:'cai_act_connection_status',arguments:{role:'B'}})).body.error.code,-32602);
+  assert.equal((await modern('server/discover',{role:'B'})).body.error.code,-32602);
+  assert.equal((await modern('server/discover',{_meta:{...meta,'io.modelcontextprotocol/clientInfo':{name:7}}})).body.error.code,-32602);
+  for(const method of ['initialize','events/list','events/subscribe','events/unsubscribe']){
+    const blocked=await modern(method);
+    assert.equal(blocked.status,404);assert.equal(blocked.body.error.code,-32601);
+  }
+  for(const name of ['offer','claim','ack','status','cai_act_binding_identity']) {
+    assert.equal((await modern('tools/call',{name})).body.error.code,-32602);
+  }
+  assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
+  assert.deepEqual((await f.request('A','initialize')).body.result.capabilities,{tools:{},events:{}});
+  f.revoke();
+  assert.equal((await modern('server/discover')).status,401);
 });
