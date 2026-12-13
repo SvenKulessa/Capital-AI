@@ -117,7 +117,7 @@ execution authority, enable offers/claims/ACKs or attest a real target chat.
    existing registry. Apply the server-only configuration below using the existing
    authorized operator path. It grants receiver enrollment only, never host action
    or merge authority. No manifest or private target URL is committed by this PR.
-4. A pending role has `callbackSha256:null, secretSha256:null`. ChatGPT's real
+4. A pending role has `callbackSha256:null, secretHmacSha256:null`. ChatGPT's real
    `events/subscribe` request returns only callback/signing-secret **digests** in
    a categorized rejection. It does not open storage, contact the receiver, create
    a subscription or return a secret. Obtain these digests from the actual target
@@ -127,8 +127,8 @@ execution authority, enable offers/claims/ACKs or attest a real target chat.
 5. Approve both digests through the same operator configuration path. Retry from
    that actual target. The existing public-address validation, signed challenge,
    encrypted subscription store, deterministic IDs, refresh and unsubscribe are
-   reused. A and B require distinct identity, target, callback and signing-secret
-   hashes. The manifest is limited to one hour, pinned to the running Render
+   reused. A and B require distinct identity, target, callback and keyed signing-secret
+   pins. The manifest is limited to one hour, pinned to the running Render
    source SHA, and must be renewed explicitly; there is no scheduler.
 6. Existing `/var/data/cai-act-events.sqlite`, its exact two-table schema,
    private ownership/mode and recovery admission must already be verified. This
@@ -147,8 +147,8 @@ not valid production values):
   "issuedAtMs": 0,
   "expiresAtMs": 0,
   "roles": {
-    "A": {"identitySha256":"<verified-A-connection>","targetSha256":"<sha256-of-exact-private-A-url>","callbackSha256":null,"secretSha256":null},
-    "B": {"identitySha256":"<verified-B-connection>","targetSha256":"<sha256-of-exact-private-B-url>","callbackSha256":null,"secretSha256":null}
+    "A": {"identitySha256":"<verified-A-connection>","targetSha256":"<sha256-of-exact-private-A-url>","callbackSha256":null,"secretHmacSha256":null},
+    "B": {"identitySha256":"<verified-B-connection>","targetSha256":"<sha256-of-exact-private-B-url>","callbackSha256":null,"secretHmacSha256":null}
   }
 }
 ```
@@ -156,6 +156,13 @@ not valid production values):
 Use the exact selected registry URL's UTF-8 bytes for each target digest; do not
 silently canonicalize or substitute a Share URL. Source comparison uses
 `RENDER_GIT_COMMIT` as environment identity, **not** independent attestation.
+Webhook pins use HMAC-SHA256 of the decoded webhook key with a purpose-specific
+key derived from the existing private seal key via HMAC-SHA256 and the label
+CAI-ACT/ENROLLMENT/v1/webhook-pin. The scope uses a separate derived key with
+the label CAI-ACT/ENROLLMENT/v1/scope. Never export the seal key. Legacy
+secretSha256 manifests are rejected; collect fresh pins through the existing
+pending enrollment path after independent review. Key rotation invalidates old
+pins and scope. No automatic migration or production configuration change.
 Digest pins are operator-approved routing configuration, not a new Authority or
 TrustedHostBinding. Any pin/target/source/expiry change changes the subscription
 scope, preventing reuse of previous bindings. Keep the prior configuration for
