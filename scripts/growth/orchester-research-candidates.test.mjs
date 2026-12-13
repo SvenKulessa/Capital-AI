@@ -56,3 +56,13 @@ test('rejects forged promotion, private fields, or mislabeled unpinned preprints
   assert.equal(valid(resign({source_sha256_if_bytes_verified:'a'.repeat(64)})), false);
   assert.equal(valid({...sample,hypothesis:'changed after hashing'}), false);
 });
+
+test('research source pins preserve the catalogued arXiv revision and ACL DOI', () => {
+  const survey = input.candidates.find(candidate => candidate.id === 'AGENT_WORKFLOW_ARCHITECTURE');
+  assert.equal(survey.source_url, 'https://arxiv.org/abs/2612.03811v2');
+  assert.equal(survey.source_version, 'v2');
+  assert.equal(survey.publication_status, 'arxiv_preprint');
+  const selfRouting = input.candidates.find(candidate => candidate.id === 'SELF_ROUTING_RAG');
+  assert.equal(selfRouting.source_url, 'https://aclanthology.org/2026.findings-aacl.28/');
+  assert.equal(selfRouting.publication_id, 'doi:10.18653/2026.findings-aacl.28');
+});

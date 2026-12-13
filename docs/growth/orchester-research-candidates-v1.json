@@ -108,13 +108,13 @@
       "source_version": "Findings AACL 2026",
       "owner": "B",
       "hypothesis": "Selektiven Wissensabruf gegen die bestehende manuelle Quellenroute vergleichen.",
-      "limitation": "Abrufergebnis bleibt Datenquelle; keine Rechte daraus ableiten.",
+      "limitation": "Abrufergebnis bleibt Datenquelle; keine Rechte daraus ableiten. Originalnachweis: ACL Anthology 2026.findings-aacl.28, S. 524–545; DOI laut Verlagsmetadaten: 10.18653/2026.findings-aacl.28.",
       "disposition": "CANDIDATE",
       "retraction_status": "NOT_PROVEN",
       "license_status": "NO_EXTERNAL_ARTIFACT_REUSE",
       "source_sha256_if_bytes_verified": null,
       "independent_reviewer": null,
-      "content_sha256": "b0fe65f1ea604b44b6ed353740215f4962cdd61c71e23d9a8ba0c5a779e3b8a8"
+      "content_sha256": "a6b97cba3e31894ffe7af71540058195c950d1356c256453fffd1dc996428534"
     },
     {
       "id": "WORKFLOW_ARENA",
@@ -140,13 +140,13 @@
       "source_version": "v2",
       "owner": "A",
       "hypothesis": "Ausführung, Koordination und Autorität in vorhandenen Komponenten getrennt bewerten.",
-      "limitation": "Survey als Orientierung, keine Aussage zur tatsächlichen Runtime.",
+      "limitation": "Preprint-Survey, keine Aussage zur tatsächlichen Runtime. arXiv-Versionshistorie: v1 vom 2026-12-02, v2 vom 2026-12-08. Der DOI identifiziert die Veröffentlichung, der arXiv-Link pinnt v2.",
       "disposition": "CANDIDATE",
       "retraction_status": "NOT_PROVEN",
       "license_status": "NO_EXTERNAL_ARTIFACT_REUSE",
       "source_sha256_if_bytes_verified": null,
       "independent_reviewer": null,
-      "content_sha256": "ddb0807f9f9ed62135f0517adb76887e4755c5b9054a7b8f921378bc5ef3413a"
+      "content_sha256": "6a9e2b59e6274ce9aaa0e282763e77c2a3cbd30c3c00d4adb569ad3ae5f86787"
     },
     {
       "id": "PROV_O",
