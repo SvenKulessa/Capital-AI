@@ -168,10 +168,20 @@ function draftLandingPage(item: GrowthContentRecommendation): string {
   return 'https://capital-ai.online/';
 }
 
-export function buildGrowthIntelligenceContentDrafts(raw: unknown) {
+export const GROWTH_INTELLIGENCE_PLAN_PATH = 'CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json';
+
+export function buildGrowthIntelligenceContentDrafts(raw: unknown, contentIds?: readonly string[]) {
+  // Validate the full snapshot before selecting a renderer's subset.
   const snapshot = validateGrowthIntelligenceContentPlan(raw);
-  return snapshot.recommendations.map((item) => {
-    const insight = snapshot.insights.find((source) => source.insight_id === item.source_insight_id);
+  const selected = contentIds === undefined ? null : new Set(contentIds);
+  const recommendations = selected === null ? snapshot.recommendations :
+    snapshot.recommendations.filter(item => selected.has(item.content_id));
+  if (selected !== null && (selected.size !== contentIds?.length || selected.size !== recommendations.length)) {
+    throw Error('GROWTH_DRAFT_SELECTION_INVALID');
+  }
+  const insights = new Map(snapshot.insights.map(source => [source.insight_id, source]));
+  return recommendations.map((item) => {
+    const insight = insights.get(item.source_insight_id);
     if (!insight) throw Error('GROWTH_INSIGHT_REFERENCE_MISSING');
     const channel = CHANNELS[item.channel];
     const canonicalUrl = draftLandingPage(item);
@@ -202,7 +212,7 @@ export function buildGrowthIntelligenceContentDrafts(raw: unknown) {
       kind: 'TEXT' as const,
       sha256: createHash('sha256').update(draftText, 'utf8').digest('hex'),
       mimeType: 'text/plain',
-      evidenceRef: 'CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json#' + item.content_id,
+      evidenceRef: GROWTH_INTELLIGENCE_PLAN_PATH + '#' + item.content_id,
       sourceSha,
     };
     const socialPackage = buildDraftContentSocialPackage({

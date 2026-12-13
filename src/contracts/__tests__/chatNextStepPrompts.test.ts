@@ -211,3 +211,91 @@ test('follow-up copying preserves machine restrictions and fails read-only on a 
   assert.match(long[0].prompt, /Eingabe gekürzt/);
   assert.ok(long.every(s => !s.prompt.includes('regulär squash-mergen')));
 });
+
+import { createWorkstreamHandoff, parseWorkstreamHandoff, generateEnterpriseBlueprint, BLUEPRINT_SOURCE_SHA, MODULE_CATALOG } from '../../../packages/eif-product/enterpriseBlueprint';
+import pinnedLifecycle from '../../../contracts/growth/ADAPTIVE_PRODUCT_LIFECYCLE@1.json' with { type: 'json' };
+const handoffFixture={sender:'D',recipient:'SUNNY',action:'AUDIT',subject:{type:'PR',number:1193},headSha:'a'.repeat(40),mainSha:'b'.repeat(40)};
+test('CAI-ACT canonical advisory handoff roundtrips without execution rights',()=>{
+  const h=createWorkstreamHandoff(handoffFixture);
+  assert.deepEqual(parseWorkstreamHandoff(JSON.stringify(h)),h);
+  assert.equal(h.authorityGranted,false); assert.equal(h.permissionExpansion,false);
+  assert.equal(h.deliveryStatus,'NOT_SENT'); assert.equal(h.senderIdentity,'DECLARED_ONLY');
+  assert.match(h.subjectUrl,/\/pull\/1193$/);
+  for(const patch of [{recipient:'D'},{recipient:'UNKNOWN'},{action:'IMPLEMENT'},{headSha:'0'.repeat(40)},{mainSha:'latest'},{subject:{type:'PR',number:0}},{authorityGranted:true},{token:'fixture'}]) assert.throws(()=>createWorkstreamHandoff({...handoffFixture,...patch}));
+});
+test('handoff merge review is request-only and restricted to D',()=>{
+  assert.equal(createWorkstreamHandoff({...handoffFixture,sender:'A',recipient:'D',action:'MERGE_REVIEW'}).authorityGranted,false);
+  assert.throws(()=>createWorkstreamHandoff({...handoffFixture,recipient:'B',action:'MERGE_REVIEW'}));
+  assert.throws(()=>createWorkstreamHandoff({...handoffFixture,sender:'A',recipient:'D',action:'MERGE_REVIEW',subject:{type:'ISSUE',number:1193}}));
+  const h=createWorkstreamHandoff(handoffFixture);
+  for(const p of [{authorityGranted:true},{deliveryStatus:'DELIVERED'},{executionStatus:'VERIFIED'},{additionalBudgetEur:1},{requestId:'forged'}]) assert.throws(()=>parseWorkstreamHandoff(JSON.stringify({...h,...p})));
+});
+test('enterprise blueprint is deterministic source snapshot, not production admission',()=>{
+  const b=generateEnterpriseBlueprint();
+  assert.deepEqual(b,generateEnterpriseBlueprint());
+  assert.equal(b.sourceSha,BLUEPRINT_SOURCE_SHA);
+  assert.equal(b.modules.length,MODULE_CATALOG.length);
+  assert.ok(b.modules.every(x=>x.runtimeStatus==='NOT_PROVEN'&&!x.commercialEligible));
+  assert.ok(b.modules.flatMap(x=>x.evidence).every(x=>x.sourceSha===BLUEPRINT_SOURCE_SHA&&/^[a-f0-9]{40}$/.test(x.blobSha)&&x.url.includes(BLUEPRINT_SOURCE_SHA)));
+  assert.deepEqual(b.lifecyclePhases,pinnedLifecycle.phases);
+  assert.equal(b.lifecyclePhases.length,7);
+  assert.equal(b.security.liveAgentTransport,'NOT_PROVEN');
+  assert.equal(b.delivery.checkoutEnabled,false);
+  const subset=generateEnterpriseBlueprint(['CAIDS']);
+  assert.deepEqual(subset.modules.map(x=>x.id),['CAI-EIF','CAIDS']);
+  assert.ok(subset.relations.every(e=>subset.modules.some(x=>x.id===e.from)&&subset.modules.some(x=>x.id===e.to)));
+  for(const invalid of [[],['UNKNOWN'],['GIE','GIE'],'GIE']) assert.throws(()=>generateEnterpriseBlueprint(invalid));
+});
+test('shared public chat does not expose the internal blueprint or workstream export',()=>{
+  const html=renderToStaticMarkup(React.createElement(ChatNextStepActions,{task:'Enterprise Architektur prüfen'}));
+  assert.doesNotMatch(html,/Workstream-Handoff und Enterprise Blueprint|Handoff-JSON kopieren|Blueprint-JSON kopieren|PINNED_GIT_TREE_SOURCE_PRESENCE/);
+  assert.match(html,/data-chat-copy-status/);
+  assert.match(html,/data-chat-json-actions/);
+});
+
+import { BlueprintGeneratorPreview, buildPublicBlueprintExample, createSyntheticBlueprintPdf } from '../../features/pricing/BlueprintGeneratorPreview';
+test('public blueprint projection contains only fixed example output fields',()=>{
+  const b=buildPublicBlueprintExample('consulting',['summary','risk'],'MANIFEST');
+  assert.deepEqual(Object.keys(b),['title','example','outputFormat','status','sections']);
+  assert.equal(b.status,'SYNTHETIC_PREVIEW_ONLY');
+  assert.equal(b.sections.length,2);
+  assert.throws(()=>buildPublicBlueprintExample('consulting',['internal' as never],'MANIFEST'));
+  assert.doesNotMatch(JSON.stringify(b),/blobSha|sourceSha|AGENTS\.md|GITHUB|SSR|orchestrat/i);
+  const html=renderToStaticMarkup(React.createElement(BlueprintGeneratorPreview));
+  assert.match(html,/Manifest-Beispiel/); assert.match(html,/PDF-Layoutvorschau/);
+  assert.doesNotMatch(html,/blobSha|sourceSha|Workstream-Handoff|AGENTS\.md/);
+});
+
+
+test('synthetic PDF uses only selected fixed example text and actual PDF bytes',async()=>{
+  const pdf=await createSyntheticBlueprintPdf('consulting',['summary','risk']);
+  const raw=pdf.output();
+  assert.match(raw,/^%PDF-/);
+  assert.match(raw,/SYNTHETISCHES BEISPIEL/);
+  assert.match(raw,/Executive Summary/);
+  assert.match(raw,/Risiko & Compliance/);
+  for (const forbidden of ['Action Items','blobSha','sourceSha','AGENTS.md','http://','https://']) assert.ok(!raw.includes(forbidden));
+  assert.equal(pdf.getNumberOfPages(),1);
+  assert.ok(Math.abs(pdf.internal.pageSize.getWidth()-210)<0.1);
+  assert.ok(Math.abs(pdf.internal.pageSize.getHeight()-297)<0.1);
+  assert.ok(raw.includes('Kundenauftrag'));
+  assert.ok(raw.includes('gegliedert'));
+  assert.ok(raw.includes('Offene Anforderungen'));
+  assert.ok(pdf.output('arraybuffer').byteLength<100000);
+});
+test('synthetic PDF rejects invalid and empty selections',async()=>{
+  for(const [example,sections] of [['unknown',['summary']],['consulting',[]],['consulting',['summary','summary']],['consulting',['internal']]] as const) {
+    await assert.rejects(()=>createSyntheticBlueprintPdf(example as never,[...sections] as never));
+  }
+});
+
+test('all fixed examples fit A4 and preserve German Latin-1 text',async()=>{
+  const pdf=await createSyntheticBlueprintPdf('operations',['summary','metrics','process','risk','actions']);
+  const raw=pdf.output();
+  assert.equal(pdf.getNumberOfPages(),1);
+  assert.ok(raw.includes('Verbesserungsprojekt'));
+  assert.ok(raw.includes('erhält'));
+  assert.ok(raw.includes('klären'));
+  assert.ok(raw.includes('Nächste Schritte'));
+  assert.ok(!raw.includes('→'));
+});

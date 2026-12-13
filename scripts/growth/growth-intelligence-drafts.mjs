@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildGrowthIntelligenceContentDrafts, xAcquisitionDraftOverview, forecastXAcquisitionBudget, buildXAcquisitionCandidate } from '../../src/contracts/growthIntelligenceContent.ts';
+import { buildGrowthIntelligenceContentDrafts, GROWTH_INTELLIGENCE_PLAN_PATH, xAcquisitionDraftOverview, forecastXAcquisitionBudget, buildXAcquisitionCandidate } from '../../src/contracts/growthIntelligenceContent.ts';
 
 import { buildProductChannelIntelligence, projectMarketplaceCatalog } from './product-channel-intelligence.mjs';
 import { buildResearchRound, buildSmartcopyPilot, projectDistributionReview } from './product-market-research.mjs';
@@ -10,8 +10,7 @@ import { buildDraftContentSocialPackage } from '../../src/contracts/contentSocia
 import { readViralJsonFile } from './viral-content-engine.mjs';
 
 
-export const GROWTH_INTELLIGENCE_PLAN_PATH =
-  'CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json';
+export { GROWTH_INTELLIGENCE_PLAN_PATH };
 const sourceUrl = new URL('../../' + GROWTH_INTELLIGENCE_PLAN_PATH, import.meta.url);
 
 /**

@@ -117,7 +117,7 @@
     "growth:image-drafts": "node --import tsx scripts/growth/growth-intelligence-image-drafts.mjs --write"
   },
   "dependencies": {
-    "@google/genai": "^3.7.0",
+    "@google/genai": "^3.8.0",
     "@nats-io/jetstream": "3.5.0",
     "@nats-io/transport-node": "3.5.0",
     "d3-scale": "4.0.3",

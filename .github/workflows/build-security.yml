@@ -156,6 +156,8 @@ jobs:
             scripts/write-runtime-identity.test.mjs \
             scripts/post-merge-followup.test.mjs \
             scripts/post-merge-correlation.test.mjs \
+            scripts/pr-queue.test.mjs \
+            scripts/pr-queue-reader.test.mjs \
             scripts/license-evidence.test.mjs \
             scripts/summarize-trivy.test.mjs \
             scripts/publish-security-summary.test.mjs \

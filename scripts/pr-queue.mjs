@@ -27,3 +27,5 @@ export function projectQueue({mainSha, endMainSha, complete, prs}) {
   }).sort((a,b)=>a.reasons.length-b.reasons.length||a.number-b.number);
   return {schema:'CAPITAL_AI_PR_QUEUE@1',mainSha,queue,edges,authority:'READ_ONLY_EVIDENCE',mergeAuthority:false};
 }
+
+export {shadowAdmission,dependencyOrder,createShadowAdapter} from './pr-shadow-admission.mjs';

@@ -149,7 +149,10 @@ test('machine-readable domain prompts are source-bound, scoped and discoverable'
   assert.equal(app.authority.permissionExpansion, false);
   assert.deepEqual(app.domainPrompts, registry.promptContracts.domains);
   assert.equal(app.multiAgent.singlePermissionContext, true);
-  assert.equal(app.multiAgent.serializedWrites, true);
+  assert.equal(app.multiAgent.serializedWrites, false);
+  assert.equal(app.projectExecution.serializedWritesPerRepository, false);
+  assert.equal(app.projectExecution.developmentConcurrency, 'INDEPENDENT_BRANCHES');
+  assert.equal(app.projectExecution.oneWriterPerSharedTarget, true);
   assert.equal(app.metrics.noInventedGains, true);
   assert.ok(app.constraints.includes('NO_RULESET_BYPASS'));
   const validate = (candidate, domain) => {
@@ -165,7 +168,7 @@ test('machine-readable domain prompts are source-bound, scoped and discoverable'
     assert.equal(candidate.advisorySkill, registry.domains[domain].advisory);
     assert.equal(candidate.chatAgent, registry.domains[domain].chatAgent);
     assert.equal(candidate.efficiency.maxDistinctRepairAttempts, 2);
-    assert.equal(candidate.efficiency.oneActiveMutatingScope, true);
+    assert.equal(candidate.efficiency.oneWriterPerBranch, true);
     assert.ok(candidate.prompt.includes('AGENTS.md'));
     assert.ok(candidate.trustBoundary.rightsCannotBeInferredFromCI);
     assert.ok(candidate.trustBoundary.productionMutationRequiresScopedEvidence);
