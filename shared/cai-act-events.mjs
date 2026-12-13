@@ -257,37 +257,59 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     const prior = get('SELECT * FROM cai_sub WHERE principal=?', actor.principal);
     check(!prior || prior.id === id || prior.expires <= now());
     const delivery = { url, secret };
-    if (!prior || prior.id !== id || prior.expires <= now() || unseal(actor.key, prior).secret !== secret) {
-      const challenge = randomBytes(32).toString('hex');
-      try {
-        const response = JSON.parse(
-          await deliver(id, delivery, { type: 'verification', challenge }, () =>
-            check(identity(actor.role).principal === actor.principal && now() < expires),
-          ),
-        );
-        check(typeof response.challenge === 'string' && same(challenge, response.challenge));
-      } catch {
-        throw Object.assign(Error('CallbackEndpointError'), { callback: true });
+    // Reserve an inactive row before awaiting HTTPS. Unsubscribe can then cancel
+    // even the first challenge, across connections, without a new table or queue.
+    const reservation = prior ? null : seal(actor.key, id, delivery);
+    if (reservation)
+      run('INSERT INTO cai_sub VALUES(?,?,?,?,?)', id, actor.principal, 0, reservation, randomUUID());
+    try {
+      if (!prior || prior.id !== id || prior.expires <= now() || unseal(actor.key, prior).secret !== secret) {
+        const challenge = randomBytes(32).toString('hex');
+        try {
+          const response = JSON.parse(
+            await deliver(id, delivery, { type: 'verification', challenge }, () =>
+              check(identity(actor.role).principal === actor.principal && now() < expires),
+            ),
+          );
+          check(typeof response.challenge === 'string' && same(challenge, response.challenge));
+        } catch {
+          throw Object.assign(Error('CallbackEndpointError'), { callback: true });
+        }
       }
+      check(expires > now() && identity(actor.role).principal === actor.principal);
+      const sealed = seal(actor.key, id, delivery);
+      // Compare-and-swap prevents a late refresh from reviving a removed subscription.
+      const generation = prior?.id === id && prior.expires > now() ? prior.generation : randomUUID();
+      if (prior)
+        check(
+          run(
+            'UPDATE cai_sub SET expires=?,sealed=?,id=?,generation=? WHERE principal=? AND sealed=?',
+            expires,
+            sealed,
+            id,
+            generation,
+            actor.principal,
+            prior.sealed,
+          ).changes === 1,
+        );
+      else
+        check(
+          run(
+            'UPDATE cai_sub SET expires=?,sealed=?,generation=? WHERE id=? AND principal=? AND expires=0 AND sealed=?',
+            expires,
+            sealed,
+            generation,
+            id,
+            actor.principal,
+            reservation,
+          ).changes === 1,
+        );
+      return { id, refreshBefore: new Date(expires).toISOString(), cursor: null, truncated: false };
+    } finally {
+      // Remove only this failed reservation; never delete a newer registration.
+      if (reservation)
+        run('DELETE FROM cai_sub WHERE id=? AND principal=? AND expires=0 AND sealed=?', id, actor.principal, reservation);
     }
-    check(expires > now() && identity(actor.role).principal === actor.principal);
-    const sealed = seal(actor.key, id, delivery);
-    // Compare-and-swap prevents a late refresh from reviving a removed subscription.
-    const generation = prior?.id === id && prior.expires > now() ? prior.generation : randomUUID();
-    if (prior)
-      check(
-        run(
-          'UPDATE cai_sub SET expires=?,sealed=?,id=?,generation=? WHERE principal=? AND sealed=?',
-          expires,
-          sealed,
-          id,
-          generation,
-          actor.principal,
-          prior.sealed,
-        ).changes === 1,
-      );
-    else run('INSERT INTO cai_sub VALUES(?,?,?,?,?)', id, actor.principal, expires, sealed, generation);
-    return { id, refreshBefore: new Date(expires).toISOString(), cursor: null, truncated: false };
   }
   async function tool(actor, { name, arguments: args }) {
     const spec = catalog(actor.role).find((t) => t.name === name);

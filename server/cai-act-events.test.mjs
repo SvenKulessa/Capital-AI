@@ -64,8 +64,10 @@ async function fixture(t, setup = true) {
         .digest('base64');
       assert.equal(headers['webhook-signature'], 'v1,' + expected);
       assert.match(headers['X-MCP-Subscription-Id'], /^[0-9a-f]{64}$/);
-      if (event.challenge)
+      if (event.challenge) {
+        await state.challenge?.(role);
         return { status: 200, body: JSON.stringify({ challenge: state.bad ? 'wrong' : event.challenge }) };
+      }
       assert.equal(event.eventId, headers['webhook-id']);
       state.events.push({ role, event });
       return { status: state.fail ? 503 : 204 };
@@ -133,6 +135,74 @@ scenario('T03 unsubscribe idempotent and invalidates previous task', async (f) =
   for (let i = 0; i < 2; i++) assert.deepEqual((await f.rpc('B', 'events/unsubscribe', p)).result, {});
   await f.subscribe('B');
   rejected(await f.call('B', 'claim', claim));
+});
+for (const existing of [false, true])
+  scenario(`SEC05 unsubscribe cancels pending ${existing ? 'expired' : 'first'} subscription`, async (f) => {
+    if (existing) {
+      await f.subscribe('B');
+      f.advance(3600001);
+    }
+    let release, started;
+    const waiting = new Promise((resolve) => {
+      release = resolve;
+    });
+    const entered = new Promise((resolve) => {
+      started = resolve;
+    });
+    f.challenge = async () => {
+      started();
+      await waiting;
+    };
+    const pending = f.subscribe('B');
+    await entered;
+    if (!existing) assert.equal(f.db.prepare('SELECT expires FROM cai_sub').get().expires, 0);
+    try {
+      const other = await f.connect();
+      const p = f.params('B');
+      delete p.delivery.secret;
+      assert.deepEqual((await other.rpc('B', 'events/unsubscribe', p)).result, {});
+    } finally {
+      release();
+    }
+    rejected(await pending);
+    assert.equal(f.db.prepare('SELECT count(*) n FROM cai_sub').get().n, 0);
+    f.challenge = undefined;
+    assert.ok((await f.subscribe('B')).result);
+  });
+scenario('SEC05 a late first challenge cannot replace a fresh subscription', async (f) => {
+  let release, started;
+  const waiting = new Promise((resolve) => {
+      release = resolve;
+    });
+  const entered = new Promise((resolve) => {
+      started = resolve;
+    });
+  f.challenge = async () => {
+      started();
+      await waiting;
+    };
+  const pending = f.subscribe('B');
+  await entered;
+  let fresh;
+  try {
+    const p = f.params('B');
+    delete p.delivery.secret;
+    await f.rpc('B', 'events/unsubscribe', p);
+    f.challenge = undefined;
+    assert.ok((await f.subscribe('B')).result);
+    fresh = f.db.prepare('SELECT * FROM cai_sub').get();
+  } finally {
+      release();
+    }
+  rejected(await pending);
+  assert.deepEqual(f.db.prepare('SELECT * FROM cai_sub').get(), fresh);
+});
+scenario('SEC05 failed first challenge leaves no pending reservation', async (f) => {
+  f.bad = true;
+  rejected(await f.subscribe('B'));
+  assert.equal(f.db.prepare('SELECT count(*) n FROM cai_sub').get().n, 0);
+  f.bad = false;
+  assert.ok((await f.subscribe('B')).result);
 });
 scenario('T04 unrecognized bearer and browser origin denied', async (f) => {
   assert.equal((await f.rpc('X', 'ping')).status, 401);
