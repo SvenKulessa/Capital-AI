@@ -188,3 +188,32 @@ Rollback this optional slice by disabling `CAI_ACT_OAUTH_BINDING_ENABLED`; defau
 connection-only authentication remains. Do not delete the existing database or
 rotate unrelated secrets. No provider settings, flags, production data or
 subscriptions are changed by the PR itself.
+
+## Conversation correlation probe (shared OAuth account)
+
+The owner reports A–E and Sunny use the same OAuth identity. Separate OAuth
+connections are not a proven way to distinguish those chats. The documented
+MCP tool-call metadata `openai/subject` and `openai/session` can be observed
+for correlation only:
+https://developers.openai.com/plugins/reference
+
+After independent review, deployment and scoped operator approval, optionally
+set `CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED=true`. Leave
+`CAI_ACT_OAUTH_BINDING_ENABLED=false` and `CAI_ACT_ENABLED=false`.
+The probe is off by default and requires the existing OAuth admission path.
+It returns a SHA-256 correlation digest of bounded metadata and the verified
+connection digest; it never returns raw metadata, reads the store, contacts a
+callback or grants a role. No manifest or seal key is needed for this probe.
+Missing or malformed metadata returns NOT_PROVEN. Supplied metadata remains
+untrusted even when a digest is present. Different digests are observations,
+not proof of distinct authenticated conversations. No raw metadata or private
+target URL should be committed or logged.
+
+Invoke `cai_act_conversation_probe` with empty arguments in each actual target.
+Compare observations across repeated calls and targets in the private registry.
+Do not infer chat or tenant authority from the result. Prove trusted platform
+origin and exact target binding independently before changing enrollment rules.
+ChatGPT's documented mTLS client authentication is a candidate, not proven on
+the existing Render ingress. No changes to existing subscription admission,
+Scrypt verifiers, callbacks, claims or ACKs are made here. Roll back by disabling
+the probe flag. No new service, storage or scheduler.

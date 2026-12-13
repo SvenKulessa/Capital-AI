@@ -306,3 +306,39 @@ test('OAuth enrollment scope cache never preserves a prior approval after seal-k
   assert.equal(f.counts().challenges,2);
   assert.equal(f.counts().applications,0);
 });
+
+test('conversation probe is separately opt-in, diagnostic only and never grants enrollment',async t=>{
+  const f=await enrollmentFixture(t);
+  f.env.CAI_ACT_OAUTH_BINDING_ENABLED='false';
+  delete f.env.CAI_ACT_OAUTH_TARGET_BINDINGS_JSON;
+  const name='cai_act_conversation_probe';
+  const params=(session,subject='synthetic-subject')=>({name,arguments:{},_meta:{'openai/session':session,'openai/subject':subject}});
+  const read=async p=>JSON.parse((await f.request('A','tools/call',p)).body.result.content[0].text);
+  assert.deepEqual((await f.request('A','tools/list')).body.result.tools.map(x=>x.name),['cai_act_connection_status']);
+  assert.equal((await f.request('A','tools/call',params('conversation-A'))).body.error.code,-32601);
+  f.env.CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED='true';
+  assert.deepEqual((await f.request('A','initialize')).body.result.capabilities,{tools:{}});
+  assert.deepEqual((await f.request('A','tools/list')).body.result.tools.map(x=>x.name),['cai_act_connection_status',name]);
+  const a=await read(params('conversation-A')),b=await read(params('conversation-B'));
+  assert.equal(a.connectionIdentitySha256,b.connectionIdentitySha256);
+  assert.notEqual(a.conversationObservationSha256,b.conversationObservationSha256);
+  assert.equal(a.conversationObservationSha256,(await read(params('conversation-A'))).conversationObservationSha256);
+  assert.notEqual(a.conversationObservationSha256,(await read(params('conversation-A','other-subject'))).conversationObservationSha256);
+  for(const x of [a,b,await read(params('forged-conversation'))]){
+    assert.equal(x.observationStatus,'UNTRUSTED_METADATA_OBSERVED');
+    assert.equal(x.metadataAuthenticity,'NOT_PROVEN');
+    assert.equal(x.targetChatBinding,'NOT_PROVEN');
+    assert.equal(x.authorityGranted,false);assert.equal(x.transportAllowed,false);
+    assert.doesNotMatch(JSON.stringify(x),/synthetic-subject|conversation-A|conversation-B|forged-conversation/);
+  }
+  for(const p of [{name,arguments:{}},params(''),params('x'.repeat(513)),params('bad\nvalue'),params(12),params('x',null)]){
+    const x=await read(p);
+    assert.equal(x.observationStatus,'NOT_PROVEN');assert.equal(x.conversationObservationSha256,null);
+  }
+  assert.ok((await f.request('A','tools/call',{name,arguments:{role:'B'}})).body.error);
+  assert.ok((await f.request('A','events/subscribe',{...f.params('A'),_meta:params('conversation-A')._meta})).body.error);
+  for(const name of ['offer','claim','ack','status']) assert.equal((await f.request('A','tools/call',{name,arguments:{}})).body.error.code,-32601);
+  assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
+  f.revoke();
+  assert.equal((await f.request('A','tools/call',params('conversation-A'))).status,401);
+});

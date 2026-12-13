@@ -216,6 +216,32 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
   }
   const oauthEnrollment = () => oauthBootstrap() && config('OAUTH_ADMISSION_ENABLED') === 'true' &&
     config('OAUTH_BINDING_ENABLED') === 'true';
+  // A diagnostic only: MCP metadata is request data, not a trusted chat or role claim.
+  const conversationProbe = () => oauthBootstrap() &&
+    config('OAUTH_ADMISSION_ENABLED') === 'true' &&
+    config('OAUTH_CONVERSATION_PROBE_ENABLED') === 'true';
+  function observeConversation(params, admission) {
+    const proof = admission.verifiedIdentity;
+    check(proof && hex(proof.sha256) && Number.isSafeInteger(proof.expiresAtMs) && proof.expiresAtMs > now());
+    const meta = params._meta;
+    const valid = value => typeof value === 'string' && value.length > 0 &&
+      value.length <= 512 && value.trim() === value && value.isWellFormed() &&
+      !/[\u0000-\u001f\u007f-\u009f]/.test(value);
+    const subject = record(meta) && Object.hasOwn(meta, 'openai/subject') ? meta['openai/subject'] : null;
+    const session = record(meta) && Object.hasOwn(meta, 'openai/session') ? meta['openai/session'] : null;
+    const observed = valid(subject) && valid(session);
+    return {
+      observationStatus: observed ? 'UNTRUSTED_METADATA_OBSERVED' : 'NOT_PROVEN',
+      connectionIdentitySha256: proof.sha256,
+      conversationObservationSha256: observed ?
+        sha(JSON.stringify(['CAI-ACT/CONVERSATION-OBSERVATION/v1', proof.sha256, subject, session])) : null,
+      metadataAuthenticity: 'NOT_PROVEN',
+      targetChatBinding: 'NOT_PROVEN',
+      authorityGranted: false,
+      transportAllowed: false,
+      receipt: 'DIAGNOSTIC_ONLY_NOT_CHAT_BINDING'
+    };
+  }
   function enrollmentConfig() {
     check(oauthEnrollment());
     const raw = config('OAUTH_TARGET_BINDINGS_JSON');
@@ -606,7 +632,16 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
           inputSchema:{type:'object',properties:{},additionalProperties:false},
           annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
         });
-        if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_binding_identity' && oauthEnrollment() &&
+        if (msg.method === 'tools/list' && conversationProbe()) result.tools.push({
+          name:'cai_act_conversation_probe',
+          description:'Read an untrusted conversation correlation digest. No chat identity, role, subscription or transport is granted.',
+          inputSchema:{type:'object',properties:{},additionalProperties:false},
+          annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+        });
+        if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_conversation_probe' && conversationProbe() &&
+            record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
+          result = {content:[{type:'text',text:JSON.stringify(observeConversation(msg.params, admission))}],isError:false};
+        } else if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_binding_identity' && oauthEnrollment() &&
             record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
           const proof = admission.verifiedIdentity;
           check(proof && hex(proof.sha256) && Number.isSafeInteger(proof.expiresAtMs) && proof.expiresAtMs > now());
