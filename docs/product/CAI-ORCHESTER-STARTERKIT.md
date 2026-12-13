@@ -78,11 +78,14 @@ Solo hypothesis EUR 39, one named user. Team hypothesis EUR 99, up to five named
 
 FAQ: Missing project feature? Use six separate chats. Hash mismatch? Recompute exact UTF-8 payload without newline and do not accept until matched. Lost conversation? Resume from verified checkpoint. Missing provider feature? Continue manually. Unclear rights? Stop that effect and ask the actual owner. No checkout or payment proof? Do not issue an entitlement.
 
-## 7. Buyer installation and release checklist
+## 7. Offline buyer selfcheck
+Download this handbook and the sibling [starterkit-selfcheck.py](starterkit-selfcheck.py) from the same verified release revision. Inspect the script before running it. With Git and Python 3 available, run `python3 starterkit-selfcheck.py` in the folder containing the downloaded script. No package installation, network access, chat credentials or repository checkout is needed. The script creates and removes its own temporary synthetic Git repository and ledger. Expected JSON: `scope=LOCAL_SYNTHETIC_EXERCISE`, `passed=14`, `total=14`; exit 0 means all local assertions passed, 1 means an assertion failed, 2 means prerequisites or execution were blocked. The result explicitly reports chat delivery and buyer chat setup as NOT_PROVEN. It does not accept customer envelopes, authenticate roles, send receipts or authorize actions. If the check fails, stop and inspect the failing test name or missing prerequisite; do not bypass checks. Actual manual chat setup, receipt and recovery must be exercised separately.
+
+## 8. Buyer installation and release checklist
 - [ ] Six roles created and common prompt plus role suffix copied.
 - [ ] Local sample repo initialized; actual SHA and digest calculated.
 - [ ] Positive manual handoff and return receipt observed.
-- [ ] All five negative cases rejected; no production writes.
+- [ ] Offline selfcheck executed with 14/14 local assertions; documented manual negative cases separately exercised; no production writes.
 - [ ] Recovery in a new chat exercised using verified checkpoint.
 - [ ] Buyer can operate without PR1216, plugin or A2A.
 - [ ] Owner-approved license/support terms and seller disclosures supplied.
