@@ -17,3 +17,19 @@ test('OAuth admission defaults off and rejects missing trusted dependencies',asy
 test('OAuth admission denies forged signatures and untrusted JOSE headers',async()=>{const other=generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey;for(const t of [token({}, {},other),token({}, {alg:'none'}),token({}, {jku:'https://attacker.example'}),token({}, {crit:['x']}), 'Bearer invalid'])assert.deepEqual(await make()(t),denied);});
 test('OAuth admission denies wrong issuer audience client subject session role time and scope',async()=>{for(const c of [{iss:'https://attacker.example'},{aud:'authenticated'},{aud:[claims.aud]},{client_id:userId},{sub:'invalid'},{session_id:'invalid'},{role:'service_role'},{exp:time},{iat:time+1},{nbf:time+1},{exp:time+7200},{scope:'email'}])assert.deepEqual(await make()(token(c)),denied);});
 test('OAuth admission denies revoked or mismatched bindings and provider failures',async()=>{for(const b of [{clientActive:false},{sessionActive:false},{consentActive:false},{sessionId:userId},{userId:clientId},{clientId:sessionId},{sessionScopes:'email'},{consentScopes:'email'}])assert.deepEqual(await make({readBinding:async()=>({...binding,...b})})(token()),denied);for(const opts of [{readKey:async()=>null},{readBinding:async()=>null},{readBinding:async()=>{throw Error('offline')}},{readKey:async()=>{throw Error('offline')}}])assert.deepEqual(await make(opts)(token()),denied);});
+
+test('OAuth admission bounds both readers and aborts timed out calls',async()=>{
+  for(const name of ['readKey','readBinding']){
+    let signal;
+    const reader=({signal:s})=>{signal=s;return new Promise(()=>{});};
+    assert.deepEqual(await make({readerTimeoutMs:20,[name]:reader})(token()),denied);
+    assert.equal(signal.aborted,true);
+  }
+});
+test('OAuth admission rejects invalid timeout configuration and late reader resolution',async()=>{
+  for(const readerTimeoutMs of [0,-1,5001,NaN,Infinity,'20'])assert.deepEqual(await make({readerTimeoutMs})(token()),denied);
+  let resolve;
+  const result=await make({readerTimeoutMs:20,readBinding:()=>new Promise(r=>{resolve=r;})})(token());
+  resolve(binding);
+  assert.deepEqual(result,denied);
+});
