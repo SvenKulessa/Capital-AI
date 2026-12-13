@@ -174,7 +174,7 @@ function validateEvidence(args) {
   );
 }
 
-export function createEventsEndpoint(env, { open = openStore, send = post, now = Date.now } = {}) {
+export function createEventsEndpoint(env, { open = openStore, send = post, now = Date.now, admitOAuth } = {}) {
   let db;
   const get = (sql, ...args) => db.prepare(sql).get(...args);
   const run = (sql, ...args) => db.prepare(sql).run(...args);
@@ -473,10 +473,58 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(value === undefined ? undefined : JSON.stringify(value));
     };
-    if (oauthBootstrap()) {
+    if (oauthBootstrap() || config('OAUTH_ADMISSION_ENABLED') === 'true') {
       if (req.url !== '/api/cai-act/mcp') return respond(404);
       res.setHeader('WWW-Authenticate', `Bearer resource_metadata="https://capital-ai-uvsl.onrender.com${oauthMetadataPath}"`);
-      return respond(401, { error: 'oauth_transport_not_configured' });
+      if (config('OAUTH_ADMISSION_ENABLED') !== 'true' || typeof admitOAuth !== 'function') {
+        return respond(401, { error: 'oauth_transport_not_configured' });
+      }
+      if (req.method !== 'POST') {
+        res.setHeader('Allow', 'POST');
+        return respond(405);
+      }
+      if (req.headers.origin) return respond(403);
+      if (req.headers['content-type']?.split(';')[0] !== 'application/json') return respond(415);
+      // This separate OAuth lane cannot enter legacy actors, openStore or rpc().
+      let admission;
+      try { admission = await admitOAuth(req.headers.authorization); } catch { /* deny */ }
+      if (admission?.authenticated !== true || admission.authorityGranted !== false || admission.transportAllowed !== false) {
+        return respond(401, { error: 'invalid_token' });
+      }
+      let id = null;
+      try {
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > 32768) return respond(413);
+          chunks.push(chunk);
+        }
+        const msg = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+        check(msg?.jsonrpc === '2.0' && typeof msg.method === 'string' && record(msg.params ?? {}));
+        if (msg.method === 'notifications/initialized' && msg.id === undefined) return respond(202);
+        check(typeof msg.id === 'string' || Number.isSafeInteger(msg.id));
+        id = msg.id;
+        const status = { authenticated: true, authorityGranted: false, transportAllowed: false,
+          targetChatBinding: 'NOT_PROVEN', receipt: 'CONNECTION_CHECK_ONLY' };
+        let result;
+        if (msg.method === 'initialize') {
+          const version = msg.params?.protocolVersion;
+          result = { protocolVersion: ['2025-03-26','2025-06-18','2025-11-25'].includes(version) ? version : '2025-03-26',
+            serverInfo: { name: 'capital-intelligence-mcp', version: '1.0.0' }, capabilities: { tools: {} } };
+        } else if (msg.method === 'ping') result = {};
+        else if (msg.method === 'tools/list') result = { tools: [{ name: 'cai_act_connection_status',
+          description: 'Read verified OAuth connection state. Does not grant roles, execute actions, send prompts or acknowledge delivery.',
+          inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+          annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }] };
+        else if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_connection_status' &&
+          record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
+          result = { content: [{ type: 'text', text: JSON.stringify(status) }], isError: false };
+        } else return respond(200, { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not available in OAuth connection mode' } });
+        return respond(200, { jsonrpc: '2.0', id, result });
+      } catch {
+        return respond(200, { jsonrpc: '2.0', id, error: { code: -32602, message: 'Request rejected' } });
+      }
     }
     if (config('ENABLED') !== 'true') return respond(404);
     if (req.method !== 'POST') {

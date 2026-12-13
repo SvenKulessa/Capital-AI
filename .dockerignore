@@ -599,6 +599,7 @@
 !server/cai-act-oauth-admission.test.mjs
 !scripts/oauth-client-isolation.test.mjs
 !supabase/migrations/20261113152000_oauth_client_default_deny.sql
+!supabase/migrations/20261213211500_cai_act_oauth_connection.sql
 # Rights-gated MARKET news lifecycle and isolated QA; retain main account-avatar dependencies
 !shared/news-lifecycle.mjs
 !shared/news-archive-rights.mjs
