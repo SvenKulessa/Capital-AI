@@ -1,0 +1,493 @@
+// Server-only A/B evidence pilot. No code execution, scheduler or production DDL.
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  randomUUID,
+  timingSafeEqual,
+  createCipheriv,
+  createDecipheriv,
+} from 'node:crypto';
+import { lookup } from 'node:dns/promises';
+import { request } from 'node:https';
+import { isIP } from 'node:net';
+import { lstatSync, realpathSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createRequire } from 'node:module';
+
+const repository = 'SvenKulessa/Capital-AI';
+const dbPath = '/var/data/cai-act-events.sqlite';
+const sha = (value) => createHash('sha256').update(value).digest('hex');
+const hex = (s) => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s) && !/^0+$/.test(s);
+const same = (a, b) => timingSafeEqual(Buffer.from(sha(a)), Buffer.from(sha(b)));
+const record = (obj) => !!obj && typeof obj === 'object' && !Array.isArray(obj);
+const exact = (obj, keys) =>
+  record(obj) && Object.keys(obj).length === keys.length && keys.every((k) => Object.hasOwn(obj, k));
+const check = (ok) => {
+  if (!ok) throw new Error('Rejected');
+};
+const object = (properties) => ({
+  type: 'object',
+  properties,
+  required: Object.keys(properties),
+  additionalProperties: false,
+});
+const string = { type: 'string' };
+const common = { taskId: string, contextId: string };
+const evidence = { reference: string, digest: string };
+const eventName = (role) => (role === 'A' ? 'cai.result' : 'cai.task');
+
+// Provision separately after storage/restore admission. Never executed on startup.
+export const eventsSchema = `
+CREATE TABLE cai_sub(id TEXT PRIMARY KEY, principal TEXT UNIQUE NOT NULL, expires INTEGER NOT NULL,
+  sealed BLOB NOT NULL, generation TEXT NOT NULL) STRICT;
+CREATE TABLE cai_task(id TEXT PRIMARY KEY, scope TEXT NOT NULL, context TEXT NOT NULL,
+  source TEXT NOT NULL, target TEXT NOT NULL, expires INTEGER NOT NULL, digest TEXT NOT NULL,
+  claimed INTEGER NOT NULL DEFAULT 0, result TEXT, ack TEXT UNIQUE) STRICT;`;
+
+function openStore() {
+  const stat = lstatSync(dbPath);
+  check(
+    stat.isFile() &&
+      realpathSync(dbPath) === dbPath &&
+      stat.nlink === 1 &&
+      stat.uid === process.getuid() &&
+      !(stat.mode & 0o077) &&
+      stat.size > 0,
+  );
+  const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
+  return new DatabaseSync(dbPath, { timeout: 1000, allowExtension: false });
+}
+
+// IPv4 only. Pin the validated address, leaving hostname/SNI and certificate checks intact.
+export function publicAddress(ip) {
+  if (isIP(ip) !== 4) return false;
+  const [a, b, c] = ip.split('.').map(Number);
+  return !(
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && (b === 0 || b === 168 || (b === 88 && c === 99))) ||
+    (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
+    (a === 203 && b === 0 && c === 113)
+  );
+}
+
+async function post(url, headers, body, authorize) {
+  const signal = AbortSignal.timeout(3500);
+  const addresses = await Promise.race([
+    lookup(url.hostname, { family: 4, all: true }),
+    new Promise((_, reject) =>
+      signal.addEventListener('abort', () => reject(Error('timeout')), { once: true }),
+    ),
+  ]);
+  check(addresses.length && addresses.every((x) => publicAddress(x.address)));
+  authorize();
+  return new Promise((resolve, reject) => {
+    const req = request(
+      url,
+      {
+        method: 'POST',
+        agent: false,
+        signal,
+        headers,
+        family: 4,
+        lookup: (_host, _options, done) => done(null, addresses[0].address, 4),
+      },
+      (res) => {
+        const chunks = [];
+        let size = 0;
+        res.on('error', reject);
+        res.on('data', (chunk) => {
+          size += chunk.length;
+          if (size > 4096) res.destroy(Error('oversize'));
+          else chunks.push(chunk);
+        });
+        res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString() }));
+      },
+    );
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+
+function webhookKey(value) {
+  check(typeof value === 'string' && value.startsWith('whsec_'));
+  const key = Buffer.from(value.slice(6), 'base64');
+  check(key.length >= 24 && key.length <= 64 && 'whsec_' + key.toString('base64') === value);
+  return key;
+}
+
+function seal(key, id, value) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  cipher.setAAD(Buffer.from(id));
+  const data = Buffer.concat([cipher.update(JSON.stringify(value)), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), data]);
+}
+function unseal(key, row) {
+  const bytes = Buffer.from(row.sealed);
+  const cipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
+  cipher.setAAD(Buffer.from(row.id));
+  cipher.setAuthTag(bytes.subarray(12, 28));
+  return JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)), cipher.final()]).toString());
+}
+
+function catalog(role) {
+  const actions =
+    role === 'A'
+      ? {
+          offer: [
+            { ...common, ...evidence },
+            'Offer a repository evidence reference to B for read-only review',
+          ],
+          status: [common, 'Read the authenticated result receipt for this task'],
+        }
+      : {
+          claim: [{ ...common, digest: string }, 'Claim a matching task once before review'],
+          ack: [
+            { ...common, taskDigest: string, ...evidence },
+            'Return a result reference for a claimed task',
+          ],
+        };
+  return Object.entries(actions).map(([name, [args, description]]) => ({
+    name,
+    description,
+    inputSchema: object(args),
+  }));
+}
+
+function validateEvidence(args) {
+  // Only immutable repository references, never prompt text, provider data or credentials.
+  check(
+    typeof args.reference === 'string' &&
+      /^git:[0-9a-f]{40}$/.test(args.reference) &&
+      !args.reference.startsWith('git:' + '0'.repeat(40)) &&
+      args.digest === sha(Buffer.from(args.reference, 'utf8')),
+  );
+}
+
+export function createEventsEndpoint(env, { open = openStore, send = post, now = Date.now } = {}) {
+  let db;
+  const get = (sql, ...args) => db.prepare(sql).get(...args);
+  const run = (sql, ...args) => db.prepare(sql).run(...args);
+  const prefix = 'CAI_ACT_';
+  const config = (name) => env[prefix + name];
+  function identity(role) {
+    const a = config('A_SHA256'),
+      b = config('B_SHA256'),
+      tenant = config('TENANT_SHA256');
+    const key = config('SEAL_KEY_HEX');
+    check([a, b, tenant, key].every(hex) && new Set([a, b, tenant, key]).size === 4);
+    const expires = Number(config('EXPIRES_MS'));
+    check(config('ENABLED') === 'true' && Number.isSafeInteger(expires) && expires > now());
+    const scope = sha(JSON.stringify([repository, tenant, a, b]));
+    return { role, scope, expires, principal: sha(scope + role), key: Buffer.from(key, 'hex') };
+  }
+  function callback(value) {
+    check(typeof value === 'string' && value.length <= 2048);
+    const url = new URL(value);
+    check(
+      url.protocol === 'https:' &&
+        url.hostname === config('CALLBACK_HOST') &&
+        !isIP(url.hostname) &&
+        url.hostname.includes('.') &&
+        !url.port &&
+        !url.username &&
+        !url.password &&
+        !url.hash &&
+        url.href === value,
+    );
+    return url;
+  }
+  async function deliver(id, delivery, event, authorize) {
+    const body = Buffer.from(JSON.stringify(event));
+    const time = String(Math.floor(now() / 1000));
+    const eventId = event.eventId || randomUUID();
+    const signature = createHmac('sha256', webhookKey(delivery.secret))
+      .update(eventId + '.' + time + '.')
+      .update(body)
+      .digest('base64');
+    const reply = await send(
+      callback(delivery.url),
+      {
+        'content-type': 'application/json',
+        'webhook-id': eventId,
+        'webhook-timestamp': time,
+        'webhook-signature': 'v1,' + signature,
+        'X-MCP-Subscription-Id': id,
+      },
+      body,
+      authorize,
+    );
+    if (reply.status < 200 || reply.status >= 300) {
+      throw Object.assign(Error('Webhook failed'), { retry: reply.status >= 500 || reply.status === 429 });
+    }
+    return reply.body;
+  }
+  function active(role) {
+    const actor = identity(role);
+    const row = get('SELECT * FROM cai_sub WHERE principal=? AND expires>?', actor.principal, now());
+    check(row);
+    return { ...row, delivery: unseal(actor.key, row) };
+  }
+  async function subscription(actor, p, remove) {
+    check(
+      p.name === eventName(actor.role) &&
+        exact(p.arguments, ['repository']) &&
+        p.arguments.repository === repository &&
+        p.delivery?.mode === 'webhook' &&
+        p.cursor == null,
+    );
+    const { url, secret } = p.delivery;
+    callback(url);
+    const id = sha(JSON.stringify([actor.principal, url, p.name, repository]));
+    if (remove) {
+      run('DELETE FROM cai_sub WHERE id=? AND principal=?', id, actor.principal);
+      return {};
+    }
+    webhookKey(secret);
+    const ttl = p.ttlMs ?? 3600000;
+    check(Number.isSafeInteger(ttl) && ttl > 0);
+    const expires = Math.min(now() + Math.min(ttl, 3600000), actor.expires);
+    const prior = get('SELECT * FROM cai_sub WHERE principal=?', actor.principal);
+    check(!prior || prior.id === id || prior.expires <= now());
+    const delivery = { url, secret };
+    if (!prior || prior.id !== id || prior.expires <= now() || unseal(actor.key, prior).secret !== secret) {
+      const challenge = randomBytes(32).toString('hex');
+      try {
+        const response = JSON.parse(
+          await deliver(id, delivery, { type: 'verification', challenge }, () =>
+            check(identity(actor.role).principal === actor.principal && now() < expires),
+          ),
+        );
+        check(typeof response.challenge === 'string' && same(challenge, response.challenge));
+      } catch {
+        throw Object.assign(Error('CallbackEndpointError'), { callback: true });
+      }
+    }
+    check(expires > now() && identity(actor.role).principal === actor.principal);
+    const sealed = seal(actor.key, id, delivery);
+    // Compare-and-swap prevents a late refresh from reviving a removed subscription.
+    const generation = prior?.id === id && prior.expires > now() ? prior.generation : randomUUID();
+    if (prior)
+      check(
+        run(
+          'UPDATE cai_sub SET expires=?,sealed=?,id=?,generation=? WHERE principal=? AND sealed=?',
+          expires,
+          sealed,
+          id,
+          generation,
+          actor.principal,
+          prior.sealed,
+        ).changes === 1,
+      );
+    else run('INSERT INTO cai_sub VALUES(?,?,?,?,?)', id, actor.principal, expires, sealed, generation);
+    return { id, refreshBefore: new Date(expires).toISOString(), cursor: null, truncated: false };
+  }
+  async function tool(actor, { name, arguments: args }) {
+    const spec = catalog(actor.role).find((t) => t.name === name);
+    check(spec && exact(args, spec.inputSchema.required));
+    const { taskId, contextId, digest, reference } = args;
+    check([taskId, contextId].every((v) => typeof v === 'string' && /^[A-Za-z0-9_-]{8,96}$/.test(v)));
+    const a = active('A'),
+      b = active('B');
+    check(a.delivery.url !== b.delivery.url && !same(a.delivery.secret, b.delivery.secret));
+    const scope = actor.scope;
+    const source = a.generation,
+      target = b.generation;
+    const binding = [taskId, scope, contextId, source, target, now()];
+    const where = 'id=? AND scope=? AND context=? AND source=? AND target=? AND expires>?';
+    const result = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value) }] });
+    if (name === 'status') {
+      const row = get('SELECT claimed,result,ack,digest FROM cai_task WHERE ' + where, ...binding);
+      check(row);
+      return result({ ...row, resultDigest: row.result && sha(row.result) });
+    }
+    if (name === 'claim') {
+      check(
+        hex(digest) &&
+          run(
+            'UPDATE cai_task SET claimed=1 WHERE ' + where + ' AND claimed=0 AND digest=?',
+            ...binding,
+            digest,
+          ).changes === 1,
+      );
+      return result({ taskId, contextId, digest, claimed: true });
+    }
+    validateEvidence(args);
+    const data = { repository, taskId, contextId, reference, digest };
+    const ack = name === 'ack';
+    const eventId = randomUUID();
+    let expires;
+    if (ack) {
+      check(hex(args.taskDigest));
+      data.taskDigest = args.taskDigest;
+      const row = get(
+        'UPDATE cai_task SET result=?,ack=? WHERE ' +
+          where +
+          ' AND claimed=1 AND result IS NULL AND digest=? RETURNING expires',
+        reference,
+        eventId,
+        ...binding,
+        args.taskDigest,
+      );
+      check(row);
+      expires = row.expires;
+    } else {
+      expires = Math.min(now() + 300000, a.expires, b.expires, actor.expires);
+      run(
+        'INSERT INTO cai_task(id,scope,context,source,target,expires,digest) VALUES(?,?,?,?,?,?,?)',
+        taskId,
+        scope,
+        contextId,
+        source,
+        target,
+        expires,
+        digest,
+      );
+    }
+    // Commit first. An ambiguous delivery cannot authorize a second claim or result.
+    const dest = ack ? a : b;
+    const event = {
+      eventId,
+      name: eventName(ack ? 'A' : 'B'),
+      timestamp: new Date(now()).toISOString(),
+      data: { ...data, expiresAt: new Date(expires).toISOString() },
+    };
+    const authorize = () => {
+      const currentA = active('A'),
+        currentB = active('B');
+      check(
+        now() < expires &&
+          currentA.generation === source &&
+          currentB.generation === target &&
+          same(dest.delivery.secret, (ack ? currentA : currentB).delivery.secret),
+      );
+    };
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        authorize();
+        await deliver(dest.id, dest.delivery, event, authorize);
+        return result({ eventId, accepted: true, webhook: 'accepted' });
+      } catch (error) {
+        if (!error.retry || attempt === 2) break;
+        await delay(100 * 2 ** attempt);
+      }
+    }
+    return result({ eventId, accepted: true, webhook: 'unconfirmed' });
+  }
+
+  async function rpc(actor, method, p) {
+    switch (method) {
+      case 'initialize':
+        return {
+          protocolVersion: '2025-11-25',
+          serverInfo: { name: 'cai-act-evidence', version: '1.0.0' },
+          capabilities: { events: {}, tools: {} },
+        };
+      case 'ping':
+        return {};
+      case 'tools/list':
+        return { tools: catalog(actor.role) };
+      case 'events/list':
+        return {
+          events: [
+            {
+              name: eventName(actor.role),
+              description: actor.role === 'A' ? 'Review receipt from B' : 'Evidence reference from A',
+              delivery: ['webhook'],
+              inputSchema: object({ repository: { type: 'string', enum: [repository] } }),
+              payloadSchema: object({
+                repository: string,
+                ...common,
+                ...evidence,
+                expiresAt: string,
+                ...(actor.role === 'A' ? { taskDigest: string } : {}),
+              }),
+            },
+          ],
+        };
+      case 'events/subscribe':
+        return subscription(actor, p, false);
+      case 'events/unsubscribe':
+        return subscription(actor, p, true);
+      case 'tools/call':
+        return tool(actor, p);
+      default:
+        throw Object.assign(Error('Unknown method'), { unknown: true });
+    }
+  }
+
+  async function handle(req, res) {
+    const respond = (status, value) => {
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(value === undefined ? undefined : JSON.stringify(value));
+    };
+    if (config('ENABLED') !== 'true') return respond(404);
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'POST');
+      return respond(405);
+    }
+    if (req.headers.origin || req.url !== '/api/cai-act/mcp') return respond(403);
+    if (req.headers['content-type']?.split(';')[0] !== 'application/json') return respond(415);
+    const token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '')?.[1];
+    if (!token || !hex(token)) return respond(401);
+    const tokenHash = sha(token);
+    const role = ['A', 'B'].find((r) => same(tokenHash, config(r + '_SHA256') || ''));
+    if (!role) return respond(401);
+    let id = null;
+    try {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 32768) return respond(413);
+        chunks.push(chunk);
+      }
+      const msg = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+      check(msg?.jsonrpc === '2.0' && typeof msg.method === 'string' && record(msg.params ?? {}));
+      const actor = identity(role);
+      check(same(tokenHash, config(role + '_SHA256')));
+      if (msg.method === 'notifications/initialized' && msg.id === undefined) return respond(202);
+      check(typeof msg.id === 'string' || Number.isSafeInteger(msg.id));
+      id = msg.id;
+      if (!db) {
+        let candidate;
+        try {
+          candidate = open();
+        } catch {
+          return respond(503);
+        }
+        try {
+          candidate.prepare('SELECT principal,generation,sealed FROM cai_sub LIMIT 0').all();
+          candidate.prepare('SELECT id,claimed,ack FROM cai_task LIMIT 0').all();
+          db = candidate;
+        } catch {
+          candidate.close();
+          return respond(503);
+        }
+      }
+      const result = await rpc(actor, msg.method, msg.params ?? {});
+      return respond(200, { jsonrpc: '2.0', id, result });
+    } catch (error) {
+      const failure = error.callback
+        ? { code: -32015, message: 'CallbackEndpointError', data: { reason: 'challenge_failed' } }
+        : error.unknown
+          ? { code: -32601, message: 'Method not found' }
+          : { code: -32602, message: 'Request rejected' };
+      return respond(200, { jsonrpc: '2.0', id, error: failure });
+    }
+  }
+  return {
+    handle,
+    close: () => {
+      db?.close();
+      db = undefined;
+    },
+  };
+}

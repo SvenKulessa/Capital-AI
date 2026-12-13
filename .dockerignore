@@ -150,6 +150,7 @@
 !server/cads-observability.mjs
 !server/scorer-proxy.mjs
 !shared/
+!shared/cai-act-events.mjs
 !shared/solo2-config.mjs
 !shared/domain-advisory-routing.mjs
 !shared/solo2-commercial-policy.mjs
