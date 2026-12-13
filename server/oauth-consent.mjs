@@ -8,11 +8,11 @@ function escapeHtml(value) {
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
-function response(res, status, html) {
+function response(res, status, html, referrerPolicy = 'no-referrer') {
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
-    'Referrer-Policy': 'no-referrer',
+    'Referrer-Policy': referrerPolicy,
     'X-Robots-Tag': 'noindex, nofollow',
   });
   res.end(html);
@@ -218,7 +218,9 @@ export function createOAuthConsent({ env = process.env, auth, fetchImpl = fetch 
           return true;
         }
         if (req.method === 'GET') {
-          response(res, 200, displayConsent(details, id));
+          // A no-referrer document can serialize a native form POST Origin as null.
+          // Send only the origin, never the authorization_id or path; keep exact CSRF checks.
+          response(res, 200, displayConsent(details, id), 'strict-origin');
           return true;
         }
         const action = form.get('decision');
