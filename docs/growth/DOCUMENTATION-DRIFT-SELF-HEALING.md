@@ -1,6 +1,6 @@
 # Documentation Drift Self-Healing — DOC-SH-01
 
-Primary Domain: **GROWTH**. Technical authority: **PLATFORM**. Security/compliance authority: **TRUST**.
+Primary Domain: **GROWTH**. Security/compliance authority: **TRUST**.
 
 Implementation base for DOC-SH-01 before merge: `c1a720a32a054c16944e6c582086a509be137fc4`.
 
