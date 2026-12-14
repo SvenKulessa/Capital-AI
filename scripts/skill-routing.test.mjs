@@ -775,15 +775,45 @@ test('repository routing uses canonical folders and separates development from m
     assert.equal(route.branchPattern, `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`);
     assert.equal(route.pullRequestPrefix, `[CAPITAL-AI-${domain}]`);
     assert.equal(route.developmentWorkstream, workstream);
-    assert.equal(route.mergeWorkstream, 'D');
-    assert.equal(route.developmentConcurrency, 'INDEPENDENT_BRANCHES');
-    assert.equal(route.sharedTargets, 'COORDINATE_AND_VERIFY_HEAD');
+    assert.equal(route.mergeWorkstream, 'ANY_AUTHORIZED_OWNER_ACCOUNT_CHAT');
+    assert.equal(route.developmentConcurrency, 'SINGLE_REPOSITORY_WRITER');
+    assert.equal(route.maxConcurrentWriters, 1);
+    assert.equal(route.sharedTargets, 'EXCLUSIVE_REPOSITORY_WRITER_AND_VERIFY_HEAD');
     assert.equal(route.permissionExpansion, false);
   }
   const bad = readJson('../.agents/skills/registry.json');
   bad.promptContracts.domains.TRUST = 'CAPITAL-AI-MARKET/domain.prompt.json';
   assert.throws(() => selectSkillPlan('TRUST prüfen', {domain:'TRUST', registry:bad}), /invalid repository development route/);
 });
+
+// EDDY evidence-only route and offline ACK correlation (synthetic fixtures).
+import { evaluateEddyAcknowledgement } from './a2a-workstream-policy.mjs';
+function eddyAckCases(check) {
+  const x = {repository:'SvenKulessa/Capital-AI',from:'A',to:'E',senderSession:'a'.repeat(32),recipientSession:'b'.repeat(32),tenantDigest:'c'.repeat(64),taskId:'d'.repeat(32),traceId:'e'.repeat(32),payloadDigest:'f'.repeat(64),protocolVersion:'1.0',operation:'EVIDENCE_READ'};
+  const host = {...x,expiresAtMs:2000,revoked:false,replayState:'UNSEEN',taskOwnerSession:x.senderSession};
+  const delivery = {...host,replayState:'DELIVERED',contextId:'1'.repeat(32),messageId:'2'.repeat(32),deliveredAtMs:800};
+  const ack = {...x,from:'E',to:'A',senderSession:x.recipientSession,recipientSession:x.senderSession,operation:'EVIDENCE_ACK',contextId:delivery.contextId,messageId:delivery.messageId,ackId:'3'.repeat(32),issuedAtMs:900,channel:'A2A'};
+  const bound = {...ack,expiresAtMs:1900,revoked:false,replayState:'UNSEEN'};
+  const e = (m=x,d=delivery,a=ack,b=bound,n=1000)=>evaluateEddyAcknowledgement(m,d,a,b,n);
+  const noEffects = r=>!r.authorityGranted&&!r.dispatchAllowed&&!r.transportVerified&&!r.persistentReplayVerified&&!r.ackVerified;
+  check('E01 A-D evidence-only inbound to E never grants dispatch',()=>['A','B','C','D'].every(from=>{const m={...x,from};const v=evaluateWorkstreamHandoff(m,{...host,...m},1000);return v.status==='POLICY_MATCH_ONLY'&&noEffects(v);}));
+  check('E02 E task, cancel, merge and outgoing handoff denied',()=>['TASK_OFFER','TASK_CANCEL','MERGE','EVIDENCE_ACK'].every(operation=>{const m={...x,operation};return evaluateWorkstreamHandoff(m,{...host,...m},1000).status==='DENIED';})&&evaluateWorkstreamHandoff({...x,from:'E',to:'A'},{...host,from:'E',to:'A'},1000).status==='DENIED');
+  check('E03 matching ACK is offline policy only, never authenticated receipt',()=>e().status==='ACK_POLICY_MATCH_ONLY'&&e().reason==='HOST_AUTHENTICATION_NOT_PROVEN'&&noEffects(e()));
+  check('E04 original delivery must be separately bound',()=>e(x,null).reason==='DELIVERY_BINDING_REQUIRED'&&e(x,{...delivery,replayState:'UNSEEN'}).reason==='REPLAY_OR_UNKNOWN');
+  check('E05 independent ACK binding required',()=>e(x,delivery,ack,null).reason==='ACK_BINDING_REQUIRED');
+  check('E06 manual channel and task completion cannot masquerade as ACK',()=>['MANUAL','GITHUB','CHAT_COPY'].every(channel=>e(x,delivery,{...ack,channel},{...bound,channel}).reason==='ACK_CHANNEL_OR_OPERATION')&&e(x,delivery,{...ack,operation:'TASK_COMPLETE'},{...bound,operation:'TASK_COMPLETE'}).reason==='ACK_CHANNEL_OR_OPERATION');
+  check('E07 reverse role and session binding cannot be substituted even with matching ACK host record',()=>['from','to','senderSession','recipientSession'].every(k=>{const value=k==='from'?'B':k==='to'?'C':'9'.repeat(32);return e(x,delivery,{...ack,[k]:value},{...bound,[k]:value}).reason==='ACK_BINDING_MISMATCH';}));
+  check('E08 tenant task trace payload context message version and repository are bound to original',()=>['tenantDigest','taskId','traceId','payloadDigest','contextId','messageId','protocolVersion','repository'].every(k=>{const value=k==='repository'?'other/repo':k==='protocolVersion'?'2.0':'9'.repeat(ack[k].length);return e(x,delivery,{...ack,[k]:value},{...bound,[k]:value}).reason==='ACK_BINDING_MISMATCH';}));
+  check('E09 ACK ID and time independently matched',()=>e(x,delivery,{...ack,ackId:'9'.repeat(32)}).reason==='ACK_BINDING_MISMATCH'&&e(x,delivery,{...ack,issuedAtMs:901}).reason==='ACK_BINDING_MISMATCH');
+  check('E10 ACK malformed or reused message identity denied',()=>['0'.repeat(32),delivery.messageId,'invalid'].every(ackId=>e(x,delivery,{...ack,ackId},{...bound,ackId}).reason==='ACK_IDENTITY_SHAPE'));
+  check('E11 expired, revoked or excessive ACK lifetime denied',()=>[{expiresAtMs:1000},{expiresAtMs:2001},{revoked:true}].every(p=>e(x,delivery,ack,{...bound,...p}).reason==='ACK_EXPIRED_OR_REVOKED'));
+  check('E12 ACK not before delivery or in future',()=>[799,1001,-1,900.5].every(issuedAtMs=>e(x,delivery,{...ack,issuedAtMs},{...bound,issuedAtMs}).reason==='ACK_EXPIRED_OR_REVOKED'));
+  check('E13 replay and unknown ACK state fail closed',()=>['SEEN','UNKNOWN',null].every(replayState=>e(x,delivery,ack,{...bound,replayState}).reason==='ACK_REPLAY_OR_UNKNOWN'));
+  check('E14 raw prompt and caller authentication claims rejected',()=>e(x,delivery,{...ack,rawPrompt:'fixture'}).reason==='ACK_BINDING_REQUIRED'&&e(x,delivery,ack,{...bound,authenticated:true}).reason==='ACK_BINDING_REQUIRED');
+  check('E15 accessors and hidden fields are not accepted as records',()=>{let reads=0;const a={...ack};Object.defineProperty(a,'ackId',{enumerable:true,get(){reads++;return ack.ackId;}});return e(x,delivery,a).reason==='ACK_BINDING_REQUIRED'&&reads===0&&e(x,delivery,Object.assign({...ack},{[Symbol('extra')]:true})).reason==='ACK_BINDING_REQUIRED';});
+  check('E16 foreign or revoked original and non-EDDY delivery denied',()=>e({...x,repository:'other/repo'},{...delivery,repository:'other/repo'}).reason==='ROUTE'&&e(x,{...delivery,revoked:true}).reason==='EXPIRED_OR_REVOKED'&&e({...x,to:'B'}).reason==='EDDY_EVIDENCE_ONLY');
+}
+eddyAckCases((name,fn)=>test(name,()=>assert.equal(fn(),true)));
 
 // A2A workstream trust-boundary policy (offline, no real sessions).
 import { evaluateWorkstreamHandoff } from './a2a-workstream-policy.mjs';

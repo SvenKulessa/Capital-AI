@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import '../packages/benchmark-core/orchester-role-recovery.test.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const registry = JSON.parse(read('.agents/skills/registry.json'));
@@ -149,9 +150,12 @@ test('machine-readable domain prompts are source-bound, scoped and discoverable'
   assert.equal(app.authority.permissionExpansion, false);
   assert.deepEqual(app.domainPrompts, registry.promptContracts.domains);
   assert.equal(app.multiAgent.singlePermissionContext, true);
-  assert.equal(app.multiAgent.serializedWrites, false);
-  assert.equal(app.projectExecution.serializedWritesPerRepository, false);
-  assert.equal(app.projectExecution.developmentConcurrency, 'INDEPENDENT_BRANCHES');
+  assert.equal(app.multiAgent.serializedWrites, true);
+  assert.equal(app.projectExecution.serializedWritesPerRepository, true);
+  assert.equal(app.projectExecution.developmentConcurrency, 'SINGLE_REPOSITORY_WRITER');
+  assert.equal(app.projectExecution.maxConcurrentWriters, 1);
+  assert.equal(app.projectExecution.writerCoordinationRequired, true);
+  assert.equal(app.projectExecution.writerRuntimeEnforcement, 'NOT_PROVEN');
   assert.equal(app.projectExecution.oneWriterPerSharedTarget, true);
   assert.equal(app.metrics.noInventedGains, true);
   assert.ok(app.constraints.includes('NO_RULESET_BYPASS'));

@@ -145,3 +145,18 @@ test('known pre-directory @2 history is comparable but arbitrary subsets are den
  assert.throws(()=>projectDistributionReview({previousCatalog:prior,currentCatalog:prior,asOf:'2026-12-02'}));
  assert.throws(()=>projectDistributionReview({previousCatalog:digestCatalog({...c,rows:c.rows.slice(3)}),currentCatalog:c,asOf:'2026-12-02'}));
 });
+
+ 
+// Synthetic naming fixtures: no actual trademark or market evidence.
+const {rankBrandCandidates}=await import('./product-market-research.mjs');
+const brandA={id:'synthetic-one',name:'Synthetic One',ratings:{fit:9,distinctiveness:8,recall:8,extensibility:7,searchIntent:8},collision:'NOT_PROVEN',references:[]};
+const brandB={...brandA,id:'synthetic-two',name:'Synthetic Two',collision:'CONFLICT_OBSERVED',references:[{sourceUrl:'https://example.com/',observedOn:'2026-12-11'}]};
+test('brand rubric: weighted score',()=>assert.equal(rankBrandCandidates([brandA]).ranking[0].score,81.5));
+test('brand rubric: collision hold',()=>assert.equal(rankBrandCandidates([brandB]).ranking[0].recommendation,'HOLD_COLLISION'));
+test('brand rubric: non-authorizing',()=>{const r=rankBrandCandidates([brandA]);assert.equal(r.decisionEligible,false);assert.equal(r.caidsMetric,false);assert.equal(r.publicPublishAllowed,false);assert.equal(r.liveSalesAllowed,false);assert.equal(r.ranking[0].trademarkClearance,false);assert.equal(r.providerCalls,0);assert.equal(r.campaignSpend,0);});
+test('brand rubric: determinism',()=>assert.deepEqual(rankBrandCandidates([brandA,brandB]),rankBrandCandidates([brandB,brandA])));
+test('brand rubric: missing evidence',()=>assert.throws(()=>rankBrandCandidates([{...brandB,references:[]}]),/BRAND_CANDIDATE_INVALID/));
+test('brand rubric: duplicates',()=>assert.throws(()=>rankBrandCandidates([brandA,{...brandA,id:'other',name:'Synthetic-One'}]),/BRAND_CANDIDATE_DUPLICATE/));
+test('brand rubric: rating bounds',()=>assert.throws(()=>rankBrandCandidates([{...brandA,ratings:{...brandA.ratings,fit:11}}]),/BRAND_CANDIDATE_INVALID/));
+test('brand rubric: self authorization',()=>assert.throws(()=>rankBrandCandidates([{...brandA,trademarkClearance:true}]),/BRAND_CANDIDATE_INVALID/));
+test('brand rubric: URL query',()=>assert.throws(()=>rankBrandCandidates([{...brandB,references:[{sourceUrl:'https://example.com/?token=synthetic',observedOn:'2026-12-11'}]}]),/BRAND_CANDIDATE_INVALID/));

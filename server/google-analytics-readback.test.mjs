@@ -483,3 +483,41 @@ test('X campaign GA4 readback rejects partial, duplicate, thresholded and malfor
   const r=await harness({client:growthClient([],{...base,rowCount:1,rows:[base.rows[1]]})}).request('GET',xCampaignRoute);
   assert.equal(r.status,200);assert.equal(r.body.status,'NOT_PROVEN_NO_ROWS');assert.equal(r.body.metrics,null);
 });
+
+// Compatibility regressions; independent IDs (original EDDY mapping not recovered).
+test('GA4 compatibility: missing event dimensions are equivalent; real zero preserved', async () => {
+  for (const value of ['(not set)', '', null]) {
+    const client = fakeClient();
+    const original = client.callTool;
+    client.callTool = async (tool, args) => tool === 'run_report' || tool === 'run_realtime_report'
+      ? { rows: [
+        {dimensionValues:[{value}],metricValues:[{value:'9'}]},
+        {dimensionValues:[{value:'page_view'}],metricValues:[{value:'0'}]},
+        {dimensionValues:[{value:'(other)'}],metricValues:[{value:'1'}]},
+      ] } : original(tool,args);
+    const out = await buildGoogleAnalyticsReadback({client,propertyNumber:'123456789'});
+    assert.deepEqual(out.sevenDay.events,[{eventName:'page_view',eventCount:0},{eventName:'(other)',eventCount:1}]);
+    assert.equal(out.eventEvidence.sevenDayPageView,false);
+  }
+});
+test('GA4 compatibility: omitted dimension fails closed and absent metric is never zero', async () => {
+  for (const [dimension,metric,reason] of [[{}, {value:'1'}, /GA4_INVALID_DIMENSION/],[{value:''},{},/GA4_INVALID_EVENT_COUNT/]]) {
+    const client=fakeClient(), original=client.callTool;
+    client.callTool=async(tool,args)=>tool==='run_realtime_report'
+      ? {rows:[{dimensionValues:[dimension],metricValues:[metric]}]} : original(tool,args);
+    await assert.rejects(buildGoogleAnalyticsReadback({client,propertyNumber:'123456789'}),reason);
+  }
+});
+test('GA4 compatibility: empty unrelated X dimensions do not suppress a valid cohort', async () => {
+  for(const value of ['(not set)','',null]){
+    const raw=xReport();
+    raw.rows[1].dimensionValues[0]={value};
+    const r=await harness({client:growthClient([],raw)}).request('GET',xCampaignRoute);
+    assert.equal(r.status,200);
+    assert.deepEqual(r.body.metrics,{sessions:10,engagedSessions:3});
+  }
+  for(const cell of [{},{value:'(other)'}]){
+    const raw=xReport();raw.rows[1].dimensionValues[0]=cell;
+    assert.equal((await harness({client:growthClient([],raw)}).request('GET',xCampaignRoute)).status,503);
+  }
+});
