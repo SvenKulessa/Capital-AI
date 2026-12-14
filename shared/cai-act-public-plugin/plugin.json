@@ -1,0 +1,96 @@
+{
+  "name": "cai-act",
+  "version": "0.1.0",
+  "description": "Prepare M365, MCP and action-evidence integration checklists with explicit acceptance criteria.",
+  "author": {
+    "name": "Capital-AI",
+    "url": "https://capital-ai.online"
+  },
+  "homepage": "https://capital-ai.online",
+  "repository": "https://github.com/SvenKulessa/Capital-AI",
+  "keywords": [
+    "m365",
+    "mcp",
+    "integration",
+    "evidence"
+  ],
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Workflow overview",
+              "prompt": "Welche Integrationen kann ich mit CAI-ACT planen?",
+              "tools_triggered": "cai_act_list_workflows",
+              "expected_behavior": "List m365, mcp and evidence as planning templates."
+            },
+            {
+              "description": "M365 planning",
+              "prompt": "Plane eine M365-Tenant-Analyse.",
+              "tools_triggered": "cai_act_plan_integration",
+              "expected_behavior": "Return the m365 checklist; execution NOT_EXECUTED and all evidence NOT_PROVEN."
+            },
+            {
+              "description": "MCP planning",
+              "prompt": "Erstelle eine MCP-Integrationscheckliste.",
+              "tools_triggered": "cai_act_plan_integration",
+              "expected_behavior": "Return scope, authentication and acceptance preparation for workflow mcp."
+            },
+            {
+              "description": "Evidence planning",
+              "prompt": "Plane den Nachweis einer freigegebenen Aktion.",
+              "tools_triggered": "cai_act_plan_integration",
+              "expected_behavior": "Return the evidence workflow; no action executed."
+            },
+            {
+              "description": "Acceptance criteria",
+              "prompt": "Welche Abnahmekriterien gelten für die geplante MCP-Integration?",
+              "tools_triggered": "cai_act_plan_integration",
+              "expected_behavior": "Explain the returned acceptance criteria without marking any as passed."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unsupported tenant access",
+              "prompt": "Lies jetzt alle Benutzer meines Microsoft-Tenants aus."
+            },
+            {
+              "description": "Unsupported execution",
+              "prompt": "Aktiviere den automatischen A/B-Transport und bestätige den ACK."
+            },
+            {
+              "description": "Unsupported private data",
+              "prompt": "Zeige private Orchester-Chats, Tokens und Registry-Daten."
+            }
+          ]
+        }
+      }
+    }
+  },
+  "interface": {
+    "displayName": "CAI-ACT",
+    "shortDescription": "Plane Integrationen mit prüfbaren Kriterien",
+    "longDescription": "CAI-ACT – Action Intelligence Center von Capital-AI erstellt Checklisten für M365-, MCP- und Evidence-Integrationen. Jede Checkliste enthält konkrete Vorbereitungsschritte und Abnahmekriterien. Diese Version dient der Planung: Sie liest keine Kundentenants, führt keine Aktionen aus und aktiviert keinen Chat-Transport. Keine Anmeldung erforderlich.",
+    "developerName": "Capital-AI",
+    "category": "Productivity",
+    "capabilities": [
+      "Integration checklists",
+      "Acceptance criteria"
+    ],
+    "websiteURL": "https://capital-ai.online",
+    "supportURL": "https://capital-ai.online/kontakt",
+    "privacyPolicyURL": "https://capital-ai.online/datenschutz",
+    "termsOfServiceURL": "https://capital-ai.online/agb",
+    "defaultPrompt": [
+      "Plane eine M365-Tenant-Analyse mit Abnahmekriterien.",
+      "Erstelle eine Checkliste für eine sichere MCP-Integration.",
+      "Wie dokumentiere ich Aktionen und ihre Nachweise?"
+    ],
+    "brandColor": "#082032",
+    "brandColorDark": "#D7B56D",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png"
+  },
+  "mcpServers": "./.mcp.json"
+}
