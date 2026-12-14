@@ -48,6 +48,7 @@ COPY deploy/runtime/package.json deploy/runtime/package-lock.json ./deploy/runti
 COPY .agents/skills ./.agents/skills
 # Scoped build-only machine-readable prompts for the existing offline test suite.
 COPY .agents/app.prompt.json ./.agents/app.prompt.json
+COPY .agents/global-chat-governance.json .agents/sunny.prompt.json ./.agents/
 # Build-only offline Drive routing contract (the runtime image does not receive these files).
 COPY .agents/contracts/acode-shared-delivery.json .agents/contracts/drive-artifact-routing.json ./.agents/contracts/
 COPY CAPITAL-AI-PRODUCT/domain.prompt.json CAPITAL-AI-PRODUCT/PROJECT.md ./CAPITAL-AI-PRODUCT/
@@ -116,7 +117,7 @@ COPY server/evidence-dashboard-readback.mjs server/acodex-p1-v2-archive.mjs serv
 COPY server/issue-intelligence.mjs server/issue-lifecycle.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs ./server/
 COPY server/google-analytics-mcp.mjs server/google-analytics-readback.mjs server/google-analytics-readback.test.mjs server/tinyfish-owner-readback.mjs ./server/
 COPY server/growth-ai-gateway.ts server/growth-ai-gateway.test.ts ./server/
-COPY server/oauth-consent.mjs server/oauth-consent.test.mjs server/cai-act-oauth-admission.mjs server/cai-act-oauth-admission.test.mjs ./server/
+COPY server/oauth-consent.mjs server/oauth-consent.test.mjs server/cai-act-oauth-admission.mjs server/cai-act-oauth-admission.test.mjs server/cai-act-role-binding.test.mjs ./server/
 COPY scripts/agent-operations-pilot-migration.test.mjs ./scripts/
 COPY scripts/oauth-client-isolation.test.mjs ./scripts/
 COPY supabase/migrations/20261113152000_oauth_client_default_deny.sql ./supabase/migrations/

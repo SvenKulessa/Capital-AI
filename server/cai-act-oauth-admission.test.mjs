@@ -1,3 +1,4 @@
+import './cai-act-role-binding.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign,createHash,scryptSync} from 'node:crypto';
