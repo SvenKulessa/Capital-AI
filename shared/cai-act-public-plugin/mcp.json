@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "cai-act": {
+      "type": "streamable-http",
+      "url": "https://capital-ai.online/api/cai-act/public/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "none"
+          }
+        }
+      }
+    }
+  }
+}
