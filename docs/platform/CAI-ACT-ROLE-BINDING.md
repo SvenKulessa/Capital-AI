@@ -113,9 +113,11 @@ payload digest, atomic claim, replay protection, tenant isolation and real ACK.
 The projection always returns transportAllowed=false, authorityGranted=false
 and ack=NOT_PROVEN. It does not create chats, deliver or claim work.
 
-The deployed registry currently validates exactly six roles; F requires a
-version-compatible, owner-selected target migration using existing authorized
-CAS and independent readback. Do not insert a placeholder, fabricate a private
+The deployed registry currently validates exactly six roles. This candidate
+implements an additive v1-to-v2 registry transform and reuses the existing
+operator-only CAS coordinator. See ORCHESTER-ROLE-RECOVERY.md for the explicit
+F enrollment request. Actual private storage commit and independent readback
+remain required. Do not insert a placeholder, fabricate a private
 URL, duplicate another role or replace the existing six-role registry.
 The operator must create/select the real F conversation in ORCHESTER and
 provide its private URL via the authorized private lane. No URL or key in Git.
