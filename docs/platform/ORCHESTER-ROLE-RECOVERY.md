@@ -1,9 +1,9 @@
 # ORCHESTER role recovery — private registry operator slice
 
-A logical role (A–E or Sunny) outlives a conversation. A conversation-length
+A logical role (A–F or Sunny) outlives a conversation. A conversation-length
 limit, replacement or lost target requires a new generation, never a second
 active alias. This slice consumes the existing ORCHESTER_TARGET_CHAT_REGISTRY@1
-format and produces a private candidate for its existing versioned storage.
+format (or the seven-role @2 format) and produces a private candidate for its existing versioned storage.
 It is not a new database, scheduler, chat API, or authorization mechanism.
 
 ## Operator workflow
@@ -46,7 +46,7 @@ approval and tool rights, not a role label as authorization.
 Legacy entries are generation 1. Replacement appends the previous snapshot as
 RETIRED, increments generation, preserves every other role, and resets the
 selected role to PENDING_BINDING / OWNER_SELECTED_UNVERIFIED. Existing target
-or historical IDs cannot be reselected. A–E use exact project conversation
+or historical IDs cannot be reselected. A–F use exact project conversation
 addresses; Sunny uses the separate Dot address format. Both are private routing
 configuration, not credentials. The host must independently verify the new
 chat, membership, connection, and runtime identity; no role or merge authority
@@ -106,3 +106,34 @@ the staged candidate and current authoritative registry remain separate.
 The host-specific calls are external to this repository module. Synthetic tests
 exercise orchestration only; actual provider capability, storage commit and
 authenticated chat binding remain separately evidenced.
+
+## Additive F / GROWTH enrollment
+
+Create/select the real F conversation in the existing ORCHESTER project via
+the supported host UI. Do not invent its private URL. Before any storage
+mutation, read the current authorized canonical @1 registry bytes and version.
+
+Use the same private CLI and request fields as recovery, with these differences:
+
+- schema: ORCHESTER_ROLE_ENROLLMENT_REQUEST@1
+- role: F
+- expected_generation: 0 (new role only)
+- new_private_url: exact owner-selected F project conversation URL
+
+The transformation requires a transport-OFF @1 registry and no registered or
+ambiguous subscription, transport permission or ACK for any existing role.
+It preserves all six existing targets and selections, upgrades the schema to
+ORCHESTER_TARGET_CHAT_REGISTRY@2, and adds F at generation 1 with no retired
+instances, no subscription, no authority and no ACK. Existing/retired targets
+and a repeated enrollment are rejected. Later F recovery uses the ordinary
+recovery request with its actual generation.
+
+The same commitRoleRecovery coordinator accepts the distinct
+ORCHESTER_ROLE_ENROLLMENT_RECEIPT@1, re-derives the exact candidate from the
+current bytes, and requires version+digest CAS and independent readback.
+No second registry or new storage API. This is additive configuration, not
+chat creation, OAuth enrollment, role-key provisioning, grant or dispatch.
+All expanded transport routes remain disabled until independent A/B runtime
+acceptance, the applicable role bindings and real delivery/ACK evidence.
+Before productive migration, verify all actual registry consumers support @2.
+Do not downgrade @2 to @1 blindly or delete F to resolve an ambiguous commit.
