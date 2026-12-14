@@ -13,6 +13,8 @@
 !.agents/skills/
 !.agents/skills/**
 !.agents/app.prompt.json
+!.agents/global-chat-governance.json
+!.agents/sunny.prompt.json
 !.agents/contracts/
 !.agents/contracts/acode-shared-delivery.json
 !.agents/contracts/drive-artifact-routing.json
@@ -301,6 +303,8 @@
 !scripts/export-mail-templates.mjs
 !scripts/seo-content-manifest.test.mjs
 !scripts/merge-milestone.mjs
+!scripts/pr-queue.mjs
+!scripts/pr-shadow-admission.mjs
 !scripts/merge-milestone-pr-plan.mjs
 !scripts/merge-milestone.test.mjs
 !scripts/seo-source-provenance-drift.test.mjs
