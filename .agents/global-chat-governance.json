@@ -60,15 +60,19 @@
     "directChat": {
       "interactiveOnly": true,
       "activeTaskRequired": true,
-      "trustedCallerBindingRequired": true,
-      "currentProviderOperationScopeRequired": true,
+      "explicitOwnerInstructionRequired": true,
+      "authenticatedGitHubConnectorRequired": true,
+      "repositoryIdentityAndWriteRightsRequired": true,
+      "providerEnforcementRequired": true,
+      "separateCapitalAiHostBindingRequired": false,
       "authorityFromRole": false
     },
     "automation": {
       "agent": "Sunny",
       "exclusive": true,
       "existingPathOnly": true,
-      "runtimeActivation": "NOT_PROVEN"
+      "runtimeActivation": "NOT_PROVEN",
+      "independentHostBindingRequired": true
     }
   },
   "execution": {
@@ -112,7 +116,7 @@
     "TENANT_ISOLATION",
     "PROVIDER_RIGHTS"
   ],
-  "activation": "ROOT_MERGE_AND_SEPARATE_AUTHENTICATED_HOST_PROOF_REQUIRED",
+  "activation": "ROOT_MERGE_REQUIRED; AUTOMATION_SEPARATE_AUTHENTICATED_HOST_PROOF_REQUIRED",
   "eifIntegration": {
     "schema": "CAPITAL_AI_SUNNY_EIF_ORCHESTRATION@2-CANDIDATE",
     "type": "NON_AUTHORIZING_CONTEXT",
