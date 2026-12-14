@@ -150,6 +150,7 @@
 !server/cads-observability.mjs
 !server/scorer-proxy.mjs
 !shared/
+!shared/cai-act-events.mjs
 !shared/solo2-config.mjs
 !shared/domain-advisory-routing.mjs
 !shared/solo2-commercial-policy.mjs
@@ -594,8 +595,11 @@
 !server/chat-buddy-learn.test.mjs
 !server/oauth-consent.mjs
 !server/oauth-consent.test.mjs
+!server/cai-act-oauth-admission.mjs
+!server/cai-act-oauth-admission.test.mjs
 !scripts/oauth-client-isolation.test.mjs
 !supabase/migrations/20261113152000_oauth_client_default_deny.sql
+!supabase/migrations/20261213211500_cai_act_oauth_connection.sql
 # Rights-gated MARKET news lifecycle and isolated QA; retain main account-avatar dependencies
 !shared/news-lifecycle.mjs
 !shared/news-archive-rights.mjs

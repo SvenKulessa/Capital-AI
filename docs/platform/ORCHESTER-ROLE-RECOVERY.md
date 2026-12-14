@@ -1,0 +1,74 @@
+# ORCHESTER role recovery — private registry operator slice
+
+A logical role (A–E or Sunny) outlives a conversation. A conversation-length
+limit, replacement or lost target requires a new generation, never a second
+active alias. This slice consumes the existing ORCHESTER_TARGET_CHAT_REGISTRY@1
+format and produces a private candidate for its existing versioned storage.
+It is not a new database, scheduler, chat API, or authorization mechanism.
+
+## Operator workflow
+
+1. Read the actual current private registry bytes and storage version from the
+   authorized source. Do not select an older duplicate or indexed snippet.
+2. Create the replacement chat within the existing project (or a replacement
+   Dot for Sunny) using the supported host UI. Obtain the exact owner-selected
+   private URL. Never infer a chat ID, and do not use a share link.
+3. Recover the last independently verified checkpoint from GitHub and existing
+   private evidence. The supplied checkpoint is a reference, not a proof.
+4. In a user-owned private directory outside the checkout (0700, files 0600),
+   save the registry under ORCHESTER_TARGET_CHAT_REGISTRY.json and prepare
+   recovery-request.json with schema ORCHESTER_ROLE_RECOVERY_REQUEST@1,
+   repository, context_id, project_id, role, expected_registry_sha256 (SHA-256
+   of exact original bytes), expected_generation (1 for legacy entries),
+   new_private_url, checkpoint (task_id, source_sha, pr, head_sha; pr and
+   head_sha may both be null). All fields are required. No credentials or raw
+   chat content.
+5. Run the operator-only CLI from an authorized checkout:
+
+       node packages/benchmark-core/orchester-role-recovery-cli.mjs prepare /absolute/private/directory
+
+   It stages ORCHESTER_TARGET_CHAT_REGISTRY.next.json without overwriting any
+   file. Capture the sanitized JSON receipt in recovery-receipt.json.
+6. Apply the candidate through the existing authorized Library/storage adapter
+   with BOTH the observed storage version and base digest as preconditions.
+   If a conflict occurs, stop and reread; never overwrite a newer registry.
+   Read back the committed raw bytes to the private registry file and run:
+
+       node packages/benchmark-core/orchester-role-recovery-cli.mjs verify /absolute/private/directory
+
+The readback verifies exact bytes only. No native Library writer is introduced.
+The external adapter must independently verify the source and its atomic version
+check; until then storage_commit remains NOT_PROVEN. Use the existing owner
+approval and tool rights, not a role label as authorization.
+
+## State and invariants
+
+Legacy entries are generation 1. Replacement appends the previous snapshot as
+RETIRED, increments generation, preserves every other role, and resets the
+selected role to PENDING_BINDING / OWNER_SELECTED_UNVERIFIED. Existing target
+or historical IDs cannot be reselected. A–E use exact project conversation
+addresses; Sunny uses the separate Dot address format. Both are private routing
+configuration, not credentials. The host must independently verify the new
+chat, membership, connection, and runtime identity; no role or merge authority
+is inherited. Only then can a future authorized binding adapter proceed.
+
+This offline slice is deliberately limited to TRANSPORT=OFF, zero budget and
+a target with no registered subscription, transport permission or ACK. If a
+subscription exists or its recorded state is ambiguous, stop: actual provider
+revocation, task reconciliation and atomic replay-state evidence are required
+before recovery. No fake revocation or ACK. No automatic task re-execution.
+Old checkpoint references survive; use the current SHA and independent review
+before resuming development or merge. Raw URLs and registry bytes must never
+be committed or logged. The receipt contains digests, not addresses.
+
+## Tests and rollback
+
+Native node:test suite is wired into the existing domain-skills test path.
+Test fixtures are synthetic and exercise all six roles, sequential replacement,
+stale snapshots, cross-role reuse, malformed addresses, active subscriptions,
+private staging and byte readback. No provider calls. No changes to PR1249's
+OAuth dispatcher or PR1245. Rollback before a commit is discarding the staged
+candidate. After an external commit, do not resurrect a retired generation:
+use a fresh authorized recovery and version check. Actual host creation,
+authenticated discovery, storage commit, binding, transport and ACK remain
+separate NOT_PROVEN capabilities.
