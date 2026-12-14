@@ -92,6 +92,24 @@ function validateRegistry(registry) {
   return seen;
 }
 
+// Read-only projection for a trusted receiver preflight. Reuse the canonical
+// registry validator; no target URL, role grant or provider CAS claim escapes.
+export function readRegistryTargetPins(bytes) {
+  const snapshot = Buffer.from(bytes);
+  const registry = parse(snapshot);
+  validateRegistry(registry);
+  const pins = Object.fromEntries(Object.entries(registry.targets).map(([role, entry]) => [
+    role, Object.freeze({
+      generation: entry.generation ?? 1,
+      targetSha256: createHash('sha256').update(entry.selected_private_url, 'utf8').digest('hex'),
+      initialEnrollmentOnly: entry.subscription_id === null &&
+        entry.authenticated_transport_permission === 'NOT_PROVEN' && entry.ack === 'NOT_PROVEN'
+    })
+  ]));
+  return Object.freeze({contextId: registry.context_id, projectId: registry.project_id,
+    registrySha256: registryDigest(snapshot), pins: Object.freeze(pins)});
+}
+
 // Caller supplies an owner-selected address and a trusted private registry
 // snapshot. These are configuration inputs, not evidence of runtime authority.
 // The returned candidate must be committed with the original storage version
