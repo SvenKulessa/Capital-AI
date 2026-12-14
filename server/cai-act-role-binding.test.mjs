@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
-import {resolveHostRoleBinding,roleBindingSigningBytes,orchesterRoleRoute} from '../shared/cai-act-role-binding.mjs';
+import {resolveHostRoleBinding,roleBindingSigningBytes,orchesterRoleRoute,orchesterHandoffRoute} from '../shared/cai-act-role-binding.mjs';
 
 const sha = (c,n=64) => c.repeat(n);
 const scope = {sourceSha:sha('a',40),tenantSha256:sha('b'),requestSha256:sha('c')};
 const deny = {status:'NOT_PROVEN',targetChatBinding:'NOT_PROVEN',
   authorityGranted:false,transportAllowed:false};
-const allRoles=['A','B','C','D','E','Sunny'];
+const allRoles=['A','B','C','D','E','F','Sunny'];
 function fixture(enrolled=['A','B']) {
   const keys = Object.fromEntries(allRoles.map(r=>[r,generateKeyPairSync('ed25519')]));
   const now=Date.now(), connectionSha256=sha('d');
@@ -19,7 +19,7 @@ function fixture(enrolled=['A','B']) {
     schema:'CAI_ACT_HOST_ROLE_BINDINGS@2',repository:'SvenKulessa/Capital-AI',
     contextId:'CAI-ORCH-20261213-7F42A1',sourceSha:scope.sourceSha,
     tenantSha256:scope.tenantSha256,issuedAtMs:now-1000,expiresAtMs:now+60000,
-    roles:Object.fromEntries(enrolled.map(role=>{const i=allRoles.indexOf(role);return [role,pin(role,'13579b'[i],'2468ac'[i])]}))
+    roles:Object.fromEntries(enrolled.map(role=>{const i=allRoles.indexOf(role);return [role,pin(role,'13579bf'[i],'2468ace'[i])]}))
   }};
   let reads=0;
   const readTrustedState=async()=>{reads++;return structuredClone(state)};
@@ -125,13 +125,14 @@ test('no URL, secret or private proof material is exposed in the receipt',async(
     assert.equal(Object.hasOwn(receipt,field),false,field);
 });
 
-test('all six roles authenticate with distinct keys and canonical non-authorizing routes',async()=>{
+test('all seven roles authenticate with distinct keys and canonical non-authorizing routes',async()=>{
   const expected={
     A:['TRUST','ORCHESTRATOR',['TRUST'],'DIRECT_MERGE_CANDIDATE'],
     B:['PLATFORM','ROUTER',['PLATFORM'],'NO_MERGE_ROLE'],
     C:['PRODUCT','PRODUCT_AGENT',['PRODUCT','GROWTH'],'NO_MERGE_ROLE'],
     D:['TRUST','PR_STEWARD',['TRUST'],'DIRECT_AND_AUTO_MERGE_CANDIDATE'],
     E:['MARKET','EDDY',['MARKET'],'NO_MERGE_ROLE'],
+    F:['GROWTH','GROWTH_AGENT',['GROWTH'],'NO_MERGE_ROLE'],
     Sunny:[null,'EXECUTIVE_WATCHDOG',['TRUST','PLATFORM','PRODUCT','GROWTH','MARKET'],'NO_MERGE_ROLE']
   };
   const f=fixture(allRoles);
@@ -152,7 +153,7 @@ test('all six roles authenticate with distinct keys and canonical non-authorizin
     assert.equal(receipt.transportAllowed,false);
     assert.equal(receipt.targetChatBinding,'NOT_PROVEN');
   }
-  assert.equal(f.reads(),12);
+  assert.equal(f.reads(),14);
 });
 test('all cross-role key substitution attempts fail closed',async()=>{
   const f=fixture(allRoles);
@@ -192,4 +193,39 @@ test('routing hints cannot grant authority or accept caller-controlled domain or
   assert.deepEqual(await f.run(c=>({...f.proof(c,'Sunny'),allowMerge:true})),deny);
   assert.equal(orchesterRoleRoute('C').mergePolicyHint,'NO_MERGE_ROLE');
   assert.equal(orchesterRoleRoute('Sunny').permissionExpansion,false);
+});
+
+test('all 42 directed routes are non-authorizing and only A/B is the P0 pilot',()=>{
+  let pairs=0,pilot=0;
+  for(const sender of allRoles)for(const recipient of allRoles){
+    const r=orchesterHandoffRoute(sender,recipient);
+    if(sender===recipient){assert.equal(r,null);continue;}
+    pairs++;
+    assert.equal(r.sender,sender);
+    assert.equal(r.recipient,recipient);
+    assert.deepEqual(r.recipientRouting,orchesterRoleRoute(recipient));
+    assert.equal(r.authorityGranted,false);
+    assert.equal(r.transportAllowed,false);
+    assert.equal(r.ack,'NOT_PROVEN');
+    assert.ok(Object.isFrozen(r));
+    if(['A','B'].includes(sender)&&['A','B'].includes(recipient)){
+      pilot++;assert.equal(r.stage,'P0_AB_PILOT');
+    }else assert.equal(r.stage,'AFTER_AB_ACCEPTANCE');
+  }
+  assert.equal(pairs,42);assert.equal(pilot,2);
+  for(const invalid of ['Z','__proto__','constructor',null,{}]){
+    assert.equal(orchesterHandoffRoute('F',invalid),null);
+    assert.equal(orchesterHandoffRoute(invalid,'F'),null);
+  }
+});
+test('F requires its own enrollment, key and current generation',async()=>{
+  const base=fixture(),full=fixture(allRoles);
+  assert.deepEqual(await base.run(c=>full.proof(c,'F')),deny);
+  const own=await full.run(c=>full.proof(c,'F'));
+  assert.equal(own.routing.primaryDomain,'GROWTH');
+  assert.equal(own.routing.engineeringSkill,'growth-engineering');
+  assert.equal(own.routing.mergePolicyHint,'NO_MERGE_ROLE');
+  assert.equal(own.authorityGranted,false);
+  assert.deepEqual(await full.run(c=>{const proof=full.proof(c,'F');full.state.manifest.roles.F.generation++;return proof}),deny);
+  assert.deepEqual(await full.run(c=>({...full.proof(c,'F'),allowMerge:true})),deny);
 });
