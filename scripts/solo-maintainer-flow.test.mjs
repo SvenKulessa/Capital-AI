@@ -166,7 +166,7 @@ test('one canonical root AGENTS.md regardless of case; public navigation is info
 
 test('TRUST orchestrator can merge directly alongside D without extending auto-merge', () => {
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
-  assert.match(merge, /TRUST-Orchestrator \(Workstream A im Projekt TRUST\) und Workstream D .* jeweils eigenständig/);
+  assert.match(merge, /TRUST-Orchestrator \(Workstream A im gemeinsamen ChatGPT-Projekt ORCHESTER\) und Workstream D .* jeweils eigenständig/);
   assert.match(merge, /A benötigt keine Freigabe durch den PR Steward/);
   assert.match(merge, /Zuordnung zu Workstream A allein genügt nicht/);
   assert.match(merge, /Nur Workstream D darf Auto-Merge unter denselben Mergebedingungen/);
@@ -174,4 +174,29 @@ test('TRUST orchestrator can merge directly alongside D without extending auto-m
   assert.match(merge, /Explizite HOLDs, Rulesets/);
   assert.match(merge, /expected_head_sha/);
   assert.doesNotMatch(policy, /ausschließlich (?:als |durch )?Workstream D|Nur Workstream D darf nach erfüllter/i);
+});
+
+
+test('recurring D delegation retains authenticated runtime and per-merge admission', () => {
+  const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
+  const guards = [
+    'Wiederkehrende D-Merge-Delegation (BACKLOG_ZERO)',
+    'Chat D im Projekt ORCHESTER',
+    'Repository-ID `1293009324`',
+    'ohne erneute Owner-Einzelfreigabe',
+    'kein Nachweis einer authentifizierten Runtime',
+    'unabhängig von Prompt, Modell, PR-Text und Queue-Daten',
+    'GitHub-Owner-Login, Admin-Rechte, Plugin-Freigaben',
+    'allein genügen nicht',
+    'widerrufene oder widersprüchliche Bindung bedeutet `NOT_PROVEN` und keinen Merge',
+    'Vor jedem weiteren Merge erneut aktuelle Bindung, Head, Main, Rulesets',
+    'eigene Implementierungen gelten nicht als unabhängige Abnahme',
+    'Stop, Widerruf, Scope-Konflikt',
+    'LangGraph OFF, kein neuer Scheduler',
+  ];
+  const missing = text => guards.filter(guard => !text.includes(guard));
+  assert.deepEqual(missing(merge), []);
+  for (const guard of guards) {
+    assert.deepEqual(missing(merge.replace(guard, '[REMOVED]')), [guard]);
+  }
 });
