@@ -280,6 +280,15 @@ scenario('T16 role substitution denied', async (f) => {
   rejected(await f.call('A', 'claim', claim));
   rejected(await f.call('B', 'offer', offer));
 });
+scenario('legacy offer rejects foreign project context before task creation or delivery', async (f) => {
+  await f.both();
+  rejected(await f.call('A', 'offer', { ...offer, contextId: 'OTHER-PROJECT-01' }));
+  assert.equal(f.db.prepare('SELECT count(*) n FROM cai_task').get().n, 0);
+  assert.equal(f.events.length, 0);
+  assert.ok((await f.call('A', 'offer', offer)).result);
+  assert.equal(f.db.prepare('SELECT count(*) n FROM cai_task').get().n, 1);
+  assert.equal(f.events.length, 1);
+});
 scenario('T17 ACK bound to context, task and original digest', async (f) => {
   await f.offer();
   await f.call('B', 'claim', claim);
