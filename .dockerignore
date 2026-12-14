@@ -151,6 +151,7 @@
 !server/scorer-proxy.mjs
 !shared/
 !shared/cai-act-events.mjs
+!shared/cai-act-role-binding.mjs
 !shared/solo2-config.mjs
 !shared/domain-advisory-routing.mjs
 !shared/solo2-commercial-policy.mjs
@@ -597,6 +598,7 @@
 !server/oauth-consent.test.mjs
 !server/cai-act-oauth-admission.mjs
 !server/cai-act-oauth-admission.test.mjs
+!server/cai-act-role-binding.test.mjs
 !scripts/oauth-client-isolation.test.mjs
 !supabase/migrations/20261113152000_oauth_client_default_deny.sql
 !supabase/migrations/20261213211500_cai_act_oauth_connection.sql
