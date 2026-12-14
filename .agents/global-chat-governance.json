@@ -108,5 +108,231 @@
     "TENANT_ISOLATION",
     "PROVIDER_RIGHTS"
   ],
-  "activation": "ROOT_MERGE_AND_SEPARATE_AUTHENTICATED_HOST_PROOF_REQUIRED"
+  "activation": "ROOT_MERGE_AND_SEPARATE_AUTHENTICATED_HOST_PROOF_REQUIRED",
+  "eifIntegration": {
+    "schema": "CAPITAL_AI_SUNNY_EIF_ORCHESTRATION@2-CANDIDATE",
+    "type": "NON_AUTHORIZING_CONTEXT",
+    "product": "CAI-ACT",
+    "implementationRoot": "packages/eif-product",
+    "lifecycle": [
+      "DISCOVERY",
+      "ARCHITECTURE",
+      "IMPLEMENTATION",
+      "SECURITY",
+      "QUALITY",
+      "COMMERCIAL_READINESS",
+      "LIFECYCLE_EVOLUTION"
+    ],
+    "candidateGates": [
+      "CUSTOMER_VALUE",
+      "SCOPE_AND_RIGHTS",
+      "TESTABILITY",
+      "LICENSE",
+      "RECOVERY",
+      "ECONOMICS"
+    ],
+    "responsibility": {
+      "A": "GOVERNANCE_AND_SECURITY",
+      "B": "ROUTING_AND_TRANSPORT",
+      "C": "EIF_PRODUCT_AND_PLUGIN_INTEGRATION",
+      "D": "INDEPENDENT_QUALITY",
+      "E": "EVIDENCE_AND_ANALYTICS",
+      "F": "GROWTH_AND_COMMERCIAL",
+      "Sunny": "CAPABILITY_DISCOVERY_INTEGRATION_CORRELATION_AND_CONTINUOUS_IMPROVEMENT"
+    },
+    "plugins": [
+      {
+        "id": "CAI_ACT_PRIVATE_TEST",
+        "name": "CAI-ACT · Privater Test",
+        "lane": "PUBLIC_PLANNING_ONLY",
+        "scope": "NO_TENANT_ACCESS",
+        "authentication": "NO_TENANT_AUTHORITY",
+        "version": "NOT_PROVEN",
+        "runtimeStatus": "PLANNING_ONLY",
+        "risk": "LOW",
+        "evidence": "WORKFLOW_OUTPUT_ONLY",
+        "tools": [
+          {
+            "id": "cai_act_list_workflows",
+            "input": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          },
+          {
+            "id": "cai_act_plan_integration",
+            "input": {
+              "type": "object",
+              "properties": {
+                "workflow": {
+                  "enum": [
+                    "m365",
+                    "mcp",
+                    "evidence"
+                  ]
+                }
+              },
+              "required": [
+                "workflow"
+              ],
+              "additionalProperties": false
+            },
+            "effect": "IN_MEMORY_PLAN"
+          }
+        ]
+      },
+      {
+        "id": "CAI_ORCHESTER",
+        "name": "CAI · Orchester",
+        "lane": "REFERENCE_AND_HANDOFF_PREFLIGHT",
+        "scope": "A_B_READ_ONLY",
+        "authentication": "SENDER_AND_TARGET_NOT_PROVEN",
+        "version": "NOT_PROVEN",
+        "runtimeStatus": "NO_AUTHENTICATED_DELIVERY",
+        "risk": "HISTORICAL_SNAPSHOT_AND_ROLE_DRIFT",
+        "evidence": "SNAPSHOT_OR_SCHEMA_AND_REFERENCE_BYTES_ONLY",
+        "tools": [
+          {
+            "id": "orchester_status",
+            "input": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          },
+          {
+            "id": "orchester_roles",
+            "input": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          },
+          {
+            "id": "orchester_prepare_handoff",
+            "input": {
+              "type": "object",
+              "properties": {
+                "sender": {
+                  "enum": [
+                    "A",
+                    "B"
+                  ]
+                },
+                "recipient": {
+                  "enum": [
+                    "A",
+                    "B"
+                  ]
+                },
+                "task_id": {
+                  "type": "string"
+                },
+                "source_sha": {
+                  "pattern": "^[a-f0-9]{40}$",
+                  "type": "string"
+                },
+                "reference": {
+                  "pattern": "^git:[a-f0-9]{40}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "sender",
+                "recipient",
+                "task_id",
+                "source_sha",
+                "reference"
+              ]
+            },
+            "effect": "IN_MEMORY_ENVELOPE"
+          },
+          {
+            "id": "orchester_validate_handoff",
+            "input": {
+              "type": "object",
+              "properties": {
+                "envelope": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "envelope"
+              ],
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          }
+        ]
+      },
+      {
+        "id": "CAPITAL_INTELLIGENCE_MCP",
+        "name": "CAPITAL INTELLIGENCE MCP",
+        "lane": "OAUTH_DIAGNOSTICS_ONLY",
+        "scope": "CONNECTION_AND_CONVERSATION_READBACK",
+        "authentication": "OAUTH_CONNECTION_NOT_OPERATION_AUTHORITY",
+        "version": "NOT_PROVEN",
+        "runtimeStatus": "NO_PRIVILEGED_EXECUTION_PROVEN",
+        "risk": "IDENTITY_OR_SCOPE_MISATTRIBUTION",
+        "evidence": "RUNTIME_REPORTED_SOURCE_SHA_NOT_CHAT_BINDING",
+        "tools": [
+          {
+            "id": "cai_act_connection_status",
+            "input": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          },
+          {
+            "id": "cai_act_conversation_probe",
+            "input": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          }
+        ],
+        "readbackSchema": "CAI_ACT_RUNTIME_READBACK@1"
+      }
+    ],
+    "executionBoundary": {
+      "policy": "LIVE_ROOT_AGENTS_MD",
+      "capabilityCatalogGrantsAuthority": false,
+      "publicPrivilegedTools": false,
+      "requireFreshTenantBoundAuthority": true,
+      "activate": false,
+      "allowAdditionalBudgetEur": 0
+    },
+    "evidencePolicy": {
+      "separate": [
+        "CODE",
+        "CI",
+        "MERGE",
+        "DEPLOYMENT",
+        "RUNTIME",
+        "COMMERCIAL"
+      ],
+      "capture": [
+        "TOOL_ID",
+        "SCHEMA",
+        "SOURCE_SHA_WHEN_EXPOSED",
+        "VERSION",
+        "AUTHENTICATION",
+        "SCOPE",
+        "EFFECT",
+        "RISK",
+        "READBACK"
+      ],
+      "historicalSnapshotIsLive": false,
+      "requireAuthenticatedAck": true,
+      "redactSecretsRawPromptsAndPrivateUrls": true
+    }
+  }
 }
