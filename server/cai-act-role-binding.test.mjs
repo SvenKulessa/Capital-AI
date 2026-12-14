@@ -67,7 +67,9 @@ test('signature binds exact request, tenant, source, target, conversation and ge
 test('shared target, conversation or public key is rejected before signing',async()=>{
   for (const field of ['targetSha256','conversationSha256','publicKeySpki']) {
     const f=fixture();f.state.manifest.roles.B[field]=f.state.manifest.roles.A[field];
-    assert.deepEqual(await f.run(()=>assert.fail('signer must not be called')),deny,field);
+    let signerCalls=0;
+    assert.deepEqual(await f.run(()=>{signerCalls++;return null}),deny,field);
+    assert.equal(signerCalls,0);
     assert.equal(f.reads(),1);
   }
 });
@@ -85,7 +87,9 @@ test('expired, wrong source, wrong tenant or unknown OAuth state denies before s
     s=>{s.manifest.roles.C=s.manifest.roles.A}
   ]) {
     const f=fixture();mutate(f.state);
-    assert.deepEqual(await f.run(()=>assert.fail('signer must not be called')),deny);
+    let signerCalls=0;
+    assert.deepEqual(await f.run(()=>{signerCalls++;return null}),deny);
+    assert.equal(signerCalls,0);
     assert.equal(f.reads(),1);
   }
 });
