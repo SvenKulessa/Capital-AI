@@ -1,6 +1,6 @@
-# CAPITAL-AI host role authentication — ORCHESTER A/B
+# CAPITAL-AI host role authentication — ORCHESTER A–F / Sunny
 
-Task: ORCHESTER_AB_SHARED_ACCOUNT_AUTH_E01
+Tasks: ORCHESTER_AB_SHARED_ACCOUNT_AUTH_E01 / ORCHESTER_ALL_ROLES_AUTH_E03
 Context: CAI-ORCH-20261213-7F42A1
 
 ## Scope and trust boundary
@@ -57,7 +57,8 @@ server composition only. It is not registered as a tool or route.
    direct privileged merge path is added.
 
 Trusted state schema (private operator projection; not public input):
-`{oauth:{connectionSha256,expiresAtMs},manifest:{schema:"CAI_ACT_HOST_ROLE_BINDINGS@1",repository,contextId,sourceSha,tenantSha256,issuedAtMs,expiresAtMs,roles:{A:pin,B:pin}}}`
+`{oauth:{connectionSha256,expiresAtMs},manifest:{schema:"CAI_ACT_HOST_ROLE_BINDINGS@2",repository,contextId,sourceSha,tenantSha256,issuedAtMs,expiresAtMs,roles:{A:pin,B:pin}}}`
+A/B are required; C, D, E, F and Sunny are optional individually pinned stages.
 where each pin contains exactly `connectionSha256,conversationSha256,targetSha256,generation,publicKeySpki`.
 Digests are nonzero lowercase hex; source SHA is 40 hex. Public key is canonical
 base64url of Ed25519 SPKI DER. Maximum manifest lifetime is one hour. Pins
@@ -85,3 +86,43 @@ new database, scheduler, provider permissions, additional costs or LangGraph.
 
 Rollback: discard this isolated branch or revert its files. No persistent
 data/schema change or live credentials to revoke from this slice.
+
+## Seven-role routing (non-authorizing)
+
+| Role | Primary domain | Function | Merge policy hint |
+| --- | --- | --- | --- |
+| A | TRUST | Orchestrator | Direct merge candidate |
+| B | PLATFORM | Router | No merge |
+| C | PRODUCT | Product agent; GROWTH collaboration | No merge |
+| D | TRUST | PR Steward | Direct/auto-merge candidate |
+| E | MARKET | EDDY | No merge |
+| F | GROWTH | Growth agent | No merge |
+| Sunny | None | Executive Watchdog; advisory only | No merge |
+
+F uses the existing CAPITAL-AI-GROWTH/domain.prompt.json, growth-engineering
+and growth-advisory from .agents/skills/registry.json. No additional domain,
+privilege, account or scheduler. Primary routing is not a restriction on the
+existing cross-domain scoped development policy. Root AGENTS.md prevails;
+the merge hints do not authorize any operation.
+
+The pure orchesterHandoffRoute projection represents 42 directed non-self
+pairs (21 bidirectional pairs), including F to/from A–E and Sunny. Only A→B and
+B→A belong to P0. The other 40 directed pairs require successful A/B runtime
+acceptance, separately authenticated receiver enrollment, per-task scope,
+payload digest, atomic claim, replay protection, tenant isolation and real ACK.
+The projection always returns transportAllowed=false, authorityGranted=false
+and ack=NOT_PROVEN. It does not create chats, deliver or claim work.
+
+The deployed registry currently validates exactly six roles; F requires a
+version-compatible, owner-selected target migration using existing authorized
+CAS and independent readback. Do not insert a placeholder, fabricate a private
+URL, duplicate another role or replace the existing six-role registry.
+The operator must create/select the real F conversation in ORCHESTER and
+provide its private URL via the authorized private lane. No URL or key in Git.
+
+The existing /SWE host and Authority Reader must be independently authenticated
+and bind actual repository ID 1293009324, active role, project, operation,
+scope, current policy and PR head/main. The role verifier never creates
+TrustedHostBinding or Authority; an accepted host signature is not that
+independent evidence. D alone may activate Auto-Merge. No productive grant,
+registry write or transport expansion from this candidate.
