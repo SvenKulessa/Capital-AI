@@ -164,11 +164,11 @@ test('one canonical root AGENTS.md regardless of case; public navigation is info
   assert.doesNotMatch(guide.body,/SOLO_MAINTAINER_FLOW|Merge-Admission/);
 });
 
-test('only authenticated Sunny has agentic merge authority; D remains independent', () => {
+test('direct chat merges require operation authorization; automation remains Sunny-only', () => {
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
-  assert.match(merge, /Ausschließlich die unabhängig authentifizierte, vom Owner zugeordnete Sunny-Runtime/);
-  assert.match(merge, /A, B, C, D, E, F, andere Chats, Worker und alte Queue-Empfänger haben keine agentische Merge-Delegation/);
-  assert.match(merge, /D führt weder Merge noch Auto-Merge aus/);
+  assert.match(merge, /für die konkrete Merge-Operation autorisierte Capital-AI-Chat/);
+  assert.match(merge, /Auto-Merge und Autopilot.*Ausschließlich die unabhängig authentifizierte, vom Owner zugeordnete Sunny-Runtime/);
+  assert.match(merge, /unabhängige Abnahme von einem anderen berechtigten Reviewer/);
   assert.match(merge, /Menschliche Owner-Rechte bleiben unberührt/);
   assert.match(merge, /Authentifizierte Runtime-Identität und Operationsberechtigung/);
   assert.match(merge, /Explizite HOLDs, Rulesets/);
@@ -177,9 +177,14 @@ test('only authenticated Sunny has agentic merge authority; D remains independen
   const global = JSON.parse(read('.agents/global-chat-governance.json'));
   const sunny = JSON.parse(read('.agents/sunny.prompt.json'));
   assert.equal(global.type, 'NON_AUTHORIZING_CONTEXT');
-  assert.equal(global.merge.agent, 'Sunny');
-  assert.equal(global.merge.exclusiveAgentAuthority, true);
-  assert.deepEqual(global.merge.deniedAgentRoles, ['A', 'B', 'C', 'D', 'E', 'F', 'OTHER']);
+  assert.equal(global.merge.agent, 'TECHNICALLY_AUTHORIZED_CAPITAL_AI_CHAT');
+  assert.equal(global.merge.exclusiveAgentAuthority, false);
+  assert.deepEqual(global.merge.directChat, {interactiveOnly:true,activeTaskRequired:true,trustedCallerBindingRequired:true,currentProviderOperationScopeRequired:true,authorityFromRole:false});
+  assert.deepEqual(global.merge.automation, {agent:'Sunny',exclusive:true,existingPathOnly:true,runtimeActivation:'NOT_PROVEN'});
+  assert.equal(global.merge.selfAuthorization, false);
+  assert.equal(global.merge.bypass, false);
+  assert.equal(sunny.delegation.agentMergeExclusive, false);
+  assert.equal(sunny.delegation.autoMergeExclusive, true);
   assert.equal(global.merge.authenticatedRuntimeRequired, true);
   assert.equal(global.merge.actualProviderAuthorizationRequired, true);
   assert.equal(sunny.type, 'NON_AUTHORIZING_CONTEXT');
