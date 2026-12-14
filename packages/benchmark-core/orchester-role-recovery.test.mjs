@@ -173,3 +173,71 @@ test('Versioned recovery does not retry CAS conflicts, uncertain commit or incor
     assert.equal(s.state().writes,1);
   }
 });
+
+function enrollment(b,newUrl=url(70)){
+  return {...request(b,'F',newUrl,0),schema:'ORCHESTER_ROLE_ENROLLMENT_REQUEST@1'};
+}
+test('F enrollment upgrades v1 to v2 and preserves all six existing targets and selections',()=>{
+  const original=fixture(),b=bytes(original),p=prepare(b,enrollment(b)),next=JSON.parse(p.candidateBytes);
+  assert.equal(next.schema,'ORCHESTER_TARGET_CHAT_REGISTRY@2');
+  assert.equal(Object.keys(next.targets).length,7);
+  for(const role of roles){
+    assert.deepEqual(next.targets[role],original.targets[role]);
+    assert.equal(next.role_selection[role],original.role_selection[role]);
+  }
+  assert.equal(next.targets.F.kind,'PROJECT_CONVERSATION');
+  assert.equal(next.targets.F.generation,1);
+  assert.deepEqual(next.targets.F.retired_instances,[]);
+  assert.equal(next.targets.F.selected_private_url,url(70));
+  assert.equal(next.targets.F.lifecycle_state,'PENDING_BINDING');
+  assert.equal(next.targets.F.runtime_authority,'NOT_PROVEN');
+  assert.equal(next.targets.F.authenticated_transport_permission,'NOT_PROVEN');
+  assert.equal(next.targets.F.subscription_id,null);
+  assert.equal(next.targets.F.ack,'NOT_PROVEN');
+  assert.equal(p.receipt.schema,'ORCHESTER_ROLE_ENROLLMENT_RECEIPT@1');
+  assert.equal(p.receipt.previous_generation,0);
+  assert.equal(p.receipt.storage_commit,'NOT_PROVEN');
+  assert.equal(verifyRoleRecoveryReadback(p.candidateBytes,p.receipt).authority_granted,false);
+  assert.doesNotMatch(JSON.stringify(p.receipt),/https:|chatgpt\.com/);
+  const rotated=prepare(p.candidateBytes,request(p.candidateBytes,'F',url(71)));
+  assert.equal(JSON.parse(rotated.candidateBytes).targets.F.generation,2);
+  assert.equal(JSON.parse(rotated.candidateBytes).targets.F.retired_instances.length,1);
+  assert.equal(verifyRoleRecoveryReadback(rotated.candidateBytes,rotated.receipt).status,'READBACK_BYTE_MATCH_ONLY');
+});
+test('F enrollment denies duplicates, stale input, invented targets, live subscriptions and re-enrollment',()=>{
+  const b=bytes(fixture()),r=enrollment(b),p=prepare(b,r);
+  for(const delta of [{role:'A'},{expected_generation:1},{authority_granted:true},{new_private_url:''},
+    {new_private_url:url(2)},{new_private_url:dot(9)},{new_private_url:url(71).replace(project,'g-p-'+'2'.repeat(32))}]){
+    assert.throws(()=>prepare(b,{...r,...delta}));
+  }
+  assert.throws(()=>prepare(b,request(b,'F',url(70))),/ROLE_NOT_ENROLLED/);
+  assert.throws(()=>prepare(p.candidateBytes,r),/STALE_REGISTRY/);
+  assert.throws(()=>prepare(p.candidateBytes,enrollment(p.candidateBytes,url(71))),/ENROLLMENT_ALREADY_PRESENT/);
+  const active=fixture();active.targets.A.subscription_id='active-sub';
+  const live=bytes(active);
+  assert.throws(()=>prepare(live,enrollment(live)),/SUBSCRIPTION_REVOCATION_REQUIRED/);
+  const broken=JSON.parse(p.candidateBytes);delete broken.targets.F;
+  const malformed=bytes(broken);
+  assert.throws(()=>prepare(malformed,request(malformed)),/REGISTRY_SCOPE_INVALID/);
+  const recovered=prepare(b,request(b,'B',url(70)));
+  assert.throws(()=>prepare(recovered.candidateBytes,enrollment(recovered.candidateBytes,url(2))),/TARGET_ALREADY_REGISTERED_OR_RETIRED/);
+});
+test('F enrollment reuses version CAS and refuses unrelated role mutation',async()=>{
+  const b=bytes(fixture()),p=prepare(b,enrollment(b)),s=storageFixture(b);
+  const altered=JSON.parse(p.candidateBytes);altered.targets.C.extra='unexpected';
+  const changed=bytes(altered);
+  await assert.rejects(commitRoleRecovery({adapter:s.adapter,storageId:s.storageId,expectedVersion:2,
+    candidateBytes:changed,receipt:{...p.receipt,candidate_registry_sha256:registryDigest(changed)}}),/CANDIDATE_TRANSFORMATION_MISMATCH/);
+  assert.equal(s.state().writes,0);
+  const out=await commitRoleRecovery({adapter:s.adapter,storageId:s.storageId,expectedVersion:2,...p});
+  assert.equal(out.status,'PROVIDER_READBACK_MATCH');
+  assert.equal(out.role,'F');
+  assert.equal(out.generation,1);
+  assert.equal(out.storage_version,3);
+  assert.equal(out.target_chat_binding,'NOT_PROVEN');
+  assert.equal(out.authority_granted,false);
+  assert.deepEqual(s.state().bytes,p.candidateBytes);
+  assert.equal(s.state().writes,1);
+  await assert.rejects(commitRoleRecovery({adapter:s.adapter,storageId:s.storageId,expectedVersion:2,...p}),/STORAGE_PRECONDITION_FAILED/);
+  assert.equal(s.state().writes,1);
+});

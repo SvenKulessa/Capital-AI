@@ -1,4 +1,5 @@
 import test from 'node:test';
+import '../shared/cai-act-public.test.mjs';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, createHmac, randomBytes } from 'node:crypto';

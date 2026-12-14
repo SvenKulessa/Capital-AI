@@ -39,7 +39,9 @@ export async function commitRoleRecovery({ adapter, storageId, expectedVersion, 
   const registry = JSON.parse(original);
   const candidate = JSON.parse(staged);
   const rebuilt = prepareRoleRecovery(original, {
-    schema: 'ORCHESTER_ROLE_RECOVERY_REQUEST@1', repository: receipt.repository,
+    schema: receipt.schema === 'ORCHESTER_ROLE_ENROLLMENT_RECEIPT@1'
+      ? 'ORCHESTER_ROLE_ENROLLMENT_REQUEST@1' : 'ORCHESTER_ROLE_RECOVERY_REQUEST@1',
+    repository: receipt.repository,
     context_id: receipt.context_id, project_id: registry.project_id, role: receipt.role,
     expected_registry_sha256: receipt.base_registry_sha256,
     expected_generation: receipt.previous_generation,
