@@ -84,3 +84,30 @@ test('workflow reads the exact failed attempt and revalidates the head before co
   assert.match(publish,/Evaluated HEAD/);
   assert.match(publish,/Run attempt/);
 });
+
+
+test('GH01 workflow permissions default deny and only diagnosis writes PRs',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const workflow=readFileSync(new URL('../../.github/workflows/auto-loop-gate-diagnosis.yml',import.meta.url),'utf8');
+ assert.match(workflow,/^permissions: \{\}$/m);
+ const [diagnose,shadow]=workflow.split('  diagnose:')[1].split('  shadow:');
+ assert.match(diagnose,/permissions:\n      actions: read\n      contents: read\n      pull-requests: write/);
+ assert.doesNotMatch(shadow,/: write/);
+ assert.equal((workflow.match(/pull-requests: write/g)||[]).length,1);
+});
+test('GH02 both jobs bind repository and event provenance',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const workflow=readFileSync(new URL('../../.github/workflows/auto-loop-gate-diagnosis.yml',import.meta.url),'utf8');
+ for(const job of ['diagnose','shadow']){
+  const line=workflow.split('  '+job+':\n')[1].split('\n')[0];
+  for(const clause of ["github.repository == 'SvenKulessa/Capital-AI'",'github.event.repository.id == 1293009324','github.event.workflow_run.repository.id == 1293009324','github.event.workflow_run.head_repository.id == 1293009324',"github.event.workflow_run.event == 'pull_request'"]) assert.ok(line.includes(clause),clause);
+ }
+});
+test('GH03 exact provider attempt is verified before logs and publication binds both repositories',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const workflow=readFileSync(new URL('../../.github/workflows/auto-loop-gate-diagnosis.yml',import.meta.url),'utf8');
+ const bind=workflow.split('name: Bind failed run')[1].split('name: Download exact failed job log')[0];
+ for(const clause of ['.id == $run','.run_attempt == $attempt','.repository.id == 1293009324','.head_repository.id == 1293009324','.head_sha == $head','.head_branch == $branch','.status == "completed"','.conclusion == "failure"','.path == ".github/workflows/build-security.yml"']) assert.ok(bind.includes(clause),clause);
+ assert.ok(bind.indexOf('/attempts/$RUN_ATTEMPT"')<bind.indexOf('/attempts/$RUN_ATTEMPT/jobs?'));
+ assert.equal((workflow.match(/\.base\.repo\.id == 1293009324/g)||[]).length,2);
+});
