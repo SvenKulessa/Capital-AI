@@ -253,6 +253,9 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     config('OAUTH_ADMISSION_ENABLED') === 'true' &&
     config('OAUTH_CONVERSATION_PROBE_ENABLED') === 'true' &&
     config('OAUTH_BINDING_ENABLED') !== 'true';
+  const modernEnrollment = () => oauthEnrollment() &&
+    config('OAUTH_MCP2_DISCOVERY_ENABLED') === 'true' &&
+    config('OAUTH_MCP2_ENROLLMENT_ENABLED') === 'true';
   function observeConversation(params, admission) {
     const proof = admission.verifiedIdentity;
     check(proof && hex(proof.sha256) && Number.isSafeInteger(proof.expiresAtMs) && proof.expiresAtMs > now());
@@ -607,12 +610,56 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     }
   }
 
+  async function oauthReceiverRpc(req, admission, method, params, modern = false) {
+    let result, actor;
+    const enabled = modern ? modernEnrollment : oauthEnrollment;
+    check(enabled());
+    try {
+      actor = enrollmentActor(admission);
+      actor.recheck = async () => {
+        check(enabled());
+        const fresh = await admitOAuth(req.headers.authorization);
+        check(enabled());
+        check(fresh?.authenticated === true && fresh.authorityGranted === false && fresh.transportAllowed === false);
+        const current = enrollmentActor(fresh);
+        check(current.principal === actor.principal && current.expires > now());
+      };
+    } catch {
+      return {error:{code:-32602,message:'Approved separate target bindings required'}};
+    }
+    if (method === 'events/subscribe' && enrollmentConfig().roles[actor.role].callbackSha256 === null) {
+      // Collect only hashes from the real platform-supplied request. No
+      // receiver contact, stored reservation, secret output or authority.
+      const p = params;
+      check(p.name === eventName(actor.role) && exact(p.arguments,['repository']) &&
+        p.arguments.repository === repository && p.delivery?.mode === 'webhook' && p.cursor == null);
+      callback(p.delivery.url); webhookKey(p.delivery.secret);
+      return {error:{code:-32602,
+        message:'Operator callback approval required before subscription',data:{
+          roleLabel:actor.role,callbackSha256:sha(p.delivery.url),secretScryptHex:enrollmentVerifier(config('SEAL_KEY_HEX'), 'webhook-pin', webhookKey(p.delivery.secret)),
+          receipt:'HASH_COLLECTION_ONLY_NOT_SUBSCRIPTION',transportAllowed:false}}};
+    }
+    if (method !== 'events/list') {
+      try { ensureStore(); } catch { return {status:503,error:{code:-32603,message:'Subscription store unavailable'}}; }
+    }
+    try {
+      result = await rpc(actor,method,params ?? {});
+      if (method === 'events/list') result.events[0].description =
+        'Receiver enrollment only. No application events or task execution are enabled.';
+    } catch (error) {
+      return {error:error.callback ?
+        {code:-32015,message:'CallbackEndpointError',data:{reason:'challenge_failed'}} :
+        {code:-32602,message:'Subscription rejected'}};
+    }
+    return {result};
+  }
+
   function oauthToolCatalog(modern = false) {
     const tools = [{ name: 'cai_act_connection_status',
       description: 'Read verified OAuth connection state and allowlisted runtime flags, source SHA and server tool names. Does not grant roles, execute actions, send prompts or acknowledge delivery.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }];
-    if (!modern && oauthEnrollment()) tools.push({
+    if ((!modern && oauthEnrollment()) || (modern && modernEnrollment())) tools.push({
       name:'cai_act_binding_identity',
       description:'Read this verified OAuth connection digest for operator enrollment. It is not a chat identity or role grant; separate A/B connection digests are required.',
       inputSchema:{type:'object',properties:{},additionalProperties:false},
@@ -632,7 +679,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
   // Never serialize the environment, request metadata, tokens or enrollment pins.
   function oauthRuntimeStatus(modern = false) {
     const flagNames = ['OAUTH_BOOTSTRAP_ENABLED','OAUTH_ADMISSION_ENABLED',
-      'OAUTH_MCP2_DISCOVERY_ENABLED','OAUTH_CONVERSATION_PROBE_ENABLED',
+      'OAUTH_MCP2_DISCOVERY_ENABLED','OAUTH_MCP2_ENROLLMENT_ENABLED','OAUTH_CONVERSATION_PROBE_ENABLED',
       'OAUTH_BINDING_ENABLED','ENABLED'];
     const flags = Object.fromEntries(flagNames.map(name => {
       const value = config(name);
@@ -652,6 +699,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
         mcp2Discovery:oauthBootstrap() && config('OAUTH_ADMISSION_ENABLED') === 'true' &&
           config('OAUTH_MCP2_DISCOVERY_ENABLED') === 'true',
         legacyEnrollmentFlagGate:oauthEnrollment(),
+        mcp2EnrollmentFlagGate:modernEnrollment(),
         optionalLaneConflict:config('OAUTH_CONVERSATION_PROBE_ENABLED') === 'true' &&
           config('OAUTH_BINDING_ENABLED') === 'true'
       },
@@ -661,9 +709,9 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     }};
   }
 
-  // Deliberately limited modern read-only slice. No call to enrollmentActor,
-  // identity, rpc, openStore or send is reachable from this dispatcher.
-  function modernOAuth(req, msg, admission, respond) {
+  // Read-only by default. Receiver enrollment is a separate explicit opt-in;
+  // task tools, application delivery and native host authority remain unavailable.
+  async function modernOAuth(req, msg, admission, respond) {
     if (!oauthBootstrap() || config('OAUTH_ADMISSION_ENABLED') !== 'true' ||
         config('OAUTH_MCP2_DISCOVERY_ENABLED') !== 'true') {
       return respond(400,{error:'mcp_modern_disabled'});
@@ -700,7 +748,12 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     let result;
     if (['server/discover','ping','tools/list'].includes(msg.method)) {
       if (!exact(p,['_meta'])) return fail(400,-32602,'Invalid params');
-      if (msg.method === 'server/discover') result = {supportedVersions:[modernVersion],capabilities:{tools:{}}};
+      if (msg.method === 'server/discover') {
+        result = {supportedVersions:[modernVersion],capabilities:{tools:{}}};
+        if (modernEnrollment()) {
+          try { enrollmentActor(admission); result.capabilities.events = {}; } catch { /* connection only */ }
+        }
+      }
       else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog(true)};
       else result = {};
     } else if (msg.method === 'tools/call') {
@@ -711,8 +764,22 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       let value;
       if (p.name === 'cai_act_connection_status') value = oauthRuntimeStatus(true);
       else if (p.name === 'cai_act_conversation_probe' && conversationProbe()) value = observeConversation(p,admission);
+      else if (p.name === 'cai_act_binding_identity' && modernEnrollment()) {
+        const proof = admission.verifiedIdentity;
+        check(proof && hex(proof.sha256) && proof.expiresAtMs > now());
+        value = {...oauthStatus(),connectionIdentitySha256:proof.sha256,
+          expiresAt:new Date(proof.expiresAtMs).toISOString(),receipt:'CONNECTION_IDENTITY_ONLY_NOT_CHAT_BINDING'};
+      }
       else return fail(400,-32602,'Tool not available');
       result = {content:[{type:'text',text:JSON.stringify(value)}],isError:false};
+    } else if (['events/list','events/subscribe','events/unsubscribe'].includes(msg.method) && modernEnrollment()) {
+      const allowed = msg.method === 'events/list' ? ['_meta','cursor'] :
+        ['_meta','name','arguments','delivery','cursor',...(msg.method === 'events/subscribe' ? ['ttlMs'] : [])];
+      if (!Object.keys(p).every(k=>allowed.includes(k)) || p.cursor != null) return fail(400,-32602,'Invalid params');
+      const {_meta, ...params} = p;
+      const outcome = await oauthReceiverRpc(req,admission,msg.method,params,true);
+      if (outcome.error) return respond(outcome.status ?? 400,{jsonrpc:'2.0',id,error:outcome.error});
+      result = outcome.result;
     } else return fail(404,-32601,'Method not found');
     return respond(200,{jsonrpc:'2.0',id,result:{
       resultType:'complete',...result,
@@ -754,7 +821,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
         }
         const msg = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
         check(msg?.jsonrpc === '2.0' && typeof msg.method === 'string' && record(msg.params ?? {}));
-        if (modernRequest(req,msg)) return modernOAuth(req,msg,admission,respond);
+        if (modernRequest(req,msg)) return await modernOAuth(req,msg,admission,respond);
         if (msg.method === 'notifications/initialized' && msg.id === undefined) return respond(202);
         check(typeof msg.id === 'string' || Number.isSafeInteger(msg.id));
         id = msg.id;
@@ -780,42 +847,10 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
             connectionIdentitySha256:proof.sha256,expiresAt:new Date(proof.expiresAtMs).toISOString(),
             receipt:'CONNECTION_IDENTITY_ONLY_NOT_CHAT_BINDING'})}],isError:false};
         } else if (['events/list','events/subscribe','events/unsubscribe'].includes(msg.method) && oauthEnrollment()) {
-          let actor;
-          try {
-            actor = enrollmentActor(admission);
-            actor.recheck = async () => {
-              const fresh = await admitOAuth(req.headers.authorization);
-              check(fresh?.authenticated === true && fresh.authorityGranted === false && fresh.transportAllowed === false);
-              const current = enrollmentActor(fresh);
-              check(current.principal === actor.principal && current.expires > now());
-            };
-          } catch {
-            return respond(200,{jsonrpc:'2.0',id,error:{code:-32602,message:'Approved separate target bindings required'}});
-          }
-          if (msg.method === 'events/subscribe' && enrollmentConfig().roles[actor.role].callbackSha256 === null) {
-            // Collect only hashes from the real platform-supplied request. No
-            // receiver contact, stored reservation, secret output or authority.
-            const p = msg.params;
-            check(p.name === eventName(actor.role) && exact(p.arguments,['repository']) &&
-              p.arguments.repository === repository && p.delivery?.mode === 'webhook' && p.cursor == null);
-            callback(p.delivery.url); webhookKey(p.delivery.secret);
-            return respond(200,{jsonrpc:'2.0',id,error:{code:-32602,
-              message:'Operator callback approval required before subscription',data:{
-                roleLabel:actor.role,callbackSha256:sha(p.delivery.url),secretScryptHex:enrollmentVerifier(config('SEAL_KEY_HEX'), 'webhook-pin', webhookKey(p.delivery.secret)),
-                receipt:'HASH_COLLECTION_ONLY_NOT_SUBSCRIPTION',transportAllowed:false}}});
-          }
-          if (msg.method !== 'events/list') {
-            try { ensureStore(); } catch { return respond(503,{error:'subscription_store_unavailable'}); }
-          }
-          try {
-            result = await rpc(actor,msg.method,msg.params ?? {});
-            if (msg.method === 'events/list') result.events[0].description =
-              'Receiver enrollment only. No application events or task execution are enabled.';
-          } catch (error) {
-            return respond(200,{jsonrpc:'2.0',id,error:error.callback ?
-              {code:-32015,message:'CallbackEndpointError',data:{reason:'challenge_failed'}} :
-              {code:-32602,message:'Subscription rejected'}});
-          }
+          const outcome = await oauthReceiverRpc(req,admission,msg.method,msg.params ?? {});
+          if (outcome.status === 503) return respond(503,{error:'subscription_store_unavailable'});
+          if (outcome.error) return respond(outcome.status ?? 200,{jsonrpc:'2.0',id,error:outcome.error});
+          result = outcome.result;
         }
         else if (result !== undefined) { /* initialize, discovery or enrollment result */ }
         else if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_connection_status' &&
