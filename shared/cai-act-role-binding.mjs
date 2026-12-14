@@ -6,7 +6,33 @@ import {createPublicKey, randomBytes, verify} from 'node:crypto';
 
 const repository = 'SvenKulessa/Capital-AI';
 const contextId = 'CAI-ORCH-20261213-7F42A1';
-const roles = ['A','B'];
+// Root AGENTS.md ORCHESTER routing, not a permission grant. D is TRUST
+// PR Steward; Sunny has no primary development domain.
+const routes = Object.freeze({
+  A:['TRUST','ORCHESTRATOR',['TRUST'],'DIRECT_MERGE_CANDIDATE'],
+  B:['PLATFORM','ROUTER',['PLATFORM'],'NO_MERGE_ROLE'],
+  C:['PRODUCT','PRODUCT_AGENT',['PRODUCT','GROWTH'],'NO_MERGE_ROLE'],
+  D:['TRUST','PR_STEWARD',['TRUST'],'DIRECT_AND_AUTO_MERGE_CANDIDATE'],
+  E:['MARKET','EDDY',['MARKET'],'NO_MERGE_ROLE'],
+  Sunny:[null,'EXECUTIVE_WATCHDOG',['TRUST','PLATFORM','PRODUCT','GROWTH','MARKET'],'NO_MERGE_ROLE']
+});
+const roles = Object.freeze(Object.keys(routes));
+
+// Canonical domain profile and skill registry references; never route via
+// caller-supplied domain labels. This projection does not invoke a skill,
+// authorize development/merge, select a target chat or dispatch a task.
+export function orchesterRoleRoute(role) {
+  if (typeof role !== 'string' || !Object.hasOwn(routes,role)) return null;
+  const [primaryDomain,functionalRole,domains,mergePolicyHint] = routes[role];
+  return Object.freeze({role,functionalRole,primaryDomain,
+    mode:primaryDomain === null ? 'ADVISORY_ONLY' : 'SCOPED_DEVELOPMENT_CANDIDATE',
+    domains:Object.freeze([...domains]),
+    domainProfiles:Object.freeze(domains.map(d=>'CAPITAL-AI-'+d+'/domain.prompt.json')),
+    skillRegistry:'.agents/skills/registry.json',
+    engineeringSkill:primaryDomain === null ? null : primaryDomain.toLowerCase()+'-engineering',
+    advisorySkills:Object.freeze(domains.map(d=>d.toLowerCase()+'-advisory')),
+    mergePolicyHint,permissionExpansion:false,executionStarted:false});
+}
 const hex = (s,n=64) => typeof s === 'string' && s.length === n &&
   /^[a-f0-9]+$/.test(s) && !/^0+$/.test(s);
 const exact = (v,keys) => v !== null && typeof v === 'object' &&
@@ -32,7 +58,7 @@ const denied = () => Object.freeze({
 // Exact, versioned byte encoding; no signature over caller-controlled JSON.
 export function roleBindingSigningBytes(challenge, role, pin) {
   return Buffer.from(JSON.stringify([
-    'CAI-ACT/HOST-ROLE-PROOF/v1', repository, contextId,
+    'CAI-ACT/HOST-ROLE-PROOF/v2', repository, contextId,
     challenge.sourceSha, challenge.tenantSha256, challenge.connectionSha256,
     challenge.requestSha256, challenge.nonce, challenge.expiresAtMs,
     role, pin.generation, pin.targetSha256, pin.conversationSha256,
@@ -48,14 +74,19 @@ function readSnapshot(state, scope) {
     oauth.expiresAtMs > now);
   requireThat(exact(m,['schema','repository','contextId','sourceSha','tenantSha256',
     'issuedAtMs','expiresAtMs','roles']) &&
-    m.schema === 'CAI_ACT_HOST_ROLE_BINDINGS@1' && m.repository === repository &&
+    m.schema === 'CAI_ACT_HOST_ROLE_BINDINGS@2' && m.repository === repository &&
     m.contextId === contextId && m.sourceSha === scope.sourceSha &&
     m.tenantSha256 === scope.tenantSha256 &&
     Number.isSafeInteger(m.issuedAtMs) && Number.isSafeInteger(m.expiresAtMs) &&
     m.issuedAtMs <= now && m.expiresAtMs > now &&
-    m.expiresAtMs - m.issuedAtMs <= 3600000 && exact(m.roles,roles));
+    m.expiresAtMs - m.issuedAtMs <= 3600000 &&
+    m.roles !== null && typeof m.roles === 'object' && !Array.isArray(m.roles));
+  // A/B remain the required P0 baseline. Other roles can be pinned in
+  // separately approved stages without a second transport or fake identity.
+  const enrolled = roles.filter(role=>Object.hasOwn(m.roles,role));
+  requireThat(exact(m.roles,enrolled) && enrolled.includes('A') && enrolled.includes('B'));
   const pins = {};
-  for (const role of roles) {
+  for (const role of enrolled) {
     const p = m.roles[role];
     requireThat(exact(p,['connectionSha256','conversationSha256','targetSha256',
       'generation','publicKeySpki']) && hex(p.connectionSha256) &&
@@ -68,7 +99,7 @@ function readSnapshot(state, scope) {
   }
   // Shared connection is allowed. All role-specific identity factors must differ.
   for (const field of ['conversationSha256','targetSha256','publicKeySpki'])
-    requireThat(pins.A[field] !== pins.B[field]);
+    requireThat(new Set(enrolled.map(role=>pins[role][field])).size === enrolled.length);
   return Object.freeze({connectionSha256:oauth.connectionSha256,
     oauthExpiresAtMs:oauth.expiresAtMs,issuedAtMs:m.issuedAtMs,
     expiresAtMs:m.expiresAtMs,pins:Object.freeze(pins)});
@@ -87,13 +118,13 @@ export async function resolveHostRoleBinding({
       typeof readTrustedState === 'function' && typeof proveRole === 'function');
     const scope = Object.freeze({sourceSha,tenantSha256,requestSha256});
     const first = readSnapshot(await readTrustedState(),scope);
-    requireThat(roles.some(r => first.pins[r].connectionSha256 === first.connectionSha256));
+    requireThat(roles.some(r => first.pins[r]?.connectionSha256 === first.connectionSha256));
     const challenge = Object.freeze({...scope,connectionSha256:first.connectionSha256,
       nonce:randomBytes(32).toString('hex'),
       expiresAtMs:Math.min(Date.now()+30000,first.oauthExpiresAtMs,first.expiresAtMs)});
     requireThat(challenge.expiresAtMs > Date.now());
     const proof = await proveRole(challenge);
-    requireThat(exact(proof,['role','signature']) && roles.includes(proof.role) &&
+    requireThat(exact(proof,['role','signature']) && roles.includes(proof.role) && Object.hasOwn(first.pins,proof.role) &&
       typeof proof.signature === 'string' && /^[A-Za-z0-9_-]{86}$/.test(proof.signature));
     const role = proof.role, signature = Buffer.from(proof.signature,'base64url');
     requireThat(signature.length === 64 && signature.toString('base64url') === proof.signature);
@@ -109,7 +140,7 @@ export async function resolveHostRoleBinding({
       JSON.stringify(current.pins) === JSON.stringify(first.pins) &&
       Date.now() < Math.min(challenge.expiresAtMs,current.oauthExpiresAtMs,current.expiresAtMs));
     return Object.freeze({status:'HOST_ROLE_PROOF_VERIFIED',role,
-      generation:pin.generation,sourceSha,
+      generation:pin.generation,sourceSha,routing:orchesterRoleRoute(role),
       // A host key authenticates a CAPITAL-AI role. It does NOT prove that
       // OpenAI authenticated the selected conversation or permit transport.
       targetChatBinding:'NOT_PROVEN',authorityGranted:false,transportAllowed:false});
