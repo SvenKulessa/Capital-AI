@@ -19,7 +19,7 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
     contentSha256: 'c385d667c66cc02ca92dbaf3becb2ee6f535fed884984a76d725b5c4b5b54d59',
   }),
   'src/features/home/HomePage.tsx': Object.freeze({ sourceBlobSha: '43c22f05ebd091f498506c783205ff4bd83dbbac', contentSha256: 'bc5c448b48c646019a067d13b25a079f30c48220fc521c9e0e1fb01700a4d106' }),
-  'shared/public-search-focus.mjs': Object.freeze({ sourceBlobSha: 'fd17d2f80101808f8f3407bb9ed371c4c3f802ea', contentSha256: '551b6621a5bd422bf95862a88bf8b6d77b46fc987cfa807025d63e8c1ab7daec' }),
+  'shared/public-search-focus.mjs': Object.freeze({ sourceBlobSha: '1190a6e6bb3e0f566e6d633c94279c034fbe57cb', contentSha256: '27f6bfbdd112b93efb1ff515cc1bbf0335cb8135f92bf61d3926c4d7f600a9cc' }),
   'src/features/home/GrowthIntelligenceArticle.tsx': Object.freeze({ sourceBlobSha: '2686aa38d6c693c231d93b791dc25e8cb64be71c', contentSha256: 'c3671011c39c024d438d956bb8d41bc0f7727f87272fae90394b7033d084dd0f' }),
   'src/features/learning/LearningPortalPage.tsx': Object.freeze({
     sourceBlobSha: '0fa33a2394608e49a9f314505f8548fea40bd61b', contentSha256: '0336c47c6b79bd538f2d3458f30fa77f5a33b1567a357dfb29d1f5e3371aab91',
@@ -29,12 +29,12 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
     contentSha256: '2688c09a6b0b2c9b2e0de244c7bede8cc449acd18ed8e3f17eb33f1ef7ae3378',
   }),
   'src/components/LegalAndFaqPages.tsx': Object.freeze({
-    sourceBlobSha: '0d79c688901b5539f2eb8339876efa6e8051f11e',
-    contentSha256: '800886d2e6b41b81448bae89e148d7f16d06ae1d538f9e29de6034694f14e675',
+    sourceBlobSha: '97718626e24e69f12213383fdc360b0c3986c443',
+    contentSha256: '802d44d1b3e1467001dfd4b9cdf4af7f69ace44076998a6dd9f2fe13e88617c6',
   }),
   'src/content/publicLegalContent.ts': Object.freeze({
-    sourceBlobSha: '5808e6b571995727ba1f83e1c30ed6c8775b2fb4',
-    contentSha256: '5d737d656a5c3a2fa4a8c3f7c84e9627f3681c63341eec0926d207732378fb2c',
+    sourceBlobSha: 'a793aeb2bdad5cc899a1a405e704e024a8cac869',
+    contentSha256: 'dc30be0bca22d8c9fb0cb34752dcb5c4fa6444bd06d638a363861d6baec8de82',
   }),
   'shared/license-metadata.mjs': Object.freeze({
     sourceBlobSha: 'aa075640e61f8ade72270453d0baa0ec2b667f6f',
@@ -53,7 +53,7 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
     contentSha256: '3ed6075251e3921e33512014d4d3e5665d1bdf3f8ff6788bd1e6d23b30d4f443',
   }),
   'shared/legal-identity.mjs': Object.freeze({
-    sourceBlobSha: '18e7cf7f74f55febed15d25d98ca9aa577ec32ed', contentSha256: '28903a32624326f053f27ad1ffa5e57a3a31d162a4e3f8a5858b92058fabf9c4',
+    sourceBlobSha: 'c2d0032e17301138c73913dd9eb713606bc3cf9d', contentSha256: '8572748458c15e6788cbcb5b9ba48a2885c005273353b2b0629515464eeadb10',
   }),
   'src/privacy/privacyPolicy.ts': Object.freeze({
     sourceBlobSha: 'ed273835f08851d951a56df6eaffe802224a4930', contentSha256: '35e801b29b8837c10e29496b60fef7cc067df28885c44f04f357b134805ab8db',
@@ -68,15 +68,15 @@ const SEO_SOURCE_SET_DIGESTS = Object.freeze({
   'src/i18n/landingSectionCopy.ts|src/i18n/messages.ts': '956b156836b41ad84ca738a10d58cef7f7f9f8d5f1a8d3df3275feee0f235b56',
   'shared/architecture-governance-vocabulary.mjs|shared/learning-journey.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/components/ContactForm.tsx|src/data/vocabularyOffer.ts|src/features/learning/LearningJourney.tsx|src/features/learning/LearningPortalPage.tsx|src/features/learning/LearningPurchase.tsx': '86b536bdb76fc753ee6250978686dfefbf6d4dbf8ce6ec4144846473331be717',
   'shared/blog-articles.mjs': '38bb352e357569488d490dbd97d0206dac75e9492e82f9e1e437e4c1eee6e331',
-  'index.html|shared/public-search-focus.mjs|src/features/home/GrowthIntelligenceArticle.tsx|src/features/home/HomePage.tsx': 'adaf044029fbf863cac252f1cca0f9ac0b1405f438ccfb8747ca9b7c38845da3',
+  'index.html|shared/public-search-focus.mjs|src/features/home/GrowthIntelligenceArticle.tsx|src/features/home/HomePage.tsx': '68b0f14e9f5fcf4ec9b060fe5a81dc34c2549f6b18ea0021b7baac615295d83a',
   'shared/architecture-governance-vocabulary.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/features/learning/LearningPortalPage.tsx': 'df8434d504c960d6a46be60d60162604766d19ea554a35970bdc2d1b4b5b16f9',
-  'src/components/LegalAndFaqPages.tsx|src/content/publicLegalContent.ts': '339c3c983fb035fd532643f9aa0b8c28d79b138dda780fe7c0ba4ee2a60f277d',
+  'src/components/LegalAndFaqPages.tsx|src/content/publicLegalContent.ts': 'b7e0a92bc9946bbca3244fab29686cfa7e41242aed2898f79274e3a5dc6abe29',
   'shared/license-metadata.mjs|src/components/LicenseInformationPages.tsx': 'b3d4044f7173bf04767a6a56b7b0b22774aacb93bee08ef9b71ae1c4769a3b05',
   'shared/license-metadata.mjs|src/data/providerLicenseReview.ts': '98d2b1c966c071230d8b5554f132c198bf95c7df07e5b559fa82e2aa53f1c768',
   'OPEN_SOURCE_LICENSES.md|shared/license-metadata.mjs': 'db2cb5f53bcfb48b0fdd17adbeeefc2e69c38da81c11e4eac5ce736aa7654031',
-  'shared/legal-identity.mjs|src/components/LegalAndFaqPages.tsx': '49ab4f0097ba2d64e475a7423645946522f8d7300a01753001a5cb3f7d199e83',
-  'src/components/LegalAndFaqPages.tsx|src/privacy/privacyPolicy.ts': '5184ed68bfbc0bc496eb1dbcc2892dbd3aa9f3c4245ba0e6261631e339b500b7',
-  'src/components/LegalAndFaqPages.tsx|src/content/legalDocumentVersions.ts': '8fd7210d1bc9135ae5336b6ad2d937476397ef7b02496a4a5fdd3e597247c118',
+  'shared/legal-identity.mjs|src/components/LegalAndFaqPages.tsx': '5f288a582cc15dd6bdd95eaf1d5b76ba61e80ba8694ca54eeb9eb106410a7105',
+  'src/components/LegalAndFaqPages.tsx|src/privacy/privacyPolicy.ts': 'd88e896999307ea75e2ea9790d3074b45b3aeec44c1f1761f67b50d6d2f45718',
+  'src/components/LegalAndFaqPages.tsx|src/content/legalDocumentVersions.ts': '4bd651560a70e486bc40e7421c1fb99a38ecf19917c1d6c7332b28c4a0f5df80',
   'shared/architecture-governance-vocabulary.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs': 'df0acc7a0d37a28c85898aefa65827eddd6b6c51119ac9d9b7d058335684e237',
 });
 

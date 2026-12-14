@@ -95,12 +95,12 @@ export function BlueprintCommercePanel({ onNavigateLogin, publicOfferPage = fals
             <p className="mt-2 flex-1 text-sm text-slate-300">Unbefristete interne Unternehmensnutzung und eigene Software-/Kundenprojekte. Keine Weitergabe oder Vermarktung der Blueprint-Originaldatei.</p>
             {entitled ? <a className={`mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-500/50 bg-emerald-950/30 px-3 py-2 font-semibold text-emerald-100 ${focus}`}
                 href={`/api/billing/blueprints/download/${item.sku}`}><FileDown size={18} aria-hidden="true" /> Gekauftes Dokument laden</a> :
-              {!offers.checkoutEnabled ?
+              !offers.checkoutEnabled ?
               <a href="/kontakt" className={`mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-700 px-4 py-2 font-semibold text-white ${focus}`}>Blueprint vormerken</a> :
               <button type="button" disabled={loggedOut || !!busy || licenseeName.trim().length < 2 || !licenseAccepted || !immediateDeliveryConsent || !withdrawalLossAcknowledged}
                 onClick={() => void buy(item.sku)} className={`mt-4 min-h-11 rounded-lg bg-cyan-700 px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-300 ${focus}`}>
                 {busy === item.sku ? 'Checkout wird vorbereitet…' : 'Weiter zum sicheren Checkout'}
-              </button>}}
+              </button>}
           </article>;
         })}
       </div>
