@@ -132,6 +132,8 @@ jobs:
       - name: Lizenz- und Regressionstests direkt in GitHub ausführen
         run: |
           node --test \
+            packages/orchester-site/worker/index.test.js \
+            packages/orchester-site/worker/dashboard.test.js \
             scripts/domain-skills.test.mjs \
             scripts/public-source-downloads.test.mjs \
             scripts/solo-maintainer-flow.test.mjs \

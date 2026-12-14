@@ -210,12 +210,34 @@ const relations: ReadonlyArray<readonly [ModuleId,ModuleId,string]> = [
 /** Generate a deterministic architecture projection from a verified Git-tree inventory.
  * Evidence proves source presence at the snapshot, not operation, license or customer readiness.
  */
+export const CAI_ACT_TARGET_ARCHITECTURE = {
+  status:'TARGET_ARCHITECTURE',
+  platform:'CAPITAL-AI.online',
+  framework:{id:'CAI-EIF',name:'Enterprise Intelligence Framework',purpose:'Governance as Code and process management'},
+  product:{id:'CAI-ACT',name:'Action Intelligence Center'},
+  coreModules:[
+    {id:'PROMPT_INTELLIGENCE',purpose:'Thesaurus and DEEP-oriented prompt optimization'},
+    {id:'ENTERPRISE_BLUEPRINT',purpose:'Enterprise architecture and integration blueprints'},
+    {id:'INSTALLATION_BUNDLES',purpose:'Installation bundles and orchestrator setup'},
+    {id:'ACTION_PLANNING',purpose:'Intelligent task prioritization and receipt-based process planning'},
+    {id:'BI_BA',purpose:'Vibe Coding BI and customer-specific BI/BA integration'},
+    {id:'AUTOMATION_TO_GTM',purpose:'Automation to Go-to-Market using the existing product lifecycle'},
+  ],
+  integrations:['GIE','VIE','LEARNING','SPE','CAIDS','ORCHESTER'],
+  separateProduct:{id:'ACTI',purpose:'Keyboard app'},
+  boundaries:{public:'FIXED_SYNTHETIC_EXAMPLES_ONLY',private:'AUTHORIZED_SERVER_DELIVERY_ONLY',caids:'SEPARATE_DATA_PLANE'},
+  evidence:{code:'NOT_PROVEN',ci:'NOT_PROVEN',merge:'NOT_PROVEN',deployment:'NOT_PROVEN',runtime:'NOT_PROVEN'},
+  authorityGranted:false,permissionExpansion:false,
+  langGraphActivation:false,telemetryEnabled:false,newScheduler:false,additionalBudgetEur:0,
+} as const;
+
 export function generateEnterpriseBlueprint(selected:unknown=MODULE_CATALOG.map(x=>x.id)) {
   if (!Array.isArray(selected)||selected.length===0||selected.length>MODULE_CATALOG.length||new Set(selected).size!==selected.length||selected.some(v=>!MODULE_CATALOG.some(x=>x.id===v))) throw Error('INVALID_BLUEPRINT_SELECTION');
   const ids=new Set<ModuleId>(['CAI-EIF',...selected as ModuleId[]]);
   return {
-    schema:'CAPITAL_AI_ENTERPRISE_BLUEPRINT@1-CANDIDATE',
-    brand:'CAPITAL-AI (@online)',
+    schema:'CAPITAL_AI_ENTERPRISE_BLUEPRINT@2-CANDIDATE',
+    brand:'CAPITAL-AI.online',
+    targetArchitecture:CAI_ACT_TARGET_ARCHITECTURE,
     product:'CAI-ACT',
     repository:BLUEPRINT_REPOSITORY,
     sourceSha:BLUEPRINT_SOURCE_SHA,
@@ -223,8 +245,8 @@ export function generateEnterpriseBlueprint(selected:unknown=MODULE_CATALOG.map(
     lifecycleContract:'CAPITAL_AI_ADAPTIVE_PRODUCT_LIFECYCLE@1',
     lifecyclePhases:[...SNAPSHOT_LIFECYCLE_PHASES],
     agents:[
-      {id:'A',role:'PLATFORM_ROUTER'},{id:'B',role:'TRUST'},{id:'C',role:'PRODUCT_COMMERCIAL'},
-      {id:'D',role:'PR_STEWARD',mergeRole:true},{id:'SUNNY',role:'ADVISORY_WATCHDOG',mergeRole:false},
+      {id:'A',role:'TRUST_ORCHESTRATOR'},{id:'B',role:'PLATFORM_ROUTER'},{id:'C',role:'PRODUCT_COMMERCIAL'},
+      {id:'D',role:'PR_STEWARD',mergeRole:true},{id:'E',role:'MARKET_EDDY_ANALYTICS'},{id:'SUNNY',role:'ADVISORY_WATCHDOG',mergeRole:false},
     ],
     modules:MODULE_CATALOG.filter(x=>ids.has(x.id)).map(x=>({
       ...x, evidence:x.evidence.map(e=>({...e,sourceSha:BLUEPRINT_SOURCE_SHA,url:'https://github.com/'+BLUEPRINT_REPOSITORY+'/blob/'+BLUEPRINT_SOURCE_SHA+'/'+e.path})),
