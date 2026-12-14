@@ -72,3 +72,37 @@ candidate. After an external commit, do not resurrect a retired generation:
 use a fresh authorized recovery and version check. Actual host creation,
 authenticated discovery, storage commit, binding, transport and ACK remain
 separate NOT_PROVEN capabilities.
+
+
+## Versioned commit coordinator (operator host)
+`packages/benchmark-core/orchester-role-recovery-storage.mjs` exposes
+`commitRoleRecovery` and `libraryVersionedTarget`. The operator injects the
+existing, independently authorized provider adapter with these contracts:
+
+- `readCurrent(storageId)` returns the provider's current stable storage ID,
+  integer version and original bytes (not indexed text, cached candidate, or
+  a historical snapshot).
+- `compareAndSwap({storageId, expectedVersion, expectedSha256, bytes})` performs
+  one atomic conditional replacement of that same record and returns its
+  stable storage ID and incremented version. Immutable version-to-byte binding
+  plus atomic version CAS can implement the digest precondition; a read/check
+  followed by unconditional upload cannot.
+
+The coordinator re-derives the exact candidate from the fresh current bytes
+using the existing recovery transform, rejects unrelated changes, and performs
+an independent current-version read after the commit. It never retries an
+uncertain result. Its receipt describes matched provider readback, not
+independent evidence of provider atomicity, authenticated target or ACK.
+
+For the ChatGPT Library canonical versioned replacement, use the existing
+operator host's documented conditional-upload lane only on an explicitly
+shared editable record with a provider-reported current_version_number. Map
+the observed stable Library ID and expected version to the conditional upload,
+and bind the SHA to the immutable provider version. Do not convert a private
+version_id into a current_version_number, use a path overwrite, change sharing,
+create a second canonical registry, or upload private bytes to GitHub. If the
+current private record does not offer a supported CAS lane, stop before upload;
+the staged candidate and current authoritative registry remain separate.
+The host-specific calls are external to this repository module. Synthetic tests
+exercise orchestration only; actual provider capability, storage commit and
+authenticated chat binding remain separately evidenced.
