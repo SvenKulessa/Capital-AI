@@ -34,20 +34,11 @@
     "D": "PR_STEWARD_INDEPENDENT_QUALITY",
     "E": "EDDY_ANALYTICS",
     "F": "GROWTH",
-    "Sunny": "EXECUTIVE_WATCHDOG_SINGLE_MERGE_AGENT"
+    "Sunny": "EXECUTIVE_WATCHDOG"
   },
   "merge": {
-    "agent": "Sunny",
-    "exclusiveAgentAuthority": true,
-    "deniedAgentRoles": [
-      "A",
-      "B",
-      "C",
-      "D",
-      "E",
-      "F",
-      "OTHER"
-    ],
+    "agent": "TECHNICALLY_AUTHORIZED_CAPITAL_AI_CHAT",
+    "exclusiveAgentAuthority": false,
     "humanOwnerRightsUnchanged": true,
     "method": "squash",
     "sequential": true,
@@ -65,7 +56,24 @@
     "selfAuthorization": false,
     "bypass": false,
     "repeatedOwnerApproval": "NOT_REQUIRED_WITHIN_ACTIVE_VERIFIED_DELEGATION",
-    "runtimeActivation": "NOT_PROVEN"
+    "runtimeActivation": "NOT_PROVEN",
+    "directChat": {
+      "interactiveOnly": true,
+      "activeTaskRequired": true,
+      "explicitOwnerInstructionRequired": true,
+      "authenticatedGitHubConnectorRequired": true,
+      "repositoryIdentityAndWriteRightsRequired": true,
+      "providerEnforcementRequired": true,
+      "separateCapitalAiHostBindingRequired": false,
+      "authorityFromRole": false
+    },
+    "automation": {
+      "agent": "Sunny",
+      "exclusive": true,
+      "existingPathOnly": true,
+      "runtimeActivation": "NOT_PROVEN",
+      "independentHostBindingRequired": true
+    }
   },
   "execution": {
     "engine": "INTERACTIVE_SWE",
@@ -108,7 +116,7 @@
     "TENANT_ISOLATION",
     "PROVIDER_RIGHTS"
   ],
-  "activation": "ROOT_MERGE_AND_SEPARATE_AUTHENTICATED_HOST_PROOF_REQUIRED",
+  "activation": "ROOT_MERGE_REQUIRED; AUTOMATION_SEPARATE_AUTHENTICATED_HOST_PROOF_REQUIRED",
   "eifIntegration": {
     "schema": "CAPITAL_AI_SUNNY_EIF_ORCHESTRATION@2-CANDIDATE",
     "type": "NON_AUTHORIZING_CONTEXT",
@@ -247,7 +255,8 @@
                 "task_id",
                 "source_sha",
                 "reference"
-              ]
+              ],
+              "additionalProperties": false
             },
             "effect": "IN_MEMORY_ENVELOPE"
           },
