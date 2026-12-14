@@ -105,7 +105,17 @@ test('real HTTP OAuth handshake exposes only read-only connection tool; legacy t
   assert.deepEqual(list.body.result.tools.map(t=>t.name),['cai_act_connection_status']);
   assert.equal(list.body.result.tools[0].annotations.readOnlyHint,true);
   const status=await f.request('tools/call',{name:'cai_act_connection_status',arguments:{}});
-  assert.deepEqual(JSON.parse(status.body.result.content[0].text),{authenticated:true,authorityGranted:false,transportAllowed:false,targetChatBinding:'NOT_PROVEN',receipt:'CONNECTION_CHECK_ONLY'});
+  const {runtimeReadback,...connectionStatus}=JSON.parse(status.body.result.content[0].text);
+  assert.deepEqual(connectionStatus,{authenticated:true,authorityGranted:false,transportAllowed:false,targetChatBinding:'NOT_PROVEN',receipt:'CONNECTION_CHECK_ONLY'});
+  assert.deepEqual(runtimeReadback,{
+    schema:'CAI_ACT_RUNTIME_READBACK@1',sourceSha:null,sourceShaStatus:'NOT_PROVEN',
+    protocolLane:'LEGACY_OAUTH',flags:{
+      CAI_ACT_OAUTH_BOOTSTRAP_ENABLED:'true',CAI_ACT_OAUTH_ADMISSION_ENABLED:'true',
+      CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'UNSET',CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED:'UNSET',
+      CAI_ACT_OAUTH_BINDING_ENABLED:'UNSET',CAI_ACT_ENABLED:'true'
+    },effective:{conversationProbe:false,mcp2Discovery:false,legacyEnrollmentFlagGate:false,optionalLaneConflict:false},
+    offeredTools:['cai_act_connection_status'],catalogScope:'SERVER_CURRENT_PROTOCOL_ONLY',clientCatalogVerified:false
+  });
   for(const method of ['events/list','events/subscribe','events/unsubscribe','tasks/claim']) {
     assert.equal((await f.request(method)).body.error.code,-32601);
   }
@@ -431,6 +441,21 @@ test('OAuth optional lanes are mutually exclusive across legacy and MCP2 for all
       assert.equal(value.authenticated,true);
       assert.equal(value.authorityGranted,false);
       assert.equal(value.transportAllowed,false);
+      const runtime=value.runtimeReadback;
+      assert.equal(runtime.sourceSha,'1'.repeat(40));
+      assert.equal(runtime.sourceShaStatus,'REPORTED_BY_RUNTIME_ENV');
+      assert.equal(runtime.protocolLane,request===modern?'MCP2':'LEGACY_OAUTH');
+      assert.deepEqual(runtime.flags,{
+        CAI_ACT_OAUTH_BOOTSTRAP_ENABLED:'true',CAI_ACT_OAUTH_ADMISSION_ENABLED:'true',
+        CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true',CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED:String(p),
+        CAI_ACT_OAUTH_BINDING_ENABLED:String(e),CAI_ACT_ENABLED:'false'
+      });
+      assert.deepEqual(runtime.effective,{conversationProbe:diagnostic,mcp2Discovery:true,
+        legacyEnrollmentFlagGate:enrollment,optionalLaneConflict:p&&e});
+      assert.deepEqual(runtime.offeredTools,(await request('tools/list',{})).body.result.tools.map(x=>x.name));
+      assert.equal(runtime.clientCatalogVerified,false);
+      assert.equal(runtime.catalogScope,'SERVER_CURRENT_PROTOCOL_ONLY');
+      assert.doesNotMatch(JSON.stringify(value),/sb_secret|whsec_|synthetic-owner|synthetic-A|callbacks\.example|SEAL_KEY_HEX|TARGET_BINDINGS_JSON/);
       // Legacy tool calls carry correlation hints only. Modern calls add the
       // protocol envelope and its matching HTTP mirrors in the wrapper.
       const observation=await request('tools/call',{name:probe,arguments:{},
@@ -458,5 +483,38 @@ test('OAuth optional lanes are mutually exclusive across legacy and MCP2 for all
     }
     assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
   }
+  assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+});
+
+test('runtime readback sanitizes invalid flags and source labels and remains authenticated and side-effect free',async t=>{
+  const f=await enrollmentFixture(t);
+  const marker='sensitive-invalid-fixture-value';
+  f.env.CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED=marker;
+  f.env.CAI_ACT_OAUTH_BINDING_ENABLED='TRUE';
+  f.env.CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED='';
+  f.env.CAI_ACT_ENABLED=marker;
+  f.env.UNRELATED_SECRET=marker;
+  const params={name:'cai_act_connection_status',arguments:{},_meta:{'openai/session':marker,'openai/subject':marker}};
+  for(const source of [undefined,marker,'0'.repeat(40),'a'.repeat(40)+'\n','F'.repeat(40)]){
+    f.env.RENDER_GIT_COMMIT=source;
+    const res=await f.request('A','tools/call',params);
+    assert.equal(res.status,200);
+    const value=JSON.parse(res.body.result.content[0].text), runtime=value.runtimeReadback;
+    assert.equal(runtime.sourceSha,null);
+    assert.equal(runtime.sourceShaStatus,'NOT_PROVEN');
+    assert.equal(runtime.flags.CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED,'INVALID');
+    assert.equal(runtime.flags.CAI_ACT_OAUTH_BINDING_ENABLED,'INVALID');
+    assert.equal(runtime.flags.CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED,'INVALID');
+    assert.equal(runtime.flags.CAI_ACT_ENABLED,'INVALID');
+    assert.deepEqual(runtime.offeredTools,['cai_act_connection_status']);
+    assert.deepEqual(runtime.effective,{conversationProbe:false,mcp2Discovery:false,legacyEnrollmentFlagGate:false,optionalLaneConflict:false});
+    assert.equal(value.authorityGranted,false);assert.equal(value.transportAllowed,false);
+    assert.doesNotMatch(JSON.stringify(value),/sensitive-invalid-fixture-value|UNRELATED_SECRET|sb_secret|whsec_/);
+  }
+  f.revoke();
+  const denied=await f.request('A','tools/call',params);
+  assert.equal(denied.status,401);
+  assert.equal(denied.body.runtimeReadback,undefined);
+  assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
   assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
 });
