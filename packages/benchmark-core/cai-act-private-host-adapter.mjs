@@ -5,10 +5,13 @@ import {createHash} from 'node:crypto';
 import {resolveHostRoleBinding} from '../../shared/cai-act-role-binding.mjs';
 import {registryDigest} from './orchester-role-recovery.mjs';
 import {commitRoleRecovery} from './orchester-role-recovery-storage.mjs';
+import {projectQueue} from '../../scripts/pr-queue.mjs';
 
 const names=Object.freeze(['cai_act_host_capabilities','cai_act_authority_read',
   'cai_act_registry_read','cai_act_registry_cas','cai_act_execution_receipt']);
 const repository='SvenKulessa/Capital-AI',contextId='CAI-ORCH-20261213-7F42A1';
+const mergeEvidenceTool='cai_act_merge_evidence_read';
+const mergeFields=['repositoryId','project','pr','headSha','mainSha','policySha256'];
 const hex=(v,n=64)=>typeof v==='string'&&v.length===n&&/^[a-f0-9]+$/.test(v)&&!/^0+$/.test(v);
 const positive=v=>Number.isSafeInteger(v)&&v>0;
 const exact=(v,k)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&
@@ -29,29 +32,31 @@ function snapshot(v,scope,version,digest){
   ensure(registryDigest(bytes)===digest);
   return {storageId:v.storageId,version,bytes};
 }
-export function createPrivateHostAdapter({enabled=false,sourceSha,tenantSha256,storageId,host}={}){
+export function createPrivateHostAdapter({enabled=false,mergeEvidenceEnabled=false,sourceSha,tenantSha256,storageId,host}={}){
   const available=enabled===true&&hex(sourceSha,40)&&hex(tenantSha256)&&validId(storageId)&&
     ['readTrustedState','proveRole','authorize','claimRequest'].every(k=>typeof host?.[k]==='function');
-  const capabilities=Object.freeze(available?[...names]:[]);
+  const capabilities=Object.freeze(available?[...names,...(mergeEvidenceEnabled===true?[mergeEvidenceTool]:[])]:[]);
   if(!available)return Object.freeze({capabilities,invoke:async()=>denied()});
   const readTrustedState=host.readTrustedState.bind(host),proveRole=host.proveRole.bind(host),
     authorize=host.authorize.bind(host),claimRequest=host.claimRequest.bind(host);
   async function invoke(tool,requestBytes){
     let dispatched=false,deadline,operatorPinSha256,operatorTargetSha256;
     try{
-      ensure(names.includes(tool)&&requestBytes instanceof Uint8Array&&
+      ensure(capabilities.includes(tool)&&requestBytes instanceof Uint8Array&&
         requestBytes.byteLength>0&&requestBytes.byteLength<=8192);
       const bytes=Buffer.from(requestBytes);
       const r=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-      const cas=tool==='cai_act_registry_cas',read=tool==='cai_act_registry_read';
+      const cas=tool==='cai_act_registry_cas',read=tool==='cai_act_registry_read',mergeRead=tool===mergeEvidenceTool;
       ensure(Buffer.from(JSON.stringify(r)).equals(bytes)&&exact(r,[...fields,
-        ...(cas||read?registryFields:[]),...(cas?['candidateDigest']:[])])&&
+        ...(cas||read?registryFields:[]),...(cas?['candidateDigest']:[]),...(mergeRead?mergeFields:[])])&&
         r.tool===tool&&r.tenantSha256===tenantSha256&&r.sourceSha===sourceSha&&
-        ['A','B'].includes(r.role)&&positive(r.generation)&&hex(r.requestId)&&
+        (mergeRead?r.role==='D':['A','B'].includes(r.role))&&positive(r.generation)&&hex(r.requestId)&&
         positive(r.expiresAtMs)&&r.expiresAtMs>Date.now()&&r.expiresAtMs<=Date.now()+30000);
       if(cas||read)ensure(r.storageId===storageId&&positive(r.expectedVersion)&&
         r.expectedVersion<Number.MAX_SAFE_INTEGER&&hex(r.expectedDigest));
       if(cas)ensure(hex(r.candidateDigest)&&r.candidateDigest!==r.expectedDigest);
+      if(mergeRead)ensure(r.repositoryId===1293009324&&r.project==='ORCHESTER'&&positive(r.pr)&&
+        hex(r.headSha,40)&&hex(r.mainSha,40)&&hex(r.policySha256));
       deadline=r.expiresAtMs;
       const requestSha256=hash(bytes);
       const scope=Object.freeze({repository,contextId,...r,storageId,requestSha256});
@@ -101,6 +106,27 @@ export function createPrivateHostAdapter({enabled=false,sourceSha,tenantSha256,s
       await authenticate();
       // The host claim must be atomic and persistent across instances.
       ensure(await claimRequest(boundScope('CLAIM'))==='CLAIMED');fresh();
+      if(mergeRead){
+        // The independently authorized provider must read actual current GitHub
+        // and root policy evidence; echoing request fields is NOT provider proof.
+        // This read-only lane never returns a grant, dispatches a merge or clears HOLDs.
+        await authenticate();
+        const evidence=structuredClone(await operation(tool));
+        ensure(exact(evidence,[...mergeFields,'requestSha256','operatorPinSha256','snapshot'])&&
+          mergeFields.every(k=>evidence[k]===r[k])&&evidence.requestSha256===requestSha256&&
+          evidence.operatorPinSha256===operatorPinSha256&&evidence.snapshot?.mainSha===r.mainSha&&
+          evidence.snapshot?.endMainSha===r.mainSha);
+        const report=projectQueue(evidence.snapshot).controlledAutoMerge;
+        ensure(report?.schema==='CAPITAL_AI_CONTROLLED_AUTO_MERGE@1'&&report.mergeAuthority===false&&
+          report.next?.number===r.pr&&report.next.head===r.headSha&&report.next.main===r.mainSha&&
+          report.next.expectedHeadSha===r.headSha&&report.next.mergeMethod==='squash'&&
+          report.next.mergeAuthority===false);
+        await authenticate();fresh();
+        return Object.freeze({status:'QUEUE_EVIDENCE_MATCH',requestSha256,pr:r.pr,
+          headSha:r.headSha,mainSha:r.mainSha,policySha256:r.policySha256,
+          authorityGranted:false,mergeAuthority:false,targetChatBinding:'NOT_PROVEN',
+          providerAuthorization:'NOT_PROVEN'});
+      }
       if(cas){
         // Prepared bytes/receipt come exclusively from the independently
         // authorized host. The canonical coordinator re-derives the exact

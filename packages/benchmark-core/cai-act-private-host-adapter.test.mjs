@@ -164,3 +164,93 @@ test('D1272 ambiguous CAS never retries and returns HOLD',async()=>{
   const r=f.request();assert.deepEqual(await f.make().invoke(tool,r),{status:'HOLD'});
   assert.equal((await f.make().invoke(tool,r)).status,'DENIED');assert.equal(f.calls.writes,1);
 });
+
+const mergeTool='cai_act_merge_evidence_read';
+function mergeFixture({mergeEvidenceEnabled=true,signer='D'}={}){
+  const f=fixture();
+  const key=generateKeyPairSync('ed25519');
+  f.state.manifest.roles.D={connectionSha256:f.state.oauth.connectionSha256,
+    conversationSha256:h('7'),targetSha256:digest(url('4')),generation:1,
+    publicKeySpki:key.publicKey.export({format:'der',type:'spki'}).toString('base64url')};
+  f.keys.D=key;
+  f.host.proveRole=async challenge=>({role:signer,
+    signature:sign(null,roleBindingSigningBytes(challenge,signer,f.state.manifest.roles[signer]),
+      f.keys[signer].privateKey).toString('base64url')});
+  const mainSha=h('d',40),headSha=h('e',40),policySha256=h('9');
+  const pr={number:20,repositoryId:1293009324,head:headSha,observedHead:headSha,base:mainSha,
+    filesComplete:true,files:['synthetic-file'],draft:false,sameRepo:true,open:true,behind:0,
+    mergeable:true,mergeState:'clean',hold:false,unresolvedThreads:0,checksComplete:true,checkRef:headSha,
+    checks:['Docker Security Gate','Domain Governance','CodeQL'].map((name,i)=>({
+      name,id:100+i,head_sha:headSha,app:{id:name==='CodeQL'?57789:15368},
+      status:'completed',conclusion:'success'}))};
+  const snapshot={mainSha,endMainSha:mainSha,complete:true,prs:[pr]};
+  const data={repositoryId:1293009324,project:'ORCHESTER',pr:20,headSha,mainSha,policySha256};
+  const auth=f.host.authorize;
+  f.host.authorize=async scope=>scope.operation===mergeTool?async s=>{
+    assert.deepEqual(s,scope);
+    return {...data,requestSha256:s.requestSha256,operatorPinSha256:s.operatorPinSha256,
+      snapshot:structuredClone(snapshot)};
+  }:auth(scope);
+  const make=()=>createPrivateHostAdapter({enabled:true,mergeEvidenceEnabled,sourceSha,tenantSha256,storageId,host:f.host});
+  const request=(delta={})=>Buffer.from(JSON.stringify({tool:mergeTool,tenantSha256,sourceSha,
+    role:'D',generation:1,requestId:h('5'),expiresAtMs:Date.now()+10000,...data,...delta}));
+  return {...f,make,request,snapshot,data,pr};
+}
+test('MH01 private D queue evidence read is separately disabled by default',async()=>{
+  const f=mergeFixture({mergeEvidenceEnabled:false});
+  assert.ok(!f.make().capabilities.includes(mergeTool));
+  assert.deepEqual(await f.make().invoke(mergeTool,f.request()),{status:'DENIED'});
+});
+test('MH02 D proof and scoped queue read match without granting authority or writing',async()=>{
+  const f=mergeFixture(),adapter=f.make(),r=await adapter.invoke(mergeTool,f.request());
+  assert.equal(r.status,'QUEUE_EVIDENCE_MATCH');
+  assert.equal(r.headSha,f.data.headSha);assert.equal(r.mainSha,f.data.mainSha);
+  assert.equal(r.authorityGranted,false);assert.equal(r.mergeAuthority,false);
+  assert.equal(r.targetChatBinding,'NOT_PROVEN');assert.equal(r.providerAuthorization,'NOT_PROVEN');
+  assert.equal(f.calls.writes,0);
+});
+test('MH03 A proof cannot use D queue lane and D cannot use registry mutation lane',async()=>{
+  const f=mergeFixture({signer:'A'});
+  assert.equal((await f.make().invoke(mergeTool,f.request())).status,'DENIED');
+  const g=mergeFixture();
+  const registryRequest=Buffer.from(JSON.stringify({tool,tenantSha256,sourceSha,role:'D',generation:1,
+    requestId:h('5'),expiresAtMs:Date.now()+10000,storageId,expectedVersion:3,expectedDigest:digest(g.baseBytes),
+    candidateDigest:digest(g.prepared.candidateBytes)}));
+  assert.equal((await g.make().invoke(tool,registryRequest)).status,'DENIED');
+  assert.equal(f.calls.writes+g.calls.writes,0);
+});
+test('MH04 stale main, explicit HOLD and incomplete queue deny candidate matching',async()=>{
+  for(const kind of ['stale','hold','incomplete','foreign-policy']){
+    const f=mergeFixture();
+    if(kind==='stale')f.snapshot.endMainSha=h('8',40);
+    if(kind==='hold')f.pr.hold=true;
+    if(kind==='incomplete')f.snapshot.complete=false;
+    const r=f.request(kind==='foreign-policy'?{policySha256:h('8')}: {});
+    assert.equal((await f.make().invoke(mergeTool,r)).status,'DENIED');
+    assert.equal(f.calls.writes,0);
+  }
+});
+test('MH05 independently denied capability or drift during provider read yields no receipt',async()=>{
+  const f=mergeFixture(),auth=f.host.authorize;
+  f.host.authorize=async s=>s.operation===mergeTool?null:auth(s);
+  assert.equal((await f.make().invoke(mergeTool,f.request())).status,'DENIED');
+  const g=mergeFixture(),other=g.host.authorize;
+  g.host.authorize=async s=>{
+    const cap=await other(s);
+    return s.operation===mergeTool?async(...args)=>{
+      const result=await cap(...args);g.state.manifest.roles.D.generation=2;return result;
+    }:cap;
+  };
+  assert.equal((await g.make().invoke(mergeTool,g.request())).status,'DENIED');
+});
+test('MH06 replay and injected grant evidence fail closed',async()=>{
+  const f=mergeFixture(),request=f.request();
+  assert.equal((await f.make().invoke(mergeTool,request)).status,'QUEUE_EVIDENCE_MATCH');
+  assert.equal((await f.make().invoke(mergeTool,request)).status,'DENIED');
+  const g=mergeFixture(),auth=g.host.authorize;
+  g.host.authorize=async s=>{
+    const cap=await auth(s);
+    return s.operation===mergeTool?async(...args)=>({...await cap(...args),authorityGranted:true}):cap;
+  };
+  assert.equal((await g.make().invoke(mergeTool,g.request())).status,'DENIED');
+});
