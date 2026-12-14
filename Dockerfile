@@ -48,6 +48,7 @@ COPY deploy/runtime/package.json deploy/runtime/package-lock.json ./deploy/runti
 COPY .agents/skills ./.agents/skills
 # Scoped build-only machine-readable prompts for the existing offline test suite.
 COPY .agents/app.prompt.json ./.agents/app.prompt.json
+COPY .agents/global-chat-governance.json .agents/sunny.prompt.json ./.agents/
 # Build-only offline Drive routing contract (the runtime image does not receive these files).
 COPY .agents/contracts/acode-shared-delivery.json .agents/contracts/drive-artifact-routing.json ./.agents/contracts/
 COPY CAPITAL-AI-PRODUCT/domain.prompt.json CAPITAL-AI-PRODUCT/PROJECT.md ./CAPITAL-AI-PRODUCT/
