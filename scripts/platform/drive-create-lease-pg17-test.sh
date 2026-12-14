@@ -25,7 +25,32 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 SQL
+# Check catalog state without executing an RPC or reading lock rows.
+catalog_status(){
+  local out
+  out=$(sql -Atq -f scripts/platform/drive-create-lease-preflight.sql)
+  printf '%s\n' "${out%%|*}"
+}
+[[ $(catalog_status) == CATALOG_ABSENT ]]
 sql -q -f scripts/platform/drive-create-lease.sql
+[[ $(catalog_status) == CATALOG_MATCH_ONLY ]]
+# Effective grants and metadata drift must fail closed even when all RPCs exist.
+sql -q -c 'grant execute on function public.capital_ai_drive_lock_acquire(uuid) to anon'
+[[ $(catalog_status) == CATALOG_DRIFT ]]
+sql -q -c 'revoke execute on function public.capital_ai_drive_lock_acquire(uuid) from anon'
+sql -q -c 'alter function public.capital_ai_drive_lock_release(uuid) security definer'
+[[ $(catalog_status) == CATALOG_DRIFT ]]
+sql -q -c 'alter function public.capital_ai_drive_lock_release(uuid) security invoker'
+sql -q -c 'alter table capital_ai_drive_lock.exclusive_create disable row level security'
+[[ $(catalog_status) == CATALOG_DRIFT ]]
+sql -q -c 'alter table capital_ai_drive_lock.exclusive_create enable row level security'
+sql -q -c 'grant select (target_filename) on capital_ai_drive_lock.exclusive_create to authenticated'
+[[ $(catalog_status) == CATALOG_DRIFT ]]
+sql -q -c 'revoke select (target_filename) on capital_ai_drive_lock.exclusive_create from authenticated'
+sql -q -c 'create function public.capital_ai_drive_lock_acquire(text) returns boolean language sql as $select false$'
+[[ $(catalog_status) == CATALOG_DRIFT ]]
+sql -q -c 'drop function public.capital_ai_drive_lock_acquire(text)'
+[[ $(catalog_status) == CATALOG_MATCH_ONLY ]]
 a=00000000-0000-4000-8000-000000000001
 b=00000000-0000-4000-8000-000000000002
 rpc(){
