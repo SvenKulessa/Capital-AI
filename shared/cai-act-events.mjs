@@ -3,6 +3,7 @@ import {
   createHash,
   createHmac,
   scryptSync,
+  scrypt,
   randomBytes,
   randomUUID,
   timingSafeEqual,
@@ -34,6 +35,14 @@ function enrollmentVerifier(keyHex, purpose, value) {
   check(hex(keyHex) && ['scope', 'webhook-pin'].includes(purpose));
   const salt = Buffer.concat([Buffer.from('CAI-ACT/ENROLLMENT/v2/' + purpose + '\0'), Buffer.from(keyHex, 'hex')]);
   return scryptSync(value, salt, 32, { N: 16384, r: 8, p: 1, maxmem: 32 * 1024 * 1024 }).toString('hex');
+}
+// Legacy bearer pins are versioned separately from enrollment and evidence digests.
+function legacyBearerVerifier(token, keyHex, role) {
+  const salt = Buffer.concat([Buffer.from('CAI-ACT/LEGACY-BEARER/v1/' + role + '\0'), Buffer.from(keyHex, 'hex')]);
+  return new Promise((resolve, reject) => {
+    scrypt(token, salt, 32, { N: 16384, r: 8, p: 5, maxmem: 32 * 1024 * 1024 },
+      (error, derived) => error ? reject(error) : resolve(derived.toString('hex')));
+  });
 }
 const record = (obj) => !!obj && typeof obj === 'object' && !Array.isArray(obj);
 const exact = (obj, keys) =>
@@ -220,6 +229,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
   let db;
   // Single-entry cache of derived scope only. Fresh manifest/expiry checks still run.
   let enrollmentScopeCache;
+  let pendingLegacyVerifications = 0;
   const get = (sql, ...args) => db.prepare(sql).get(...args);
   const run = (sql, ...args) => db.prepare(sql).run(...args);
   const prefix = 'CAI_ACT_';
@@ -318,6 +328,19 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       db = candidate;
     } catch (error) { candidate?.close(); throw error; }
   }
+  function legacyConfig() {
+    const a = config('A_SCRYPT_HEX'), b = config('B_SCRYPT_HEX');
+    const tenant = config('TENANT_SHA256'), key = config('SEAL_KEY_HEX');
+    const expires = Number(config('EXPIRES_MS'));
+    check(!oauthBootstrap() && config('ENABLED') === 'true' &&
+      [a, b, tenant, key].every(hex) && new Set([a, b, tenant, key]).size === 4 &&
+      Number.isSafeInteger(expires) && expires > now());
+    return { a, b, tenant, key, expires };
+  }
+  function unchangedLegacyConfig(snapshot) {
+    const fresh = legacyConfig();
+    return Object.keys(snapshot).every(k => fresh[k] === snapshot[k]);
+  }
   function identity(role) {
     if (oauthEnrollment()) {
       const grant = enrollmentConfig();
@@ -334,14 +357,8 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       const scope = enrollmentScopeCache.scope;
       return {role,scope,expires:grant.expiresAtMs,principal:sha(scope+role),key:Buffer.from(config('SEAL_KEY_HEX'),'hex')};
     }
-    const a = config('A_SHA256'),
-      b = config('B_SHA256'),
-      tenant = config('TENANT_SHA256');
-    const key = config('SEAL_KEY_HEX');
-    check([a, b, tenant, key].every(hex) && new Set([a, b, tenant, key]).size === 4);
-    const expires = Number(config('EXPIRES_MS'));
-    check(config('ENABLED') === 'true' && Number.isSafeInteger(expires) && expires > now());
-    const scope = sha(JSON.stringify([repository, tenant, a, b]));
+    const { a, b, tenant, key, expires } = legacyConfig();
+    const scope = sha(JSON.stringify([repository, 'legacy-bearer-v1', tenant, a, b]));
     return { role, scope, expires, principal: sha(scope + role), key: Buffer.from(key, 'hex') };
   }
   function callback(value) {
@@ -873,9 +890,19 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     if (req.headers['content-type']?.split(';')[0] !== 'application/json') return respond(415);
     const token = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '')?.[1];
     if (!token || !hex(token)) return respond(401);
-    const tokenHash = sha(token);
-    const role = ['A', 'B'].find((r) => same(tokenHash, config(r + '_SHA256') || ''));
-    if (!role) return respond(401);
+    let binding;
+    try { binding = legacyConfig(); } catch { return respond(401); }
+    // Bound expensive unauthenticated work; no unbounded KDF queue or credential cache.
+    if (pendingLegacyVerifications >= 2) return respond(503);
+    pendingLegacyVerifications++;
+    let role;
+    try {
+      const matchA = same(await legacyBearerVerifier(token, binding.key, 'A'), binding.a);
+      const matchB = same(await legacyBearerVerifier(token, binding.key, 'B'), binding.b);
+      if (matchA === matchB || !unchangedLegacyConfig(binding)) return respond(401);
+      role = matchA ? 'A' : 'B';
+    } catch { return respond(401); }
+    finally { pendingLegacyVerifications--; }
     let id = null;
     try {
       const chunks = [];
@@ -889,7 +916,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       check(msg?.jsonrpc === '2.0' && typeof msg.method === 'string' && record(msg.params ?? {}));
       if (modernRequest(req,msg)) return respond(400,{error:'mcp_modern_requires_oauth'});
       const actor = identity(role);
-      check(same(tokenHash, config(role + '_SHA256')));
+      check(unchangedLegacyConfig(binding));
       if (msg.method === 'notifications/initialized' && msg.id === undefined) return respond(202);
       check(typeof msg.id === 'string' || Number.isSafeInteger(msg.id));
       id = msg.id;
