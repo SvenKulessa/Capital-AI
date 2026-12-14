@@ -255,7 +255,8 @@
                 "task_id",
                 "source_sha",
                 "reference"
-              ]
+              ],
+              "additionalProperties": false
             },
             "effect": "IN_MEMORY_ENVELOPE"
           },

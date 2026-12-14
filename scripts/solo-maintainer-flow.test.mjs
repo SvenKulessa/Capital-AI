@@ -244,3 +244,13 @@ test('EIF catalog keeps the three plugin lanes disjoint and non-authorizing', ()
   ]);
   assert.ok(eif.plugins.flatMap(p => p.tools).every(t => ['READ_ONLY','IN_MEMORY_PLAN','IN_MEMORY_ENVELOPE'].includes(t.effect)));
 });
+
+test('Orchester handoff preparation declares a closed top-level input', () => {
+  const global = JSON.parse(read('.agents/global-chat-governance.json'));
+  const orchester = global.eifIntegration.plugins.find(p => p.id === 'CAI_ORCHESTER');
+  const prepare = orchester.tools.find(t => t.id === 'orchester_prepare_handoff');
+  assert.equal(prepare.input.type, 'object');
+  assert.equal(prepare.input.additionalProperties, false);
+  assert.deepEqual(Object.keys(prepare.input.properties).sort(), ['recipient','reference','sender','source_sha','task_id']);
+  assert.deepEqual([...prepare.input.required].sort(), Object.keys(prepare.input.properties).sort());
+});
