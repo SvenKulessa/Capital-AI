@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { prepareRoleRecovery, verifyRoleRecoveryReadback, registryDigest } from './orchester-role-recovery.mjs';
 import { runRecoveryCli } from './orchester-role-recovery-cli.mjs';
+import { commitRoleRecovery, libraryVersionedTarget } from './orchester-role-recovery-storage.mjs';
 
 const roles=['A','B','C','D','E','Sunny'];
 const project='g-p-'+'1'.repeat(32);
@@ -112,4 +113,63 @@ test('Orchester recovery private CLI stages without overwriting and verifies exp
   assert.equal(runRecoveryCli(['verify',dir]).status,'READBACK_BYTE_MATCH_ONLY');
   chmodSync(current,0o644);
   assert.throws(()=>runRecoveryCli(['verify',dir]),/PRIVATE_FILE_REQUIREMENT/);
+});
+
+test('Versioned Library target requires explicit shared editor and provider version',()=>{
+  const entry={is_shared:true,role:'editor',library_file_id:'libfile_synthetic',file_id:'file_synthetic',current_version_number:2};
+  assert.deepEqual(libraryVersionedTarget(entry),{storageId:'libfile_synthetic',version:2,fileId:'file_synthetic'});
+  for(const delta of [{is_shared:false},{is_shared:undefined},{role:'viewer'},{current_version_number:undefined,version_id:'2'},{current_version_number:'2'},{library_file_id:undefined}]){
+    assert.throws(()=>libraryVersionedTarget({...entry,...delta}),/LIBRARY_VERSIONED_TARGET_UNAVAILABLE/);
+  }
+});
+function storageFixture(baseBytes, opts={}){
+  const storageId='libfile_synthetic';
+  let current=Buffer.from(baseBytes), v=2, writes=0, reads=0;
+  const adapter={
+    async readCurrent(id){
+      assert.equal(id,storageId);reads++;
+      return {storageId,version:v,bytes:Buffer.from(opts.badReadback && reads===2?baseBytes:current)};
+    },
+    async compareAndSwap(input){
+      writes++;
+      if(opts.race) v++;
+      assert.equal(input.storageId,storageId);
+      if(input.expectedVersion!==v || input.expectedSha256!==registryDigest(current)) throw new Error('CAS_CONFLICT');
+      current=Buffer.from(input.bytes);v++;
+      return {storageId,version:opts.uncertain?v+1:v};
+    }
+  };
+  return {storageId,adapter,state:()=>({writes,reads,version:v,bytes:Buffer.from(current)})};
+}
+test('Versioned recovery commits exact candidate and rereads persisted bytes',async()=>{
+  const b=bytes(fixture()),p=prepare(b),s=storageFixture(b);
+  const out=await commitRoleRecovery({adapter:s.adapter,storageId:s.storageId,expectedVersion:2,...p});
+  assert.equal(out.status,'PROVIDER_READBACK_MATCH');
+  assert.equal(out.storage_version,3);
+  assert.equal(out.provider_atomicity,'EXTERNAL_EVIDENCE_REQUIRED');
+  assert.equal(out.target_chat_binding,'NOT_PROVEN');
+  assert.equal(out.transport,'OFF');
+  assert.equal(s.state().writes,1);
+  assert.equal(s.state().reads,2);
+  assert.deepEqual(s.state().bytes,p.candidateBytes);
+  assert.doesNotMatch(JSON.stringify(out),/https:|chatgpt\.com|libfile_synthetic/);
+  await assert.rejects(commitRoleRecovery({adapter:s.adapter,storageId:s.storageId,expectedVersion:2,...p}),/STORAGE_PRECONDITION_FAILED/);
+  assert.equal(s.state().writes,1);
+});
+test('Versioned recovery rejects wrong storage version and unrelated role edits before writing',async()=>{
+  const b=bytes(fixture()),p=prepare(b),s=storageFixture(b);
+  await assert.rejects(commitRoleRecovery({adapter:s.adapter,storageId:s.storageId,expectedVersion:1,...p}),/STORAGE_PRECONDITION_FAILED/);
+  const altered=JSON.parse(p.candidateBytes);altered.targets.B.extra='unexpected';
+  const alteredBytes=bytes(altered);
+  await assert.rejects(commitRoleRecovery({adapter:s.adapter,storageId:s.storageId,expectedVersion:2,
+    candidateBytes:alteredBytes,receipt:{...p.receipt,candidate_registry_sha256:registryDigest(alteredBytes)}}),/CANDIDATE_TRANSFORMATION_MISMATCH/);
+  assert.equal(s.state().writes,0);
+});
+test('Versioned recovery does not retry CAS conflicts, uncertain commit or incorrect persistent readback',async()=>{
+  const b=bytes(fixture()),p=prepare(b);
+  for(const [opts,pattern] of [[{race:true},/CAS_CONFLICT/],[{uncertain:true},/STORAGE_COMMIT_UNCERTAIN_RECONCILE/],[{badReadback:true},/STORAGE_PRECONDITION_FAILED/]]){
+    const s=storageFixture(b,opts);
+    await assert.rejects(commitRoleRecovery({adapter:s.adapter,storageId:s.storageId,expectedVersion:2,...p}),pattern);
+    assert.equal(s.state().writes,1);
+  }
 });
