@@ -275,7 +275,7 @@
         "lane": "OAUTH_DIAGNOSTICS_ONLY",
         "scope": "CONNECTION_AND_CONVERSATION_READBACK",
         "authentication": "OAUTH_CONNECTION_NOT_OPERATION_AUTHORITY",
-        "version": "CAI_ACT_RUNTIME_READBACK@1",
+        "version": "NOT_PROVEN",
         "runtimeStatus": "NO_PRIVILEGED_EXECUTION_PROVEN",
         "risk": "IDENTITY_OR_SCOPE_MISATTRIBUTION",
         "evidence": "RUNTIME_REPORTED_SOURCE_SHA_NOT_CHAT_BINDING",
@@ -298,7 +298,8 @@
             },
             "effect": "READ_ONLY"
           }
-        ]
+        ],
+        "readbackSchema": "CAI_ACT_RUNTIME_READBACK@1"
       }
     ],
     "executionBoundary": {
