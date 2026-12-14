@@ -68,3 +68,30 @@ test('public boundary preserves legal and upstream notices and checks non-JS tex
   'THIRD_PARTY_NOTICES.txt':'Copyright; upstream https://github.com/example/project',
   'frontend-license-inventory.json':'{"license":"MIT"}',
 },async root=>assert.equal((await verifyBrowserBoundary(root)).checked,3)));
+
+
+// D1102-01: every counted JS/MJS extension receives identical security gates.
+for (const extension of ['js', 'mjs', 'JS', 'MJS']) {
+  for (const [kind, source, expected] of [
+    ['server symbol', 'const marker = "GEMINI_API_KEY";', /Server-only symbol/],
+    ['executable environment', 'console.log(process.env.TEST_ONLY);', /Executable process\.env/],
+  ]) {
+    test('D1102-01 rejects ' + kind + ' in .' + extension, () => fixture({
+      ['assets/app.' + extension]: source,
+    }, async root => {
+      await assert.rejects(() => verifyBrowserBoundary(root), expected);
+    }));
+  }
+  test('D1102-01 accepts safe code and documentation in .' + extension, () => fixture({
+    ['assets/app.' + extension]: 'const example = "Use process.env on the server only"; console.log(example);',
+  }, async root => {
+    assert.equal((await verifyBrowserBoundary(root)).status, 'PASS');
+  }));
+}
+for (const extension of ['HTML', 'MAP']) {
+  test('D1102-01 rejects server symbols in .' + extension, () => fixture({
+    ['assets/app.' + extension]: 'GEMINI_API_KEY',
+  }, async root => {
+    await assert.rejects(() => verifyBrowserBoundary(root), /Server-only symbol/);
+  }));
+}

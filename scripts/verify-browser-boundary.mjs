@@ -14,13 +14,18 @@ export async function verifyBrowserBoundary(root = path.resolve('dist')) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const target = path.join(directory, entry.name);
       if (entry.isDirectory()) await visit(target);
-      else if (/\.(?:js|mjs|html|map|json|xml|svg|md|txt|css)$/i.test(entry.name)) {
+      else {
+        const extension = path.extname(entry.name).toLowerCase();
+        if (!['.js', '.mjs', '.html', '.map', '.json', '.xml', '.svg', '.md', '.txt', '.css'].includes(extension)) continue;
+        const script = extension === '.js' || extension === '.mjs';
+        const bundle = script || extension === '.map';
+        const executableDocument = bundle || extension === '.html';
         const source = await readFile(target, 'utf8'); checked++;
-        if (/\.(?:js|mjs|html|map)$/i.test(entry.name)) executableDocuments++;
-        if (/\.(js|html|map)$/.test(entry.name) && serverOnlyBrowserPatterns.some(pattern => pattern.test(source))) throw new Error('Server-only symbol found in browser artifact: ' + path.relative(root, target));
-        const findings = publicContentFindings(source, {surface: /\.(?:js|mjs|map)$/i.test(entry.name) ? 'bundle' : 'document'});
+        if (executableDocument) executableDocuments++;
+        if (executableDocument && serverOnlyBrowserPatterns.some(pattern => pattern.test(source))) throw new Error('Server-only symbol found in browser artifact: ' + path.relative(root, target));
+        const findings = publicContentFindings(source, {surface: bundle ? 'bundle' : 'document'});
         if (findings.length) throw new Error('Public content boundary: ' + findings.join(',') + ' in ' + path.relative(root, target));
-        if (entry.name.endsWith('.js')) {
+        if (script) {
           // Parse executable code: documentation strings may legitimately show process.env examples.
           const ast = ts.createSourceFile(target, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
           function inspect(node) {
