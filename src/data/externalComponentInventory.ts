@@ -358,13 +358,13 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
   },
   {
     id: 'node-runtime', name: 'Node.js', domain: 'PLATFORM', kind: 'Runtime',
-    installedAt: null, activeVersion: '26.13.1', pipelineVersion: 'node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5', lifecycle: 'ACTIVE',
+    installedAt: null, activeVersion: '26.15.0', pipelineVersion: 'node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e', lifecycle: 'ACTIVE',
     functionSummary: 'Build- und Production-JavaScript-Runtime; Container-Base ist version- und digest-gepinnt.',
     webAppBinding: 'Dockerfile', license: 'MIT', cadsScore: 91.0, scoreState: 'VERIFIED',
     domainAssignments: ['build image', 'production runtime'],
     dependencies: ['npm-cli'],
     alternatives: [{ name: 'Node.js 24 LTS', role: 'fallback', license: 'MIT' }],
-    evidence: ['Dockerfile', 'Node.js v26.13.1 upstream tag'],
+    evidence: ['Dockerfile', 'Node.js v26.15.0 upstream tag'],
   },
   {
     id: 'npm-cli', name: 'npm CLI', domain: 'PLATFORM', kind: 'Package Manager',
