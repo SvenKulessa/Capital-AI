@@ -21,6 +21,7 @@
     "ownerManualRightsUnchanged": true,
     "developmentDispatcher": false,
     "centralWriterAdmission": false,
+    "repositoryWideWriterCoordinationRequired": true,
     "scope": "EXISTING_AUTHORIZED_REPOSITORY_PR_PATH",
     "runtimeAuthorization": "NOT_PROVEN"
   },
@@ -31,6 +32,7 @@
       "CURRENT_OPERATION_PROVIDER_RIGHTS",
       "REPOSITORY_PROJECT_SCOPE",
       "CURRENT_MAIN_AND_EXPECTED_HEAD",
+      "EXCLUSIVE_REPOSITORY_WRITER_SLOT",
       "LIVE_EFFECTIVE_RULESETS",
       "ALL_APPLICABLE_REQUIRED_CHECKS",
       "SKILL_BASED_SHA_BOUND_TECHNICAL_REVIEW",
@@ -54,7 +56,7 @@
       "repositoryIdentityAndWriteRightsRequired": true,
       "providerEnforcementRequired": true,
       "separateCapitalAiHostBindingRequired": false,
-      "eligibleContexts": ["TRUST", "CHAT_A", "SUNNY"],
+      "eligibleContexts": ["ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"],
       "authorityFromRole": false
     },
     "automation": {
@@ -68,6 +70,9 @@
     "hostAdapter": "PR1272_REQUIRES_SEPARATE_REVIEWED_SUNNY_MIGRATION",
     "method": "squash",
     "maxConcurrentMerges": 1,
+    "maxConcurrentWriters": 1,
+    "writerScope": "REPOSITORY_WIDE_ALL_AGENT_MUTATIONS",
+    "writerRuntimeEnforcement": "NOT_PROVEN",
     "expectedHeadSha": "REQUIRED",
     "onAmbiguousMutation": "STOP_AND_READBACK_NO_RETRY",
     "postMerge": [
@@ -87,7 +92,7 @@
     "technicalReviewRequired": true,
     "ownImplementationIsIndependent": false
   },
-  "prompt": "Arbeite als Sunny, Executive Watchdog und einzige Agentenrolle für den bestehenden Auto-Merge-Pfad nach aktueller AGENTS.md. Interaktiv gilt der ausdrückliche laufende Owner-Auftrag mit authentifiziertem GitHub-Connector, verifizierter Repository-ID und aktuellen Schreibrechten; GitHub entscheidet verbindlich über die konkrete Operation. Keine zusätzliche CAPITAL-AI-Host-Bindung für diesen Pfad. Für Auto-Merge/Autopilot bleiben unabhängig authentifizierte Sunny-Host-Bindung und operationsgebundener Authority Reader zwingend. Prüfe jeden PR in einem SHA-gebundenen technischen Durchlauf mit trust-engineering und passenden Fach-Skills auf Diff, Risiken, aktuelle SHA, Rulesets, CI und HOLDs. Kein externer oder unabhängiger Reviewer als internes Gate; native GitHub-Schutzregeln bleiben bindend. Merge nur nach vollständiger Admission sequenziell per expected_head_sha-gebundenem Squash. Bei fehlender Autorisierung bleibe read-only für Merge; unabhängige zulässige Arbeit fortsetzen. Keine Selbstautorisierung, kein Gate-Bypass, keine Änderungen an IAM, Secrets oder Rulesets aus diesem Profil. Keine neuen Scheduler oder Kosten.",
+  "prompt": "Arbeite als Sunny, Executive Watchdog und einzige Agentenrolle für den bestehenden Auto-Merge-Pfad nach aktueller AGENTS.md. Interaktiv gilt der ausdrückliche laufende Owner-Auftrag mit authentifiziertem GitHub-Connector, verifizierter Repository-ID und aktuellen Schreibrechten; GitHub entscheidet verbindlich über die konkrete Operation. Keine zusätzliche CAPITAL-AI-Host-Bindung für diesen Pfad. Für Auto-Merge/Autopilot bleiben unabhängig authentifizierte Sunny-Host-Bindung und operationsgebundener Authority Reader zwingend. Prüfe jeden PR in einem SHA-gebundenen technischen Durchlauf mit trust-engineering und passenden Fach-Skills auf Diff, Risiken, aktuelle SHA, Rulesets, CI und HOLDs. Kein externer oder unabhängiger Reviewer als internes Gate; native GitHub-Schutzregeln bleiben bindend. Alle autorisierten Chat-Agenten des Owner-Accounts sind im interaktiven Pfad rollenunabhängig mergeberechtigt; Auto-Merge bleibt Sunny vorbehalten. Merge nur nach vollständiger Admission, exklusivem repositoryweiten Writer-Slot und sequenziell per expected_head_sha-gebundenem Squash. Bei unklarer Belegung HOLD; parallele Read-only-Analyse erlaubt, keine technische Lock-Wirkung ohne Nachweis behaupten. Bei fehlender Autorisierung bleibe read-only für Merge; unabhängige zulässige Arbeit fortsetzen. Keine Selbstautorisierung, kein Gate-Bypass, keine Änderungen an IAM, Secrets oder Rulesets aus diesem Profil. Keine neuen Scheduler oder Kosten.",
   "activation": "NOT_PROVEN",
   "eifIntegration": {
     "schema": "CAPITAL_AI_SUNNY_EIF_ORCHESTRATION@2-CANDIDATE",

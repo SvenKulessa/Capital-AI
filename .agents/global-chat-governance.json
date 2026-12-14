@@ -37,7 +37,7 @@
     "Sunny": "EXECUTIVE_WATCHDOG"
   },
   "merge": {
-    "agent": "TECHNICALLY_AUTHORIZED_TRUST_CHAT_A_OR_SUNNY",
+    "agent": "TECHNICALLY_AUTHORIZED_OWNER_ACCOUNT_CHAT_AGENT",
     "exclusiveAgentAuthority": false,
     "humanOwnerRightsUnchanged": true,
     "method": "squash",
@@ -72,7 +72,7 @@
       "repositoryIdentityAndWriteRightsRequired": true,
       "providerEnforcementRequired": true,
       "separateCapitalAiHostBindingRequired": false,
-      "eligibleContexts": ["TRUST", "CHAT_A", "SUNNY"],
+      "eligibleContexts": ["ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"],
       "authorityFromRole": false
     },
     "automation": {
@@ -88,7 +88,12 @@
     "githubPrOnly": true,
     "development": "AUTHORIZED_SCOPE_AND_TOOL_RIGHTS",
     "oneWriterPerSharedTarget": true,
-    "parallelIndependentScopes": true,
+    "parallelIndependentScopes": false,
+    "parallelReadOnlyAnalysis": true,
+    "maxConcurrentWriters": 1,
+    "writerScope": "REPOSITORY_WIDE_ALL_AGENT_MUTATIONS",
+    "writerCoordinationRequired": true,
+    "writerRuntimeEnforcement": "NOT_PROVEN",
     "mergeQueue": "REUSE_PR1271_EVIDENCE_ONLY_UNTIL_SUNNY_BINDING_VERIFIED",
     "legacyMergeRoutes": "DENY_EXECUTION_UNTIL_REVIEWED_MIGRATION",
     "langgraph": "OFF",
