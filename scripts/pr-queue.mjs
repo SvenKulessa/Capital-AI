@@ -9,6 +9,45 @@ const required = ['Docker Security Gate', 'Domain Governance'];
 // Native deferred auto-merge is not requested: it cannot bind a future merge to
 // this exact main/head pair and expiring host authority.
 const AUTO_REQUIRED = ['Docker Security Gate','Domain Governance','CodeQL'];
+// Advisory remediation only: group repeated blockers without clearing any gate.
+const RESOLUTION_ACTIONS = Object.freeze({
+  STALE: 'SYNC_AND_REVALIDATE',
+  IDENTITY: 'VERIFY_PR_ELIGIBILITY',
+  REVIEW: 'RESOLVE_CONFLICT_OR_REVIEW',
+  EXPLICIT_HOLD: 'VERIFY_HOLD_SCOPE_AND_CLEARANCE',
+  HOLD_STATE_UNKNOWN: 'READ_HOLD_STATE',
+  CI: 'REUSE_OR_REPAIR_NATIVE_CI',
+  CHECKS_INCOMPLETE: 'REUSE_OR_REPAIR_NATIVE_CI',
+  REQUIRED_CHECK_IDENTITY_NOT_PROVEN: 'REUSE_OR_REPAIR_NATIVE_CI',
+  OTHER_CHECK_REVIEW_REQUIRED: 'REVIEW_CHECK_APPLICABILITY',
+  DEPENDENCY: 'REVIEW_OVERLAPPING_PR_SCOPE',
+});
+function blockerResolution(candidates) {
+  const groups = new Map();
+  for (const candidate of candidates) {
+    for (const reason of candidate.reasons) {
+      const action = Object.hasOwn(RESOLUTION_ACTIONS, reason)
+        ? RESOLUTION_ACTIONS[reason] : 'VERIFY_UNCLASSIFIED_BLOCKER';
+      if (!groups.has(action)) groups.set(action, new Map());
+      const affected = groups.get(action);
+      if (!affected.has(candidate.number)) affected.set(candidate.number, {
+        number: candidate.number, head: candidate.head, main: candidate.main, reasons: []
+      });
+      affected.get(candidate.number).reasons.push(reason);
+    }
+  }
+  return {
+    schema: 'CAPITAL_AI_PR_BLOCKER_RESOLUTION@1',
+    mode: 'ADVISORY_ONLY',
+    actions: [...groups].map(([action, affected]) => ({
+      action, affected: [...affected.values()]
+    })).sort((a,b) => a.action < b.action ? -1 : a.action > b.action ? 1 : 0),
+    pendingAdmission: ['INDEPENDENT_REVIEW','RUNTIME_AUTHORITY','EFFECTIVE_RULESET','HOLD_CLEARANCE']
+      .map(check => ({check, state: 'NOT_PROVEN'})),
+    clearsHold: false, mutates: false, mergeAuthority: false
+  };
+}
+
 function controlledMergeProjection(prs, mainSha, edges) {
   const candidates = prs.map(p => {
     const overlaps = edges.filter(e=>e.a===p.number||e.b===p.number)
@@ -48,6 +87,7 @@ function controlledMergeProjection(prs, mainSha, edges) {
     nativeAutoMergeRequested:false,mergeAuthority:false,
     independentReview:'NOT_PROVEN',runtimeAuthority:'NOT_PROVEN',
     effectiveRuleset:'NOT_PROVEN',holdClearance:'NOT_PROVEN',
+    blockerResolution:blockerResolution(candidates),
     candidates,next:next?{number:next.number,head:next.head,main:next.main,
       requiredCheckRuns:next.requiredCheckRuns,operation:'REVIEW_THEN_SHA_BOUND_SQUASH',
       expectedHeadSha:next.head,mergeMethod:'squash',mergeAuthority:false}:null};

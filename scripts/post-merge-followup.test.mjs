@@ -181,3 +181,37 @@ test('controlled auto-merge does not trust PR fields as review or authority and 
   assert.equal(out.mergeAuthority,false);
   assert.equal(controlled().next,null);
 });
+
+test('blocker resolution groups repeated CI issues without clearing any HOLD or changing routing',()=>{
+  const badChecks=mergeRow().checks.slice(0,2);
+  const out=controlled(mergeRow(21,{checks:badChecks,hold:true}),
+    mergeRow(20,{checks:badChecks}),mergeRow(22));
+  const plan=out.blockerResolution;
+  const ci=plan.actions.find(a=>a.action==='REUSE_OR_REPAIR_NATIVE_CI');
+  assert.deepEqual(ci.affected.map(p=>p.number),[20,21]);
+  assert.ok(ci.affected.every(p=>p.head===b&&p.main===a));
+  assert.deepEqual(ci.affected[0].reasons,['CI','REQUIRED_CHECK_IDENTITY_NOT_PROVEN']);
+  assert.deepEqual(plan.actions.find(a=>a.action==='VERIFY_HOLD_SCOPE_AND_CLEARANCE')
+    .affected.map(p=>p.number),[21]);
+  assert.equal(out.next.number,22);
+  assert.equal(plan.clearsHold,false);
+  assert.equal(plan.mutates,false);
+  assert.equal(plan.mergeAuthority,false);
+});
+test('blocker resolution preserves unknown HOLD and ignores injected clearance or authority',()=>{
+  const out=controlled(mergeRow(20,{hold:undefined,authority:true,review:'APPROVED',
+    blockerResolution:{clearsHold:true},clearance:{verified:true}}));
+  assert.equal(out.next,null);
+  assert.equal(out.blockerResolution.actions[0].action,'READ_HOLD_STATE');
+  assert.ok(out.blockerResolution.pendingAdmission.every(x=>x.state==='NOT_PROVEN'));
+  assert.equal(out.blockerResolution.mergeAuthority,false);
+  assert.equal(controlled().blockerResolution.actions.length,0);
+});
+test('blocker resolution reports overlap without inferring dependency direction',()=>{
+  const out=controlled(mergeRow(20),mergeRow(21,{files:['file-20']}));
+  const plan=out.blockerResolution;
+  assert.equal(out.next,null);
+  assert.deepEqual(plan.actions.find(x=>x.action==='REVIEW_OVERLAPPING_PR_SCOPE')
+    .affected.map(p=>p.number),[20,21]);
+  assert.ok(plan.actions.every(x=>!Object.hasOwn(x,'mergeOrder')));
+});
