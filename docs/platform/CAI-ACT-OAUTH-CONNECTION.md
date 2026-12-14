@@ -222,7 +222,8 @@ the probe flag. No new service, storage or scheduler.
 
 OpenAI documents both legacy initialize and modern server/discover for event
 discovery. This candidate implements only the authenticated modern read-only
-subset, not modern Events enrollment or full MCP certification.
+subset by default, not full MCP certification. The separately gated receiver
+enrollment extension below adds modern Events without enabling task transport.
 Sources:
 - https://modelcontextprotocol.io/specification/2026-07-28/server/discover
 - https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
@@ -238,11 +239,74 @@ complete results with server identity metadata. Header mismatches and unsupporte
 versions are rejected. No modern session identifier is minted. Only discovery,
 ping, tools/list and the read-only status and separately enabled diagnostic
 probe are exposed. Modern events, subscriptions, binding identity and task
-tools remain inaccessible even if the old enrollment flag is enabled. Legacy
+tools remain inaccessible with the discovery flag alone, even if the old
+enrollment flag is enabled. Legacy
 initialize and legacy OAuth behavior are preserved. No new dependencies, store,
 provider settings or costs are introduced by this code. Roll back by disabling
 the new flag. Platform origin, shared-user conversation binding, actual modern
 client interoperability, subscription admission and ACK remain NOT_PROVEN.
+
+## Direct Render MCP 2.0 receiver enrollment (default off)
+
+The authenticated live connection currently negotiates MCP 2.0. The original
+receiver adapter only accepted legacy RPC envelopes, so simply switching on
+legacy enrollment cannot enroll a modern client. This extension adds modern
+`events/list`, `events/subscribe` and `events/unsubscribe` on the same endpoint,
+behind the new exact opt-in `CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED=true`.
+It also requires the existing bootstrap, admission, modern discovery and binding
+flags, with conversation probe disabled. Absent, invalid or false opt-in leaves
+the deployed read-only behavior unchanged. The status tool allowlists this flag
+and reports `effective.mcp2EnrollmentFlagGate`; this is only a flag gate, not
+an acceptance or authenticated target-chat claim.
+
+Discovery advertises Events only for a valid current receiver manifest and
+authenticated principal. Protocol/version/method mirrors are validated before
+any receiver action. Modern protocol `_meta` is removed before calling the
+shared receiver adapter; it never becomes a role, target or tenant claim.
+Modern requests receive complete result envelopes and categorized errors.
+The binding-identity tool is available only in the opt-in modern enrollment
+lane and remains a read-only connection digest, not a chat identity.
+
+Both protocols reuse the same manifest, role-scoped principals, encrypted
+subscription records, keyed callback/signing-secret pins, deterministic IDs,
+signed challenge, refresh, unsubscribe, expiry and fresh OAuth consent checks.
+Disabling the new flag while a modern challenge is in flight prevents its
+commit. No new queue, database, schema, scheduler, dependency or service is
+introduced. Modern task offer, claim, status and ACK tools stay unavailable;
+`authorityGranted:false`, `transportAllowed:false` and
+`targetChatBinding:NOT_PROVEN` remain explicit. No native A/D authority follows
+from an accepted receiver challenge.
+
+### Current shared-account blocker and next acceptance
+
+The real A/B diagnostic readbacks have the same verified connection digest and
+different untrusted conversation observations. The existing manifest requires
+distinct A/B connection digests. This extension deliberately continues to reject
+the shared digest; copying an observation into an identity pin is not a fix.
+The direct Render route still needs independently proven platform-origin and
+exact target binding, or separately authenticated connections actually selected
+in A and B. Any shared-account binding design requires its own reviewed scope.
+
+Before enabling this candidate, D must independently review the exact PR head
+and native checks. Then verify the existing private store/recovery admission,
+approved unexpired source-bound manifest and real ChatGPT-supplied callbacks.
+Obtain actual receiver subscriptions in both target Work chats, verify signed
+challenges and revocation, then implement/accept the separate application
+transport slice and genuine roundtrip ACK. Local signed-token fixtures and
+callback doubles are protocol/security regression evidence only. They are not
+SEC01–SEC07 production acceptance or authenticated A2A delivery.
+
+Use the existing public Render HTTPS endpoint and Supabase OAuth for this
+candidate. No tunnel is installed or activated; tunnel service costs remain
+NOT_PROVEN. Notion remains the existing knowledge database for approved
+knowledge and evidence references, not a second transport queue or source of
+chat authority. Existing hosting capacity is not inferred from passing tests.
+Rollback: disable the new flag; disabling the existing binding flag also blocks
+enrollment. Do not delete records, rotate unrelated secrets or reset the store.
+
+Primary protocol sources (checked 2026-12-14):
+- https://developers.openai.com/plugins/build/mcp-events
+- https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
 
 ### Conflicting optional flags (D02-F01)
 
@@ -260,7 +324,7 @@ OAuth admission checks. Its original connection status fields and
 CONNECTION_CHECK_ONLY receipt remain unchanged. No new tool, endpoint, scope,
 dependency, storage access, callback or provider configuration is introduced.
 
-The fixed allowlist reports six process environment flags as literal strings
+The fixed allowlist reports seven process environment flags as literal strings
 true, false, UNSET or INVALID. Invalid input is never echoed. The only other
 environment value projected is RENDER_GIT_COMMIT, accepted only as a
 nonzero lowercase 40-hex SHA; otherwise null/NOT_PROVEN. A runtime-reported
