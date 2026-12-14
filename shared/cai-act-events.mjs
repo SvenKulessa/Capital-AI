@@ -190,7 +190,7 @@ function catalog(role) {
             { ...common, ...evidence },
             'Offer a repository evidence reference to B for read-only review',
           ],
-          status: [common, 'Read the authenticated result receipt for this task'],
+          status: [common, 'Read the broker-recorded result for this task; not proof of receiver delivery'],
         }
       : {
           claim: [{ ...common, digest: string }, 'Claim a matching task once before review'],
@@ -480,7 +480,9 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     const spec = catalog(actor.role).find((t) => t.name === name);
     check(spec && exact(args, spec.inputSchema.required));
     const { taskId, contextId, digest, reference } = args;
-    check([taskId, contextId].every((v) => typeof v === 'string' && /^[A-Za-z0-9_-]{8,96}$/.test(v)));
+    // This pilot is confined to the canonical ORCHESTER context; a caller cannot select another project.
+    check(typeof taskId === 'string' && /^[A-Za-z0-9_-]{8,96}$/.test(taskId) &&
+      contextId === 'CAI-ORCH-20261213-7F42A1');
     const a = active('A'),
       b = active('B');
     check(a.delivery.url !== b.delivery.url && !same(a.delivery.secret, b.delivery.secret));
