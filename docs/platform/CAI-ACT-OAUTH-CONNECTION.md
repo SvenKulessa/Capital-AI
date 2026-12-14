@@ -251,3 +251,32 @@ If both `CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED` and
 blocked across legacy and modern dispatchers. OAuth connection status remains
 available; modern discovery remains read-only. Disable one flag to select an
 exclusive mode. No production configuration is changed by this repair.
+
+## Authenticated runtime readback on the existing status tool
+
+The existing empty-argument `cai_act_connection_status` tool now includes
+`runtimeReadback` (schema CAI_ACT_RUNTIME_READBACK@1), after the unchanged
+OAuth admission checks. Its original connection status fields and
+CONNECTION_CHECK_ONLY receipt remain unchanged. No new tool, endpoint, scope,
+dependency, storage access, callback or provider configuration is introduced.
+
+The fixed allowlist reports six process environment flags as literal strings
+true, false, UNSET or INVALID. Invalid input is never echoed. The only other
+environment value projected is RENDER_GIT_COMMIT, accepted only as a
+nonzero lowercase 40-hex SHA; otherwise null/NOT_PROVEN. A runtime-reported
+SHA is not a cryptographic deployment attestation: compare with Render's
+active deployment and GitHub Main separately.
+
+Effective flag gates report probe, modern discovery, legacy enrollment gate
+(not actual actor or subscription admission), and optional-lane conflict.
+`offeredTools` is derived from the exact server catalog for the protocol
+lane used by the authenticated request. It does not prove which tools ChatGPT
+cached or approved. Compare that list with actual client discovery; a missing
+probe with correct flags indicates a client/transport catalog discrepancy,
+not authenticated chat identity. All status calls still deny authority and
+transport. No raw metadata, secrets, callback URLs, tenant pins or identities
+are returned. Existing enrollment receipts are unchanged.
+
+Use existing native OAuth regression tests, then independent review and the
+next authorized deployment. No additional deployment is triggered by this
+PR. Reverting the PR removes the diagnostic projection without changing flags.
