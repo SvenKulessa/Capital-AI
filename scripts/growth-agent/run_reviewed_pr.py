@@ -14,6 +14,7 @@ import stat
 from dataclasses import dataclass, replace
 
 from auto_loop import Authority, execute_durable
+from ba_runtime_binding import execute_with_telemetry
 from provider_adapters import GitHubRenderActions, SafeHTTP, TrustedAssessment, sha, REPO
 from continuous_pr_supervisor import Candidate
 from worker_readiness import inspect_worker
@@ -209,8 +210,8 @@ def execute_reviewed_candidate(candidate, *, http, host_binding, authority_reade
                                   candidate.head_sha, merge=True)
         # Narrow this cycle to merge; no deployment action or second scheduler.
         authority = replace(authority, observe_existing_deploy=False)
-        return execute_durable(guarded, authority, task,
-                               str(_PRIVATE_ROOT / "checkpoints" / (task + ".sqlite3")))
+        return execute_with_telemetry(execute_durable, guarded, authority, task,
+                                      str(_PRIVATE_ROOT / "checkpoints" / (task + ".sqlite3")))
     except Exception:
         return denied
 

@@ -293,6 +293,12 @@ test('explicit resume routes to existing domain loop, RAG and checkpoint without
     assert.equal(route.durableCheckpoints, app.solo2DomainLoop.durableCheckpoints);
     assert.equal(route.status, 'CONTEXT_REVALIDATION_REQUIRED');
     assert.equal(route.executionStarted, false);
+    assert.deepEqual(route.nextDecision, {
+      mode: 'INTERACTIVE_SWE',
+      steps: ['READ_CURRENT_GOVERNANCE', 'READ_GITHUB_PR_AND_CI', 'REUSE_VERIFIED_EVIDENCE'],
+      historicalWorkerRequired: false,
+      workerActivationAllowed: false,
+    });
     assert.equal(route.permissionExpansion, false);
     assert.equal(route.runtimeActivation, 'NOT_PROVEN');
   }
@@ -345,6 +351,10 @@ test('lifecycle routing maps canonical terms and seven phases without granting e
  assert.equal(plan.lifecycleRoute.permissionExpansion,false);
  assert.equal(plan.lifecycleRoute.commercialActivation,false);
  assert.equal(selectSkillPlan('Ein unklares Problem',{domain:'PLATFORM'}).lifecycleRoute,undefined);
+ for (const task of ['Implementiere den CI-Fix', 'Entwickle den Build-Adapter']) {
+   assert.equal(selectSkillPlan(task, {domain:'PLATFORM'}).lifecycleRoute, undefined);
+ }
+ assert.equal(selectSkillPlan('Entwickle ein neues Produkt', {domain:'PRODUCT'}).lifecycleRoute.phase, 'P1');
 });
 
 
@@ -711,3 +721,87 @@ test('E09D2 skill plan exposes advisory research without widening resume',()=>{
   assert.equal(resumed.executionStarted,false);
   assert.equal(resumed.permissionExpansion,false);
 });
+
+
+test('commercial opportunity observations route through existing skills across domains', () => {
+  const cases = [
+    ['MARKET', 'Marktchance Zahlungsbereitschaft JTBD', ['revenue-engineering','market-advisory','product-advisory']],
+    ['TRUST', 'PocketDefend Zero Budget GTM erste Testkunden', ['growth-advisory','revenue-engineering','sales-enterprise']],
+    ['PRODUCT', 'Feedback Loop Onboarding Sequenz Aha Moment', ['customer-success']],
+    ['GROWTH', 'Vertical Slice modulares Schnittstellen Design Observability Schema', ['platform-engineering','integration-engineering']],
+    ['PLATFORM', 'Thin Slice MVP Stage Gate RICE Priorisierung North Star Metric', ['product-advisory','analytics-intelligence']]
+  ];
+  for (const [domain, task, expected] of cases) {
+    const plan = selectSkillPlan(task, {domain, registry});
+    assert.equal(plan.primaryDomain, domain);
+    for (const skill of expected) assert.ok(plan.skills.includes(skill), domain + ': ' + skill);
+    assert.equal(plan.scope, 'ADVISORY_SKILL_PLAN_NO_EXECUTION_OR_AUTHORIZATION');
+    assert.equal(new Set(plan.skills).size, plan.skills.length);
+  }
+  const ordinary = selectSkillPlan('Behebe einen Tippfehler im README', {domain:'TRUST',registry});
+  assert.ok(!ordinary.skills.includes('revenue-engineering'));
+  assert.ok(!ordinary.skills.includes('sales-enterprise'));
+  const app = readJson('../.agents/app.prompt.json');
+  assert.match(app.prompt, /CAPITAL_AI_COMMERCIAL_OPPORTUNITY@1/);
+  assert.equal(app.authority.permissionExpansion, false);
+  assert.equal(app.solo2DomainLoop.claims.createsNewScheduler, false);
+});
+
+test('standalone technical smoke tests do not activate commercial skill routing', () => {
+  for (const task of [
+    'Führe einen Smoke-Test für /healthz nach dem Docker-Build aus.',
+    'Kein Smoke Test vorgesehen.'
+  ]) {
+    const plan = selectSkillPlan(task, {domain: 'PLATFORM', registry});
+    assert.equal(plan.primaryDomain, 'PLATFORM');
+    assert.ok(!plan.skills.includes('growth-advisory'), task);
+    assert.ok(!plan.skills.includes('market-advisory'), task);
+  }
+  const commercial = selectSkillPlan('Marktchance, Zahlungsbereitschaft und Zero Budget GTM prüfen.', {
+    domain: 'PLATFORM', registry
+  });
+  for (const skill of ['growth-advisory', 'market-advisory', 'revenue-engineering']) {
+    assert.ok(commercial.skills.includes(skill), skill);
+  }
+  assert.equal(commercial.scope, 'ADVISORY_SKILL_PLAN_NO_EXECUTION_OR_AUTHORIZATION');
+});
+
+test('repository routing uses canonical folders and separates development from merge authority', () => {
+  for (const [domain, workstream] of Object.entries({PLATFORM:'A', TRUST:'B', PRODUCT:'C', GROWTH:'C', MARKET:'C'})) {
+    const {repositoryRoute: route} = selectSkillPlan('Repository-Evidence prüfen', {domain});
+    assert.equal(route.authority, 'AGENTS.md');
+    assert.equal(route.domainProfile, `CAPITAL-AI-${domain}/domain.prompt.json`);
+    assert.equal(route.projectBrief, `CAPITAL-AI-${domain}/PROJECT.md`);
+    assert.equal(route.branchPattern, `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`);
+    assert.equal(route.pullRequestPrefix, `[CAPITAL-AI-${domain}]`);
+    assert.equal(route.developmentWorkstream, workstream);
+    assert.equal(route.mergeWorkstream, 'D');
+    assert.equal(route.developmentConcurrency, 'INDEPENDENT_BRANCHES');
+    assert.equal(route.sharedTargets, 'COORDINATE_AND_VERIFY_HEAD');
+    assert.equal(route.permissionExpansion, false);
+  }
+  const bad = readJson('../.agents/skills/registry.json');
+  bad.promptContracts.domains.TRUST = 'CAPITAL-AI-MARKET/domain.prompt.json';
+  assert.throws(() => selectSkillPlan('TRUST prüfen', {domain:'TRUST', registry:bad}), /invalid repository development route/);
+});
+
+// A2A workstream trust-boundary policy (offline, no real sessions).
+import { evaluateWorkstreamHandoff } from './a2a-workstream-policy.mjs';
+function a2aPolicyCases(check) {
+  const x = {repository:'SvenKulessa/Capital-AI',from:'A',to:'B',senderSession:'a'.repeat(32),recipientSession:'b'.repeat(32),tenantDigest:'c'.repeat(64),taskId:'d'.repeat(32),traceId:'e'.repeat(32),payloadDigest:'f'.repeat(64),protocolVersion:'1.0',operation:'TASK_OFFER'};
+  const host = {...x,expiresAtMs:2000,revoked:false,replayState:'UNSEEN',taskOwnerSession:x.senderSession};
+  const e = (m=x,b=host,t=1000)=>evaluateWorkstreamHandoff(m,b,t);
+  check('B01 valid policy match is never dispatch authority',()=>{const r=e();return r.status==='POLICY_MATCH_ONLY'&&!r.authorityGranted&&!r.dispatchAllowed&&!r.transportVerified&&!r.persistentReplayVerified;});
+  check('B02 all four workstreams can offer within distinct bound sessions',()=>['A','B','C','D'].every(from=>['A','B','C','D'].filter(to=>to!==from).every(to=>{const m={...x,from,to};return e(m,{...host,...m}).status==='POLICY_MATCH_ONLY';})));
+  check('B03 missing host binding rejected',()=>e(x,null).reason==='HOST_BINDING_REQUIRED');
+  check('B04 tenant, role, session, task, trace and payload spoof rejected',()=>['tenantDigest','senderSession','recipientSession','taskId','traceId','payloadDigest','to'].every(k=>{const v=k==='to'?'C':'9'.repeat(x[k].length);return e({...x,[k]:v}).reason==='BINDING_MISMATCH';}));
+  check('B05 incompatible negotiated version rejected',()=>e({...x,protocolVersion:'2.0'}).reason==='BINDING_MISMATCH');
+  check('B06 merge/deploy/publish/secret operations denied',()=>['MERGE','DEPLOY','PUBLISH','SECRET_READ'].every(operation=>{const m={...x,operation};return e(m,{...host,...m}).reason==='VERSION_OR_OPERATION';}));
+  check('B07 Sunny and unknown role cannot route',()=>['Sunny','E','OWNER'].every(from=>{const m={...x,from};return e(m,{...host,...m}).reason==='ROUTE';}));
+  check('B08 expired, revoked or excessive validity denied',()=>[ {...host,expiresAtMs:1000},{...host,revoked:true},{...host,expiresAtMs:301001}].every(b=>e(x,b).reason==='EXPIRED_OR_REVOKED'));
+  check('B09 replay or unavailable state fails closed',()=>['SEEN','UNKNOWN',null].every(replayState=>e(x,{...host,replayState}).reason==='REPLAY_OR_UNKNOWN'));
+  check('B10 cancellation only by bound task owner, still no dispatch',()=>{const m={...x,operation:'TASK_CANCEL'},b={...host,...m};return e(m,b).status==='POLICY_MATCH_ONLY'&&e(m,{...b,taskOwnerSession:x.recipientSession}).reason==='TASK_OWNERSHIP';});
+  check('B11 unknown raw fields and malformed tokens rejected',()=>e({...x,rawPrompt:'fixture'}).reason==='MESSAGE_SHAPE'&&e({...x,taskId:'0'.repeat(32)}).reason==='IDENTITY_SHAPE');
+  check('B12 same role, session or foreign repository rejected',()=>e({...x,to:'A'}).reason==='ROUTE'&&e({...x,recipientSession:x.senderSession}).reason==='IDENTITY_SHAPE'&&e({...x,repository:'other/repo'}).reason==='ROUTE');
+}
+a2aPolicyCases((name,fn)=>test(name,()=>assert.equal(fn(),true)));

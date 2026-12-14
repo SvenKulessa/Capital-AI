@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { milestone, milestoneDay, sanitizedTitle, sourcePath, draftBlog, buildMilestoneVlogDraft } from './merge-milestone.mjs';
 import { planMilestoneDrafts } from './merge-milestone-pr-plan.mjs';
+import { buildGrowthIntelligenceContentDrafts } from '../src/contracts/growthIntelligenceContent.ts';
 
 const make = number => ({
   number, merged_at: new Date(Date.UTC(2026, 9, 1, 0, number)).toISOString(),
@@ -36,6 +37,11 @@ test('milestone editorial text never includes raw repository input', () => {
   assert.match(article,/Entwurf – nicht veröffentlicht/);
   assert.match(article,/LangGraph/);
   assert.match(article,/RAG/);
+  assert.match(article,/Lernpfade und Begriffskarten/);
+  assert.match(article,/Schutz vor Doppelzählung/);
+  assert.match(article,/Blueprint beschreibt/);
+  assert.match(article,/authentifizierte Identität/);
+  assert.match(article,/veraltete Komponenten kontrolliert ablösen/);
   assert.doesNotMatch(article,/PRIVATE_MARKER|SUPABASE_SERVICE_ROLE_KEY|github\.com|PR #/);
   assert.doesNotMatch(article,scriptTagPattern);
   assert.ok(!sanitizedTitle('Rotate SUPABASE_SERVICE_ROLE_KEY').includes('SUPABASE_SERVICE_ROLE_KEY'));
@@ -125,4 +131,27 @@ test('curated public news sources do not contain raw milestone repository refere
   const catalog=readFileSync('shared/blog-articles.mjs','utf8');
   const news=readFileSync('src/features/home/homeEditorialEdition.json','utf8');
   for(const copy of [catalog,news])assert.doesNotMatch(copy,/github\.com\/SvenKulessa|CAPITAL_AI_CONTROL_CENTER_NEWS@1|PR #\d+/);
+});
+
+// The two previously diverged adapter APIs must coexist after main synchronization.
+test('canonical selection remains intact and cannot be relabelled as a milestone',()=>{
+  const fixture=JSON.parse(readFileSync('CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json','utf8'));
+  const all=buildGrowthIntelligenceContentDrafts(fixture);
+  const id=all[0].contentId;
+  assert.deepEqual(buildGrowthIntelligenceContentDrafts(fixture,[id]),[all[0]]);
+  assert.throws(()=>buildGrowthIntelligenceContentDrafts(fixture,[id,id]),/GROWTH_DRAFT_SELECTION_INVALID/);
+  assert.throws(()=>buildGrowthIntelligenceContentDrafts(fixture,['CAP-GROW-999']),/GROWTH_DRAFT_SELECTION_INVALID/);
+  assert.throws(()=>buildGrowthIntelligenceContentDrafts(fixture,[id],'MILESTONE'),/GROWTH_MILESTONE_CONTENT_ID_INVALID/);
+});
+test('consolidated historical news record retains latest batch identity and safe editorial text',()=>{
+  const record=JSON.parse(readFileSync('src/data/controlCenterNews.json','utf8'));
+  assert.ok(Number.isSafeInteger(record.lastBatchPr) && record.lastBatchPr > 0);
+  assert.ok(record.mergeCount >= 940 && record.mergeCount % 20 === 0);
+  assert.match(record.sourceSha,/^[0-9a-f]{40}$/);
+  assert.equal(record.sourcePrs.length,20);
+  assert.equal(record.article,draftBlog());
+  assert.equal(record.state,'DRAFT_NOT_PUBLISHED');
+  assert.equal(record.socialMediaEngine.published,false);
+  assert.equal(record.contentEnginePlan.publication.publicPublishAllowed,false);
+  assert.doesNotMatch(record.article,/github\.com|PR #|SvenKulessa/);
 });

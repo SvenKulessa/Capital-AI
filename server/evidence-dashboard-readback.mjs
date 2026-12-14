@@ -1,3 +1,7 @@
+import { constants } from 'node:fs';
+import { lstat, open, realpath } from 'node:fs/promises';
+import { join } from 'node:path';
+import { MAX_BYTES as BA_MAX_BYTES, parseExecutionSnapshot } from '../packages/benchmark-core/execution-dashboard.mjs';
 import { safeGa4FailureReason } from './google-analytics-readback.mjs';
 import { readIssueIntelligence, projectIssueKpis } from './issue-intelligence.mjs';
 // CAPITAL_AI_EVIDENCE_DASHBOARD_READBACK@1
@@ -5,6 +9,46 @@ import { readIssueIntelligence, projectIssueKpis } from './issue-intelligence.mj
 // never a fallback for missing live data. No browser credentials or provider URLs.
 import { ACODEX_P1_V2_ARCHIVE } from './acodex-p1-v2-archive.mjs';
 const PATH = '/api/profile/evidence-dashboard-readback';
+
+// Read only an explicitly staged, private server-owned copy. Never mount or
+// weaken the Python worker's private directory, and never accept a request path.
+const BA_PATH = PATH + '/ba-telemetry';
+const BA_DIRECTORY = '/var/data/capital-ai-ba-telemetry';
+const BA_FILE = 'ba-execution-telemetry.snapshot.json';
+
+export async function readPrivateBaSnapshot(directory = BA_DIRECTORY) {
+  if (typeof process.geteuid !== 'function' || typeof constants.O_NOFOLLOW !== 'number' ||
+      typeof constants.O_NONBLOCK !== 'number' || await realpath(directory) !== directory) throw Error('BA_UNAVAILABLE');
+  const uid = process.geteuid();
+  const parent = await lstat(directory);
+  if (!parent.isDirectory() || parent.uid !== uid || (parent.mode & 0o7777) !== 0o700) throw Error('BA_UNAVAILABLE');
+  const target = join(directory, BA_FILE);
+  const st = await lstat(target);
+  const valid = value => value.isFile() && value.uid === uid && value.nlink === 1 &&
+    (value.mode & 0o7777) === 0o600 && value.size > 0 && value.size <= BA_MAX_BYTES;
+  if (!valid(st)) throw Error('BA_UNAVAILABLE');
+  const same = (a,b) => a.dev === b.dev && a.ino === b.ino && a.size === b.size &&
+    a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
+  const file = await open(target, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const before = await file.stat();
+    if (!valid(before) || !same(st,before)) throw Error('BA_UNAVAILABLE');
+    const bytes = Buffer.alloc(before.size + 1);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const result = await file.read(bytes, offset, bytes.length - offset, offset);
+      if (!result.bytesRead) break;
+      offset += result.bytesRead;
+    }
+    const after = await file.stat(), current = await lstat(target), currentParent = await lstat(directory);
+    if (offset !== before.size || !valid(after) || !valid(current) || !same(before,after) || !same(before,current) ||
+        currentParent.dev !== parent.dev || currentParent.ino !== parent.ino ||
+        currentParent.uid !== uid || (currentParent.mode & 0o7777) !== 0o700 ||
+        await realpath(directory) !== directory) throw Error('BA_UNAVAILABLE');
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0,offset));
+  } finally { await file.close(); }
+}
+
 const REPOSITORY = 'SvenKulessa/Capital-AI';
 const TS7_EVIDENCE = 'docs/security/evidence/dependency-decisions/typescript-7.0.2.json';
 const SERVICE_ID = 'srv-dau1rp893c1s73cdhm1g';
@@ -241,7 +285,7 @@ async function readGa4(ga4Readback, now) {
   };
 }
 
-export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Readback, fetchImpl = fetch, now = Date.now } = {}) {
+export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Readback, fetchImpl = fetch, now = Date.now, readBaSnapshot = readPrivateBaSnapshot } = {}) {
   if (!ga4Readback?.authorized || !ga4Readback?.load) throw Error('GA4_READBACK_BOUNDARY_REQUIRED');
   let cached = null;
   let inflight = null;
@@ -300,13 +344,28 @@ export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Re
     return inflight;
   }
   async function handle(req, res, url, json) {
-    if (url.pathname !== PATH) return false;
+    if (url.pathname !== PATH && url.pathname !== BA_PATH) return false;
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Vary', 'Cookie');
     if (await ga4Readback.authorized(req, res) !== true) { json(res, 404, { error: 'not_found' }); return true; }
     if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); json(res, 405, { error: 'method_not_allowed' }); return true; }
     if (url.search) { json(res, 400, { error: 'unexpected_query' }); return true; }
+    if (url.pathname === BA_PATH) {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      if (env.CAPITAL_AI_BA_SNAPSHOT_READBACK_ENABLED !== 'true') {
+        json(res, 503, { status: 'NOT_PROVEN', reason: 'BA_READBACK_DISABLED' }); return true;
+      }
+      try {
+        const events = parseExecutionSnapshot(await readBaSnapshot());
+        json(res, 200, { schema: 'CAPITAL_AI_BA_TELEMETRY_SNAPSHOT@1', events,
+          authority_granted: false, evidence_status: 'REVIEW_REQUIRED' });
+      } catch {
+        json(res, 503, { status: 'NOT_PROVEN', reason: 'BA_SNAPSHOT_UNAVAILABLE' });
+      }
+      return true;
+    }
     json(res, 200, await getSnapshot());
     return true;
   }

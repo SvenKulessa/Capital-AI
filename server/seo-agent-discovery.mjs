@@ -70,7 +70,7 @@ ${PUBLIC_SEARCH_FOCUS.map(item => `## ${item.title}\n\n${item.body}\n\n[${item.l
 ${publicLinks()}
 ` };
   }
-  if (pathname === '/agents.md') return { contentType: 'text/markdown; charset=utf-8', body: `# CAPITAL-AI public agent guide
+  if (['/agents.md', '/public-agent-guide.md'].includes(pathname.toLowerCase())) return { contentType: 'text/markdown; charset=utf-8', body: `# CAPITAL-AI public agent guide
 
 ## Overview
 Learning Hub, data-concept blueprints and screener-scoring methodology. This public guide describes website use, not private engineering instructions.

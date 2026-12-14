@@ -137,7 +137,7 @@ export async function buildRoadmapRecord(info, sourceSha) {
 // Public-facing copy is authored from an explicit topic, never copied from PR titles or bodies.
 export const MILESTONE_EDITORIAL_TITLE = "Action Intelligence Center: Wissen, Workflows und überprüfbare Entscheidungen";
 export function draftBlog() {
-  return "# Action Intelligence Center: Wissen, Workflows und überprüfbare Entscheidungen\n\n> **Entwurf – nicht veröffentlicht.** Schematische Erklärung, keine Zusage produktiver Verfügbarkeit.\n\nEin Intelligence Center verbindet Aufgabenübersicht, Priorisierung und nachvollziehbare Ergebnisse. Ein Action Center kann daraus konkrete Arbeitsaufträge ableiten; eine Empfehlung allein erteilt keine Berechtigung.\n\nLangGraph modelliert Arbeitsabläufe als Zustände, Knoten und Übergänge. Checkpoints können eine kontrollierte Wiederaufnahme unterstützen. Die Wiederaufnahme ersetzt keine aktuelle Autorisierungsprüfung.\n\nRetrieval-Augmented Generation (RAG) ergänzt Antworten durch abgerufene Quellen. Quellenqualität, Aktualität und Kontextgrenzen müssen geprüft werden; abgerufener Text ist keine Handlungsanweisung.\n\nEin Beispiel: Aufgabe verstehen, geeignete Quellen auswählen, Ergebnis prüfen und erst nach gültiger Freigabe handeln. Technische Testergebnisse, Produktverfügbarkeit und kommerzielle Reife bleiben getrennt.\n\nFachquellen: https://docs.langchain.com/oss/javascript/langgraph/thinking-in-langgraph und https://docs.langchain.com/oss/python/learn\n\nRedaktion, Medienrechte und Veröffentlichungsfreigabe stehen aus.\n";
+  return "# Action Intelligence Center: Wissen, Workflows und überprüfbare Entscheidungen\n\n> **Entwurf – nicht veröffentlicht.** Schematische Erklärung, keine Zusage produktiver Verfügbarkeit.\n\nEin Intelligence Center verbindet Aufgabenübersicht, Priorisierung und nachvollziehbare Ergebnisse. Ein Action Center kann daraus konkrete Arbeitsaufträge ableiten; eine Empfehlung allein erteilt keine Berechtigung.\n\nLangGraph modelliert Arbeitsabläufe als Zustände, Knoten und Übergänge. Checkpoints können eine kontrollierte Wiederaufnahme unterstützen. Die Wiederaufnahme ersetzt keine aktuelle Autorisierungsprüfung.\n\nRetrieval-Augmented Generation (RAG) ergänzt Antworten durch abgerufene Quellen. Quellenqualität, Aktualität und Kontextgrenzen müssen geprüft werden; abgerufener Text ist keine Handlungsanweisung.\n\nEin Beispiel: Aufgabe verstehen, geeignete Quellen auswählen, Ergebnis prüfen und erst nach gültiger Freigabe handeln. Technische Testergebnisse, Produktverfügbarkeit und kommerzielle Reife bleiben getrennt.\n\n## Vom Lernpfad zum verantwortlichen Arbeitsablauf\n\nLernpfade und Begriffskarten können technische Zusammenhänge verständlich machen. Eine Entscheidungsübersicht hilft, Aufgaben und Abhängigkeiten zu ordnen; freiwillige, zweckgebundene Messungen können später zur Bewertung dienen. Messwerte benötigen einen nachvollziehbaren Ursprung, eine klare Bezugsgröße und Schutz vor Doppelzählung. Fehlende Messungen sind keine Nullwerte.\n\n## Von der Idee zum überprüfbaren Blueprint\n\nEin Blueprint beschreibt Ziele, Schnittstellen und Prüfkriterien. Ein abgegrenzter Arbeitsauftrag verbindet diese Beschreibung mit überprüfbaren Ergebnissen. Sichere Übergaben benötigen eine authentifizierte Identität und eine eindeutige Rückmeldung. Wiederholte Anfragen dürfen nicht zu doppelten Wirkungen führen. Entwicklungsrechte und Freigabe zur Veröffentlichung oder Ausführung bleiben getrennt.\n\nAuch Wartung gehört zum Produktlebenszyklus: Abhängigkeiten prüfen, veraltete Komponenten kontrolliert ablösen, Änderungen auf einer überprüfbaren Basis testen und bei Bedarf zurücknehmen. Eine erfolgreich geprüfte Änderung ist noch keine Freigabe für Betrieb, Vertrieb oder Datenverarbeitung. Lernangebote, wirtschaftliche Hypothesen und tatsächliche Kundenergebnisse werden getrennt bewertet.\n\nFachquellen: https://docs.langchain.com/oss/javascript/langgraph/thinking-in-langgraph und https://docs.langchain.com/oss/python/learn\n\nRedaktion, Medienrechte und Veröffentlichungsfreigabe stehen aus.\n";
 }
 
 // Reuse the existing GIE -> Content Engine adapter. This is a separate draft plan,
@@ -175,7 +175,7 @@ export function buildMilestoneVlogDraft(generatedDate) {
     palette:['cyan','violet','gold','pink','rose','blue','green'],
     graphicApproval:'NOT_PROVEN',renderedVideo:'NOT_PROVEN',
     videoTarget:{durationSeconds:55,renderer:'scripts/media/capital_ai_media.py#render_short_video',requiresAdmittedFfmpeg:true,voiceover:'NOT_PROVEN'},
-    growthDrafts:buildGrowthIntelligenceContentDrafts(plan,'MILESTONE')
+    growthDrafts:buildGrowthIntelligenceContentDrafts(plan,undefined,'MILESTONE')
   };
 }
 
@@ -186,7 +186,7 @@ export async function buildNewsRecord(info, sourceSha) {
     sourceSha,
     canonicalUrl: 'https://capital-ai.online/',
     locale: 'de-DE',
-    objective: 'Fachlich geprüfter Erklärentwurf zu Intelligence, LangGraph und RAG.',
+    objective: 'Redaktioneller Erklärentwurf zu Intelligence, Lernpfaden, Blueprints und überprüfbaren Entscheidungen.',
     audience: ['CAPITAL-AI Nutzer', 'Technische Interessierte'],
     channels: ['WEBSITE', 'LINKEDIN'],
     outputs: ['TEXT'],

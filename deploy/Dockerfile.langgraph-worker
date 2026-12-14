@@ -4,7 +4,7 @@
 ARG PYTHON_BUILD_BASE
 ARG PYTHON_BASE
 # Rust stage is built only for the explicit intelligence target.
-FROM rust:1.100.0-alpine3.23@sha256:9577a4edf61be25721f5fa4006ad463b83ea52c0a17c6e6b673c72c794aee738 AS rusti-build
+FROM rust:1.100.1-alpine3.23@sha256:b9b9d6f45c5f82e9e4fa064028381e9fda9092f38dd880f90d5471355b4711ee AS rusti-build
 WORKDIR /workspace
 COPY services/provider-bridge-rs/Cargo.toml services/provider-bridge-rs/Cargo.lock services/provider-bridge-rs/rust-toolchain.toml services/provider-bridge-rs/deny.toml ./services/provider-bridge-rs/
 COPY services/provider-bridge-rs/src ./services/provider-bridge-rs/src

@@ -6,8 +6,8 @@ const packageJson = JSON.parse(readFileSync('deploy/npm-security-patches/package
 const lock = JSON.parse(readFileSync('deploy/npm-security-patches/package-lock.json', 'utf8'));
 const hardener = readFileSync('scripts/harden-npm-toolchain.mjs', 'utf8');
 
-const fixed = '5.1.2';
-const integrity = 'sha512-ELhY3JEerIBbhgW+rh0/8glkZAaMqn1x3BAvp3yTULSEGozMK/5PT6WTdBgsdvJqwwmv7MAQNOydfYbvK1Vgfw==';
+const fixed = '5.1.4';
+const integrity = 'sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==';
 
 test('brace-expansion donor is pinned above CVE-2026-102277 affected range', () => {
   assert.equal(packageJson.dependencies['brace-expansion'], fixed);
@@ -15,14 +15,14 @@ test('brace-expansion donor is pinned above CVE-2026-102277 affected range', () 
 
   const entry = lock.packages['node_modules/brace-expansion'];
   assert.equal(entry.version, fixed);
-  assert.equal(entry.resolved, 'https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.2.tgz');
+  assert.equal(entry.resolved, 'https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.4.tgz');
   assert.equal(entry.integrity, integrity);
   assert.equal(entry.license, 'MIT');
   assert.equal(entry.dependencies['balanced-match'], '^4.0.2');
 });
 
 test('npm hardener cannot silently regress brace-expansion to 5.0.11', () => {
-  assert.match(hardener, /\['brace-expansion', '5\.0\.9', '5\.1\.2'\]/);
+  assert.match(hardener, /\['brace-expansion', '5\.0\.9', '5\.1\.4'\]/);
   assert.doesNotMatch(hardener, /\['brace-expansion', '5\.0\.9', '5\.0\.11'\]/);
 });
 

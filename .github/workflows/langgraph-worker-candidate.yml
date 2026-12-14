@@ -11,8 +11,14 @@ on:
       - 'scripts/growth-agent/test_execution_telemetry.py'
       - 'scripts/growth-agent/ba_telemetry_sink.py'
       - 'scripts/growth-agent/test_ba_telemetry_sink.py'
+      - 'scripts/growth-agent/ba_runtime_binding.py'
+      - 'scripts/growth-agent/test_ba_runtime_binding.py'
+      - 'scripts/growth-agent/run_reviewed_pr.py'
       - 'contracts/platform/AUTONOMOUS_OPERATING_CONTRACT@1*.json'
       - 'scripts/growth-agent/operating_contract.py'
+      - 'scripts/growth-agent/cap146_host.py'
+      - 'scripts/growth-agent/test_cap146_host.py'
+      - 'scripts/growth-agent/acodex_owner_worker.py'
       - 'scripts/growth-agent/test_operating_contract.py'
       - 'scripts/growth-agent/provider_adapters.py'
       - 'scripts/growth-agent/healthz_receipt.py'
@@ -33,6 +39,8 @@ on:
       - 'scripts/growth-agent/worker_service.py'
       - 'scripts/growth-agent/acode_script_runner.py'
       - 'scripts/growth-agent/test_acode_script_runner.py'
+      - 'scripts/growth-agent/acode_sealed_integrity.py'
+      - 'scripts/growth-agent/test_acode_script_sealed_integrity.py'
       - 'scripts/growth-agent/acode_script_controller.py'
       - 'scripts/growth-agent/test_acode_script_controller.py'
       - 'scripts/growth-agent/acode_failure_event.py'
@@ -64,13 +72,14 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s scripts/growth-agent -p test_operating_contract.py -v
           python3 -B scripts/growth-agent/operating_contract.py
+          python3 -B -m unittest discover -s scripts/growth-agent -p test_cap146_host.py -v
       - name: Verify synthetic signed Acode job and receipt roundtrip
         shell: bash
         run: |
           set -euo pipefail
           test -x /usr/bin/openssl
           test "$(command -v openssl)" = /usr/bin/openssl
-          python3 -B -m unittest discover -s scripts/growth-agent -p 'test_acode_script_*.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts/growth-agent -p 'test_acode_script_*.py' -v
       - name: Resolve immutable BellSoft Python 3.14 glibc build/runtime digests
         id: base
         shell: bash
@@ -172,6 +181,12 @@ jobs:
             --entrypoint python3 "$image" \
             -m unittest discover -s /app/scripts/growth-agent \
             -p test_ba_telemetry_sink.py -v
+          docker run --rm --network none --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint python3 "$image" \
+            -m unittest discover -s /app/scripts/growth-agent \
+            -p test_ba_runtime_binding.py -v
           docker run --rm --network none --read-only \
             --tmpfs /tmp:rw,noexec,nosuid,size=64m \
             --cap-drop ALL --security-opt no-new-privileges \

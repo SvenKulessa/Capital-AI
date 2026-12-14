@@ -168,13 +168,25 @@ function draftLandingPage(item: GrowthContentRecommendation): string {
   return 'https://capital-ai.online/';
 }
 
-export function buildGrowthIntelligenceContentDrafts(raw: unknown, source: 'CANONICAL' | 'MILESTONE' = 'CANONICAL') {
+export const GROWTH_INTELLIGENCE_PLAN_PATH = 'CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json';
+
+export function buildGrowthIntelligenceContentDrafts(raw: unknown, contentIds?: readonly string[], source: 'CANONICAL' | 'MILESTONE' = 'CANONICAL') {
   if (source !== 'CANONICAL' && source !== 'MILESTONE') throw Error('GROWTH_DRAFT_SOURCE_INVALID');
+  // Validate the full snapshot before selecting a renderer's subset.
   const snapshot = validateGrowthIntelligenceContentPlan(raw);
-  return snapshot.recommendations.map((item) => {
-    const insight = snapshot.insights.find((source) => source.insight_id === item.source_insight_id);
+  if (source === 'MILESTONE' && (snapshot.recommendations.length !== 1 || snapshot.recommendations[0].content_id !== 'CAP-GROW-008')) {
+    throw Error('GROWTH_MILESTONE_CONTENT_ID_INVALID');
+  }
+  const selected = contentIds === undefined ? null : new Set(contentIds);
+  const recommendations = selected === null ? snapshot.recommendations :
+    snapshot.recommendations.filter(item => selected.has(item.content_id));
+  if (selected !== null && (selected.size !== contentIds?.length || selected.size !== recommendations.length)) {
+    throw Error('GROWTH_DRAFT_SELECTION_INVALID');
+  }
+  const insights = new Map(snapshot.insights.map(source => [source.insight_id, source]));
+  return recommendations.map((item) => {
+    const insight = insights.get(item.source_insight_id);
     if (!insight) throw Error('GROWTH_INSIGHT_REFERENCE_MISSING');
-    if (source === 'MILESTONE' && item.content_id !== 'CAP-GROW-008') throw Error('GROWTH_MILESTONE_CONTENT_ID_INVALID');
     const channel = CHANNELS[item.channel];
     const canonicalUrl = draftLandingPage(item);
     // sha256 of exact snapshot-derived source identity, not a Git commit claim.
@@ -204,7 +216,7 @@ export function buildGrowthIntelligenceContentDrafts(raw: unknown, source: 'CANO
       kind: 'TEXT' as const,
       sha256: createHash('sha256').update(draftText, 'utf8').digest('hex'),
       mimeType: 'text/plain',
-      evidenceRef: (source === 'MILESTONE' ? 'scripts/merge-milestone.mjs#' : 'CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json#') + item.content_id,
+      evidenceRef: (source === 'MILESTONE' ? 'scripts/merge-milestone.mjs' : GROWTH_INTELLIGENCE_PLAN_PATH) + '#' + item.content_id,
       sourceSha,
     };
     const socialPackage = buildDraftContentSocialPackage({

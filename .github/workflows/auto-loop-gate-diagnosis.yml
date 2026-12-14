@@ -1,18 +1,19 @@
 name: Auto Loop Gate Diagnosis
 on:
   workflow_run:
-    workflows: ["Docker Build Sicherheit"]
+    workflows: ["Docker Build Sicherheit", "Domain Governance", "CodeQL", "Financial Learning Simulator Browser QA"]
     types: [completed]
-permissions:
-  actions: read
-  contents: read
-  pull-requests: write
+permissions: {}
 concurrency:
   group: auto-loop-gate-diagnosis-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
   cancel-in-progress: false
 jobs:
   diagnose:
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event == 'pull_request'
+    if: github.repository == 'SvenKulessa/Capital-AI' && github.event.repository.id == 1293009324 && github.event.workflow_run.repository.id == 1293009324 && github.event.workflow_run.head_repository.id == 1293009324 && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.name == 'Docker Build Sicherheit' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event == 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -26,17 +27,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           [[ "$HEAD_SHA" =~ ^[a-f0-9]{40}$ ]]
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
           branch=$(jq -er .workflow_run.head_branch "$GITHUB_EVENT_PATH")
           head_repo=$(jq -er .workflow_run.head_repository.full_name "$GITHUB_EVENT_PATH")
-          [[ "$head_repo" == "$GH_REPOSITORY" ]]
+          [[ "$GH_REPOSITORY" == 'SvenKulessa/Capital-AI' && "$head_repo" == "$GH_REPOSITORY" ]]
+          # Re-read the exact run attempt from GitHub before downloading any log.
+          gh api "repos/$GH_REPOSITORY/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT" | jq -e --arg head "$HEAD_SHA" --arg branch "$branch" --argjson run "$RUN_ID" --argjson attempt "$RUN_ATTEMPT" '.id == $run and .run_attempt == $attempt and .repository.id == 1293009324 and .head_repository.id == 1293009324 and .head_sha == $head and .head_branch == $branch and .event == "pull_request" and .status == "completed" and .conclusion == "failure" and .path == ".github/workflows/build-security.yml"' >/dev/null
           [[ "$branch" =~ ^[a-zA-Z0-9._/-]+$ ]]
-          pr=$(gh api --paginate "repos/$GH_REPOSITORY/pulls?state=open&head=${GH_REPOSITORY%%/*}:$branch&per_page=100" --jq "[.[] | select(.head.sha == \"$HEAD_SHA\")] | if length == 1 then .[0].number else error(\"expected one exact open PR\") end")
-          job=$(gh api --paginate "repos/$GH_REPOSITORY/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" --jq '[.jobs[] | select(.name == "Docker Security Gate" and .conclusion == "failure")] | if length == 1 then .[0].id else error("expected one failed Docker gate") end')
+          pr=$(gh api --paginate --slurp "repos/$GH_REPOSITORY/pulls?state=open&head=${GH_REPOSITORY%%/*}:$branch&per_page=100" | jq -er --arg head "$HEAD_SHA" --arg repo "$GH_REPOSITORY" '[.[][] | select(.head.sha == $head and .head.repo.full_name == $repo and .head.repo.id == 1293009324 and .base.repo.id == 1293009324 and .base.ref == "main")] | if length == 1 then .[0].number else error("expected one exact open PR") end')
+          job=$(gh api --paginate --slurp "repos/$GH_REPOSITORY/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" | jq -er '[.[].jobs[] | select(.name == "Docker Security Gate" and .conclusion == "failure")] | if length == 1 then .[0].id else error("expected one failed Docker gate in exact attempt") end')
           [[ "$pr" =~ ^[0-9]+$ && "$job" =~ ^[0-9]+$ ]]
           echo "pr=$pr" >> "$GITHUB_OUTPUT"
           echo "job=$job" >> "$GITHUB_OUTPUT"
@@ -76,6 +80,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ steps.bind.outputs.pr }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           CLASSIFICATION: ${{ steps.classify.outputs.classification }}
           FINGERPRINT: ${{ steps.classify.outputs.fingerprint }}
@@ -84,7 +90,14 @@ jobs:
           set -euo pipefail
           jq -r '.evidenceLines[] | "    " + .' gate-diagnosis/report.json > gate-diagnosis/evidence.md
           body=$(printf '### Auto-Loop Gate Diagnosis\n\n- Run: `%s`\n- Classification: `%s`\n- Fingerprint: `%s`\n- Automatic rerun authorized: `%s`\n- Security bypass: `false`\n\n#### Advisory evidence (no raw log)\n' "$RUN_ID" "$CLASSIFICATION" "$FINGERPRINT" "$RERUN"; cat gate-diagnosis/evidence.md)
-          gh pr comment "$PR_NUMBER" --repo "$GH_REPOSITORY" --body "$body"
+          # A new push or closed PR invalidates the diagnosis. Never comment as current evidence on a different head.
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[a-f0-9]{40}$ && "$RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+          if ! gh api "repos/$GH_REPOSITORY/pulls/$PR_NUMBER" | jq -e --arg head "$HEAD_SHA" --arg repo "$GH_REPOSITORY" '.state == "open" and .head.sha == $head and .head.repo.full_name == $repo and .head.repo.id == 1293009324 and .base.repo.id == 1293009324 and .base.ref == "main"' >/dev/null; then
+            echo "Diagnosis stale or PR readback unavailable; publication skipped."
+            exit 0
+          fi
+          identity=$(printf '\n\n- Evaluated HEAD: `%s`\n- Run attempt: `%s`\n' "$HEAD_SHA" "$RUN_ATTEMPT")
+          gh pr comment "$PR_NUMBER" --repo "$GH_REPOSITORY" --body "$body$identity"
       - name: Upload machine-readable diagnosis
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -92,3 +105,34 @@ jobs:
           path: gate-diagnosis/report.json
           if-no-files-found: error
           retention-days: 14
+
+  shadow:
+    if: github.repository == 'SvenKulessa/Capital-AI' && github.event.repository.id == 1293009324 && github.event.workflow_run.repository.id == 1293009324 && github.event.workflow_run.head_repository.id == 1293009324 && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      actions: read
+    concurrency:
+      group: capital-ai-pr-shadow
+      cancel-in-progress: false
+    runs-on: ubuntu-26.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Shadow admission tests and read-only inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          node --test scripts/pr-queue.test.mjs scripts/pr-queue-reader.test.mjs
+          node scripts/pr-queue-reader.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pr-shadow-${{ github.run_id }}-${{ github.run_attempt }}
+          path: correlation/pr-queue.json
+          retention-days: 14
+          if-no-files-found: error

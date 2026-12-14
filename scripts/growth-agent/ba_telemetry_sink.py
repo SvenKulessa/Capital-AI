@@ -72,7 +72,7 @@ class PrivateTelemetrySink:
             try:
                 if not _private(os.fstat(lock), 0o600, stat.S_ISREG) or os.fstat(lock).st_nlink != 1:
                     raise ValueError("invalid lock")
-                fcntl.flock(lock, fcntl.LOCK_EX if write else fcntl.LOCK_SH)
+                fcntl.flock(lock, (fcntl.LOCK_EX if write else fcntl.LOCK_SH) | fcntl.LOCK_NB)
                 fd = os.open(FILE, flags | (os.O_CREAT if write else 0), 0o600, dir_fd=dfd)
                 try:
                     info = os.fstat(fd)
