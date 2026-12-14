@@ -4,6 +4,7 @@ import { canonicalHubTarget, DOCUMENT_ROUTES } from '../shared/hub-routes.mjs';
 import { renderLearningLandingFallback as learningLandingFallback } from '../shared/learning-journey.mjs';
 import http from 'node:http';
 import { createEventsEndpoint } from '../shared/cai-act-events.mjs';
+import { createPublicCaiActEndpoint, publicMcpPath } from '../shared/cai-act-public.mjs';
 import { createOAuthAdmissionFromEnvironment } from './cai-act-oauth-admission.mjs';
 import { BLOG_ARTICLES, blogArticleForPath } from '../shared/blog-articles.mjs';
 import { readFile, stat, realpath } from 'node:fs/promises';
@@ -513,6 +514,7 @@ export function createApp(root = defaultRoot, options = {}) {
   const marketQuoteLimit = createLimiter(120);
   const marketEvidenceLimit = createLimiter(60);
   const runtimeEnv = options.env || process.env;
+  const publicCaiAct = createPublicCaiActEndpoint(runtimeEnv);
   const eventsEndpoint = createEventsEndpoint(runtimeEnv, {
     admitOAuth: createOAuthAdmissionFromEnvironment(runtimeEnv, { fetchImpl: options.fetchImpl || fetch }),
   });
@@ -561,6 +563,7 @@ export function createApp(root = defaultRoot, options = {}) {
   }
   if (eventsEndpoint.metadata(req, res)) return;
   if (url.pathname === '/api/cai-act/mcp') return eventsEndpoint.handle(req, res);
+  if (url.pathname === publicMcpPath) return publicCaiAct(req, res);
   if (serveMtaSts(req, res, url)) return;
   if (serveWellKnown(req, res, url)) return;
   if (await learningInquiry.handle(req, res, url, json)) return;
