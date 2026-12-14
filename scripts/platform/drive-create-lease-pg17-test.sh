@@ -47,7 +47,10 @@ sql -q -c 'alter table capital_ai_drive_lock.exclusive_create enable row level s
 sql -q -c 'grant select (target_filename) on capital_ai_drive_lock.exclusive_create to authenticated'
 [[ $(catalog_status) == CATALOG_DRIFT ]]
 sql -q -c 'revoke select (target_filename) on capital_ai_drive_lock.exclusive_create from authenticated'
-sql -q -c 'create function public.capital_ai_drive_lock_acquire(text) returns boolean language sql as $select false$'
+sql -q <<'SQL'
+create function public.capital_ai_drive_lock_acquire(text)
+returns boolean language sql as $$select false$$;
+SQL
 [[ $(catalog_status) == CATALOG_DRIFT ]]
 sql -q -c 'drop function public.capital_ai_drive_lock_acquire(text)'
 [[ $(catalog_status) == CATALOG_MATCH_ONLY ]]
