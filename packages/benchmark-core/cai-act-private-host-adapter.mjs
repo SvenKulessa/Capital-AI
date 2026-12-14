@@ -1,13 +1,15 @@
-// Private server composition only. Never register on the public MCP surface.
-// The host must supply independently authenticated, operation-scoped provider
-// capabilities. This module cannot establish provider authority or atomicity.
+// Private server composition only; never register on public MCP.
+// Provider callbacks must independently enforce authorization, deadline and
+// atomic replay/CAS at the operation boundary. No local grant or persistence.
 import {createHash} from 'node:crypto';
 import {resolveHostRoleBinding} from '../../shared/cai-act-role-binding.mjs';
+import {registryDigest} from './orchester-role-recovery.mjs';
+import {commitRoleRecovery} from './orchester-role-recovery-storage.mjs';
 
-const names = Object.freeze(['cai_act_host_capabilities','cai_act_authority_read',
+const names=Object.freeze(['cai_act_host_capabilities','cai_act_authority_read',
   'cai_act_registry_read','cai_act_registry_cas','cai_act_execution_receipt']);
-const repository='SvenKulessa/Capital-AI', contextId='CAI-ORCH-20261213-7F42A1';
-const hex=(v,n=64)=>typeof v==='string' && v.length===n && /^[a-f0-9]+$/.test(v) && !/^0+$/.test(v);
+const repository='SvenKulessa/Capital-AI',contextId='CAI-ORCH-20261213-7F42A1';
+const hex=(v,n=64)=>typeof v==='string'&&v.length===n&&/^[a-f0-9]+$/.test(v)&&!/^0+$/.test(v);
 const positive=v=>Number.isSafeInteger(v)&&v>0;
 const exact=(v,k)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&
   Object.keys(v).length===k.length&&k.every(x=>Object.hasOwn(v,x));
@@ -16,87 +18,138 @@ const denied=()=>Object.freeze({status:'DENIED'});
 const hold=()=>Object.freeze({status:'HOLD'});
 const ensure=v=>{if(!v)throw new Error('PRIVATE_HOST_DENIED');};
 const fields=['tool','tenantSha256','sourceSha','role','generation','requestId','expiresAtMs'];
-const registryFields=['expectedVersion','expectedDigest'];
-function snapshot(v,scope) {
-  ensure(exact(v,['tenantSha256','role','generation','version','digest']) &&
-    v.tenantSha256===scope.tenantSha256 && v.role===scope.role &&
-    v.generation===scope.generation && positive(v.version)&&hex(v.digest));
-  return Object.freeze({...v});
+const registryFields=['storageId','expectedVersion','expectedDigest'];
+const validId=v=>typeof v==='string'&&v.length>0&&v.length<=512;
+const pinDigest=p=>hash(JSON.stringify([p.connectionSha256,p.conversationSha256,
+  p.targetSha256,p.publicKeySpki,p.generation]));
+function snapshot(v,scope,version,digest){
+  ensure(exact(v,['storageId','version','bytes'])&&v.storageId===scope.storageId&&
+    v.version===version&&v.bytes instanceof Uint8Array);
+  const bytes=Buffer.from(v.bytes);
+  ensure(registryDigest(bytes)===digest);
+  return {storageId:v.storageId,version,bytes};
 }
-export function createPrivateHostAdapter({enabled=false,sourceSha,tenantSha256,host}={}) {
-  // No host or flag means no private tools. Host is trusted composition, not
-  // request metadata; never build it from OAuth claims, MCP params or a model.
-  const available=enabled===true&&hex(sourceSha,40)&&hex(tenantSha256)&&
+export function createPrivateHostAdapter({enabled=false,sourceSha,tenantSha256,storageId,host}={}){
+  const available=enabled===true&&hex(sourceSha,40)&&hex(tenantSha256)&&validId(storageId)&&
     ['readTrustedState','proveRole','authorize','claimRequest'].every(k=>typeof host?.[k]==='function');
   const capabilities=Object.freeze(available?[...names]:[]);
   if(!available)return Object.freeze({capabilities,invoke:async()=>denied()});
-  const readTrustedState=host.readTrustedState.bind(host), proveRole=host.proveRole.bind(host),
-    authorize=host.authorize.bind(host), claimRequest=host.claimRequest.bind(host);
-  async function invoke(tool,requestBytes) {
-    let dispatched=false;
-    try {
+  const readTrustedState=host.readTrustedState.bind(host),proveRole=host.proveRole.bind(host),
+    authorize=host.authorize.bind(host),claimRequest=host.claimRequest.bind(host);
+  async function invoke(tool,requestBytes){
+    let dispatched=false,deadline,operatorPinSha256,operatorTargetSha256;
+    try{
       ensure(names.includes(tool)&&requestBytes instanceof Uint8Array&&
         requestBytes.byteLength>0&&requestBytes.byteLength<=8192);
       const bytes=Buffer.from(requestBytes);
       const r=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-      const cas=tool==='cai_act_registry_cas', read=tool==='cai_act_registry_read';
+      const cas=tool==='cai_act_registry_cas',read=tool==='cai_act_registry_read';
       ensure(Buffer.from(JSON.stringify(r)).equals(bytes)&&exact(r,[...fields,
         ...(cas||read?registryFields:[]),...(cas?['candidateDigest']:[])])&&
         r.tool===tool&&r.tenantSha256===tenantSha256&&r.sourceSha===sourceSha&&
         ['A','B'].includes(r.role)&&positive(r.generation)&&hex(r.requestId)&&
         positive(r.expiresAtMs)&&r.expiresAtMs>Date.now()&&r.expiresAtMs<=Date.now()+30000);
-      if(cas||read)ensure(positive(r.expectedVersion)&&r.expectedVersion<Number.MAX_SAFE_INTEGER&&hex(r.expectedDigest));
+      if(cas||read)ensure(r.storageId===storageId&&positive(r.expectedVersion)&&
+        r.expectedVersion<Number.MAX_SAFE_INTEGER&&hex(r.expectedDigest));
       if(cas)ensure(hex(r.candidateDigest)&&r.candidateDigest!==r.expectedDigest);
+      deadline=r.expiresAtMs;
       const requestSha256=hash(bytes);
-      const scope=Object.freeze({repository,contextId,...r,requestSha256});
-      const fresh=()=>ensure(Date.now()<r.expiresAtMs);
+      const scope=Object.freeze({repository,contextId,...r,storageId,requestSha256});
+      const fresh=()=>ensure(Date.now()<deadline);
+      const boundScope=operation=>Object.freeze({...scope,operation,operatorPinSha256,deadlineMs:deadline});
       async function authenticate(){
         fresh();
-        const proof=await resolveHostRoleBinding({sourceSha,tenantSha256,requestSha256,readTrustedState,proveRole});
+        let observedPin,observedTarget;
+        const proof=await resolveHostRoleBinding({sourceSha,tenantSha256,requestSha256,
+          readTrustedState:async()=>{
+            fresh();
+            const state=structuredClone(await readTrustedState());
+            const pin=state.manifest.roles[r.role];
+            const digest=pinDigest(pin);
+            ensure(!observedPin||observedPin===digest);
+            ensure(!operatorPinSha256||operatorPinSha256===digest);
+            observedPin=digest;observedTarget=pin.targetSha256;
+            deadline=Math.min(deadline,state.oauth.expiresAtMs,state.manifest.expiresAtMs);
+            fresh();return state;
+          },
+          proveRole:async challenge=>{
+            deadline=Math.min(deadline,challenge.expiresAtMs);
+            fresh();const proof=await proveRole(challenge);fresh();return proof;
+          }});
         fresh();
         ensure(proof.status==='HOST_ROLE_PROOF_VERIFIED'&&proof.role===r.role&&
-          proof.generation===r.generation&&proof.sourceSha===sourceSha);
+          proof.generation===r.generation&&proof.sourceSha===sourceSha&&hex(observedPin));
+        operatorPinSha256=observedPin;operatorTargetSha256=observedTarget;
       }
-      async function operation(operation){
+      async function operation(name,input){
         fresh();
-        // Provider must validate this complete scope independently and return
-        // a single operation capability; booleans/role proofs are not grants.
-        const cap=await authorize(Object.freeze({...scope,operation}));
-        fresh();
-        ensure(typeof cap==='function');
-        return cap;
+        const s=boundScope(name);
+        const cap=await authorize(s);
+        fresh();ensure(typeof cap==='function');
+        // A trusted provider MUST enforce this same scope and deadline at
+        // actual dispatch; the adapter cannot prove provider-side atomicity.
+        const result=await cap(s,input);
+        fresh();return result;
+      }
+      function checkOperatorRegistry(base){
+        const registry=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(base.bytes));
+        const entry=registry.targets?.[r.role];
+        ensure(registry.context_id===contextId&&registry.transport==='OFF'&&
+          entry&&(entry.generation??1)===r.generation&&entry.lifecycle_state!=='RETIRED'&&
+          typeof entry.selected_private_url==='string'&&hash(entry.selected_private_url)===operatorTargetSha256);
       }
       await authenticate();
-      const grant=await operation(tool);
-      // Atomic persistent host claim, scoped to tenant/role/request ID.
-      // Host must enforce replay protection across adapter instances.
-      ensure(await claimRequest(scope)==='CLAIMED');
-      fresh();
+      // The host claim must be atomic and persistent across instances.
+      ensure(await claimRequest(boundScope('CLAIM'))==='CLAIMED');fresh();
       if(cas){
-        const reader=await operation('REGISTRY_READ_BEFORE');
-        const base=snapshot(await reader(),scope);
-        ensure(base.version===r.expectedVersion&&base.digest===r.expectedDigest);
-        const readback=await operation('REGISTRY_READBACK');
-        await authenticate();
-        // Writer performs atomic version+digest CAS under the exact scope.
-        // Candidate bytes are held by the trusted provider, not this tool.
-        fresh(); dispatched=true;
-        const outcome=await grant();
-        if(!exact(outcome,['status'])||outcome.status!=='COMMITTED')return hold();
-        const current=snapshot(await readback(),scope);
-        if(current.version!==r.expectedVersion+1||current.digest!==r.candidateDigest)return hold();
-        fresh();
-        return Object.freeze({status:'VERIFIED',requestSha256,version:current.version,digest:current.digest});
+        // Prepared bytes/receipt come exclusively from the independently
+        // authorized host. The canonical coordinator re-derives the exact
+        // transform; a digest-only or arbitrary candidate cannot be written.
+        const prepared=await operation('REGISTRY_PREPARED');
+        ensure(exact(prepared,['candidateBytes','receipt'])&&
+          prepared.candidateBytes instanceof Uint8Array);
+        const candidateBytes=Buffer.from(prepared.candidateBytes);
+        const receipt=structuredClone(prepared.receipt);
+        ensure(registryDigest(candidateBytes)===r.candidateDigest&&
+          receipt?.schema==='ORCHESTER_ROLE_RECOVERY_RECEIPT@1'&&
+          receipt.context_id===contextId&&receipt.repository===repository&&
+          receipt.base_registry_sha256===r.expectedDigest&&receipt.candidate_registry_sha256===r.candidateDigest&&
+          ['A','B'].includes(receipt.role));
+        const adapter={
+          async readCurrent(id){
+            ensure(id===storageId);
+            const current=await operation(dispatched?'REGISTRY_READBACK':'REGISTRY_READ_BEFORE');
+            const result=snapshot(current,scope,dispatched?r.expectedVersion+1:r.expectedVersion,
+              dispatched?r.candidateDigest:r.expectedDigest);
+            if(!dispatched)checkOperatorRegistry(result);
+            return result;
+          },
+          async compareAndSwap(input){
+            ensure(!dispatched&&input.storageId===storageId&&input.expectedVersion===r.expectedVersion&&
+              input.expectedSha256===r.expectedDigest&&registryDigest(input.bytes)===r.candidateDigest);
+            await authenticate();
+            const s=boundScope(tool);
+            const writer=await authorize(s);
+            fresh();ensure(typeof writer==='function');
+            dispatched=true;
+            const result=await writer(s,{...input,bytes:Buffer.from(input.bytes)});
+            fresh();return result;
+          }
+        };
+        const result=await commitRoleRecovery({adapter,storageId,expectedVersion:r.expectedVersion,
+          candidateBytes,receipt});
+        fresh();ensure(result.status==='PROVIDER_READBACK_MATCH');
+        return Object.freeze({status:'VERIFIED',requestSha256,version:result.storage_version,
+          digest:result.registry_sha256,providerAtomicity:'NOT_PROVEN'});
       }
-      const result=await grant();
-      fresh();
+      await authenticate();
+      const result=await operation(tool);
       if(read){
-        const current=snapshot(result,scope);
-        ensure(current.version===r.expectedVersion&&current.digest===r.expectedDigest);
-        return Object.freeze({status:'VERIFIED',requestSha256,version:current.version,digest:current.digest});
+        const current=snapshot(result,scope,r.expectedVersion,r.expectedDigest);
+        checkOperatorRegistry(current);fresh();
+        return Object.freeze({status:'VERIFIED',requestSha256,version:current.version,digest:r.expectedDigest});
       }
-      // Never forward arbitrary provider output or private addresses.
-      ensure(exact(result,['status'])&&result.status==='VERIFIED');
+      ensure(exact(result,['status'])&&result.status==='VERIFIED');fresh();
       return Object.freeze({status:'VERIFIED',requestSha256});
     }catch{return dispatched?hold():denied();}
   }
