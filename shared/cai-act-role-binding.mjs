@@ -14,6 +14,7 @@ const routes = Object.freeze({
   C:['PRODUCT','PRODUCT_AGENT',['PRODUCT','GROWTH'],'NO_MERGE_ROLE'],
   D:['TRUST','PR_STEWARD',['TRUST'],'DIRECT_AND_AUTO_MERGE_CANDIDATE'],
   E:['MARKET','EDDY',['MARKET'],'NO_MERGE_ROLE'],
+  F:['GROWTH','GROWTH_AGENT',['GROWTH'],'NO_MERGE_ROLE'],
   Sunny:[null,'EXECUTIVE_WATCHDOG',['TRUST','PLATFORM','PRODUCT','GROWTH','MARKET'],'NO_MERGE_ROLE']
 });
 const roles = Object.freeze(Object.keys(routes));
@@ -32,6 +33,17 @@ export function orchesterRoleRoute(role) {
     engineeringSkill:primaryDomain === null ? null : primaryDomain.toLowerCase()+'-engineering',
     advisorySkills:Object.freeze(domains.map(d=>d.toLowerCase()+'-advisory')),
     mergePolicyHint,permissionExpansion:false,executionStarted:false});
+}
+// Topology planning only. A/B are the sole P0 pilot; every other directed
+// pair awaits A/B acceptance, independent receiver enrollment and actual ACK.
+// Neither endpoint is authenticated by this pure routing projection.
+export function orchesterHandoffRoute(sender,recipient) {
+  const from = orchesterRoleRoute(sender), to = orchesterRoleRoute(recipient);
+  if (!from || !to || sender === recipient) return null;
+  const pilot = ['A','B'].includes(sender) && ['A','B'].includes(recipient);
+  return Object.freeze({sender,recipient,recipientRouting:to,
+    stage:pilot?'P0_AB_PILOT':'AFTER_AB_ACCEPTANCE',
+    authorityGranted:false,transportAllowed:false,ack:'NOT_PROVEN'});
 }
 const hex = (s,n=64) => typeof s === 'string' && s.length === n &&
   /^[a-f0-9]+$/.test(s) && !/^0+$/.test(s);
