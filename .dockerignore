@@ -654,3 +654,9 @@
 !scripts/analytics/workstream-e/receipt-normalization.mjs
 !scripts/analytics/workstream-e/chat-receipt-mapping.mjs
 !scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs
+
+!shared/cai-act-public.mjs
+!shared/cai-act-public.test.mjs
+!shared/cai-act-public-plugin/
+!shared/cai-act-public-plugin/plugin.json
+!shared/cai-act-public-plugin/mcp.json
