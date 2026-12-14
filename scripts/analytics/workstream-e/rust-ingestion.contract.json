@@ -7,7 +7,7 @@
   "telemetryEnabled": false,
   "langGraphActivation": false,
   "maxReceiptBytes": 262144,
-  "canonicalization": "sorted JSON object keys, safe integers, UTF-8; cross-language golden vectors required before activation",
+  "canonicalization": "ECMAScript array-index keys ascending then UTF-16 lexical keys; JSON scalar Unicode only; canonical safe integer lexemes; UTF-8 SHA-256",
   "identity": [
     "repository",
     "tenantDigest",
@@ -27,5 +27,7 @@
     "Rust/JS canonicalization parity tests",
     "no raw YAML or PII persistence"
   ],
-  "status": "DESIGN_ONLY"
+  "status": "OFFLINE_TEST_CANDIDATE",
+  "goldenVectors": "scripts/analytics/workstream-e/golden-vectors.json",
+  "transactionTest": "rusqlite in-memory test only; no runtime linkage; persistent and concurrent admission NOT_PROVEN"
 }
