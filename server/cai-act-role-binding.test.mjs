@@ -1,24 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
-import {resolveHostRoleBinding,roleBindingSigningBytes} from '../shared/cai-act-role-binding.mjs';
+import {resolveHostRoleBinding,roleBindingSigningBytes,orchesterRoleRoute} from '../shared/cai-act-role-binding.mjs';
 
 const sha = (c,n=64) => c.repeat(n);
 const scope = {sourceSha:sha('a',40),tenantSha256:sha('b'),requestSha256:sha('c')};
 const deny = {status:'NOT_PROVEN',targetChatBinding:'NOT_PROVEN',
   authorityGranted:false,transportAllowed:false};
-function fixture() {
-  const keys = Object.fromEntries(['A','B'].map(r=>[r,generateKeyPairSync('ed25519')]));
+const allRoles=['A','B','C','D','E','Sunny'];
+function fixture(enrolled=['A','B']) {
+  const keys = Object.fromEntries(allRoles.map(r=>[r,generateKeyPairSync('ed25519')]));
   const now=Date.now(), connectionSha256=sha('d');
   const pin = (role,conversation,target) => ({
     connectionSha256,conversationSha256:sha(conversation),targetSha256:sha(target),
     generation:2,publicKeySpki:keys[role].publicKey.export({format:'der',type:'spki'}).toString('base64url')
   });
   const state = {oauth:{connectionSha256,expiresAtMs:now+60000},manifest:{
-    schema:'CAI_ACT_HOST_ROLE_BINDINGS@1',repository:'SvenKulessa/Capital-AI',
+    schema:'CAI_ACT_HOST_ROLE_BINDINGS@2',repository:'SvenKulessa/Capital-AI',
     contextId:'CAI-ORCH-20261213-7F42A1',sourceSha:scope.sourceSha,
     tenantSha256:scope.tenantSha256,issuedAtMs:now-1000,expiresAtMs:now+60000,
-    roles:{A:pin('A','1','2'),B:pin('B','3','4')}
+    roles:Object.fromEntries(enrolled.map(role=>{const i=allRoles.indexOf(role);return [role,pin(role,'13579b'[i],'2468ac'[i])]}))
   }};
   let reads=0;
   const readTrustedState=async()=>{reads++;return structuredClone(state)};
@@ -36,7 +37,7 @@ test('distinct host keys resolve A and B on one verified OAuth connection withou
   for (const role of ['A','B']) {
     const actual=await f.run(c=>f.proof(c,role));
     assert.deepEqual(actual,{status:'HOST_ROLE_PROOF_VERIFIED',role,
-      generation:2,sourceSha:scope.sourceSha,targetChatBinding:'NOT_PROVEN',
+      generation:2,sourceSha:scope.sourceSha,routing:orchesterRoleRoute(role),targetChatBinding:'NOT_PROVEN',
       authorityGranted:false,transportAllowed:false});
     assert.ok(Object.isFrozen(actual));
   }
@@ -84,7 +85,9 @@ test('expired, wrong source, wrong tenant or unknown OAuth state denies before s
     s=>{s.oauth.expiresAtMs=Date.now()-1},
     s=>{s.manifest.roles.A.publicKeySpki='not-a-key'},
     s=>{s.manifest.roles.A.generation=0},
-    s=>{s.manifest.roles.C=s.manifest.roles.A}
+    s=>{s.manifest.roles.Z=s.manifest.roles.A},
+    s=>{delete s.manifest.roles.B},
+    s=>{s.manifest.schema='CAI_ACT_HOST_ROLE_BINDINGS@1'}
   ]) {
     const f=fixture();mutate(f.state);
     let signerCalls=0;
@@ -120,4 +123,73 @@ test('no URL, secret or private proof material is exposed in the receipt',async(
   const f=fixture();const receipt=await f.run();
   for(const field of ['signature','nonce','publicKeySpki','targetSha256','conversationSha256','connectionSha256'])
     assert.equal(Object.hasOwn(receipt,field),false,field);
+});
+
+test('all six roles authenticate with distinct keys and canonical non-authorizing routes',async()=>{
+  const expected={
+    A:['TRUST','ORCHESTRATOR',['TRUST'],'DIRECT_MERGE_CANDIDATE'],
+    B:['PLATFORM','ROUTER',['PLATFORM'],'NO_MERGE_ROLE'],
+    C:['PRODUCT','PRODUCT_AGENT',['PRODUCT','GROWTH'],'NO_MERGE_ROLE'],
+    D:['TRUST','PR_STEWARD',['TRUST'],'DIRECT_AND_AUTO_MERGE_CANDIDATE'],
+    E:['MARKET','EDDY',['MARKET'],'NO_MERGE_ROLE'],
+    Sunny:[null,'EXECUTIVE_WATCHDOG',['TRUST','PLATFORM','PRODUCT','GROWTH','MARKET'],'NO_MERGE_ROLE']
+  };
+  const f=fixture(allRoles);
+  for(const role of allRoles){
+    const receipt=await f.run(c=>f.proof(c,role));
+    assert.equal(receipt.status,'HOST_ROLE_PROOF_VERIFIED',role);
+    const r=receipt.routing;
+    assert.deepEqual([r.primaryDomain,r.functionalRole,r.domains,r.mergePolicyHint],expected[role]);
+    assert.deepEqual(r.domainProfiles,r.domains.map(d=>'CAPITAL-AI-'+d+'/domain.prompt.json'));
+    assert.equal(r.skillRegistry,'.agents/skills/registry.json');
+    assert.equal(r.engineeringSkill,role==='Sunny'?null:r.primaryDomain.toLowerCase()+'-engineering');
+    assert.deepEqual(r.advisorySkills,r.domains.map(d=>d.toLowerCase()+'-advisory'));
+    assert.equal(r.mode,role==='Sunny'?'ADVISORY_ONLY':'SCOPED_DEVELOPMENT_CANDIDATE');
+    assert.equal(r.permissionExpansion,false);
+    assert.equal(r.executionStarted,false);
+    assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.domains));
+    assert.equal(receipt.authorityGranted,false);
+    assert.equal(receipt.transportAllowed,false);
+    assert.equal(receipt.targetChatBinding,'NOT_PROVEN');
+  }
+  assert.equal(f.reads(),12);
+});
+test('all cross-role key substitution attempts fail closed',async()=>{
+  const f=fixture(allRoles);
+  for(const role of allRoles)for(const wrong of allRoles.filter(r=>r!==role)){
+    assert.deepEqual(await f.run(c=>f.proof(c,role,wrong)),deny,role+' <- '+wrong);
+  }
+});
+test('P0 A/B manifest supports incremental enrollment but cannot resolve an unpinned role',async()=>{
+  const f=fixture();
+  const other=fixture(allRoles);
+  assert.deepEqual(await f.run(c=>other.proof(c,'D')),deny);
+  f.state.manifest.roles.C=other.state.manifest.roles.C;
+  const r=await f.run(c=>other.proof(c,'C'));
+  assert.equal(r.status,'HOST_ROLE_PROOF_VERIFIED');
+  assert.equal(r.routing.primaryDomain,'PRODUCT');
+  assert.equal(r.transportAllowed,false);
+});
+test('duplicate role pins among non-P0 roles are rejected before signer',async()=>{
+  for(const field of ['publicKeySpki','targetSha256','conversationSha256']){
+    const f=fixture(allRoles);
+    f.state.manifest.roles.Sunny[field]=f.state.manifest.roles.E[field];
+    let calls=0;
+    assert.deepEqual(await f.run(()=>{calls++;return null}),deny);
+    assert.equal(calls,0);
+  }
+});
+test('later-stage role revocation or enrollment drift invalidates in-flight proof',async()=>{
+  const f=fixture(allRoles);
+  assert.deepEqual(await f.run(c=>{const p=f.proof(c,'D');delete f.state.manifest.roles.D;return p}),deny);
+  const g=fixture(allRoles);
+  assert.deepEqual(await g.run(c=>{const p=g.proof(c,'Sunny');g.state.manifest.roles.C.generation++;return p}),deny);
+});
+test('routing hints cannot grant authority or accept caller-controlled domain or merge labels',async()=>{
+  for(const role of ['ROOT','__proto__','constructor','sunny','A/../D',null,{}])assert.equal(orchesterRoleRoute(role),null);
+  const f=fixture(allRoles);
+  assert.deepEqual(await f.run(c=>({...f.proof(c,'C'),domain:'TRUST'})),deny);
+  assert.deepEqual(await f.run(c=>({...f.proof(c,'Sunny'),allowMerge:true})),deny);
+  assert.equal(orchesterRoleRoute('C').mergePolicyHint,'NO_MERGE_ROLE');
+  assert.equal(orchesterRoleRoute('Sunny').permissionExpansion,false);
 });
