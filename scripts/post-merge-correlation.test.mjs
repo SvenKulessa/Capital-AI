@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { buildCorrelation, classifyOpenPr, ACTIONS } from "./post-merge-correlation.mjs";
 import { planMilestoneDrafts } from "./merge-milestone-pr-plan.mjs";
 import './documentation-drift-remediation.test.mjs'; // DOC-SH-02 regression in Docker Security preflight
+import './pr-backlog-correlation.test.mjs'; // PR/issue evidence regression in Docker Security preflight
 
 test("workflow passes the unescaped merged SHA and token to checkout and correlation", () => {
   const workflow = readFileSync(new URL('../.github/workflows/post-merge-correlation.yml', import.meta.url), 'utf8');
