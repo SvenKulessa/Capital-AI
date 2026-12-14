@@ -609,7 +609,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
 
   function oauthToolCatalog(modern = false) {
     const tools = [{ name: 'cai_act_connection_status',
-      description: 'Read verified OAuth connection state. Does not grant roles, execute actions, send prompts or acknowledge delivery.',
+      description: 'Read verified OAuth connection state and allowlisted runtime flags, source SHA and server tool names. Does not grant roles, execute actions, send prompts or acknowledge delivery.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }];
     if (!modern && oauthEnrollment()) tools.push({
@@ -628,6 +628,38 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
   }
   const oauthStatus = () => ({ authenticated: true, authorityGranted: false, transportAllowed: false,
     targetChatBinding: 'NOT_PROVEN', receipt: 'CONNECTION_CHECK_ONLY' });
+  // Only authenticated status calls receive this fixed, non-authorizing projection.
+  // Never serialize the environment, request metadata, tokens or enrollment pins.
+  function oauthRuntimeStatus(modern = false) {
+    const flagNames = ['OAUTH_BOOTSTRAP_ENABLED','OAUTH_ADMISSION_ENABLED',
+      'OAUTH_MCP2_DISCOVERY_ENABLED','OAUTH_CONVERSATION_PROBE_ENABLED',
+      'OAUTH_BINDING_ENABLED','ENABLED'];
+    const flags = Object.fromEntries(flagNames.map(name => {
+      const value = config(name);
+      return [prefix + name, value === 'true' || value === 'false' ? value :
+        value === undefined ? 'UNSET' : 'INVALID'];
+    }));
+    const source = env.RENDER_GIT_COMMIT;
+    const sourceSha = typeof source === 'string' && source.length === 40 &&
+      /^[a-f0-9]{40}$/.test(source) && !/^0+$/.test(source) ? source : null;
+    return {...oauthStatus(), runtimeReadback:{
+      schema:'CAI_ACT_RUNTIME_READBACK@1',
+      sourceSha, sourceShaStatus:sourceSha === null ? 'NOT_PROVEN' : 'REPORTED_BY_RUNTIME_ENV',
+      protocolLane:modern ? 'MCP2' : 'LEGACY_OAUTH',
+      flags,
+      effective:{
+        conversationProbe:conversationProbe(),
+        mcp2Discovery:oauthBootstrap() && config('OAUTH_ADMISSION_ENABLED') === 'true' &&
+          config('OAUTH_MCP2_DISCOVERY_ENABLED') === 'true',
+        legacyEnrollmentFlagGate:oauthEnrollment(),
+        optionalLaneConflict:config('OAUTH_CONVERSATION_PROBE_ENABLED') === 'true' &&
+          config('OAUTH_BINDING_ENABLED') === 'true'
+      },
+      offeredTools:oauthToolCatalog(modern).map(tool => tool.name),
+      catalogScope:'SERVER_CURRENT_PROTOCOL_ONLY',
+      clientCatalogVerified:false
+    }};
+  }
 
   // Deliberately limited modern read-only slice. No call to enrollmentActor,
   // identity, rpc, openStore or send is reachable from this dispatcher.
@@ -677,7 +709,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
         return fail(400,-32602,'Invalid params');
       }
       let value;
-      if (p.name === 'cai_act_connection_status') value = oauthStatus();
+      if (p.name === 'cai_act_connection_status') value = oauthRuntimeStatus(true);
       else if (p.name === 'cai_act_conversation_probe' && conversationProbe()) value = observeConversation(p,admission);
       else return fail(400,-32602,'Tool not available');
       result = {content:[{type:'text',text:JSON.stringify(value)}],isError:false};
@@ -788,7 +820,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
         else if (result !== undefined) { /* initialize, discovery or enrollment result */ }
         else if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_connection_status' &&
           record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
-          result = { content: [{ type: 'text', text: JSON.stringify(status) }], isError: false };
+          result = { content: [{ type: 'text', text: JSON.stringify(oauthRuntimeStatus()) }], isError: false };
         } else return respond(200, { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not available in OAuth connection mode' } });
         return respond(200, { jsonrpc: '2.0', id, result });
       } catch {
