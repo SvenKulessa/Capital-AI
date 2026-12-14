@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/trust-runtime-readback.yml
       - scripts/trust-runtime-readback.mjs
+      - scripts/learning-commerce-health.mjs
       - scripts/trust-runtime-readback.test.mjs
       - scripts/platform/federated-healthz.mjs
       - scripts/platform/federated-healthz.test.mjs
@@ -16,6 +17,7 @@ on:
     paths:
       - .github/workflows/trust-runtime-readback.yml
       - scripts/trust-runtime-readback.mjs
+      - scripts/learning-commerce-health.mjs
       - scripts/trust-runtime-readback.test.mjs
       - scripts/platform/federated-healthz.mjs
       - scripts/platform/federated-healthz.test.mjs
