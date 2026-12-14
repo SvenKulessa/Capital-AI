@@ -166,9 +166,10 @@ test('one canonical root AGENTS.md regardless of case; public navigation is info
 
 test('direct chat merges require operation authorization; automation remains Sunny-only', () => {
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
-  assert.match(merge, /für die konkrete Merge-Operation autorisierter Capital-AI-Chat/);
+  assert.match(merge, /für die konkrete Merge-Operation autorisierter TRUST-Kontext, Chat A oder Sunny/);
   assert.match(merge, /Auto-Merge und Autopilot.*Ausschließlich die unabhängig authentifizierte, vom Owner zugeordnete Sunny-Runtime/);
-  assert.match(merge, /unabhängige Abnahme von einem anderen berechtigten Reviewer/);
+  assert.match(merge, /Kein externer Reviewer, kein unabhängiger Reviewer und keine zweite Agentenrunde sind interne Merge-Voraussetzung/);
+  assert.match(merge, /strengere GitHub-Vorgaben bleiben bindend/);
   assert.match(merge, /Menschliche Owner-Rechte bleiben unberührt/);
   assert.match(merge, /Authentifizierte Runtime-Identität und Operationsberechtigung/);
   assert.match(merge, /Explizite HOLDs, Rulesets/);
@@ -177,9 +178,15 @@ test('direct chat merges require operation authorization; automation remains Sun
   const global = JSON.parse(read('.agents/global-chat-governance.json'));
   const sunny = JSON.parse(read('.agents/sunny.prompt.json'));
   assert.equal(global.type, 'NON_AUTHORIZING_CONTEXT');
-  assert.equal(global.merge.agent, 'TECHNICALLY_AUTHORIZED_CAPITAL_AI_CHAT');
+  assert.equal(global.merge.agent, 'TECHNICALLY_AUTHORIZED_TRUST_CHAT_A_OR_SUNNY');
   assert.equal(global.merge.exclusiveAgentAuthority, false);
-  assert.deepEqual(global.merge.directChat, {"interactiveOnly":true,"activeTaskRequired":true,"explicitOwnerInstructionRequired":true,"authenticatedGitHubConnectorRequired":true,"repositoryIdentityAndWriteRightsRequired":true,"providerEnforcementRequired":true,"separateCapitalAiHostBindingRequired":false,"authorityFromRole":false});
+  assert.equal(global.merge.independentReview, false);
+  assert.deepEqual(global.merge.technicalReview, {agentPassRequired:true, headShaBound:true, primarySkill:'trust-engineering', advisorySkillWhenApplicable:'trust-advisory', providerReviewRulesUnchanged:true});
+  assert.deepEqual(sunny.review, {independentReviewerRequired:false, technicalReviewRequired:true, ownImplementationIsIndependent:false});
+  assert.ok(sunny.admission.verify.includes('SKILL_BASED_SHA_BOUND_TECHNICAL_REVIEW'));
+  assert.ok(!sunny.admission.verify.includes('INDEPENDENT_SHA_BOUND_REVIEW'));
+  assert.match(merge, /Docker Security Gate.*Domain Governance.*CodeQL-\/Code-Quality/);
+  assert.deepEqual(global.merge.directChat, {"interactiveOnly":true,"activeTaskRequired":true,"explicitOwnerInstructionRequired":true,"authenticatedGitHubConnectorRequired":true,"repositoryIdentityAndWriteRightsRequired":true,"providerEnforcementRequired":true,"separateCapitalAiHostBindingRequired":false,"eligibleContexts":["TRUST","CHAT_A","SUNNY"],"authorityFromRole":false});
   assert.deepEqual(global.merge.automation, {agent:'Sunny',exclusive:true,existingPathOnly:true,runtimeActivation:'NOT_PROVEN',independentHostBindingRequired:true});
   assert.equal(global.merge.selfAuthorization, false);
   assert.equal(global.merge.bypass, false);
@@ -192,8 +199,8 @@ test('direct chat merges require operation authorization; automation remains Sun
   assert.equal(sunny.admission.failClosed, true);
   assert.deepEqual(sunny.admission.directChat, global.merge.directChat);
   assert.deepEqual(sunny.admission.automation, {independentSunnyHostBindingRequired:true,operationScopedAuthorityReaderRequired:true});
-  const directLine = merge.split('\n').find(line => line.startsWith('- **Direkter Chat-Merge:**'));
-  const directGuards = ['ausdrücklich vom Owner beauftragten Chat', 'Repository-ID `1293009324`', 'authentifizierten GitHub-Connector', 'aktuelle Provider-Schreibrechte', 'Head-/Main-SHAs', 'alle anwendbaren Checks', 'Rulesets', 'unabhängige Abnahme', 'explizite HOLDs', 'GitHub entscheidet verbindlich', 'nicht umgangen oder blind wiederholt', 'kein separater CAPITAL-AI Authority Reader', 'keine Selbstautorisierung'];
+  const directLine = merge.split('\n').find(line => line.startsWith('- **Direkter Chat-Merge (TRUST / Chat A / Sunny):**'));
+  const directGuards = ['autorisierter TRUST-Kontext, Chat A oder Sunny', 'ausdrücklich vom Owner beauftragten Chat', 'Repository-ID `1293009324`', 'authentifizierten GitHub-Connector', 'aktuelle Provider-Schreibrechte', 'Head-/Main-SHAs', 'alle anwendbaren Checks', 'Rulesets', 'skillgestützte technische Prüfung', 'explizite HOLDs', 'GitHub entscheidet verbindlich', 'nicht umgangen oder blind wiederholt', 'kein separater CAPITAL-AI Authority Reader', 'keine Selbstautorisierung'];
   const missingDirect = text => directGuards.filter(guard => !text.includes(guard));
   assert.deepEqual(missingDirect(directLine), []);
   for (const guard of directGuards) assert.deepEqual(missingDirect(directLine.replace(guard, '[REMOVED]')), [guard]);
@@ -211,7 +218,7 @@ test('recurring Sunny delegation retains authenticated runtime and per-merge adm
     'oder erfolgreiche CI genügen nicht',
     'widerrufene oder widersprüchliche Bindung bedeutet `NOT_PROVEN` und keinen Merge',
     'Vor jedem weiteren Merge erneut aktuelle Bindung, Head, Main, Rulesets',
-    'Eigene Implementierungen gelten bei keinem Agenten als unabhängige Abnahme',
+    'Eine technische Eigenprüfung darf nicht als unabhängiger Review oder als GitHub-Approval ausgegeben werden',
     'Stop, Widerruf, Scope-Konflikt',
     'LangGraph OFF, kein neuer Scheduler',
   ];
