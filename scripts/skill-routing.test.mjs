@@ -775,9 +775,10 @@ test('repository routing uses canonical folders and separates development from m
     assert.equal(route.branchPattern, `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`);
     assert.equal(route.pullRequestPrefix, `[CAPITAL-AI-${domain}]`);
     assert.equal(route.developmentWorkstream, workstream);
-    assert.equal(route.mergeWorkstream, 'D');
-    assert.equal(route.developmentConcurrency, 'INDEPENDENT_BRANCHES');
-    assert.equal(route.sharedTargets, 'COORDINATE_AND_VERIFY_HEAD');
+    assert.equal(route.mergeWorkstream, 'ANY_AUTHORIZED_OWNER_ACCOUNT_CHAT');
+    assert.equal(route.developmentConcurrency, 'SINGLE_REPOSITORY_WRITER');
+    assert.equal(route.maxConcurrentWriters, 1);
+    assert.equal(route.sharedTargets, 'EXCLUSIVE_REPOSITORY_WRITER_AND_VERIFY_HEAD');
     assert.equal(route.permissionExpansion, false);
   }
   const bad = readJson('../.agents/skills/registry.json');

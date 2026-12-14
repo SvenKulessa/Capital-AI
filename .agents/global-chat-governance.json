@@ -37,13 +37,20 @@
     "Sunny": "EXECUTIVE_WATCHDOG"
   },
   "merge": {
-    "agent": "TECHNICALLY_AUTHORIZED_CAPITAL_AI_CHAT",
+    "agent": "TECHNICALLY_AUTHORIZED_OWNER_ACCOUNT_CHAT_AGENT",
     "exclusiveAgentAuthority": false,
     "humanOwnerRightsUnchanged": true,
     "method": "squash",
     "sequential": true,
     "expectedHeadSha": true,
-    "independentReview": true,
+    "independentReview": false,
+    "technicalReview": {
+      "agentPassRequired": true,
+      "headShaBound": true,
+      "primarySkill": "trust-engineering",
+      "advisorySkillWhenApplicable": "trust-advisory",
+      "providerReviewRulesUnchanged": true
+    },
     "authenticatedRuntimeRequired": true,
     "actualProviderAuthorizationRequired": true,
     "requiredChecks": [
@@ -65,6 +72,7 @@
       "repositoryIdentityAndWriteRightsRequired": true,
       "providerEnforcementRequired": true,
       "separateCapitalAiHostBindingRequired": false,
+      "eligibleContexts": ["ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"],
       "authorityFromRole": false
     },
     "automation": {
@@ -80,7 +88,12 @@
     "githubPrOnly": true,
     "development": "AUTHORIZED_SCOPE_AND_TOOL_RIGHTS",
     "oneWriterPerSharedTarget": true,
-    "parallelIndependentScopes": true,
+    "parallelIndependentScopes": false,
+    "parallelReadOnlyAnalysis": true,
+    "maxConcurrentWriters": 1,
+    "writerScope": "REPOSITORY_WIDE_ALL_AGENT_MUTATIONS",
+    "writerCoordinationRequired": true,
+    "writerRuntimeEnforcement": "NOT_PROVEN",
     "mergeQueue": "REUSE_PR1271_EVIDENCE_ONLY_UNTIL_SUNNY_BINDING_VERIFIED",
     "legacyMergeRoutes": "DENY_EXECUTION_UNTIL_REVIEWED_MIGRATION",
     "langgraph": "OFF",
