@@ -51,6 +51,36 @@ const string = { type: 'string' };
 const common = { taskId: string, contextId: string };
 const evidence = { reference: string, digest: string };
 const eventName = (role) => (role === 'A' ? 'cai.result' : 'cai.task');
+const modernVersion = '2026-07-28';
+const legacyVersions = ['2025-03-26','2025-06-18','2025-11-25'];
+const protocolKey = 'io.modelcontextprotocol/protocolVersion';
+const capabilitiesKey = 'io.modelcontextprotocol/clientCapabilities';
+const clientInfoKey = 'io.modelcontextprotocol/clientInfo';
+function modernRequest(req, msg) {
+  const header = req.headers['mcp-protocol-version'];
+  const version = msg.params?._meta?.[protocolKey];
+  return msg.method === 'server/discover' ||
+    (header !== undefined && !legacyVersions.includes(header)) ||
+    (version !== undefined && !legacyVersions.includes(version)) ||
+    (header === undefined && version === undefined &&
+      (req.headers['mcp-method'] !== undefined || req.headers['mcp-name'] !== undefined));
+}
+// HTTP mirrors are consistency checks only, never platform or role evidence.
+function singleHeader(req, name) {
+  const value = req.headers[name];
+  if (typeof value !== 'string' || value.length > 2048 ||
+      (req.headersDistinct && req.headersDistinct[name]?.length !== 1)) return null;
+  return value;
+}
+function decodeMcpName(value) {
+  if (value === null) return null;
+  if (!value.startsWith('=?base64?') || !value.endsWith('?=')) return value;
+  const encoded = value.slice(9,-2);
+  if (!encoded || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return null;
+  const bytes = Buffer.from(encoded,'base64');
+  if (bytes.toString('base64') !== encoded) return null;
+  try { return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes); } catch { return null; }
+}
 
 // Provision separately after storage/restore admission. Never executed on startup.
 export const eventsSchema = `
@@ -214,8 +244,37 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     }
     return true;
   }
+  // Both optional lanes fail closed on conflicting flags; connection status stays available.
   const oauthEnrollment = () => oauthBootstrap() && config('OAUTH_ADMISSION_ENABLED') === 'true' &&
-    config('OAUTH_BINDING_ENABLED') === 'true';
+    config('OAUTH_BINDING_ENABLED') === 'true' &&
+    config('OAUTH_CONVERSATION_PROBE_ENABLED') !== 'true';
+  // A diagnostic only: MCP metadata is request data, not a trusted chat or role claim.
+  const conversationProbe = () => oauthBootstrap() &&
+    config('OAUTH_ADMISSION_ENABLED') === 'true' &&
+    config('OAUTH_CONVERSATION_PROBE_ENABLED') === 'true' &&
+    config('OAUTH_BINDING_ENABLED') !== 'true';
+  function observeConversation(params, admission) {
+    const proof = admission.verifiedIdentity;
+    check(proof && hex(proof.sha256) && Number.isSafeInteger(proof.expiresAtMs) && proof.expiresAtMs > now());
+    const meta = params._meta;
+    const valid = value => typeof value === 'string' && value.length > 0 &&
+      value.length <= 512 && value.trim() === value && value.isWellFormed() &&
+      !/[\u0000-\u001f\u007f-\u009f]/.test(value);
+    const subject = record(meta) && Object.hasOwn(meta, 'openai/subject') ? meta['openai/subject'] : null;
+    const session = record(meta) && Object.hasOwn(meta, 'openai/session') ? meta['openai/session'] : null;
+    const observed = valid(subject) && valid(session);
+    return {
+      observationStatus: observed ? 'UNTRUSTED_METADATA_OBSERVED' : 'NOT_PROVEN',
+      connectionIdentitySha256: proof.sha256,
+      conversationObservationSha256: observed ?
+        sha(JSON.stringify(['CAI-ACT/CONVERSATION-OBSERVATION/v1', proof.sha256, subject, session])) : null,
+      metadataAuthenticity: 'NOT_PROVEN',
+      targetChatBinding: 'NOT_PROVEN',
+      authorityGranted: false,
+      transportAllowed: false,
+      receipt: 'DIAGNOSTIC_ONLY_NOT_CHAT_BINDING'
+    };
+  }
   function enrollmentConfig() {
     check(oauthEnrollment());
     const raw = config('OAUTH_TARGET_BINDINGS_JSON');
@@ -548,6 +607,87 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     }
   }
 
+  function oauthToolCatalog(modern = false) {
+    const tools = [{ name: 'cai_act_connection_status',
+      description: 'Read verified OAuth connection state. Does not grant roles, execute actions, send prompts or acknowledge delivery.',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }];
+    if (!modern && oauthEnrollment()) tools.push({
+      name:'cai_act_binding_identity',
+      description:'Read this verified OAuth connection digest for operator enrollment. It is not a chat identity or role grant; separate A/B connection digests are required.',
+      inputSchema:{type:'object',properties:{},additionalProperties:false},
+      annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+    });
+    if (conversationProbe()) tools.push({
+      name:'cai_act_conversation_probe',
+      description:'Read an untrusted conversation correlation digest. No chat identity, role, subscription or transport is granted.',
+      inputSchema:{type:'object',properties:{},additionalProperties:false},
+      annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+    });
+    return tools;
+  }
+  const oauthStatus = () => ({ authenticated: true, authorityGranted: false, transportAllowed: false,
+    targetChatBinding: 'NOT_PROVEN', receipt: 'CONNECTION_CHECK_ONLY' });
+
+  // Deliberately limited modern read-only slice. No call to enrollmentActor,
+  // identity, rpc, openStore or send is reachable from this dispatcher.
+  function modernOAuth(req, msg, admission, respond) {
+    if (!oauthBootstrap() || config('OAUTH_ADMISSION_ENABLED') !== 'true' ||
+        config('OAUTH_MCP2_DISCOVERY_ENABLED') !== 'true') {
+      return respond(400,{error:'mcp_modern_disabled'});
+    }
+    const id = typeof msg.id === 'string' || Number.isSafeInteger(msg.id) ? msg.id : null;
+    const fail = (status,code,message,data) => respond(status,{jsonrpc:'2.0',id,error:{
+      code,message,...(data ? {data} : {})
+    }});
+    if (id === null) return fail(400,-32600,'Invalid request');
+    const p = msg.params;
+    const meta = p?._meta;
+    const headerVersion = singleHeader(req,'mcp-protocol-version');
+    const methodHeader = singleHeader(req,'mcp-method');
+    if (!record(meta) || typeof meta[protocolKey] !== 'string' || !record(meta[capabilitiesKey])) {
+      return fail(400,-32602,'Missing or invalid request metadata');
+    }
+    if (headerVersion === null || headerVersion !== meta[protocolKey] || methodHeader !== msg.method) {
+      return fail(400,-32020,'Header mismatch');
+    }
+    if (headerVersion !== modernVersion) {
+      return fail(400,-32022,'Unsupported protocol version',{supported:[modernVersion],requested:headerVersion});
+    }
+    if (Object.hasOwn(meta,clientInfoKey) && (!record(meta[clientInfoKey]) ||
+        typeof meta[clientInfoKey].name !== 'string' || !meta[clientInfoKey].name ||
+        typeof meta[clientInfoKey].version !== 'string' || !meta[clientInfoKey].version)) {
+      return fail(400,-32602,'Invalid client metadata');
+    }
+    if (['tools/call','resources/read','prompts/get'].includes(msg.method)) {
+      const expected = msg.method === 'resources/read' ? p.uri : p.name;
+      if (typeof expected !== 'string' || !expected || decodeMcpName(singleHeader(req,'mcp-name')) !== expected) {
+        return fail(400,-32020,'Header mismatch');
+      }
+    }
+    let result;
+    if (['server/discover','ping','tools/list'].includes(msg.method)) {
+      if (!exact(p,['_meta'])) return fail(400,-32602,'Invalid params');
+      if (msg.method === 'server/discover') result = {supportedVersions:[modernVersion],capabilities:{tools:{}}};
+      else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog(true)};
+      else result = {};
+    } else if (msg.method === 'tools/call') {
+      if (!Object.keys(p).every(k=>['_meta','name','arguments'].includes(k)) ||
+          (Object.hasOwn(p,'arguments') && !exact(p.arguments,[]))) {
+        return fail(400,-32602,'Invalid params');
+      }
+      let value;
+      if (p.name === 'cai_act_connection_status') value = oauthStatus();
+      else if (p.name === 'cai_act_conversation_probe' && conversationProbe()) value = observeConversation(p,admission);
+      else return fail(400,-32602,'Tool not available');
+      result = {content:[{type:'text',text:JSON.stringify(value)}],isError:false};
+    } else return fail(404,-32601,'Method not found');
+    return respond(200,{jsonrpc:'2.0',id,result:{
+      resultType:'complete',...result,
+      _meta:{'io.modelcontextprotocol/serverInfo':{name:'capital-intelligence-mcp',version:'1.0.0'}}
+    }});
+  }
+
   async function handle(req, res) {
     const respond = (status, value) => {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -582,11 +722,11 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
         }
         const msg = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
         check(msg?.jsonrpc === '2.0' && typeof msg.method === 'string' && record(msg.params ?? {}));
+        if (modernRequest(req,msg)) return modernOAuth(req,msg,admission,respond);
         if (msg.method === 'notifications/initialized' && msg.id === undefined) return respond(202);
         check(typeof msg.id === 'string' || Number.isSafeInteger(msg.id));
         id = msg.id;
-        const status = { authenticated: true, authorityGranted: false, transportAllowed: false,
-          targetChatBinding: 'NOT_PROVEN', receipt: 'CONNECTION_CHECK_ONLY' };
+        const status = oauthStatus();
         let result;
         if (msg.method === 'initialize') {
           const version = msg.params?.protocolVersion;
@@ -596,17 +736,11 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
             try { enrollmentActor(admission); result.capabilities.events = {}; } catch { /* connection only */ }
           }
         } else if (msg.method === 'ping') result = {};
-        else if (msg.method === 'tools/list') result = { tools: [{ name: 'cai_act_connection_status',
-          description: 'Read verified OAuth connection state. Does not grant roles, execute actions, send prompts or acknowledge delivery.',
-          inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-          annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }] };
-        if (msg.method === 'tools/list' && oauthEnrollment()) result.tools.push({
-          name:'cai_act_binding_identity',
-          description:'Read this verified OAuth connection digest for operator enrollment. It is not a chat identity or role grant; separate A/B connection digests are required.',
-          inputSchema:{type:'object',properties:{},additionalProperties:false},
-          annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
-        });
-        if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_binding_identity' && oauthEnrollment() &&
+        else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog()};
+        if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_conversation_probe' && conversationProbe() &&
+            record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
+          result = {content:[{type:'text',text:JSON.stringify(observeConversation(msg.params, admission))}],isError:false};
+        } else if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_binding_identity' && oauthEnrollment() &&
             record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
           const proof = admission.verifiedIdentity;
           check(proof && hex(proof.sha256) && Number.isSafeInteger(proof.expiresAtMs) && proof.expiresAtMs > now());
@@ -684,6 +818,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       }
       const msg = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
       check(msg?.jsonrpc === '2.0' && typeof msg.method === 'string' && record(msg.params ?? {}));
+      if (modernRequest(req,msg)) return respond(400,{error:'mcp_modern_requires_oauth'});
       const actor = identity(role);
       check(same(tokenHash, config(role + '_SHA256')));
       if (msg.method === 'notifications/initialized' && msg.id === undefined) return respond(202);
