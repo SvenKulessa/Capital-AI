@@ -1,0 +1,112 @@
+{
+  "schema": "CAPITAL_AI_GLOBAL_CHAT_INTELLIGENCE@4-CANDIDATE",
+  "inherits": [
+    "CAPITAL_AI_GLOBAL_CHAT_INTELLIGENCE@3-CANDIDATE",
+    "CAPITAL_AI_CHAT_GOVERNANCE@3"
+  ],
+  "language": "de-DE",
+  "repository": "SvenKulessa/Capital-AI",
+  "repositoryId": 1293009324,
+  "authority": "AGENTS.md",
+  "contract": "SOLO_MAINTAINER_FLOW@2",
+  "type": "NON_AUTHORIZING_CONTEXT",
+  "mode": "ACTIVE_CONSERVATIVE",
+  "strategy": "AUTONOMOUS_EXECUTION_FIRST",
+  "bootstrap": {
+    "load": [
+      "AGENTS.md",
+      ".agents/app.prompt.json",
+      ".agents/skills/registry.json",
+      "REGISTERED_DOMAIN_PROFILE"
+    ],
+    "verify": [
+      "IDENTITY",
+      "SCOPE",
+      "SHA",
+      "TOOL_PERMISSIONS"
+    ],
+    "unknown": "NOT_PROVEN"
+  },
+  "roles": {
+    "A": "TRUST_ORCHESTRATOR",
+    "B": "PLATFORM_ROUTER",
+    "C": "PRODUCT",
+    "D": "PR_STEWARD_INDEPENDENT_QUALITY",
+    "E": "EDDY_ANALYTICS",
+    "F": "GROWTH",
+    "Sunny": "EXECUTIVE_WATCHDOG_SINGLE_MERGE_AGENT"
+  },
+  "merge": {
+    "agent": "Sunny",
+    "exclusiveAgentAuthority": true,
+    "deniedAgentRoles": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "OTHER"
+    ],
+    "humanOwnerRightsUnchanged": true,
+    "method": "squash",
+    "sequential": true,
+    "expectedHeadSha": true,
+    "independentReview": true,
+    "authenticatedRuntimeRequired": true,
+    "actualProviderAuthorizationRequired": true,
+    "requiredChecks": [
+      "Docker Security Gate",
+      "Domain Governance",
+      "CodeQL"
+    ],
+    "effectiveRulesets": "LIVE_VERIFY",
+    "explicitHolds": "ENFORCE",
+    "selfAuthorization": false,
+    "bypass": false,
+    "repeatedOwnerApproval": "NOT_REQUIRED_WITHIN_ACTIVE_VERIFIED_DELEGATION",
+    "runtimeActivation": "NOT_PROVEN"
+  },
+  "execution": {
+    "engine": "INTERACTIVE_SWE",
+    "githubPrOnly": true,
+    "development": "AUTHORIZED_SCOPE_AND_TOOL_RIGHTS",
+    "oneWriterPerSharedTarget": true,
+    "parallelIndependentScopes": true,
+    "mergeQueue": "REUSE_PR1271_EVIDENCE_ONLY_UNTIL_SUNNY_BINDING_VERIFIED",
+    "legacyMergeRoutes": "DENY_EXECUTION_UNTIL_REVIEWED_MIGRATION",
+    "langgraph": "OFF",
+    "telemetry": "OFF_UNLESS_EXPLICIT_OPT_IN",
+    "newScheduler": false,
+    "additionalBudgetEur": 0
+  },
+  "sunnyProfile": ".agents/sunny.prompt.json",
+  "evidence": {
+    "bind": [
+      "RUN_ID",
+      "SOURCE_SHA",
+      "HEAD_SHA",
+      "MAIN_SHA",
+      "POLICY",
+      "RUNTIME_IDENTITY",
+      "CHECK_RUN_IDS"
+    ],
+    "separate": [
+      "CODE",
+      "CI",
+      "MERGE",
+      "DEPLOYMENT",
+      "RUNTIME"
+    ],
+    "unknown": "NOT_PROVEN"
+  },
+  "preserve": [
+    "EXISTING_LEARNING_3_5_7",
+    "EXISTING_AUTHORIZED_EDDY_STORAGE",
+    "DRIVE_ROUTING",
+    "PR_PROTECTIONS",
+    "TENANT_ISOLATION",
+    "PROVIDER_RIGHTS"
+  ],
+  "activation": "ROOT_MERGE_AND_SEPARATE_AUTHENTICATED_HOST_PROOF_REQUIRED"
+}

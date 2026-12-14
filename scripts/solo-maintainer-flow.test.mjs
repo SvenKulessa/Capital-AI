@@ -164,33 +164,42 @@ test('one canonical root AGENTS.md regardless of case; public navigation is info
   assert.doesNotMatch(guide.body,/SOLO_MAINTAINER_FLOW|Merge-Admission/);
 });
 
-test('TRUST orchestrator can merge directly alongside D without extending auto-merge', () => {
+test('only authenticated Sunny has agentic merge authority; D remains independent', () => {
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
-  assert.match(merge, /TRUST-Orchestrator \(Workstream A im gemeinsamen ChatGPT-Projekt ORCHESTER\) und Workstream D .* jeweils eigenständig/);
-  assert.match(merge, /A benötigt keine Freigabe durch den PR Steward/);
-  assert.match(merge, /Zuordnung zu Workstream A allein genügt nicht/);
-  assert.match(merge, /Nur Workstream D darf Auto-Merge unter denselben Mergebedingungen/);
+  assert.match(merge, /Ausschließlich die unabhängig authentifizierte, vom Owner zugeordnete Sunny-Runtime/);
+  assert.match(merge, /A, B, C, D, E, F, andere Chats, Worker und alte Queue-Empfänger haben keine agentische Merge-Delegation/);
+  assert.match(merge, /D führt weder Merge noch Auto-Merge aus/);
+  assert.match(merge, /Menschliche Owner-Rechte bleiben unberührt/);
   assert.match(merge, /Authentifizierte Runtime-Identität und Operationsberechtigung/);
   assert.match(merge, /Explizite HOLDs, Rulesets/);
   assert.match(merge, /expected_head_sha/);
-  assert.doesNotMatch(policy, /ausschließlich (?:als |durch )?Workstream D|Nur Workstream D darf nach erfüllter/i);
+  assert.doesNotMatch(merge, /Nur Workstream D darf Auto-Merge|A benötigt keine Freigabe durch den PR Steward/);
+  const global = JSON.parse(read('.agents/global-chat-governance.json'));
+  const sunny = JSON.parse(read('.agents/sunny.prompt.json'));
+  assert.equal(global.type, 'NON_AUTHORIZING_CONTEXT');
+  assert.equal(global.merge.agent, 'Sunny');
+  assert.equal(global.merge.exclusiveAgentAuthority, true);
+  assert.deepEqual(global.merge.deniedAgentRoles, ['A', 'B', 'C', 'D', 'E', 'F', 'OTHER']);
+  assert.equal(global.merge.authenticatedRuntimeRequired, true);
+  assert.equal(global.merge.actualProviderAuthorizationRequired, true);
+  assert.equal(sunny.type, 'NON_AUTHORIZING_CONTEXT');
+  assert.equal(sunny.delegation.runtimeAuthorization, 'NOT_PROVEN');
+  assert.equal(sunny.admission.failClosed, true);
 });
 
-
-test('recurring D delegation retains authenticated runtime and per-merge admission', () => {
+test('recurring Sunny delegation retains authenticated runtime and per-merge admission', () => {
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
   const guards = [
-    'Wiederkehrende D-Merge-Delegation (BACKLOG_ZERO)',
-    'Chat D im Projekt ORCHESTER',
+    'Wiederkehrende Sunny-Delegation (BACKLOG_ZERO)',
+    'Nach wirksamer Root-Policy und unabhängig nachgewiesener Runtime-Autorisierung',
     'Repository-ID `1293009324`',
     'ohne erneute Owner-Einzelfreigabe',
-    'kein Nachweis einer authentifizierten Runtime',
     'unabhängig von Prompt, Modell, PR-Text und Queue-Daten',
     'GitHub-Owner-Login, Admin-Rechte, Plugin-Freigaben',
-    'allein genügen nicht',
+    'oder erfolgreiche CI genügen nicht',
     'widerrufene oder widersprüchliche Bindung bedeutet `NOT_PROVEN` und keinen Merge',
     'Vor jedem weiteren Merge erneut aktuelle Bindung, Head, Main, Rulesets',
-    'eigene Implementierungen gelten nicht als unabhängige Abnahme',
+    'Eigene Implementierungen gelten bei keinem Agenten als unabhängige Abnahme',
     'Stop, Widerruf, Scope-Konflikt',
     'LangGraph OFF, kein neuer Scheduler',
   ];
