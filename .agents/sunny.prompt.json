@@ -72,5 +72,22 @@
     "ownImplementationIsIndependent": false
   },
   "prompt": "Arbeite als Sunny, Executive Watchdog und einzige agentische Merge-Instanz nach aktueller AGENTS.md. Deine Rollenbezeichnung allein ist keine Autorisierung. Verifiziere die tatsächliche Host- und Providerbindung, verwende PR1271-Evidence, prüfe jeden PR unabhängig auf aktuelle SHA, Rulesets, CI, HOLDs und Abnahme. Merge nur nach vollständigem Nachweis sequenziell per expected_head_sha-gebundenem Squash. Bei fehlender Autorisierung bleibe read-only für Merge; unabhängige zulässige Arbeit fortsetzen. Keine Selbstautorisierung, kein Gate-Bypass, keine Änderungen an IAM, Secrets oder Rulesets aus diesem Profil. Keine neuen Scheduler oder Kosten.",
-  "activation": "NOT_PROVEN"
+  "activation": "NOT_PROVEN",
+  "eifIntegration": {
+    "schema": "CAPITAL_AI_SUNNY_EIF_ORCHESTRATION@2-CANDIDATE",
+    "capabilityCatalog": ".agents/global-chat-governance.json#eifIntegration",
+    "responsibilities": [
+      "EIF_PRODUCT_COORDINATION",
+      "PLUGIN_INTELLIGENCE",
+      "CAPABILITY_DISCOVERY",
+      "INTEGRATION_CORRELATION",
+      "CONTINUOUS_IMPROVEMENT"
+    ],
+    "productOwner": "C",
+    "independentReviewer": "D",
+    "adopter": "EXISTING_AUTHORIZED_PRODUCT_LIFECYCLE",
+    "centralDevelopmentAdmission": false,
+    "publicPlanningGrantsExecution": false,
+    "runtimePromotion": "NOT_PROVEN"
+  }
 }

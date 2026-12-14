@@ -209,3 +209,26 @@ test('recurring Sunny delegation retains authenticated runtime and per-merge adm
     assert.deepEqual(missing(merge.replace(guard, '[REMOVED]')), [guard]);
   }
 });
+
+test('EIF catalog keeps the three plugin lanes disjoint and non-authorizing', () => {
+  const global = JSON.parse(read('.agents/global-chat-governance.json'));
+  const sunny = JSON.parse(read('.agents/sunny.prompt.json'));
+  const eif = global.eifIntegration;
+  assert.equal(eif.type, 'NON_AUTHORIZING_CONTEXT');
+  assert.equal(sunny.eifIntegration.schema, eif.schema);
+  assert.equal(sunny.eifIntegration.capabilityCatalog, '.agents/global-chat-governance.json#eifIntegration');
+  assert.equal(sunny.eifIntegration.runtimePromotion, 'NOT_PROVEN');
+  assert.equal(sunny.eifIntegration.publicPlanningGrantsExecution, false);
+  assert.equal(eif.executionBoundary.capabilityCatalogGrantsAuthority, false);
+  assert.equal(eif.executionBoundary.publicPrivilegedTools, false);
+  assert.equal(eif.executionBoundary.requireFreshTenantBoundAuthority, true);
+  assert.equal(eif.executionBoundary.activate, false);
+  assert.equal(eif.evidencePolicy.historicalSnapshotIsLive, false);
+  assert.equal(eif.evidencePolicy.requireAuthenticatedAck, true);
+  assert.deepEqual(eif.plugins.map(({lane,tools}) => [lane,tools.map(t => t.id)]), [
+    ['PUBLIC_PLANNING_ONLY', ['cai_act_list_workflows','cai_act_plan_integration']],
+    ['REFERENCE_AND_HANDOFF_PREFLIGHT', ['orchester_status','orchester_roles','orchester_prepare_handoff','orchester_validate_handoff']],
+    ['OAUTH_DIAGNOSTICS_ONLY', ['cai_act_connection_status','cai_act_conversation_probe']],
+  ]);
+  assert.ok(eif.plugins.flatMap(p => p.tools).every(t => ['READ_ONLY','IN_MEMORY_PLAN','IN_MEMORY_ENVELOPE'].includes(t.effect)));
+});
