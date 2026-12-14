@@ -118,3 +118,100 @@ test('existing workflow, infrastructure and auth security paths remain recognize
   assert.deepEqual(result.securityEvidence.affectedPaths, files);
   assert.equal(result.licenseEvidence.rightsApproval, false);
 });
+
+
+// The existing post-merge and Docker native test paths verify the controlled
+// handoff projection; no GitHub write, scheduler or role grant is exercised.
+import { projectQueue } from './pr-queue.mjs';
+const mergeRow = (number=20, patch={}) => ({
+  number,repositoryId:1293009324,head:b,observedHead:b,base:a,filesComplete:true,
+  files:['file-'+number],draft:false,sameRepo:true,open:true,behind:0,
+  mergeable:true,mergeState:'clean',hold:null,unresolvedThreads:0,
+  checksComplete:true,checkRef:b,
+  checks:['Docker Security Gate','Domain Governance','CodeQL'].map((name,i)=>({
+    name,id:100+i,head_sha:b,app:{id:name==='CodeQL'?57789:15368},
+    status:'completed',conclusion:'success'
+  })),...patch
+});
+const controlled = (...prs) => projectQueue({mainSha:a,endMainSha:a,complete:true,prs}).controlledAutoMerge;
+test('controlled auto-merge routes one ordered SHA-bound technical candidate to D without granting rights',()=>{
+  const out=controlled(mergeRow(21),mergeRow(20));
+  assert.equal(out.next.number,20);
+  assert.equal(out.next.expectedHeadSha,b);
+  assert.equal(out.next.main,a);
+  assert.equal(out.next.mergeMethod,'squash');
+  assert.equal(out.maxConcurrent,1);
+  assert.equal(out.recipient,'D');
+  assert.equal(out.next.requiredCheckRuns.length,3);
+  assert.equal(out.independentReview,'NOT_PROVEN');
+  assert.equal(out.runtimeAuthority,'NOT_PROVEN');
+  assert.equal(out.effectiveRuleset,'NOT_PROVEN');
+  assert.equal(out.holdClearance,'NOT_PROVEN');
+  assert.equal(out.nativeAutoMergeRequested,false);
+  assert.equal(out.mergeAuthority,false);
+  assert.equal(out.next.mergeAuthority,false);
+});
+test('controlled auto-merge blocks draft, fork, explicit HOLD, conflicts, unresolved review and stale base',()=>{
+  for(const patch of [{draft:true},{sameRepo:false},{repositoryId:1},{hold:true},
+    {hold:undefined},{mergeable:false},{mergeState:'unknown'},{unresolvedThreads:1},
+    {base:c},{behind:1},{checksComplete:false}]) {
+    const out=controlled(mergeRow(20,patch));
+    assert.equal(out.next,null);
+    assert.equal(out.candidates[0].state,'WAIT_OR_REVIEW');
+  }
+  assert.equal(controlled(mergeRow(20),mergeRow(21,{files:['file-20']})).next,null);
+});
+test('controlled auto-merge blocks missing, duplicate, foreign, pending or failed required checks',()=>{
+  const good=mergeRow().checks;
+  for(const checks of [good.slice(0,2),[...good,good[0]],
+    good.map(x=>({...x,app:{id:1}})),good.map(x=>({...x,head_sha:c})),
+    good.map(x=>({...x,id:1})),good.map(x=>({...x,id:undefined})),
+    good.map(x=>({...x,status:'in_progress',conclusion:null})),
+    good.map(x=>({...x,conclusion:'failure'})),
+    [...good,{name:'Other security',status:'completed',conclusion:'failure'}]]) {
+    assert.equal(controlled(mergeRow(20,{checks})).next,null);
+  }
+});
+test('controlled auto-merge does not trust PR fields as review or authority and chooses the next eligible row',()=>{
+  const out=controlled(mergeRow(20,{hold:true,authority:true,review:'APPROVED'}),
+    mergeRow(21,{authority:true,role:'D',review:'APPROVED'}));
+  assert.equal(out.next.number,21);
+  assert.equal(out.independentReview,'NOT_PROVEN');
+  assert.equal(out.runtimeAuthority,'NOT_PROVEN');
+  assert.equal(out.mergeAuthority,false);
+  assert.equal(controlled().next,null);
+});
+
+test('blocker resolution groups repeated CI issues without clearing any HOLD or changing routing',()=>{
+  const badChecks=mergeRow().checks.slice(0,2);
+  const out=controlled(mergeRow(21,{checks:badChecks,hold:true}),
+    mergeRow(20,{checks:badChecks}),mergeRow(22));
+  const plan=out.blockerResolution;
+  const ci=plan.actions.find(a=>a.action==='REUSE_OR_REPAIR_NATIVE_CI');
+  assert.deepEqual(ci.affected.map(p=>p.number),[20,21]);
+  assert.ok(ci.affected.every(p=>p.head===b&&p.main===a));
+  assert.deepEqual(ci.affected[0].reasons,['CI','REQUIRED_CHECK_IDENTITY_NOT_PROVEN']);
+  assert.deepEqual(plan.actions.find(a=>a.action==='VERIFY_HOLD_SCOPE_AND_CLEARANCE')
+    .affected.map(p=>p.number),[21]);
+  assert.equal(out.next.number,22);
+  assert.equal(plan.clearsHold,false);
+  assert.equal(plan.mutates,false);
+  assert.equal(plan.mergeAuthority,false);
+});
+test('blocker resolution preserves unknown HOLD and ignores injected clearance or authority',()=>{
+  const out=controlled(mergeRow(20,{hold:undefined,authority:true,review:'APPROVED',
+    blockerResolution:{clearsHold:true},clearance:{verified:true}}));
+  assert.equal(out.next,null);
+  assert.equal(out.blockerResolution.actions[0].action,'READ_HOLD_STATE');
+  assert.ok(out.blockerResolution.pendingAdmission.every(x=>x.state==='NOT_PROVEN'));
+  assert.equal(out.blockerResolution.mergeAuthority,false);
+  assert.equal(controlled().blockerResolution.actions.length,0);
+});
+test('blocker resolution reports overlap without inferring dependency direction',()=>{
+  const out=controlled(mergeRow(20),mergeRow(21,{files:['file-20']}));
+  const plan=out.blockerResolution;
+  assert.equal(out.next,null);
+  assert.deepEqual(plan.actions.find(x=>x.action==='REVIEW_OVERLAPPING_PR_SCOPE')
+    .affected.map(p=>p.number),[20,21]);
+  assert.ok(plan.actions.every(x=>!Object.hasOwn(x,'mergeOrder')));
+});
