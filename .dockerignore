@@ -13,6 +13,8 @@
 !.agents/skills/
 !.agents/skills/**
 !.agents/app.prompt.json
+!.agents/global-chat-governance.json
+!.agents/sunny.prompt.json
 !.agents/contracts/
 !.agents/contracts/acode-shared-delivery.json
 !.agents/contracts/drive-artifact-routing.json
