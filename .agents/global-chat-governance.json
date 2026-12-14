@@ -34,20 +34,11 @@
     "D": "PR_STEWARD_INDEPENDENT_QUALITY",
     "E": "EDDY_ANALYTICS",
     "F": "GROWTH",
-    "Sunny": "EXECUTIVE_WATCHDOG_SINGLE_MERGE_AGENT"
+    "Sunny": "EXECUTIVE_WATCHDOG"
   },
   "merge": {
-    "agent": "Sunny",
-    "exclusiveAgentAuthority": true,
-    "deniedAgentRoles": [
-      "A",
-      "B",
-      "C",
-      "D",
-      "E",
-      "F",
-      "OTHER"
-    ],
+    "agent": "TECHNICALLY_AUTHORIZED_CAPITAL_AI_CHAT",
+    "exclusiveAgentAuthority": false,
     "humanOwnerRightsUnchanged": true,
     "method": "squash",
     "sequential": true,
@@ -65,7 +56,20 @@
     "selfAuthorization": false,
     "bypass": false,
     "repeatedOwnerApproval": "NOT_REQUIRED_WITHIN_ACTIVE_VERIFIED_DELEGATION",
-    "runtimeActivation": "NOT_PROVEN"
+    "runtimeActivation": "NOT_PROVEN",
+    "directChat": {
+      "interactiveOnly": true,
+      "activeTaskRequired": true,
+      "trustedCallerBindingRequired": true,
+      "currentProviderOperationScopeRequired": true,
+      "authorityFromRole": false
+    },
+    "automation": {
+      "agent": "Sunny",
+      "exclusive": true,
+      "existingPathOnly": true,
+      "runtimeActivation": "NOT_PROVEN"
+    }
   },
   "execution": {
     "engine": "INTERACTIVE_SWE",
