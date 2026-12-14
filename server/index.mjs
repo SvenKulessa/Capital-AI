@@ -3,6 +3,9 @@ import { createHistoricalAnalyticsDemo } from './historical-analytics-demo.mjs';
 import { canonicalHubTarget, DOCUMENT_ROUTES } from '../shared/hub-routes.mjs';
 import { renderLearningLandingFallback as learningLandingFallback } from '../shared/learning-journey.mjs';
 import http from 'node:http';
+import { createEventsEndpoint } from '../shared/cai-act-events.mjs';
+import { createPublicCaiActEndpoint, publicMcpPath } from '../shared/cai-act-public.mjs';
+import { createOAuthAdmissionFromEnvironment } from './cai-act-oauth-admission.mjs';
 import { BLOG_ARTICLES, blogArticleForPath } from '../shared/blog-articles.mjs';
 import { readFile, stat, realpath } from 'node:fs/promises';
 import path from 'node:path';
@@ -511,6 +514,10 @@ export function createApp(root = defaultRoot, options = {}) {
   const marketQuoteLimit = createLimiter(120);
   const marketEvidenceLimit = createLimiter(60);
   const runtimeEnv = options.env || process.env;
+  const publicCaiAct = createPublicCaiActEndpoint(runtimeEnv);
+  const eventsEndpoint = createEventsEndpoint(runtimeEnv, {
+    admitOAuth: createOAuthAdmissionFromEnvironment(runtimeEnv, { fetchImpl: options.fetchImpl || fetch }),
+  });
   const apiRateGate = options.apiRateGate || createApiRateGate();
   const repositoryToolCatalog = createRepositoryToolCatalog({ fetchImpl: options.fetchImpl || fetch, env: runtimeEnv });
   const scorerProxy = createScorerProxy({ env: runtimeEnv, fetchImpl: options.fetchImpl || fetch, sourcePolicy: options.sourcePolicy });
@@ -554,6 +561,9 @@ export function createApp(root = defaultRoot, options = {}) {
       return json(res, 429, { error: 'rate_limited' });
     }
   }
+  if (eventsEndpoint.metadata(req, res)) return;
+  if (url.pathname === '/api/cai-act/mcp') return eventsEndpoint.handle(req, res);
+  if (url.pathname === publicMcpPath) return publicCaiAct(req, res);
   if (serveMtaSts(req, res, url)) return;
   if (serveWellKnown(req, res, url)) return;
   if (await learningInquiry.handle(req, res, url, json)) return;
@@ -891,6 +901,7 @@ export function createApp(root = defaultRoot, options = {}) {
     res.writeHead(200, { ...documentHeaders, ...(documentLocale ? { 'Content-Language': documentLocale, 'Vary': 'Accept, CF-IPCountry, Accept-Language, Cookie' } : {}), 'Cache-Control': path.extname(file) === '.html' ? 'no-store' : 'public, max-age=3600', 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' }); res.end(body);
   } catch { res.writeHead(404, headers); res.end(); }
 });
+  server.once('close', eventsEndpoint.close);
   server.maxConnections = 256;
   server.once('close', () => { cadsMarketplace.close(); void privateProviderQuery.close(); });
   return server;
