@@ -217,3 +217,10 @@ test('declared ChatGPT automations are source-only and fail closed without their
   });
   assert.ok(withoutDoc.every(item => !names.includes(item.name)));
 });
+
+test('scoped EIF and CADS package source references are not release attestations',()=>{
+ const paths=['packages/eif-product/cli.mjs','packages/eif-product/mcp.mjs','packages/benchmark-core/index.mjs','packages/benchmark-core/document-hygiene.mjs','packages/unrelated/index.mjs','packages/eif-product/index.test.mjs'];
+ const entries=buildRepositoryToolCatalog({sourceSha:SHA,tree:[...TREE,...paths.map(path=>({path,type:'blob',sha:'b'.repeat(40)}))],pkg,lock,cargo});
+ for(const path of paths.slice(0,4)){const row=entries.find(x=>x.id==='file:'+path);assert.equal(row.sourceBlobSha,'b'.repeat(40));assert.equal(row.version,null);}
+ assert.ok(paths.slice(4).every(path=>!entries.some(x=>x.path===path)));
+});

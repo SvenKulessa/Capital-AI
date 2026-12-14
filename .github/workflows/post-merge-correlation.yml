@@ -87,6 +87,16 @@ jobs:
           node --test scripts/post-merge-followup.test.mjs
           node scripts/post-merge-followup.mjs
 
+      - name: Vollständige PR-Queue und Konfliktgraph (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test scripts/pr-queue.test.mjs scripts/pr-queue-reader.test.mjs
+          node scripts/pr-queue-reader.mjs
+
       - name: Read-only audit as artifact
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -95,6 +105,7 @@ jobs:
           path: |
             correlation/selected.json
             correlation/post-merge-followup.json
+            correlation/pr-queue.json
           if-no-files-found: warn
           retention-days: 14
 

@@ -56,8 +56,17 @@ async function clickVisible(selector) {
     previous = point;
     return stableSamples >= 3;
   }, 'VISIBLE_STABLE_CLICK_' + selector);
-  await send('Input.dispatchMouseEvent', {type:'mousePressed', ...point, button:'left', clickCount:1});
-  await send('Input.dispatchMouseEvent', {type:'mouseReleased', ...point, button:'left', clickCount:1});
+  await evaluate(`(() => {
+    const target = document.querySelector(${JSON.stringify(selector)});
+    window.__qaClickTarget = false;
+    document.addEventListener('click', event => {
+      window.__qaClickTarget = !!target && event.composedPath().includes(target);
+    }, {capture:true, once:true});
+  })()`);
+  await send('Input.dispatchMouseEvent', {type:'mouseMoved', ...point, button:'none', buttons:0, pointerType:'mouse'});
+  await send('Input.dispatchMouseEvent', {type:'mousePressed', ...point, button:'left', buttons:1, clickCount:1, pointerType:'mouse'});
+  await send('Input.dispatchMouseEvent', {type:'mouseReleased', ...point, button:'left', buttons:0, clickCount:1, pointerType:'mouse'});
+  await until(() => evaluate('window.__qaClickTarget === true'), 'CLICK_TARGET_' + selector);
 }
 async function navigate() {
   loaded = false;

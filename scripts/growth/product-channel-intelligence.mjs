@@ -126,7 +126,6 @@ const channels = {
   }
 };
 const profiles = {
-  "agentRace": {"audience":"KI-Lernende, Entwickler und technische Teams","groups":[["website","youtube","linkedin"],["x","tiktok","redditShowcase","devto"],["productHunt"]],"queries":["prompt competition benchmark demand","agent evaluation willingness to pay"],"asset":"First-party tier-based challenge storyboard; no live claims."},
   "saas": {
     "audience": "B2B-SaaS-Kunden und technische Entscheider",
     "groups": [
@@ -346,6 +345,8 @@ export function parseProductRegistry(markdown) {
     const m=/^\|\s*\[CAPITAL-AI-(?:MARKET|PRODUCT)\]([A-Z0-9-]{1,80})\s*\|/.exec(line);
     if(!m)throw Error("PRODUCT_REGISTRY_ROW_INVALID");
     const id=m[1].toLowerCase();
+    // Game products are owned by NEXAFORGE, not the CAPITAL-AI GIE catalog.
+    if(['agent-race','nexaforge','find-pippi'].includes(id))throw Error('GAME_PRODUCT_OUT_OF_SCOPE');
     if(seen.has(id)||result.length>=128)throw Error("PRODUCT_REGISTRY_DUPLICATE_OR_LIMIT");
     seen.add(id);result.push({id,name:m[1],sourceStatus:"REGISTRY_LISTED_NOT_CURRENT_VERIFIED"});
   }
@@ -353,7 +354,6 @@ export function parseProductRegistry(markdown) {
   return result;
 }
 function profileFor(id) {
-  if(id==='agent-race')return 'agentRace';
   if(["saas-membership","b2b-data-api","sentiment-api","white-label-widgets","enterprise-scorer"].includes(id))return "saas";
   if(id==="hero-buddy-support")return "integration";
   if(id==="ai-smartcopy"||id==="smartclip")return "mobile";

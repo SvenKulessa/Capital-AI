@@ -16,7 +16,6 @@
 !.agents/contracts/
 !.agents/contracts/acode-shared-delivery.json
 !.agents/contracts/drive-artifact-routing.json
-!.agents/contracts/agent-race.json
 !.github/
 !.github/agents/
 !.github/workflows/
@@ -61,6 +60,10 @@
 !server/billing-catalog.mjs
 !server/vocabulary-checkout.mjs
 !server/vocabulary-checkout.test.mjs
+!server/vocabulary-game.mjs
+!server/vocabulary-game.test.mjs
+!server/select-due-vocabulary.mjs
+!server/select-due-vocabulary.test.mjs
 !server/blueprint-commerce.mjs
 !server/blueprint-commerce.test.mjs
 !server/blueprint-private-cloud.mjs
@@ -115,6 +118,11 @@
 !server/render-owner-dashboard.mjs
 !server/render-owner-dashboard.test.mjs
 !server/evidence-dashboard-readback.mjs
+!server/issue-intelligence.mjs
+!server/issue-lifecycle.mjs
+!server/issue-lifecycle.test.mjs
+!server/issue-intelligence.test.mjs
+!server/issue-intelligence-e03.test.mjs
 !server/acodex-p1-v2-archive.mjs
 !server/evidence-dashboard-readback.test.mjs
 !server/google-analytics-mcp.mjs
@@ -142,6 +150,8 @@
 !server/cads-observability.mjs
 !server/scorer-proxy.mjs
 !shared/
+!shared/cai-act-events.mjs
+!shared/cai-act-role-binding.mjs
 !shared/solo2-config.mjs
 !shared/domain-advisory-routing.mjs
 !shared/solo2-commercial-policy.mjs
@@ -151,6 +161,8 @@
 !shared/x-url-context.mjs
 !shared/blog-articles.mjs
 !shared/learning-journey.mjs
+!shared/business-process-learning.d.mts
+!shared/business-process-learning.mjs
 !shared/market-contracts.mjs
 !shared/legal-identity.mjs
 !shared/mail-templates.mjs
@@ -187,6 +199,7 @@
 !deploy/npm-security-patches/package-lock.json
 !deploy/nats-server.conf
 !deploy/nats-entrypoint.sh
+!deploy/rusti-http-entrypoint.sh
 !scripts/
 !scripts/media/
 !scripts/media/**
@@ -200,10 +213,6 @@
 !scripts/growth/product-channel-intelligence.test.mjs
 !scripts/growth/product-market-research.mjs
 !scripts/growth/product-market-research.test.mjs
-!scripts/growth/agent-race-candidate.mjs
-!scripts/growth/agent-race-candidate.test.mjs
-!scripts/growth/agent-race-distribution.mjs
-!scripts/growth/agent-race-distribution.test.mjs
 !docs/product/
 !docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
 !scripts/growth/growth-intelligence-image-drafts.mjs
@@ -316,6 +325,7 @@
 !packages/benchmark-core/**
 !packages/eif-product/
 !packages/eif-product/*.mjs
+!packages/eif-product/enterpriseBlueprint.ts
 !apps/
 !apps/cads-github-app/
 !apps/cads-github-app/marketplace-plans.production.json
@@ -553,6 +563,8 @@
 !scripts/navigation.test.mjs
 !scripts/skill-routing.test.mjs
 !scripts/skill-routing.mjs
+!scripts/a2a-workstream-policy.mjs
+!scripts/swe-task-metrics.mjs
 !scripts/skill-bundles.mjs
 !scripts/skill-routing-evaluation.mjs
 !scripts/skill-routing-cases.json
@@ -584,11 +596,14 @@
 !server/chat-buddy-learn.test.mjs
 !server/oauth-consent.mjs
 !server/oauth-consent.test.mjs
+!server/cai-act-oauth-admission.mjs
+!server/cai-act-oauth-admission.test.mjs
+!server/cai-act-role-binding.test.mjs
 !scripts/oauth-client-isolation.test.mjs
 !supabase/migrations/20261113152000_oauth_client_default_deny.sql
+!supabase/migrations/20261213211500_cai_act_oauth_connection.sql
 # Rights-gated MARKET news lifecycle and isolated QA; retain main account-avatar dependencies
 !shared/news-lifecycle.mjs
-!shared/agent-race-mission.mjs
 !shared/news-archive-rights.mjs
 !scripts/growth/news-lifecycle-cli.mjs
 !scripts/growth/news-lifecycle.test.mjs
@@ -628,3 +643,14 @@
 !scripts/growth/viral-template-cache.test.mjs
 !scripts/growth/adaptive-product-lifecycle.mjs
 !scripts/growth/adaptive-product-lifecycle.test.mjs
+
+# Build-only Workstream E offline regression inputs.
+!scripts/analytics/
+!scripts/analytics/workstream-e/
+!scripts/analytics/workstream-e/golden-vectors.json
+!scripts/analytics/workstream-e/golden-vectors.test.mjs
+!scripts/analytics/workstream-e/handoff.mjs
+!scripts/analytics/workstream-e/handoff.test.mjs
+!scripts/analytics/workstream-e/receipt-normalization.mjs
+!scripts/analytics/workstream-e/chat-receipt-mapping.mjs
+!scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs

@@ -27,7 +27,6 @@ import { ChartRecognitionQuiz } from './ChartRecognitionQuiz';
 import { useLearningFavorites } from './LearningFavorites';
 import { dailyLearningQuestions } from './learningPolicy';
 import { ChartLearningAtlas } from './ChartLearningAtlas';
-import { FinancialLearningSimulator } from './FinancialLearningSimulator';
 import { LearningSimulatorUniverseStage } from './LearningSimulatorUniverseStage';
 import React, { useEffect, useState, useMemo } from 'react';
 import {
@@ -67,6 +66,11 @@ import {
 import { useHubTab } from '../../hooks/useHubTab';
 import { updatePageSEO, trackVerifiedLearningPurchase } from '../../utils/analytics';
 import { VOCABULARY_GRANT_KEY, formatVocabularyPrice } from '../../data/vocabularyOffer';
+
+// The simulator and its chart runtime are only needed on the simulator tab.
+const FinancialLearningSimulator = React.lazy(() =>
+  import('./FinancialLearningSimulator').then(module => ({ default: module.FinancialLearningSimulator })),
+);
 
 const VocabularyFlashcards = React.lazy(() =>
   import('../../components/VocabularyFlashcards').then(module => ({
@@ -628,7 +632,14 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
       {/* ========================================================================= */}
       {/* TAB CONTENT 4: INTERACTIVE QUIZ & SKILL-CHECK                             */}
       {/* ========================================================================= */}
-      {activeTab === 'simulator' && <div className="min-w-0 space-y-5"><LearningSimulatorUniverseStage /><FinancialLearningSimulator /></div>}
+      {activeTab === 'simulator' && (
+        <div className="min-w-0 space-y-5">
+          <LearningSimulatorUniverseStage />
+          <React.Suspense fallback={<p role="status" className="p-4 text-sm text-slate-400">Simulator wird geladen …</p>}>
+            <FinancialLearningSimulator />
+          </React.Suspense>
+        </div>
+      )}
        {activeTab === 'quizzes' && <QuizzesTab onOpenQuant={() => setActiveTab('quiz')} />}
       {activeTab === 'quiz' && (
         <div className="space-y-6">

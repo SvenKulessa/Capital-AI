@@ -715,3 +715,79 @@ test('paid Learning and Legacy grants reject refunded, disputed and unbound char
     }
   }
 });
+
+// CAP-124: synthetic provider fixtures; no real checkout or storage calls.
+const zeroUser = '11111111-1111-4111-8111-111111111111';
+const zeroSession = {id:'cs_live_zero_fixture', mode:'payment', status:'complete', livemode:true,
+  metadata:{sku:'learning-portal',user_id:zeroUser}, client_reference_id:zeroUser,
+  currency:'eur', amount_subtotal:2500, amount_total:0, total_details:{amount_discount:2500},
+  payment_status:'paid', payment_intent:null};
+async function zeroCheckout({patch={}, items=checkoutLineItems(), envPatch={}, authenticated=true}={}) {
+  const session={...zeroSession,...patch};
+  const grants=[]; let reads=0;
+  const handler=createVocabularyCheckout({env:{...env,NODE_ENV:'production',
+    STRIPE_SECRET_KEY:'sk_live_synthetic_fixture_not_a_real_key',
+    STRIPE_LEARNING_PORTAL_PRICE_ID:'price_test_learning_fixture',
+    STRIPE_LEARNING_PORTAL_PRODUCT_ID:'prod_test_learning_fixture',...envPatch},
+    auth:authenticated?auth(zeroUser):{sameOrigin:()=>true,verify:async()=>null},
+    fetchImpl:async(url,options={})=>{
+      const p=new URL(url); reads++;
+      if(p.origin==='https://api.stripe.com'){
+        assert.equal(options.method,'GET');
+        if(p.pathname.endsWith('/line_items')) return Response.json(items);
+        assert.equal(p.searchParams.get('expand[]'),'payment_intent.latest_charge');
+        return Response.json(session);
+      }
+      assert.equal(p.origin,env.SUPABASE_URL);
+      if(p.pathname.endsWith('/capital_ai_grant_vocabulary_entitlement')){
+        grants.push(JSON.parse(options.body)); return Response.json({});
+      }
+      if(p.pathname.endsWith('/capital_ai_get_vocabulary_access')) return Response.json({quantProEntitled:grants.length>0});
+      assert.fail('Unexpected fixture route');
+    }});
+  const res=response(); await handler.handle(request(),res,
+    new URL('https://capital-ai.online/api/billing/vocabulary/entitlement?session_id=cs_live_zero_fixture'),json);
+  return {res,grants,reads};
+}
+for(const status of ['paid','no_payment_required']) test(`CAP-124 zero amount ${status} grants exact Learning SKU without payment intent`,async()=>{
+  const {res,grants}=await zeroCheckout({patch:{payment_status:status}});
+  assert.equal(res.status,200); assert.equal(grants.length,1);
+  assert.equal(grants[0]._user_id,zeroUser);
+  assert.equal(grants[0]._stripe_checkout_session_id,zeroSession.id);
+  assert.equal(grants[0]._stripe_payment_intent_id,null);
+  assert.equal(res.payload.entitled,true); assert.equal(res.payload.purchase.value,0);
+  assert.equal(res.payload.purchase.currency,'EUR');
+});
+for(const [name,patch] of [
+  ['unpaid',{payment_status:'unpaid'}],['wrong discount',{total_details:{amount_discount:2499}}],
+  ['missing discount',{total_details:null}],['wrong subtotal',{amount_subtotal:1900}],
+  ['nonzero total without charge',{amount_total:1,total_details:{amount_discount:2499}}],
+  ['present intent',{payment_intent:'pi_unexpanded'}],['expanded intent',{payment_intent:{id:'pi_fixture'}}],
+  ['foreign reference',{client_reference_id:'another-user'}],
+  ['foreign metadata',{metadata:{sku:'learning-portal',user_id:'another-user'}}],
+  ['legacy zero',{metadata:{sku:'market-vocabulary',user_id:zeroUser}}],
+  ['foreign sku',{metadata:{sku:'another-product',user_id:zeroUser}}],
+  ['open session',{status:'open'}],['subscription',{mode:'subscription'}],
+  ['foreign currency',{currency:'usd'}],['foreign session',{id:'cs_other'}],
+]) test(`CAP-124 deny ${name}`,async()=>{
+  const {res,grants}=await zeroCheckout({patch}); assert.equal(res.status,200);
+  assert.equal(grants.length,0); assert.equal(res.payload.purchase,null); assert.equal(res.payload.entitled,false);
+});
+for(const [name,items] of [
+  ['wrong price',checkoutLineItems({id:'price_wrong'})],['wrong product',checkoutLineItems({product:'prod_wrong'})],
+  ['duplicate items',{has_more:false,data:[...checkoutLineItems().data,...checkoutLineItems().data]}],
+  ['pagination',{...checkoutLineItems(),has_more:true}],
+]) test(`CAP-124 deny ${name}`,async()=>{
+  const {res,grants}=await zeroCheckout({items}); assert.equal(res.status,200);assert.equal(grants.length,0);
+  assert.equal(res.payload.purchase,null);
+});
+test('CAP-124 anonymous cannot call provider or grant',async()=>{
+  const {res,grants,reads}=await zeroCheckout({authenticated:false});assert.equal(res.status,401);assert.equal(grants.length,0);assert.equal(reads,0);
+});
+test('CAP-124 missing catalog fails before grant',async()=>{
+  const {res,grants}=await zeroCheckout({envPatch:{STRIPE_LEARNING_PORTAL_PRODUCT_ID:''}});assert.equal(res.status,503);assert.equal(grants.length,0);
+});
+test('CAP-124 test-mode zero checkout never produces live purchase evidence',async()=>{
+  const {res,grants}=await zeroCheckout({patch:{livemode:false},envPatch:{STRIPE_SECRET_KEY:env.STRIPE_SECRET_KEY}});
+  assert.equal(res.status,200);assert.equal(grants.length,1);assert.equal(res.payload.purchase,null);
+});

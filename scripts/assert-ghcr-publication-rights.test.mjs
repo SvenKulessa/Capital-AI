@@ -64,7 +64,7 @@ test('publication guard precedes GHCR login and push only in main dispatch job',
   const handoff = workflow.indexOf('\n  production_handoff:');
   assert.ok(candidate > 0 && handoff > candidate);
   const publish = workflow.slice(candidate, handoff);
-  const guard = publish.indexOf('node scripts/assert-ghcr-publication-rights.mjs');
+  const guard = publish.indexOf('bash scripts/read-ghcr-detached-rights.sh');
   const login = publish.indexOf('docker/login-action@');
   const push = publish.indexOf('docker push "$candidate_tag"');
   assert.ok(guard > 0 && login > guard && push > login);

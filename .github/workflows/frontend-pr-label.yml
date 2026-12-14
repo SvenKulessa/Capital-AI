@@ -1,12 +1,11 @@
 name: Frontend Pull Request Label
-# Metadata-only automation. Never checkout or execute untrusted PR code.
+# Metadata-only automation. Never checkout or execute PR code.
+# Public-repository policy blocks pull_request_target; do not opt out.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   # Nur veraltete PR-Läufe abbrechen; Main-/Merge-Queue-/Dispatch-Läufe laufen vollständig durch.
@@ -14,8 +13,18 @@ concurrency:
 jobs:
   label_frontend:
     name: Classify frontend change
+    # Fork and Dependabot PR tokens are read-only. Keep label writes confined
+    # to existing trusted same-repository contributions without new credentials.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-26.04
     timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPOSITORY: ${{ github.repository }}
@@ -25,6 +34,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          changed_files=$(mktemp)
+          trap 'rm -f "$changed_files"' EXIT
+          # A failed API read must fail the step, not appear as an empty diff.
+          gh api --paginate "repos/${GH_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" --jq '.[].filename' > "$changed_files"
           frontend=false
           while IFS= read -r file; do
             case "$file" in
@@ -33,7 +46,7 @@ jobs:
                 break
                 ;;
             esac
-          done < <(gh api --paginate "repos/${GH_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" --jq '.[].filename')
+          done < "$changed_files"
           if [[ "$frontend" != true ]]; then
             echo 'No frontend files changed; leaving labels unchanged.'
             exit 0

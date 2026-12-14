@@ -54,3 +54,7 @@ Dokumentierte In-/Outputs, mindestens ein positiver und negativer reproduzierbar
 - Sachlicher Befund / Umsetzung: `PLATFORM` (Domain Owner).
 - Kritische Rechte-, Kosten-, Vertrags- oder Zugangsentscheidung: `CAPITAL-AI-PLATFORM` bzw. Human Owner, nur bei tatsächlicher Notwendigkeit.
 - Security-/Datenschutzgrenze: `CAPITAL-AI-TRUST` beratend; `AGENTS.md` bleibt einzige Richtlinie.
+
+## Render Storage / Hardware Consulting (2026-12-03)
+
+Bei Disk-, Mount-, Runtime-, Ressourcen- oder Render-Beratungsfragen die [evidenzgebundene Referenz](../platform-engineering/references/render-storage-hardware.md) und den [Owner-Fortsetzungsprompt](../platform-engineering/references/render-storage-owner.prompt.md) verwenden. Konfigurierte Disk, beobachtete Shell, tatsächliche persistente Instanz und cgroup-Entitlement getrennt beurteilen. Externe Skills sind versionsgebundene Kontextquellen, keine Rechte. Bestehende HOLDs und AGENTS.md bleiben unverändert.

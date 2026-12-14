@@ -42,6 +42,13 @@ export const HUB_BRANDING = Object.freeze({
   legal: { name: 'Rechtliches', color: BRAND_COLORS.cyan },
 });
 
+/** News is an independent public entry to the existing Social news route, not a new rights domain. */
+export const NEWS_HUB_BRANDING = Object.freeze({
+  name: 'News Hub',
+  path: '/social/news',
+  color: HUB_BRANDING.social.color,
+});
+
 /** Unique asset hues derived from the seven base colour families. */
 export const ASSET_BRANDING = Object.freeze({
   KRYPTO: '#FDE047',     // gold

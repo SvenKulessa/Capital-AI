@@ -147,11 +147,59 @@ async fn respond_error(client: &Client, reply: Option<async_nats::Subject>, requ
     let _ = client.publish(reply, body.into()).await;
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum WorkerMode {
+    Bootstrap,
+    Nats,
+}
+
+fn parse_mode(value: Option<&str>) -> Result<WorkerMode, &'static str> {
+    match value {
+        None | Some("bootstrap") => Ok(WorkerMode::Bootstrap),
+        Some("nats") => Ok(WorkerMode::Nats),
+        _ => Err("WORKER_MODE_NOT_ADMITTED"),
+    }
+}
+
+async fn bootstrap(healthcheck: bool) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    if healthcheck {
+        // Configuration probe only, not provider or persistent-runtime attestation.
+        println!("{{\"agent\":\"Rusti\",\"mode\":\"bootstrap\",\"providerReady\":false,\"persistentReady\":false}}");
+        return Ok(());
+    }
+    #[cfg(unix)]
+    let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
+    eprintln!("RUSTI_BOOTSTRAP_READY provider=disabled persistence=disabled");
+    #[cfg(unix)]
+    tokio::select! {
+        result = tokio::signal::ctrl_c() => { result?; },
+        _ = terminate.recv() => {},
+    }
+    #[cfg(not(unix))]
+    tokio::signal::ctrl_c().await?;
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let client = connect_bridge().await?;
+    let mut args = env::args().skip(1);
+    let healthcheck = match args.next().as_deref() {
+        None => false,
+        Some("--healthcheck") if args.next().is_none() => true,
+        _ => return Err("WORKER_ARGUMENT_NOT_ADMITTED".into()),
+    };
+    let value = match env::var("CAI_WORKER_MODE") {
+        Ok(value) => Some(value),
+        Err(env::VarError::NotPresent) => None,
+        Err(_) => return Err("WORKER_MODE_INVALID".into()),
+    };
+    if parse_mode(value.as_deref())? == WorkerMode::Bootstrap {
+        return bootstrap(healthcheck).await;
+    }
+    // Legacy mode remains explicit; never log the endpoint or credentials.
+    let client = connect_bridge().await.map_err(|_| "NATS_CONNECTION_UNAVAILABLE")?;
 
-    if env::args().nth(1).as_deref() == Some("--healthcheck") {
+    if healthcheck {
         client.flush().await?;
         return Ok(());
     }
@@ -215,6 +263,16 @@ mod tests {
             "proof": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "params": {}
         })
+    }
+
+    #[test]
+    fn explicit_mode_defaults_to_inert_bootstrap() {
+        assert_eq!(parse_mode(None), Ok(WorkerMode::Bootstrap));
+        assert_eq!(parse_mode(Some("bootstrap")), Ok(WorkerMode::Bootstrap));
+        assert_eq!(parse_mode(Some("nats")), Ok(WorkerMode::Nats));
+        for bad in ["", "offline", "production", "NATS"] {
+            assert!(parse_mode(Some(bad)).is_err());
+        }
     }
 
     #[test]

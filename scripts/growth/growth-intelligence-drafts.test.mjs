@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   GROWTH_INTELLIGENCE_PLAN_PATH,
@@ -10,6 +13,24 @@ import {
   collectGrowthProviderData,
   createGrowthProviderReaders,
 } from './growth-intelligence-drafts.mjs';
+
+import { buildGrowthIntelligenceContentDrafts } from '../../src/contracts/growthIntelligenceContent.ts';
+
+test('VIE selects only requested drafts without changing their GIE evidence', () => {
+  const snapshot = JSON.parse(readFileSync(new URL('../../' + GROWTH_INTELLIGENCE_PLAN_PATH, import.meta.url), 'utf8'));
+  const all = buildGrowthIntelligenceContentDrafts(snapshot);
+  const selected = ['CAP-GROW-005', 'CAP-GROW-007'];
+  assert.deepEqual(buildGrowthIntelligenceContentDrafts(snapshot, selected),
+    all.filter(row => selected.includes(row.contentId)));
+  assert.throws(() => buildGrowthIntelligenceContentDrafts(snapshot, [selected[0], selected[0]]),
+    /GROWTH_DRAFT_SELECTION_INVALID/);
+  assert.throws(() => buildGrowthIntelligenceContentDrafts(snapshot, ['CAP-GROW-999']),
+    /GROWTH_DRAFT_SELECTION_INVALID/);
+  const omitted = snapshot.recommendations.find(item => !selected.includes(item.content_id));
+  delete snapshot.score_components[omitted.content_id];
+  assert.throws(() => buildGrowthIntelligenceContentDrafts(snapshot, selected),
+    /GROWTH_PRIORITY_COMPONENTS_MISSING/);
+});
 
 test('offline Social Content Engine CLI projects the imported source snapshot', () => {
   const bundle = buildGrowthIntelligenceDraftBundle();
@@ -293,6 +314,59 @@ test('direct Instagram Meta HTTP 400 errors are isolated and sanitized',async()=
   }
 });
 
-import './agent-race-distribution.test.mjs';
+test('GIE draft bundle excludes exported game products and keeps independent engineering products',()=>{const b=buildGrowthIntelligenceDraftBundle();assert.equal(Object.hasOwn(b,'agentRaceDistribution'),false);assert.ok(b.productToMarket.products.every(p=>!['agent-race','nexaforge','find-pippi'].includes(p.id)));for(const id of ['eif','solo2-rag','loop-agent','learning-portal','ai-smartcopy'])assert.ok(b.productToMarket.products.some(p=>p.id===id),id);assert.equal(b.publicPublishAllowed,false);assert.equal(b.providerCalls,0);assert.equal(b.campaignSpend,0);});
 
-test('Agent Race uses the existing Growth product projection without publication authority',()=>{const b=buildGrowthIntelligenceDraftBundle();assert.equal(b.productToMarket.products.find(p=>p.id==='agent-race').profile,'agentRace');assert.equal(b.agentRaceDistribution.state,'DRAFT_ONLY');assert.equal(b.agentRaceDistribution.providerCalls,0);assert.equal(b.agentRaceDistribution.liveMetrics,null);});
+import {runDistributionReview} from './growth-intelligence-drafts.mjs';
+test('existing Growth entrypoint builds its own canonical catalog and denies imported current authority',()=>{
+ const input={asOf:'2026-12-02',previousCatalog:null,inventory:null,expectedMainSha:null};
+ const a=runDistributionReview(input);assert.equal(a.metrics.added,a.metrics.channels);assert.equal(a.sourceAuthentication,'NOT_PROVEN');assert.equal(a.publicPublishAllowed,false);
+ assert.deepEqual(runDistributionReview(input),a);
+ assert.throws(()=>runDistributionReview({...input,currentCatalog:{publicationAllowed:true}}));
+});
+
+test('distribution CLI reads private input, preserves deterministic drafts and sanitizes denied files',()=>{
+  const directory=mkdtempSync(join(tmpdir(),'capital-ai-distribution-'));
+  const inputPath=join(directory,'input.json');
+  const cli=fileURLToPath(new URL('./growth-intelligence-drafts.mjs',import.meta.url));
+  const input={asOf:'2026-12-03',previousCatalog:null,inventory:null,expectedMainSha:null};
+  const run=path=>spawnSync(process.execPath,['--import','tsx',cli,'--distribution-review',path],{
+    encoding:'utf8',timeout:15000,maxBuffer:2*1024*1024,
+  });
+  const write=value=>writeFileSync(inputPath,JSON.stringify(value),{mode:0o600});
+  const denied=path=>{
+    const result=run(path);
+    assert.equal(result.error,undefined);
+    assert.equal(result.status,1);
+    assert.equal(result.stdout,'');
+    assert.equal(result.stderr,'DISTRIBUTION_REVIEW_REJECTED\n');
+    assert.doesNotMatch(result.stderr,/synthetic-private-marker|input\.json|Error:/);
+  };
+  try{
+    write(input);
+    const first=run(inputPath),second=run(inputPath);
+    assert.equal(first.error,undefined);
+    assert.equal(first.status,0,first.stderr);
+    assert.equal(second.status,0,second.stderr);
+    const a=JSON.parse(first.stdout),b=JSON.parse(second.stdout);
+    assert.deepEqual(a.review,runDistributionReview(input));
+    assert.deepEqual(a.review,b.review);
+    assert.equal(a.review.state,'DRAFT_ONLY');
+    assert.equal(a.review.publicPublishAllowed,false);
+    assert.equal(a.review.liveSalesAllowed,false);
+    assert.equal(a.telemetry.providerCalls,0);
+    assert.equal(a.telemetry.additionalProviderCostEur,0);
+    assert.ok(Number.isFinite(a.telemetry.localElapsedMs)&&a.telemetry.localElapsedMs>=0);
+    chmodSync(inputPath,0o644);
+    denied(inputPath);
+    chmodSync(inputPath,0o600);
+    const linkPath=join(directory,'linked.json');
+    symlinkSync(inputPath,linkPath);
+    denied(linkPath);
+    write({...input,currentCatalog:{publicationAllowed:true},secret:'synthetic-private-marker'});
+    denied(inputPath);
+    write({...input,previousCatalog:{catalogSha256:'0'.repeat(64)}});
+    denied(inputPath);
+  }finally{
+    rmSync(directory,{recursive:true,force:true});
+  }
+});

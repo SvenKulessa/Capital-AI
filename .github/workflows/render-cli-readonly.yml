@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Lesende Diagnose: NATS, Supabase Auth oder beide (keine Production-Freigabe)'
+        description: 'Lesende Diagnose: NATS, Supabase Auth, beide oder Rusti Snapshot-Metadaten (keine Production-Freigabe)'
         type: choice
         required: true
         default: nats
@@ -11,6 +11,7 @@ on:
           - nats
           - auth
           - both
+          - snapshots
 
 permissions:
   contents: read
@@ -30,10 +31,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test credential-free Rusti snapshot reader
+        if: inputs.mode == 'snapshots'
+        run: node --test scripts/rusti-snapshot-readback.test.mjs
+      - name: Read Rusti snapshot metadata (no restore)
+        if: inputs.mode == 'snapshots'
+        shell: bash
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY_TEST }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --input-type=module - <<'JS'
+          import { appendFileSync } from 'node:fs';
+          import { runSnapshotReadback } from './scripts/rusti-snapshot-readback.mjs';
+          if (!/^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA ?? '')) process.exit(10);
+          const receipt = await runSnapshotReadback();
+          // Public repository: no snapshot timestamps, keys, instance IDs, or raw provider payloads.
+          const summary = { schema: receipt.schema, sourceSha: process.env.GITHUB_SHA,
+            status: receipt.status, reason: receipt.reason, stage: receipt.stage,
+            snapshotCount: receipt.snapshotCount, backupIntegrity: 'NOT_PROVEN',
+            restore: 'NOT_PROVEN', retirement: 'HOLD' };
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n### Rusti Snapshot metadata (GET only)\n\n```json\n' + JSON.stringify(summary, null, 2) + '\n```\n');
+          process.exitCode = receipt.status === 'VERIFIED' ? 0 : 10;
+          JS
       - name: Test credential-free Supabase Auth diagnostics
-        if: inputs.mode != 'nats'
+        if: inputs.mode == 'auth' || inputs.mode == 'both'
         run: node --test scripts/diagnose-supabase-auth.test.mjs
       - name: Install verified Render CLI 2.28.0
+        if: inputs.mode == 'nats' || inputs.mode == 'auth' || inputs.mode == 'both'
         shell: bash
         run: |
           set -euo pipefail
@@ -50,6 +76,7 @@ jobs:
           chmod 0755 "$cli_dir/cli_v2.28.0"
           "$cli_dir/cli_v2.28.0" --version
       - name: Verify AICapital access and Capital-AI live deployment
+        if: inputs.mode == 'nats' || inputs.mode == 'auth' || inputs.mode == 'both'
         shell: bash
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY_TEST }}
@@ -231,7 +258,7 @@ jobs:
               raise SystemExit("BLOCKED: Render-Diagnose unvollständig; keine Rohdaten veröffentlicht.") from None
           PY
       - name: Enforce fail-closed Supabase Auth verification without publishing values
-        if: inputs.mode != 'nats'
+        if: inputs.mode == 'auth' || inputs.mode == 'both'
         shell: bash
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY_TEST }}

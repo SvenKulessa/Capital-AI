@@ -32,12 +32,31 @@ function publicLinks() {
     .join('\n');
 }
 
+// Markdown is opt-in. Honor explicit media quality and reject malformed q values.
+export function prefersPublicMarkdown(accept) {
+  if (typeof accept !== 'string') return false;
+  const qualities = new Map();
+  for (const range of accept.split(',')) {
+    const [media, ...params] = range.split(';');
+    const type = media.trim().toLowerCase();
+    if (type !== 'text/markdown' && type !== 'text/html') continue;
+    const q = params.filter(param => /^\s*q\s*=/i.test(param));
+    const value = q.length === 0 ? '1' : q.length === 1 ? q[0].slice(q[0].indexOf('=') + 1).trim() : '';
+    const quality = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(value) ? Number(value) : 0;
+    qualities.set(type, Math.min(qualities.get(type) ?? 1, quality));
+  }
+  const markdown = qualities.get('text/markdown') ?? 0;
+  return markdown > 0 && markdown >= (qualities.get('text/html') ?? 0);
+}
+
 export function agentDiscoveryDocument(pathname) {
   if (['/index.md', '/.md', '/llms-full.txt'].includes(pathname)) {
     return { canonical: SITE_ORIGIN + '/', contentType: pathname === '/llms-full.txt' ? 'text/plain; charset=utf-8' : 'text/markdown; charset=utf-8', body: `---
 title: "Capital-AI | Learning Hub, Blueprints & Screener-Scoring"
 canonical: "${SITE_ORIGIN}/"
+description: "Öffentliche Lerninhalte, Datenkonzept-Blueprints und nachvollziehbare Screener-Scoring-Methodik."
 updated: "2026-10-14"
+last_updated: "2026-10-14"
 language: "de"
 ---
 # CAPITAL-AI: Learning Hub, Blueprints & Screener-Scoring
@@ -46,10 +65,12 @@ ${PUBLIC_SEARCH_FOCUS.map(item => `## ${item.title}\n\n${item.body}\n\n[${item.l
 
 ## Sitemap
 
+[Öffentliche Sitemap](/sitemap.md)
+
 ${publicLinks()}
 ` };
   }
-  if (pathname === '/agents.md') return { contentType: 'text/markdown; charset=utf-8', body: `# CAPITAL-AI public agent guide
+  if (['/agents.md', '/public-agent-guide.md'].includes(pathname.toLowerCase())) return { contentType: 'text/markdown; charset=utf-8', body: `# CAPITAL-AI public agent guide
 
 ## Overview
 Learning Hub, data-concept blueprints and screener-scoring methodology. This public guide describes website use, not private engineering instructions.

@@ -73,7 +73,18 @@ function chunkCycleGuard(): Plugin {
         imports: chunk.imports, dynamicImports: chunk.dynamicImports,
       }));
       // Same uncompressed 500 kB threshold as Vite's default warning; do not hide regressions.
-      for (const chunk of chunks) if (chunk.bytes > 500_000) this.error(`JavaScript chunk exceeds 500 kB: ${chunk.fileName} (${chunk.bytes} bytes)`);
+      for (const chunk of chunks) if (chunk.bytes > 500_000) {
+        const emitted = bundle[chunk.fileName];
+        if (emitted?.type === 'chunk') {
+          // Bounded diagnostics: sizes and repository-relative source identifiers, no source text.
+          const modules = Object.entries(emitted.modules).map(([id, module]) => ({
+            source: id.replaceAll('\\', '/').match(/(?:^|\/)((?:src|shared|node_modules)\/[^?\u0000]+)(?:\?|$)/)?.[1] ?? '[other]',
+            renderedLength: module.renderedLength,
+          })).sort((a, b) => b.renderedLength - a.renderedLength).slice(0, 15);
+          this.warn('Oversized chunk module contributions: ' + JSON.stringify(modules));
+        }
+        this.error(`JavaScript chunk exceeds 500 kB: ${chunk.fileName} (${chunk.bytes} bytes)`);
+      }
       mkdirSync('security-reports', { recursive: true });
       writeFileSync('security-reports/bundle-evidence.json', JSON.stringify({
         schemaVersion: 1, scope: 'BUILD_CHUNK_GRAPH_NOT_RUNTIME_LATENCY', budgetBytes: 500_000,

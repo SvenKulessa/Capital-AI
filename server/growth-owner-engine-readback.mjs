@@ -12,12 +12,19 @@ const distributionKinds=new Set(["WORKFLOW","MCP","PLUGIN","API","CLI","BLUEPRIN
 const day=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 function validDistribution(r){return distributionModes.has(r.distributionMode)&&Array.isArray(r.productTypes)&&r.productTypes.length<=8&&new Set(r.productTypes).size===r.productTypes.length&&r.productTypes.every(k=>distributionKinds.has(k))&&typeof r.policyNote==='string'&&r.policyNote.length>0&&r.policyNote.length<=300&&(r.distributionMode==='UNKNOWN'?r.reviewedOn===null&&r.nextReviewOn===null&&r.productTypes.length===0:day(r.reviewedOn)&&day(r.nextReviewOn)&&r.nextReviewOn>=r.reviewedOn&&r.productTypes.length>0);}
 function marketplaceUrl(value,id){try{const u=new URL(value);return typeof value==='string'&&value.length<=300&&u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&marketplaceHosts[id]?.includes(u.hostname);}catch{return false;}}
-export function validateMarketplaceCatalog(v){
- if(!exact(v,'schema,state,sourceSha256,catalogSha256,rows,accountAdmission,costAdmission,rightsAdmission,ownerApproval,publicationAllowed,providerCalls,spendCents')||v.schema!=='CAPITAL_AI_MARKETPLACE_CATALOG@2'||v.state!=='DRAFT_ONLY'||!sha(v.sourceSha256)||!sha(v.catalogSha256)||v.accountAdmission!=='NOT_PROVEN'||v.costAdmission!=='NOT_PROVEN'||v.rightsAdmission!=='NOT_PROVEN'||v.ownerApproval!=='NOT_GRANTED'||v.publicationAllowed!==false||v.providerCalls!==0||v.spendCents!==0||!Array.isArray(v.rows)||v.rows.length!==Object.keys(marketplaceHosts).length||new Set(v.rows.map(r=>r?.id)).size!==v.rows.length)throw Error('INVALID_MARKETPLACE_CATALOG');
+// The only historical @2 shape predates #988's three directory rows.
+const historicalDirectoryIds=new Set(['saasHub','g2','capterra']);
+function validateCatalog(v,historical){
+ const expectedIds=Object.keys(marketplaceHosts);
+ const allowedCount=Array.isArray(v?.rows)&&(v.rows.length===expectedIds.length||
+   (historical&&v.rows.length===expectedIds.length-historicalDirectoryIds.size&&v.rows.every(r=>!historicalDirectoryIds.has(r?.id))));
+ if(!exact(v,'schema,state,sourceSha256,catalogSha256,rows,accountAdmission,costAdmission,rightsAdmission,ownerApproval,publicationAllowed,providerCalls,spendCents')||v.schema!=='CAPITAL_AI_MARKETPLACE_CATALOG@2'||v.state!=='DRAFT_ONLY'||!sha(v.sourceSha256)||!sha(v.catalogSha256)||v.accountAdmission!=='NOT_PROVEN'||v.costAdmission!=='NOT_PROVEN'||v.rightsAdmission!=='NOT_PROVEN'||v.ownerApproval!=='NOT_GRANTED'||v.publicationAllowed!==false||v.providerCalls!==0||v.spendCents!==0||!allowedCount||new Set(v.rows.map(r=>r?.id)).size!==v.rows.length)throw Error('INVALID_MARKETPLACE_CATALOG');
  for(const r of v.rows){if(!exact(r,'id,url,source,automation,feeNote,feeSource,products,distributionMode,productTypes,reviewedOn,nextReviewOn,policyNote')||!Object.hasOwn(marketplaceHosts,r.id)||!marketplaceUrl(r.url,r.id)||!marketplaceUrl(r.source,r.id)||!validDistribution(r)||!automationTypes.has(r.automation)||(r.id==='saasHub'&&r.automation!=='HUMAN_ONLY_SUBMISSION_REQUIRED')||typeof r.feeNote!=='string'||r.feeNote.length>250||(r.feeSource!==null&&!marketplaceUrl(r.feeSource,r.id))||!Array.isArray(r.products)||r.products.length>133||new Set(r.products).size!==r.products.length||r.products.some(p=>typeof p!=='string'||!(/^[a-z0-9-]{1,80}$/).test(p)))throw Error('INVALID_MARKETPLACE_ROW');}
  if(createHash('sha256').update(JSON.stringify({sourceSha256:v.sourceSha256,rows:v.rows})).digest('hex')!==v.catalogSha256)throw Error('INVALID_MARKETPLACE_DIGEST');
  return v;
 }
+export function validateMarketplaceCatalog(v){return validateCatalog(v,false);}
+export function validateHistoricalMarketplaceCatalog(v){return validateCatalog(v,true);}
 export function validateEngineSnapshot(v){
   if(v?.schema!=='CAPITAL_AI_OWNER_ENGINE_SNAPSHOT@1'||v.scope!=='BUILD_ARTIFACT_ONLY'||v.private!==true||v.readOnly!==true||v.publicPublishAllowed!==false)
     throw Error('INVALID_ENGINE_SNAPSHOT');

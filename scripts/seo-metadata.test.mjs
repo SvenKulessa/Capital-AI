@@ -177,3 +177,12 @@ test('only the explicitly requested Masterclass pair may share a category', () =
   assert.equal(publicLearningVideoSchemas([first, {...second, isFreePreview: false}]).length, 1);
   assert.equal(publicLearningVideoSchemas([{...first, category: 'Social'}, {...second, category: 'Social'}]).length, 1);
 });
+
+
+test('News Hub metadata projection has a canonical application path; HTTP SEO-00 strips promotion metadata', () => {
+  const metadata=seoMetadataForPath('/social/news');
+  assert.equal(metadata.title,'News Hub | CAPITAL-AI');
+  assert.equal(metadata.canonical,'https://capital-ai.online/social/news');
+  assert.equal(metadata.robots,'noindex, follow');
+  assert.equal(metadata.jsonLd['@type'],'WebPage');
+});

@@ -44,5 +44,33 @@
     "dependency": "PR_1026",
     "claims": "HTTP_SHA_CLAIM_ONLY",
     "executionAllowed": false
+  },
+  "controller": {
+    "entrypoint": "scripts/growth-agent/acode_script_controller.py",
+    "status": "INACTIVE_OWNER_OPERATED_REFERENCE",
+    "persistIssuedJob": true,
+    "verifyOriginalJob": true,
+    "consumeOnce": true,
+    "automaticDispatch": false,
+    "transport": "NOT_PROVEN",
+    "syntheticRoundtripTest": "scripts/growth-agent/test_acode_script_controller.py",
+    "runtimeAttestation": "NOT_PROVEN",
+    "scorePromotionAllowed": false
+  },
+  "privateTestStorage": {
+    "schema": "CAPITAL_AI_ACODE_PRIVATE_TMP@1",
+    "status": "DEVICE_COMPATIBILITY_OBSERVED",
+    "deviceRoot": "/var/lib/acodex-security",
+    "controllerRoot": "OWNER_PRIVATE_HOME",
+    "temporaryDirectoryMode": "0700",
+    "privateFileMode": "0600",
+    "singleLinkRequired": true,
+    "ownerPolicy": "EXISTING_PROCESS_OR_VALIDATED_PROOT_HOST_PAIR",
+    "verifyMetadataBeforeKeyGeneration": true,
+    "explicitTmpdir": true,
+    "sharedTmpFallback": false,
+    "permissionRelaxation": false,
+    "keyExport": false,
+    "deviceAndControllerHostSeparation": true
   }
 }

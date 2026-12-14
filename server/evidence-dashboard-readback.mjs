@@ -1,9 +1,54 @@
+import { constants } from 'node:fs';
+import { lstat, open, realpath } from 'node:fs/promises';
+import { join } from 'node:path';
+import { MAX_BYTES as BA_MAX_BYTES, parseExecutionSnapshot } from '../packages/benchmark-core/execution-dashboard.mjs';
 import { safeGa4FailureReason } from './google-analytics-readback.mjs';
+import { readIssueIntelligence, projectIssueKpis } from './issue-intelligence.mjs';
 // CAPITAL_AI_EVIDENCE_DASHBOARD_READBACK@1
 // Owner-only, server-side, read-only projections. Historical snapshot is a schema reference,
 // never a fallback for missing live data. No browser credentials or provider URLs.
 import { ACODEX_P1_V2_ARCHIVE } from './acodex-p1-v2-archive.mjs';
 const PATH = '/api/profile/evidence-dashboard-readback';
+
+// Read only an explicitly staged, private server-owned copy. Never mount or
+// weaken the Python worker's private directory, and never accept a request path.
+const BA_PATH = PATH + '/ba-telemetry';
+const BA_DIRECTORY = '/var/data/capital-ai-ba-telemetry';
+const BA_FILE = 'ba-execution-telemetry.snapshot.json';
+
+export async function readPrivateBaSnapshot(directory = BA_DIRECTORY) {
+  if (typeof process.geteuid !== 'function' || typeof constants.O_NOFOLLOW !== 'number' ||
+      typeof constants.O_NONBLOCK !== 'number' || await realpath(directory) !== directory) throw Error('BA_UNAVAILABLE');
+  const uid = process.geteuid();
+  const parent = await lstat(directory);
+  if (!parent.isDirectory() || parent.uid !== uid || (parent.mode & 0o7777) !== 0o700) throw Error('BA_UNAVAILABLE');
+  const target = join(directory, BA_FILE);
+  const st = await lstat(target);
+  const valid = value => value.isFile() && value.uid === uid && value.nlink === 1 &&
+    (value.mode & 0o7777) === 0o600 && value.size > 0 && value.size <= BA_MAX_BYTES;
+  if (!valid(st)) throw Error('BA_UNAVAILABLE');
+  const same = (a,b) => a.dev === b.dev && a.ino === b.ino && a.size === b.size &&
+    a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
+  const file = await open(target, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const before = await file.stat();
+    if (!valid(before) || !same(st,before)) throw Error('BA_UNAVAILABLE');
+    const bytes = Buffer.alloc(before.size + 1);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const result = await file.read(bytes, offset, bytes.length - offset, offset);
+      if (!result.bytesRead) break;
+      offset += result.bytesRead;
+    }
+    const after = await file.stat(), current = await lstat(target), currentParent = await lstat(directory);
+    if (offset !== before.size || !valid(after) || !valid(current) || !same(before,after) || !same(before,current) ||
+        currentParent.dev !== parent.dev || currentParent.ino !== parent.ino ||
+        currentParent.uid !== uid || (currentParent.mode & 0o7777) !== 0o700 ||
+        await realpath(directory) !== directory) throw Error('BA_UNAVAILABLE');
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0,offset));
+  } finally { await file.close(); }
+}
+
 const REPOSITORY = 'SvenKulessa/Capital-AI';
 const TS7_EVIDENCE = 'docs/security/evidence/dependency-decisions/typescript-7.0.2.json';
 const SERVICE_ID = 'srv-dau1rp893c1s73cdhm1g';
@@ -240,13 +285,16 @@ async function readGa4(ga4Readback, now) {
   };
 }
 
-export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Readback, fetchImpl = fetch, now = Date.now } = {}) {
+export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Readback, fetchImpl = fetch, now = Date.now, readBaSnapshot = readPrivateBaSnapshot } = {}) {
   if (!ga4Readback?.authorized || !ga4Readback?.load) throw Error('GA4_READBACK_BOUNDARY_REQUIRED');
   let cached = null;
   let inflight = null;
   async function getSnapshot() {
     const ts = now();
-    if (cached && ts < cached.until) return cached.value;
+    // A backwards wall-clock change must not turn a future observation into a cache hit.
+    if (cached && ts >= cached.since && ts < cached.until &&
+        (cached.value.issueIntelligence.status !== 'VERIFIED_PROVIDER_READ' ||
+          ts >= Date.parse(cached.value.issueIntelligence.observedAt))) return cached.value;
     if (inflight) return inflight;
     const attempt = async (producer, classify = () => 'PROVIDER_READ_FAILED') => {
       try { return await producer(); }
@@ -255,18 +303,29 @@ export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Re
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
     timeout.unref?.();
+    const githubToken = typeof env.GITHUB_TOKEN === 'string' ? env.GITHUB_TOKEN.trim() : '';
     inflight = Promise.all([
       attempt(() => readGitHub(fetchImpl, env, controller.signal, now)),
       attempt(() => readRender(fetchImpl, env, controller.signal, now)),
       attempt(() => readGa4(ga4Readback, now), safeGa4Diagnostic),
       readRuntimeSha(fetchImpl, controller.signal, now).catch(() => null),
-    ]).then(([github, render, ga4, runtimeSha]) => {
+      readIssueIntelligence({
+        readJson: (address, signal) => readJson(fetchImpl, address, githubToken, signal, MAX_GITHUB_PR_BYTES),
+        // The repo issue endpoint also returns PRs: current combined search count exceeds 1,000.
+        // Bound the integration to 1,600 raw entries; share the existing seven-second deadline.
+        signal: controller.signal, now, maxPages: 16,
+      }).catch(() => ({ status: 'NOT_PROVEN', reason: 'PROVIDER_READ_FAILED', issues: [], kpis: null })),
+    ]).then(([github, render, ga4, runtimeSha, issueRead]) => {
+      // The independent read may have finished before another provider. Recheck at assembly.
+      const issueIntelligence = issueRead.status === 'VERIFIED_PROVIDER_READ'
+        ? projectIssueKpis(issueRead.issues, issueRead.observedAt, now(), Object.fromEntries(issueRead.lifecycle.rows.map(row => [row.number, {domain:row.domain,workstream:row.workstream,capIds:row.capIds,priority:row.priority,declaredState:row.declaredState,prCandidates:row.prCandidates,classification:row.classification,verifiedLifecycle:row.verifiedLifecycle,evidenceStatus:row.evidenceStatus}])))
+        : issueRead;
       const value = Object.freeze({
         schema: 'CAPITAL_AI_EVIDENCE_DASHBOARD_READBACK@1',
         readOnly: true, private: true, syntheticDataUsed: false,
         generatedAt: new Date(ts).toISOString(),
         baseline: { schema: 'CAPITAL_AI_EVIDENCE_SNAPSHOT_V1', date: '2026-11-19', status: 'HISTORICAL_REFERENCE_ONLY', valuesImported: false },
-        github, render, ga4,
+        github, render, ga4, issueIntelligence,
         // Historical device evidence only. No live Android/Drive fetch or current health claim.
         acodex: ACODEX_P1_V2_ARCHIVE,
         comparison: {
@@ -279,19 +338,34 @@ export function createEvidenceDashboardReadback({ env = process.env, auth, ga4Re
       });
       const live = render.deployments?.filter(deployment => deployment.deployStatus === 'live') ?? [];
       const runtimeMatches = live.length === 1 && runtimeSha?.sourceSha === live[0].sourceCommitSha;
-      cached = { until: ts + (github.status === 'VERIFIED_PROVIDER_READ' && render.status === 'VERIFIED_PROVIDER_READ' && ga4.status === 'VERIFIED_PROVIDER_READ' && runtimeMatches ? CACHE_MS : ERROR_CACHE_MS), value };
+      cached = { since: ts, until: ts + (github.status === 'VERIFIED_PROVIDER_READ' && render.status === 'VERIFIED_PROVIDER_READ' && ga4.status === 'VERIFIED_PROVIDER_READ' && issueIntelligence.status === 'VERIFIED_PROVIDER_READ' && runtimeMatches ? CACHE_MS : ERROR_CACHE_MS), value };
       return value;
     }).finally(() => { clearTimeout(timeout); inflight = null; });
     return inflight;
   }
   async function handle(req, res, url, json) {
-    if (url.pathname !== PATH) return false;
+    if (url.pathname !== PATH && url.pathname !== BA_PATH) return false;
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Vary', 'Cookie');
-    if (!await ga4Readback.authorized(req, res)) { json(res, 404, { error: 'not_found' }); return true; }
+    if (await ga4Readback.authorized(req, res) !== true) { json(res, 404, { error: 'not_found' }); return true; }
     if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); json(res, 405, { error: 'method_not_allowed' }); return true; }
     if (url.search) { json(res, 400, { error: 'unexpected_query' }); return true; }
+    if (url.pathname === BA_PATH) {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      if (env.CAPITAL_AI_BA_SNAPSHOT_READBACK_ENABLED !== 'true') {
+        json(res, 503, { status: 'NOT_PROVEN', reason: 'BA_READBACK_DISABLED' }); return true;
+      }
+      try {
+        const events = parseExecutionSnapshot(await readBaSnapshot());
+        json(res, 200, { schema: 'CAPITAL_AI_BA_TELEMETRY_SNAPSHOT@1', events,
+          authority_granted: false, evidence_status: 'REVIEW_REQUIRED' });
+      } catch {
+        json(res, 503, { status: 'NOT_PROVEN', reason: 'BA_SNAPSHOT_UNAVAILABLE' });
+      }
+      return true;
+    }
     json(res, 200, await getSnapshot());
     return true;
   }

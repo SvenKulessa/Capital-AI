@@ -1,0 +1,1103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:capital-ai:acti-host-readback:1-candidate",
+  "title": "ACTI host readback response candidate",
+  "description": "Unimplemented response contracts. No URLs, host activation, credentials or runtime permission are granted. A matching JSON response alone proves no provenance.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/completion"
+    },
+    {
+      "$ref": "#/$defs/deliveryAck"
+    },
+    {
+      "$ref": "#/$defs/writerEligibility"
+    }
+  ],
+  "$defs": {
+    "completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "ACTI_HOST_READBACK@1-CANDIDATE"
+        },
+        "kind": {
+          "const": "COMPLETION"
+        },
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "NOT_PROVEN",
+            "DENIED",
+            "WAIT",
+            "BLOCKED",
+            "FAILED"
+          ]
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "traceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "spanId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "ownerScope": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "tenantScope": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "projectFolder": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "repository": {
+              "const": "SvenKulessa/Capital-AI"
+            },
+            "policySha": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            }
+          },
+          "required": [
+            "actorId",
+            "ownerScope",
+            "tenantScope",
+            "projectFolder",
+            "repository",
+            "policySha"
+          ]
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "hostId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "hostInstanceId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "sourceEventId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "sourceSystem": {
+                  "enum": [
+                    "CAPITAL_AI_HOST",
+                    "CHAT_BUDDY_HOST",
+                    "CHATGPT_VERIFIED_BRIDGE"
+                  ]
+                },
+                "sourceDigest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "verifierRef": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "verifiedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "hostId",
+                "hostInstanceId",
+                "sourceEventId",
+                "sourceSystem",
+                "sourceDigest",
+                "verifierRef",
+                "verifiedAt"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasonCode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authorityGranted": {
+          "const": false
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "threadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "eventType": {
+          "anyOf": [
+            {
+              "const": "VERIFIED_CHAT_COMPLETION"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completionVerified": {
+          "type": "boolean"
+        },
+        "receiptDigest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "historyComplete": {
+          "type": "boolean"
+        },
+        "completedRuns": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runOrdinal": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deliveryId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finishedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "status",
+        "observedAt",
+        "expiresAt",
+        "traceId",
+        "spanId",
+        "runId",
+        "taskId",
+        "binding",
+        "source",
+        "reasonCode",
+        "authorityGranted",
+        "conversationId",
+        "threadId",
+        "eventType",
+        "completionVerified",
+        "receiptDigest",
+        "historyComplete",
+        "completedRuns",
+        "runOrdinal",
+        "deliveryId",
+        "finishedAt"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "VERIFIED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "hostId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "hostInstanceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "sourceEventId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "sourceSystem": {
+                    "enum": [
+                      "CAPITAL_AI_HOST",
+                      "CHAT_BUDDY_HOST",
+                      "CHATGPT_VERIFIED_BRIDGE"
+                    ]
+                  },
+                  "sourceDigest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "verifierRef": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "verifiedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "hostId",
+                  "hostInstanceId",
+                  "sourceEventId",
+                  "sourceSystem",
+                  "sourceDigest",
+                  "verifierRef",
+                  "verifiedAt"
+                ]
+              },
+              "eventType": {
+                "const": "VERIFIED_CHAT_COMPLETION"
+              },
+              "completionVerified": {
+                "const": true
+              },
+              "receiptDigest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "historyComplete": {
+                "const": true
+              },
+              "completedRuns": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "runOrdinal": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "deliveryId": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "finishedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "historyComplete": {
+                "const": false
+              }
+            },
+            "required": [
+              "historyComplete"
+            ]
+          },
+          "then": {
+            "properties": {
+              "completedRuns": {
+                "type": "null"
+              },
+              "runOrdinal": {
+                "type": "null"
+              },
+              "status": {
+                "enum": [
+                  "NOT_PROVEN",
+                  "DENIED",
+                  "WAIT",
+                  "BLOCKED",
+                  "FAILED"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "deliveryAck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "ACTI_HOST_READBACK@1-CANDIDATE"
+        },
+        "kind": {
+          "const": "DELIVERY_ACK"
+        },
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "NOT_PROVEN",
+            "DENIED",
+            "WAIT",
+            "BLOCKED",
+            "FAILED"
+          ]
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "traceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "spanId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "ownerScope": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "tenantScope": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "projectFolder": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "repository": {
+              "const": "SvenKulessa/Capital-AI"
+            },
+            "policySha": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            }
+          },
+          "required": [
+            "actorId",
+            "ownerScope",
+            "tenantScope",
+            "projectFolder",
+            "repository",
+            "policySha"
+          ]
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "hostId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "hostInstanceId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "sourceEventId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "sourceSystem": {
+                  "enum": [
+                    "CAPITAL_AI_HOST",
+                    "CHAT_BUDDY_HOST",
+                    "CHATGPT_VERIFIED_BRIDGE"
+                  ]
+                },
+                "sourceDigest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "verifierRef": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "verifiedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "hostId",
+                "hostInstanceId",
+                "sourceEventId",
+                "sourceSystem",
+                "sourceDigest",
+                "verifierRef",
+                "verifiedAt"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasonCode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authorityGranted": {
+          "const": false
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "deliveryId": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "channel": {
+          "enum": [
+            "CHAT",
+            "ACOPY"
+          ]
+        },
+        "deliveryState": {
+          "enum": [
+            "ACKNOWLEDGED",
+            "PENDING",
+            "NOT_PROVEN"
+          ]
+        },
+        "acknowledgedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "receiverId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "receiptDigest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payloadDigest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "status",
+        "observedAt",
+        "expiresAt",
+        "traceId",
+        "spanId",
+        "runId",
+        "taskId",
+        "binding",
+        "source",
+        "reasonCode",
+        "authorityGranted",
+        "conversationId",
+        "deliveryId",
+        "channel",
+        "deliveryState",
+        "acknowledgedAt",
+        "receiverId",
+        "receiptDigest",
+        "payloadDigest"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "VERIFIED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "hostId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "hostInstanceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "sourceEventId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "sourceSystem": {
+                    "enum": [
+                      "CAPITAL_AI_HOST",
+                      "CHAT_BUDDY_HOST",
+                      "CHATGPT_VERIFIED_BRIDGE"
+                    ]
+                  },
+                  "sourceDigest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "verifierRef": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "verifiedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "hostId",
+                  "hostInstanceId",
+                  "sourceEventId",
+                  "sourceSystem",
+                  "sourceDigest",
+                  "verifierRef",
+                  "verifiedAt"
+                ]
+              },
+              "deliveryState": {
+                "const": "ACKNOWLEDGED"
+              },
+              "acknowledgedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "receiverId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "receiptDigest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "payloadDigest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "writerEligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "ACTI_HOST_READBACK@1-CANDIDATE"
+        },
+        "kind": {
+          "const": "WRITER_ELIGIBILITY"
+        },
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "NOT_PROVEN",
+            "DENIED",
+            "WAIT",
+            "BLOCKED",
+            "FAILED"
+          ]
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "traceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "spanId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "ownerScope": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "tenantScope": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "projectFolder": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "repository": {
+              "const": "SvenKulessa/Capital-AI"
+            },
+            "policySha": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            }
+          },
+          "required": [
+            "actorId",
+            "ownerScope",
+            "tenantScope",
+            "projectFolder",
+            "repository",
+            "policySha"
+          ]
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "hostId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "hostInstanceId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "sourceEventId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "sourceSystem": {
+                  "enum": [
+                    "CAPITAL_AI_HOST",
+                    "CHAT_BUDDY_HOST",
+                    "CHATGPT_VERIFIED_BRIDGE"
+                  ]
+                },
+                "sourceDigest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "verifierRef": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "verifiedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "hostId",
+                "hostInstanceId",
+                "sourceEventId",
+                "sourceSystem",
+                "sourceDigest",
+                "verifierRef",
+                "verifiedAt"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasonCode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authorityGranted": {
+          "const": false
+        },
+        "operationScope": {
+          "enum": [
+            "REPOSITORY_READ",
+            "BRANCH_WRITE",
+            "PR_WRITE",
+            "MERGE"
+          ]
+        },
+        "mainSha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "expectedHeadSha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "projectEligible": {
+          "type": "boolean"
+        },
+        "runtimePermission": {
+          "enum": [
+            "ALLOWED",
+            "DENIED",
+            "NOT_PROVEN"
+          ]
+        },
+        "lockState": {
+          "enum": [
+            "FREE",
+            "HELD_BY_ACTOR",
+            "HELD_BY_OTHER",
+            "NOT_PROVEN"
+          ]
+        },
+        "lockScope": {
+          "const": "REPOSITORY"
+        },
+        "leaseId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "leaseExpiresAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fencingToken": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dispatcherRequired": {
+          "const": false
+        },
+        "additionalAdmissionRequired": {
+          "const": false
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "status",
+        "observedAt",
+        "expiresAt",
+        "traceId",
+        "spanId",
+        "runId",
+        "taskId",
+        "binding",
+        "source",
+        "reasonCode",
+        "authorityGranted",
+        "operationScope",
+        "mainSha",
+        "expectedHeadSha",
+        "projectEligible",
+        "runtimePermission",
+        "lockState",
+        "lockScope",
+        "leaseId",
+        "leaseExpiresAt",
+        "fencingToken",
+        "dispatcherRequired",
+        "additionalAdmissionRequired"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "VERIFIED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "hostId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "hostInstanceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "sourceEventId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "sourceSystem": {
+                    "enum": [
+                      "CAPITAL_AI_HOST",
+                      "CHAT_BUDDY_HOST",
+                      "CHATGPT_VERIFIED_BRIDGE"
+                    ]
+                  },
+                  "sourceDigest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "verifierRef": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "verifiedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "hostId",
+                  "hostInstanceId",
+                  "sourceEventId",
+                  "sourceSystem",
+                  "sourceDigest",
+                  "verifierRef",
+                  "verifiedAt"
+                ]
+              },
+              "projectEligible": {
+                "const": true
+              },
+              "runtimePermission": {
+                "const": "ALLOWED"
+              },
+              "lockState": {
+                "enum": [
+                  "FREE",
+                  "HELD_BY_ACTOR"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

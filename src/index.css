@@ -94,6 +94,7 @@
     radial-gradient(ellipse 60% 38% at 5% 78%, rgb(var(--hub-rgb) / 0.045), transparent 82%);
 }
 .hub-universe--learning { --hub-rgb: 249 191 33; }
+.hub-universe--news { --hub-rgb: 249 168 212; }
 .hub-universe--studio { --hub-rgb: 74 222 128; }
 .hub-universe--marketscreener { --hub-rgb: 183 148 244; }
 .hub-universe--documentation { --hub-rgb: 18 48 111; background-image: radial-gradient(ellipse 72% 34% at 90% 5%, rgb(16 51 135 / .30), transparent 84%), radial-gradient(ellipse 65% 40% at 3% 85%, rgb(31 77 163 / .12), transparent 85%); }

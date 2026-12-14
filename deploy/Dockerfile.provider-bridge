@@ -1,5 +1,5 @@
-# Rust 1.100.0 alpine3.23 linux/amd64 manifest pinned from Docker Hub.
-FROM rust:1.100.0-alpine3.23@sha256:9577a4edf61be25721f5fa4006ad463b83ea52c0a17c6e6b673c72c794aee738 AS build
+# Rust 1.100.1 alpine3.23 linux/amd64 manifest pinned from Docker Hub.
+FROM rust:1.100.1-alpine3.23@sha256:b9b9d6f45c5f82e9e4fa064028381e9fda9092f38dd880f90d5471355b4711ee AS build
 
 WORKDIR /workspace
 COPY services/provider-bridge-rs/Cargo.toml services/provider-bridge-rs/Cargo.lock services/provider-bridge-rs/rust-toolchain.toml services/provider-bridge-rs/deny.toml ./services/provider-bridge-rs/
@@ -21,7 +21,8 @@ COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certifica
 COPY --from=build /workspace/services/provider-bridge-rs/Cargo.toml /workspace/services/provider-bridge-rs/Cargo.lock /usr/share/capital-ai/
 COPY --from=build --chown=65532:65532 /workspace/services/provider-bridge-rs/target/release/capital-ai-provider-bridge /usr/local/bin/capital-ai-provider-bridge
 
-ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    CAI_WORKER_MODE=bootstrap
 USER 65532:65532
 STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["/usr/local/bin/capital-ai-provider-bridge", "--healthcheck"]

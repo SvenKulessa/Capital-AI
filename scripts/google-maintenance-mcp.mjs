@@ -5,7 +5,14 @@ import { pathToFileURL } from 'node:url';
 import { createGoogleMaintenance } from '../server/google-maintenance-api.mjs';
 
 const empty = { type: 'object', properties: {}, additionalProperties: false };
+const keywordInput = { type:'object', properties:{
+  keywords:{type:'array',minItems:1,maxItems:20,uniqueItems:true,items:{type:'string',minLength:1,maxLength:80}},
+  market:{type:'string',enum:['DE','US','GLOBAL_EN']}
+},required:['keywords','market'],additionalProperties:false };
 export const GOOGLE_MAINTENANCE_TOOLS = Object.freeze([
+  { name:'ads_keyword_status', description:'Local Google Ads keyword reader configuration; no provider call or permission proof.', inputSchema:empty, annotations:{readOnlyHint:true} },
+  { name:'ads_keyword_ideas', description:'Direct Google Ads keyword suggestions and estimated historical metrics, bounded first page only. No campaign or budget mutation.', inputSchema:keywordInput, annotations:{readOnlyHint:true,openWorldHint:true} },
+  { name:'ads_keyword_history', description:'Direct Google Ads historical search estimates, close variants, paid competition and bid ranges for explicit public search terms. No campaign or budget mutation.', inputSchema:keywordInput, annotations:{readOnlyHint:true,openWorldHint:true} },
   { name: 'google_maintenance_status', description: 'Configured targets and enabled capabilities; does not prove Google access.', inputSchema: empty },
   { name: 'gcp_get_project', description: 'Read exact Capital-AI Cloud project metadata.', inputSchema: empty },
   { name: 'gcp_list_enabled_services', description: 'List enabled APIs for the exact Capital-AI project; does not enable services.', inputSchema: empty },
@@ -23,6 +30,7 @@ export const GOOGLE_MAINTENANCE_TOOLS = Object.freeze([
   { name: 'ga4_country_report', description: 'Aggregated country report for Germany, Italy, Spain, Portugal and UK; no user-level data.', inputSchema: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 90, default: 28 } }, additionalProperties: false } },
   { name: 'gsc_inspect_public_urls', description: 'Read Google indexed-state snapshots for three fixed public SEO routes: verdict, expected policy, last crawl and canonical-match booleans. No live test or recrawl request; no arbitrary URL arguments.', inputSchema: empty },
   { name: 'gsc_list_sitemaps', description: 'Read sitemap status for sc-domain:capital-ai.online.', inputSchema: empty },
+  { name: 'seo_aggregate_report', description: 'Read two bounded 28-day aggregate organic reports, no user-level data or writes.', inputSchema: empty, annotations: { readOnlyHint: true } },
   { name: 'gsc_country_report', description: 'Read top 20 organic landing pages for each of the five target markets; up to five quota-limited calls.', inputSchema: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 90, default: 28 } }, additionalProperties: false } },
   { name: 'ga4_plan_property_update', description: 'Prepare a five-minute property-settings plan; requires explicit worker write enablement. Review report impact.', inputSchema: { type: 'object', properties: { patch: { type: 'object', properties: { displayName: { type: 'string', minLength: 1, maxLength: 100 }, timeZone: { type: 'string', maxLength: 80 }, currencyCode: { type: 'string', pattern: '^[A-Z]{3}$' } }, minProperties: 1, additionalProperties: false } }, required: ['patch'], additionalProperties: false } },
   { name: 'ga4_apply_property_update', description: 'Apply an inspected one-use plan with drift check and provider readback; no IAM, deletion or spend operation.', inputSchema: { type: 'object', properties: { planId: { type: 'string', maxLength: 36 } }, required: ['planId'], additionalProperties: false } },

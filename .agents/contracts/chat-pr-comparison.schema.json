@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chat PR comparison configuration (non-authorizing)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "baseline",
+    "binding",
+    "snapshotTime",
+    "terminalEvidence",
+    "coverage",
+    "missing",
+    "permissionExpansion"
+  ],
+  "properties": {
+    "contract": {
+      "const": "CAPITAL_AI_CHAT_RUN_GOVERNANCE@2"
+    },
+    "baseline": {
+      "const": "PREVIOUS_FIFTH_VERIFIED_COMPLETION_OR_INITIAL_BASELINE"
+    },
+    "binding": {
+      "const": "SAME_OWNER_REPOSITORY_CONVERSATION_DELIVERY"
+    },
+    "snapshotTime": {
+      "const": "AT_OR_BEFORE_COMPLETION"
+    },
+    "terminalEvidence": {
+      "const": "AUTHENTICATED_PR_READBACK"
+    },
+    "coverage": {
+      "const": "BOUNDARY_MEMBERSHIP_ONLY"
+    },
+    "missing": {
+      "const": "NOT_PROVEN"
+    },
+    "permissionExpansion": {
+      "const": false
+    }
+  }
+}
