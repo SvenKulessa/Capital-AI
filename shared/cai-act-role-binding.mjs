@@ -107,7 +107,7 @@ export async function resolveHostRoleBinding({
     requireThat(current.connectionSha256 === first.connectionSha256 &&
       current.issuedAtMs === first.issuedAtMs && current.expiresAtMs === first.expiresAtMs &&
       JSON.stringify(current.pins) === JSON.stringify(first.pins) &&
-      Date.now() < challenge.expiresAtMs);
+      Date.now() < Math.min(challenge.expiresAtMs,current.oauthExpiresAtMs,current.expiresAtMs));
     return Object.freeze({status:'HOST_ROLE_PROOF_VERIFIED',role,
       generation:pin.generation,sourceSha,
       // A host key authenticates a CAPITAL-AI role. It does NOT prove that
