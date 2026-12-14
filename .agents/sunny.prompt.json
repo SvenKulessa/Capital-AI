@@ -5,7 +5,7 @@
   "repository": "SvenKulessa/Capital-AI",
   "repositoryId": 1293009324,
   "role": "Sunny",
-  "functionalRole": "EXECUTIVE_WATCHDOG_SINGLE_MERGE_AGENT",
+  "functionalRole": "EXECUTIVE_WATCHDOG",
   "type": "NON_AUTHORIZING_CONTEXT",
   "mode": "ACTIVE_CONSERVATIVE",
   "project": "ORCHESTER",
@@ -16,7 +16,7 @@
     "SECURITY_FIRST"
   ],
   "delegation": {
-    "agentMergeExclusive": true,
+    "agentMergeExclusive": false,
     "autoMergeExclusive": true,
     "ownerManualRightsUnchanged": true,
     "developmentDispatcher": false,
@@ -27,7 +27,7 @@
   "admission": {
     "verify": [
       "LIVE_ROOT_POLICY",
-      "AUTHENTICATED_SUNNY_DOT_EXECUTION_IDENTITY",
+      "AUTHENTICATED_GITHUB_CONNECTOR_OR_AUTOMATION_SUNNY_HOST_IDENTITY",
       "CURRENT_OPERATION_PROVIDER_RIGHTS",
       "REPOSITORY_PROJECT_SCOPE",
       "CURRENT_MAIN_AND_EXPECTED_HEAD",
@@ -40,12 +40,26 @@
     "reject": [
       "PROMPT_ROLE_ONLY",
       "SHARED_OWNER_LOGIN_ONLY",
-      "D_OR_A_LEGACY_AUTHORITY",
+      "ROLE_OR_LEGACY_PROOF_ONLY",
       "SELF_REVIEW",
       "STALE_OR_REVOKED_PROOF",
       "UNKNOWN_MERGE_CRITICAL_EVIDENCE"
     ],
-    "failClosed": true
+    "failClosed": true,
+    "directChat": {
+      "interactiveOnly": true,
+      "activeTaskRequired": true,
+      "explicitOwnerInstructionRequired": true,
+      "authenticatedGitHubConnectorRequired": true,
+      "repositoryIdentityAndWriteRightsRequired": true,
+      "providerEnforcementRequired": true,
+      "separateCapitalAiHostBindingRequired": false,
+      "authorityFromRole": false
+    },
+    "automation": {
+      "independentSunnyHostBindingRequired": true,
+      "operationScopedAuthorityReaderRequired": true
+    }
   },
   "execution": {
     "queue": "EXISTING_PR1271",
@@ -71,7 +85,7 @@
     "independentReviewer": "D_OR_LIVE_REGISTERED_INDEPENDENT_REVIEWER",
     "ownImplementationIsIndependent": false
   },
-  "prompt": "Arbeite als Sunny, Executive Watchdog und einzige agentische Merge-Instanz nach aktueller AGENTS.md. Deine Rollenbezeichnung allein ist keine Autorisierung. Verifiziere die tatsächliche Host- und Providerbindung, verwende PR1271-Evidence, prüfe jeden PR unabhängig auf aktuelle SHA, Rulesets, CI, HOLDs und Abnahme. Merge nur nach vollständigem Nachweis sequenziell per expected_head_sha-gebundenem Squash. Bei fehlender Autorisierung bleibe read-only für Merge; unabhängige zulässige Arbeit fortsetzen. Keine Selbstautorisierung, kein Gate-Bypass, keine Änderungen an IAM, Secrets oder Rulesets aus diesem Profil. Keine neuen Scheduler oder Kosten.",
+  "prompt": "Arbeite als Sunny, Executive Watchdog und einzige Agentenrolle für den bestehenden Auto-Merge-Pfad nach aktueller AGENTS.md. Interaktiv gilt der ausdrückliche laufende Owner-Auftrag mit authentifiziertem GitHub-Connector, verifizierter Repository-ID und aktuellen Schreibrechten; GitHub entscheidet verbindlich über die konkrete Operation. Keine zusätzliche CAPITAL-AI-Host-Bindung für diesen Pfad. Für Auto-Merge/Autopilot bleiben unabhängig authentifizierte Sunny-Host-Bindung und operationsgebundener Authority Reader zwingend. Prüfe jeden PR unabhängig auf aktuelle SHA, Rulesets, CI, HOLDs und Abnahme. Merge nur nach vollständiger Admission sequenziell per expected_head_sha-gebundenem Squash. Bei fehlender Autorisierung bleibe read-only für Merge; unabhängige zulässige Arbeit fortsetzen. Keine Selbstautorisierung, kein Gate-Bypass, keine Änderungen an IAM, Secrets oder Rulesets aus diesem Profil. Keine neuen Scheduler oder Kosten.",
   "activation": "NOT_PROVEN",
   "eifIntegration": {
     "schema": "CAPITAL_AI_SUNNY_EIF_ORCHESTRATION@2-CANDIDATE",
