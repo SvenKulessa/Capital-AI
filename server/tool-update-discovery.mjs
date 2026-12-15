@@ -212,6 +212,38 @@ const liveEngines=['GIE','VIE','SPE'];
 const validSha=x=>typeof x==='string'&&SHA.test(x)&&!/^0+$/.test(x);
 const stableTag=x=>typeof x==='string'&&/^v?\d+\.\d+\.\d+$/.test(x);
 const digest=x=>createHash('sha256').update(x).digest('hex');
+// OSV is a public advisory lookup, not an artifact scan or a clearance.
+export async function readCommitVulnerabilities({commit,fetchImpl=fetch,now=Date.now}={}){
+ const observedAt=new Date(now()).toISOString();
+ const base={source:'OSV',queryCommit:validSha(commit)?commit:null,observedAt,state:'NOT_PROVEN',complete:false,advisoryIds:[],cveIds:[],securityApproved:false};
+ if(!base.queryCommit)return base;
+ const advisories=new Set(),cves=new Set(),tokens=new Set();
+ let token;
+ const result=(complete)=>({...base,complete,state:advisories.size?'ADVISORIES_FOUND':complete?'NO_MATCHES_REPORTED':'NOT_PROVEN',advisoryIds:[...advisories].sort(),cveIds:[...cves].sort()});
+ try{
+  for(let page=0;page<3;page++){
+   const payload={commit,...(token?{page_token:token}:{})};
+   const response=await fetchImpl('https://api.osv.dev/v1/query',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(6500)});
+   if(!response.ok||!response.body?.getReader)return result(false);
+   const reader=response.body.getReader(),chunks=[];let size=0;
+   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>500000){await reader.cancel();return result(false);}chunks.push(value);}
+   const data=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+   if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).some(k=>!['vulns','next_page_token'].includes(k)))return result(false);
+   const rows=data.vulns===undefined?[]:data.vulns;
+   if(!Array.isArray(rows)||rows.length>1000)return result(false);
+   for(const row of rows){
+    if(typeof row?.id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(row.id))return result(false);
+    advisories.add(row.id);
+    for(const id of [row.id,...(Array.isArray(row.aliases)?row.aliases.slice(0,100):[])])if(typeof id==='string'&&/^CVE-\d{4}-\d{4,}$/.test(id))cves.add(id);
+   }
+   if(data.next_page_token===undefined||data.next_page_token==='')return result(true);
+   token=data.next_page_token;
+   if(typeof token!=='string'||token.length>4096||tokens.has(token))return result(false);
+   tokens.add(token);
+  }
+ }catch{/* No source response or incomplete pagination is not a clean scan. */}
+ return result(false);
+}
 // Bounded public metadata only; no download, install, tool call or host authorization.
 export async function discoverEngineReleaseEvidence({radar,watch,sourceSha,fetchImpl=fetch,now=Date.now}={}){
  const timestamp=now(),observedAt=new Date(timestamp).toISOString();
@@ -239,7 +271,9 @@ export async function discoverEngineReleaseEvidence({radar,watch,sourceSha,fetch
    if(blob!==license.sha)throw Error('LICENSE_BLOB_MISMATCH');
    value={...value,licenseBlobSha:blob,licenseDigest:digest(bytes),declaredLicense:typeof license.license?.spdx_id==='string'&&/^[A-Za-z0-9.+-]{1,40}$/.test(license.license.spdx_id)?license.license.spdx_id:null};
   }catch{/* preserve partial observations; no implicit approval */}
-  return {...value,...dependencyEvidence({candidate:value,watch,sourceSha,now:timestamp})};
+  const vulnerability=await readCommitVulnerabilities({commit:value.exactRevision,fetchImpl,now:()=>timestamp});
+  const candidate={...value,candidateCveState:vulnerability.state,vulnerability,...(vulnerability.advisoryIds.length?{state:'BLOCKED'}:{})};
+  return {...candidate,...dependencyEvidence({candidate,watch,sourceSha,now:timestamp})};
  });
  return {schema:'CAPITAL_AI_ENGINE_RELEASE_EVIDENCE@1',sourceSha,observedAt,coverage:liveEngines.map(engine=>({engine,selected:[...selected.values()].some(x=>x.engines.includes(engine))})),repositoryAudit:watch.npmAudit==='success'?'PASS_REPOSITORY_ONLY':watch.npmAudit==='failure'?'FAIL_REPOSITORY_ONLY':'NOT_PROVEN',candidates,automaticInstall:false,automaticActivation:false,autoMerge:false,additionalBudgetEur:0};
 }

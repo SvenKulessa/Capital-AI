@@ -135,14 +135,14 @@ test('E08 uses same-source daily watch, pinned release and license without grant
  const radar={schema:'CAPITAL_AI_GROWTH_TOOL_RADAR@1',metadataOnly:true,automaticInstall:false,observedAt,candidates:[{repository:'demo/tool',engines:['GIE','VIE','SPE'],commercialCandidate:true}]};
  const watch={schema:'CAPITAL_AI_DAILY_DEPENDENCY_EVIDENCE@1',sourceSha:sha,npmAudit:'success',lockedInstall:'success',policyTests:'success',npmOutdated:'success'};
  const bytes=Buffer.from('fixture license'),blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
- const fetchImpl=async(url,options)=>{assert.equal(options.redirect,'error');const path=new URL(url).pathname;assert.equal(new URL(url).origin,'https://api.github.com');let value;
+ const fetchImpl=async(url,options)=>{assert.equal(options.redirect,'error');if(url==='https://api.osv.dev/v1/query'){assert.deepEqual(JSON.parse(options.body),{commit:digest});return new Response('{}');}const path=new URL(url).pathname;assert.equal(new URL(url).origin,'https://api.github.com');let value;
  if(path.endsWith('/releases/latest'))value={tag_name:'v1.2.3',draft:false,prerelease:false};
  else if(path.includes('/git/ref/tags/'))value={object:{type:'commit',sha:digest}};
  else if(path.endsWith('/commits/'+digest))value={sha:digest};
  else if(path.endsWith('/license')){assert.equal(new URL(url).searchParams.get('ref'),digest);value={sha:blob,encoding:'base64',content:bytes.toString('base64'),license:{spdx_id:'MIT'}};}
  else throw Error('unexpected');return new Response(JSON.stringify(value));};
  const out=await discoverEngineReleaseEvidence({radar,watch,sourceSha:sha,now,fetchImpl});
- assert.equal(out.candidates.length,1);assert.deepEqual(out.candidates[0].engines,['GIE','VIE','SPE']);assert.equal(out.candidates[0].exactRevision,digest);assert.equal(out.candidates[0].licenseBlobSha,blob);assert.equal(out.candidates[0].candidateCveState,'NOT_PROVEN');assert.equal(out.candidates[0].artifactDigest,null);assert.equal(out.candidates[0].installAllowed,false);assert.equal(out.candidates[0].state,'NOT_PROVEN');
+ assert.equal(out.candidates.length,1);assert.deepEqual(out.candidates[0].engines,['GIE','VIE','SPE']);assert.equal(out.candidates[0].exactRevision,digest);assert.equal(out.candidates[0].licenseBlobSha,blob);assert.equal(out.candidates[0].candidateCveState,'NO_MATCHES_REPORTED');assert.equal(out.candidates[0].artifactDigest,null);assert.equal(out.candidates[0].installAllowed,false);assert.equal(out.candidates[0].state,'NOT_PROVEN');
  await assert.rejects(discoverEngineReleaseEvidence({radar,watch,sourceSha:digest,now,fetchImpl}),/INVALID_E08_INPUT/);
 });
 test('E08 fixed MCP reader hashes schemas but never claims client or deployment proof',async()=>{
@@ -150,4 +150,36 @@ test('E08 fixed MCP reader hashes schemas but never claims client or deployment 
  const fetchImpl=async(url,options)=>{assert.equal(url,'https://capital-ai.online/api/cai-act/public/mcp');assert.equal(options.redirect,'error');assert.equal(JSON.parse(options.body).method,'tools/list');return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result:{tools:[{name:'read',inputSchema:{type:'object',properties:{}}}]}}));};
  const out=await readPublicMcpCatalog({fetchImpl});assert.equal(out.state,'SERVER_CATALOG_OBSERVED');assert.equal(out.sourceSha,null);assert.equal(out.clientCatalogVerified,false);assert.equal(out.tools[0].schemaSha256.length,64);
  assert.equal((await readPublicMcpCatalog({fetchImpl:async()=>new Response('{}',{status:404})})).state,'NOT_PROVEN');
+});
+
+test('CV01 exact commit query, fixed origin, no credentials',async()=>{
+ const {readCommitVulnerabilities}=await import('./tool-update-discovery.mjs');
+ const out=await readCommitVulnerabilities({commit:sha,fetchImpl:async(url,options)=>{assert.equal(url,'https://api.osv.dev/v1/query');assert.equal(options.method,'POST');assert.equal(options.redirect,'error');assert.deepEqual(JSON.parse(options.body),{commit:sha});assert.equal(options.headers.Authorization,undefined);return new Response('{}');}});
+ assert.equal(out.queryCommit,sha);assert.equal(out.complete,true);
+});
+test('CV02 missing or invalid commit never queries',async()=>{
+ const {readCommitVulnerabilities}=await import('./tool-update-discovery.mjs');let calls=0;
+ for(const commit of [null,'bad','0'.repeat(40)])assert.equal((await readCommitVulnerabilities({commit,fetchImpl:async()=>{calls++;throw Error('unexpected');}})).state,'NOT_PROVEN');
+ assert.equal(calls,0);
+});
+test('CV03 advisory blocks candidate even when license or artifact is absent',async()=>{
+ const {readCommitVulnerabilities}=await import('./tool-update-discovery.mjs');
+ const {dependencyEvidence}=await import('../shared/plugin-update-manager.mjs');
+ const out=await readCommitVulnerabilities({commit:sha,fetchImpl:async()=>new Response(JSON.stringify({vulns:[{id:'GHSA-abcd-efgh-ijkl',aliases:['CVE-2026-12345'],details:'not projected'}]}))});
+ assert.equal(out.state,'ADVISORIES_FOUND');assert.deepEqual(out.cveIds,['CVE-2026-12345']);assert.equal(out.securityApproved,false);assert.equal(JSON.stringify(out).includes('not projected'),false);
+ assert.equal(dependencyEvidence({candidate:{state:'BLOCKED'},watch:{schema:'CAPITAL_AI_DAILY_DEPENDENCY_EVIDENCE@1',sourceSha:sha},sourceSha:sha}).state,'SECURITY_BLOCKED');
+});
+test('CV04 empty response is not security approval',async()=>{
+ const {readCommitVulnerabilities}=await import('./tool-update-discovery.mjs');const out=await readCommitVulnerabilities({commit:sha,fetchImpl:async()=>new Response('{}')});assert.equal(out.state,'NO_MATCHES_REPORTED');assert.equal(out.securityApproved,false);
+});
+test('CV05 pagination bounded and partial findings retained',async()=>{
+ const {readCommitVulnerabilities}=await import('./tool-update-discovery.mjs');let calls=0;
+ const out=await readCommitVulnerabilities({commit:sha,fetchImpl:async(_url,options)=>{calls++;assert.deepEqual(JSON.parse(options.body),calls===1?{commit:sha}:{commit:sha,page_token:'page'+(calls-1)});return new Response(JSON.stringify({next_page_token:'page'+calls}));}});
+ assert.equal(calls,3);assert.equal(out.complete,false);assert.equal(out.state,'NOT_PROVEN');
+ let i=0;const partial=await readCommitVulnerabilities({commit:sha,fetchImpl:async()=>++i===1?new Response(JSON.stringify({vulns:[{id:'CVE-2026-12345'}],next_page_token:'x'})):new Response('{}',{status:503})});assert.equal(partial.state,'ADVISORIES_FOUND');assert.equal(partial.complete,false);
+});
+test('CV06 network and malformed responses fail closed',async()=>{
+ const {readCommitVulnerabilities}=await import('./tool-update-discovery.mjs');
+ for(const fetchImpl of [async()=>{throw Error('offline');},async()=>new Response('{}',{status:503}),async()=>new Response('{"vulns":null}'),async()=>new Response('{"error":"unavailable"}')]){
+ const out=await readCommitVulnerabilities({commit:sha,fetchImpl});assert.equal(out.state,'NOT_PROVEN');assert.equal(out.complete,false);assert.equal(out.securityApproved,false);}
 });
