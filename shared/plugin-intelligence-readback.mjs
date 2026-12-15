@@ -29,6 +29,7 @@ const ZIP_LIMIT=262144, JSON_LIMIT=262144, AGE=86400000;
 const entryName='plugin-live-discovery.json';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const fresh=(v,now)=>typeof v==='string'&&Number.isFinite(now)&&Number.isFinite(Date.parse(v))&&Date.parse(v)<=now&&now-Date.parse(v)<=AGE;
+function crc32(bytes){let crc=0xffffffff;for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
 export function decodePluginEvidenceZip(zip,expectedDigest){
  if(!Buffer.isBuffer(zip)||zip.length<98||zip.length>ZIP_LIMIT||!/^sha256:[a-f0-9]{64}$/.test(expectedDigest||'')||'sha256:'+digest(zip)!==expectedDigest)throw Error('ARTIFACT_INTEGRITY');
  const end=zip.length-22;
@@ -40,8 +41,14 @@ export function decodePluginEvidenceZip(zip,expectedDigest){
  if(zip.readUInt32LE(0)!==0x04034b50||zip.readUInt16LE(6)!==flags||zip.readUInt16LE(8)!==method||zip.readUInt16LE(26)!==nameLen||zip.subarray(30,30+nameLen).toString('utf8')!==entryName)throw Error('ZIP_LOCAL');
  const start=30+nameLen+zip.readUInt16LE(28),stop=start+compressed;
  if(stop>c||(!(flags&8)&&stop!==c)||((flags&8)&&![12,16].includes(c-stop)))throw Error('ZIP_BOUNDS');
+ const crc=zip.readUInt32LE(c+16);
+ if(flags&8){
+  const d=stop+(c-stop===16?4:0);
+  if((d!==stop&&zip.readUInt32LE(stop)!==0x08074b50)||zip.readUInt32LE(d)!==crc||zip.readUInt32LE(d+4)!==compressed||zip.readUInt32LE(d+8)!==size)throw Error('ZIP_DESCRIPTOR');
+  for(const [offset,expected] of [[14,crc],[18,compressed],[22,size]])if(zip.readUInt32LE(offset)!==0&&zip.readUInt32LE(offset)!==expected)throw Error('ZIP_LOCAL_METADATA');
+ }else if(zip.readUInt32LE(14)!==crc||zip.readUInt32LE(18)!==compressed||zip.readUInt32LE(22)!==size)throw Error('ZIP_LOCAL_METADATA');
  const bytes=method===0?zip.subarray(start,stop):inflateRawSync(zip.subarray(start,stop),{maxOutputLength:JSON_LIMIT});
- if(bytes.length!==size)throw Error('ZIP_SIZE');
+ if(bytes.length!==size||crc32(bytes)!==crc)throw Error('ZIP_SIZE');
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 }
 const engines=['GIE','VIE','SPE'];
@@ -74,14 +81,14 @@ export async function readPluginEvidenceArtifact({sourceSha,token,fetchImpl=fetc
  try{
   const runs=await json('/actions/workflows/daily-dependency-security-watch.yml/runs?branch=main&head_sha='+sourceSha+'&status=completed&per_page=5');
   const run=runs.workflow_runs?.[0];
-  if(!Number.isSafeInteger(run?.id)||run.id<=0||run.head_sha!==sourceSha||run.head_branch!=='main'||run.repository?.id!==1293009324||run.head_repository?.id!==1293009324||run.path!=='.github/workflows/daily-dependency-security-watch.yml'||!['schedule','workflow_dispatch'].includes(run.event)||run.status!=='completed'||!['success','failure'].includes(run.conclusion)||!fresh(run.updated_at,now()))return unknown();
+  if(!Number.isSafeInteger(run?.id)||run.id<=0||run.head_sha!==sourceSha||run.head_branch!=='main'||run.repository?.id!==1293009324||run.head_repository?.id!==1293009324||!['.github/workflows/daily-dependency-security-watch.yml'].includes(run.path)||!['schedule','workflow_dispatch'].includes(run.event)||run.status!=='completed'||!['success','failure'].includes(run.conclusion)||!fresh(run.updated_at,now()))return unknown();
   const name='plugin-live-discovery-'+run.id;
   const list=await json('/actions/runs/'+run.id+'/artifacts?name='+name+'&per_page=10');
   const rows=list.artifacts;
   if(list.total_count!==1||!Array.isArray(rows)||rows.length!==1)return unknown();
   const a=rows[0];
   if(a.name!==name||a.expired!==false||!Number.isSafeInteger(a.id)||a.id<=0||!Number.isSafeInteger(a.size_in_bytes)||a.size_in_bytes<=0||a.size_in_bytes>ZIP_LIMIT||!/^sha256:[a-f0-9]{64}$/.test(a.digest||'')||!fresh(a.created_at,now()))return unknown();
-  if(a.workflow_run&&(a.workflow_run.id!==run.id||a.workflow_run.head_sha!==sourceSha||a.workflow_run.repository_id!==1293009324))return unknown();
+  if(!a.workflow_run||a.workflow_run.id!==run.id||a.workflow_run.head_sha!==sourceSha||a.workflow_run.repository_id!==1293009324||a.workflow_run.head_repository_id!==1293009324||a.workflow_run.head_branch!=='main')return unknown();
   const redirect=await fetchImpl(repo+'/actions/artifacts/'+a.id+'/zip',{method:'GET',headers,redirect:'manual',signal});
   if(redirect.status!==302)return unknown();
   const target=new URL(redirect.headers.get('location'));

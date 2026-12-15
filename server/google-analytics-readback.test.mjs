@@ -553,17 +553,20 @@ test('plugin intelligence rejects malformed SHA and missing provider evidence',a
   assert.ok(r.body.rows.every(row=>row.sourceSha===null&&row.authorityGranted!==true));
 });
 
-test('CV07 verifies ZIP digest, single entry, size and rejects tampering',async()=>{
+// Python stdlib zipfile-generated fixtures: stored, deflate, streaming data descriptor.
+const realZipFixtures=[
+'UEsDBBQAAAAAAABgj13+zV+7BwEAAAcBAAAaAAAAcGx1Z2luLWxpdmUtZGlzY292ZXJ5Lmpzb257InJlbGVhc2UiOnsic2NoZW1hIjoiQ0FQSVRBTF9BSV9FTkdJTkVfUkVMRUFTRV9FVklERU5DRUAxIiwic291cmNlU2hhIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsIm9ic2VydmVkQXQiOiIyMDI3LTAxLTE1VDA4OjAwOjAwWiIsImF1dG9tYXRpY0luc3RhbGwiOmZhbHNlLCJhdXRvbWF0aWNBY3RpdmF0aW9uIjpmYWxzZSwiYXV0b01lcmdlIjpmYWxzZSwiYWRkaXRpb25hbEJ1ZGdldEV1ciI6MCwiY2FuZGlkYXRlcyI6W119fVBLAQIUAxQAAAAAAABgj13+zV+7BwEAAAcBAAAaAAAAAAAAAAAAAACAAQAAAABwbHVnaW4tbGl2ZS1kaXNjb3ZlcnkuanNvblBLBQYAAAAAAQABAEgAAAA/AQAAAAA=',
+'UEsDBBQAAAAIAABgj13+zV+7rgAAAAcBAAAaAAAAcGx1Z2luLWxpdmUtZGlzY292ZXJ5Lmpzb26Ni8EKwjAQRP9lzwqpIEpORl0kUIuoeFCkrMmqhdhCkvZS/HfjSb05zGGYmdeDZ8cUGGQPwdz5QSBhoTZ6r/JS6RKLlS6w3GKOaoclHvQSiwXOMhhAaFpveHd/I/SnEtZcAvuOrYqJG4nRZCiyYTbei6kUIvmYPtTG5kGxMroOkZwDeSUX+GtQJlZdCk39s63Z3/jTWFu9L+Tmrb1xxNaDFAMwVNvKUuQA8nR+Pl9QSwECFAMUAAAACAAAYI9d/s1fu64AAAAHAQAAGgAAAAAAAAAAAAAAgAEAAAAAcGx1Z2luLWxpdmUtZGlzY292ZXJ5Lmpzb25QSwUGAAAAAAEAAQBIAAAA5gAAAAAA',
+'UEsDBBQACAAIAABgj10AAAAAAAAAAAAAAAAaAAAAcGx1Z2luLWxpdmUtZGlzY292ZXJ5Lmpzb26Ni8EKwjAQRP9lzwqpIEpORl0kUIuoeFCkrMmqhdhCkvZS/HfjSb05zGGYmdeDZ8cUGGQPwdz5QSBhoTZ6r/JS6RKLlS6w3GKOaoclHvQSiwXOMhhAaFpveHd/I/SnEtZcAvuOrYqJG4nRZCiyYTbei6kUIvmYPtTG5kGxMroOkZwDeSUX+GtQJlZdCk39s63Z3/jTWFu9L+Tmrb1xxNaDFAMwVNvKUuQA8nR+Pl9QSwcI/s1fu64AAAAHAQAAUEsBAhQDFAAIAAgAAGCPXf7NX7uuAAAABwEAABoAAAAAAAAAAAAAAIABAAAAAHBsdWdpbi1saXZlLWRpc2NvdmVyeS5qc29uUEsFBgAAAAABAAEASAAAAPYAAAAAAA=='
+].map(x=>Buffer.from(x,'base64'));
+test('CV07 real ZIP digest, CRC, single entry and bounds',async()=>{
  const {decodePluginEvidenceZip}=await import('../shared/plugin-intelligence-readback.mjs');
- const {createHash}=await import('node:crypto');
- const name=Buffer.from('plugin-live-discovery.json'),body=Buffer.from('{}');
- const local=Buffer.alloc(30);local.writeUInt32LE(0x04034b50);local.writeUInt32LE(body.length,18);local.writeUInt32LE(body.length,22);local.writeUInt16LE(name.length,26);
- const central=Buffer.alloc(46);central.writeUInt32LE(0x02014b50);central.writeUInt32LE(body.length,20);central.writeUInt32LE(body.length,24);central.writeUInt16LE(name.length,28);
- const end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(1,8);end.writeUInt16LE(1,10);end.writeUInt32LE(46+name.length,12);end.writeUInt32LE(30+name.length+body.length,16);
- const zip=Buffer.concat([local,name,body,central,name,end]),hash=b=>'sha256:'+createHash('sha256').update(b).digest('hex');
- assert.deepEqual(decodePluginEvidenceZip(zip,hash(zip)),{});
- assert.throws(()=>decodePluginEvidenceZip(zip,'sha256:'+'0'.repeat(64)));
- const bad=Buffer.from(zip);bad.writeUInt16LE(2,bad.length-12);assert.throws(()=>decodePluginEvidenceZip(bad,hash(bad)));
+ const {createHash}=await import('node:crypto');const hash=b=>'sha256:'+createHash('sha256').update(b).digest('hex');
+ for(const zip of realZipFixtures)assert.equal(decodePluginEvidenceZip(zip,hash(zip)).release.sourceSha,'a'.repeat(40));
+ const zip=realZipFixtures[0];assert.throws(()=>decodePluginEvidenceZip(zip,'sha256:'+'0'.repeat(64)));
+ const bad=Buffer.from(zip);bad[60]^=1;assert.throws(()=>decodePluginEvidenceZip(bad,hash(bad)));
+ const multi=Buffer.from(zip);multi.writeUInt16LE(2,multi.length-12);assert.throws(()=>decodePluginEvidenceZip(multi,hash(multi)));
+ const descriptor=Buffer.from(realZipFixtures[2]);descriptor[234]^=1;assert.throws(()=>decodePluginEvidenceZip(descriptor,hash(descriptor)));
  assert.throws(()=>decodePluginEvidenceZip(Buffer.alloc(262145),hash(Buffer.alloc(262145))));
 });
 test('CV08 exact source and freshness enforced',async()=>{
@@ -581,4 +584,32 @@ test('CV09 foreign owner cannot trigger artifact reader',async()=>{
 test('CV10 artifact projection cannot grant installation or authority',async()=>{
  const {projectEngineArtifact}=await import('../shared/plugin-intelligence-readback.mjs');const now=1800000000000,sourceSha='a'.repeat(40),release={schema:'CAPITAL_AI_ENGINE_RELEASE_EVIDENCE@1',sourceSha,observedAt:new Date(now).toISOString(),automaticInstall:true,automaticActivation:false,autoMerge:false,additionalBudgetEur:0,candidates:[]};
  const out=projectEngineArtifact({release},sourceSha,now);assert.equal(out.state,'NOT_PROVEN');assert.equal(out.installationAllowed,false);assert.equal(out.authorityGranted,false);
+});
+
+test('CV11 provider HTTP full chain and credential isolation',async()=>{
+ const {readPluginEvidenceArtifact}=await import('../shared/plugin-intelligence-readback.mjs');const {createHash}=await import('node:crypto');
+ const zip=realZipFixtures[2],now=1800000000000,sourceSha='a'.repeat(40),stamp=new Date(now).toISOString(),repoId=1293009324;
+ const run={id:123,head_sha:sourceSha,head_branch:'main',repository:{id:repoId},head_repository:{id:repoId},path:'.github/workflows/daily-dependency-security-watch.yml',event:'schedule',status:'completed',conclusion:'success',updated_at:stamp};
+ const artifact={id:456,name:'plugin-live-discovery-123',expired:false,size_in_bytes:zip.length,digest:'sha256:'+createHash('sha256').update(zip).digest('hex'),created_at:stamp,workflow_run:{id:123,head_sha:sourceSha,repository_id:repoId,head_repository_id:repoId,head_branch:'main'}};
+ const target='https://fixture.blob.core.windows.net/path?signature=fixture';
+ async function scenario(change={}){
+  const calls=[];const out=await readPluginEvidenceArtifact({sourceSha,token:'fixture-token',now:()=>now,fetchImpl:async(url,opts)=>{
+   calls.push({url,opts});const n=calls.length;
+   if(n===1)return new Response(JSON.stringify({workflow_runs:[{...run,...change.run}]}),{status:change.status||200});
+   if(n===2)return new Response(JSON.stringify({total_count:1,artifacts:[{...artifact,...change.artifact}]}));
+   if(n===3)return new Response(null,{status:302,headers:{location:change.target||target}});
+   if(n===4)return new Response(change.zip||zip);
+   throw Error('unexpected request');
+  }});return {out,calls};
+ }
+ const ok=await scenario();assert.equal(ok.out.state,'ARTIFACT_OBSERVED');assert.equal(ok.calls.length,4);
+ assert.equal(ok.calls[0].url,'https://api.github.com/repos/SvenKulessa/Capital-AI/actions/workflows/daily-dependency-security-watch.yml/runs?branch=main&head_sha='+sourceSha+'&status=completed&per_page=5');
+ assert.equal(ok.calls[1].url,'https://api.github.com/repos/SvenKulessa/Capital-AI/actions/runs/123/artifacts?name=plugin-live-discovery-123&per_page=10');
+ assert.equal(ok.calls[2].url,'https://api.github.com/repos/SvenKulessa/Capital-AI/actions/artifacts/456/zip');
+ assert.equal(ok.calls[3].url,target);assert.equal(ok.calls[2].opts.redirect,'manual');assert.equal(ok.calls[3].opts.redirect,'error');
+ for(const c of ok.calls.slice(0,3))assert.equal(c.opts.headers.Authorization,'Bearer fixture-token');
+ assert.equal(ok.calls[3].opts.headers,undefined);assert.equal(JSON.stringify(ok.out).includes('fixture-token'),false);
+ for(const [change,count] of [[{status:403},1],[{run:{head_sha:'b'.repeat(40)}},1],[{run:{updated_at:new Date(now-86400001).toISOString()}},1],[{artifact:{expired:true}},2],[{artifact:{workflow_run:null}},2],[{target:'https://evil.example/zip'},3],[{target:'https://fixture.blob.core.windows.net.evil.example/zip'},3],[{artifact:{digest:'sha256:'+'0'.repeat(64)}},4],[{zip:Buffer.alloc(262145)},4]]){
+  const bad=await scenario(change);assert.equal(bad.out.state,'NOT_PROVEN');assert.equal(bad.calls.length,count);assert.equal(bad.out.authorityGranted,false);
+ }
 });
