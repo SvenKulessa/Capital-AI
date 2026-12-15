@@ -100,10 +100,11 @@ test('network REST and websocket connectors refuse unlicensed providers before A
   const store={status(){networkCalls++;throw Error('forbidden broker read');}};
   for(const provider of ['kraken','binance']){
     const symbol=provider==='kraken'?'BTCUSD':'BTCUSDT';
+    const reason=provider==='kraken'?'KRAKEN_PERMANENTLY_DISABLED':'REALTIME_MARKET_DATA_RIGHTS_NOT_ADMITTED';
     assert.deepEqual(await fetchAdmittedSpotRest({provider,symbol,env:enabled,store,fetchImpl}),
-      {status:'BLOCKED',reason:'REALTIME_MARKET_DATA_RIGHTS_NOT_ADMITTED'});
+      {status:'BLOCKED',reason});
     assert.deepEqual(startAdmittedSpotWebSocket({provider,symbol,env:enabled,store,SocketClass:FakeSocket}),
-      {status:'BLOCKED',reason:'REALTIME_MARKET_DATA_RIGHTS_NOT_ADMITTED'});
+      {status:'BLOCKED',reason});
   }
   assert.equal(networkCalls,0);
 });
@@ -143,7 +144,7 @@ test('private market snapshot rejects stale data, other symbols and oversized re
   await assert.rejects(fetchPrivateUserSpotTrade({
     provider:'kraken',symbol:'BTCUSD',now:()=>now,
     fetchImpl:async()=>freshResponse({error:[],result:{ETHUSD:[['100','1',now/1000]]}}),
-  }),/KRAKEN_TRADES_INVALID/);
+  }),/KRAKEN_PERMANENTLY_DISABLED/);
   await assert.rejects(fetchPrivateUserSpotTrade({
     provider:'binance',symbol:'BTCUSDT',now:()=>now,
     fetchImpl:async()=>new Response('x'.repeat(65537),{headers:{'content-type':'application/json'}}),
@@ -163,7 +164,7 @@ const auth = {verify:async()=>({userId:'11111111-1111-1111-1111-111111111111'}),
 test('private Spot trade from each user\'s Vault connection never exposes a key or enters public quote cache',async()=>{
   const timestamp=Date.now();
   for(const userId of ['11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222']){
-  for(const [provider,symbol] of [['kraken','BTCUSD'],['binance','BTCUSDT']]){
+  for(const [provider,symbol] of [['binance','BTCUSDT']]){
     const events=[];
     const key='only-this-user-'+userId+'-'+provider+'-secret-key';
     const pair={apiKey:'this-user-'+userId+'-'+provider+'-key',apiSecret:key};
@@ -226,46 +227,23 @@ test('missing private Vault connection stops user market snapshots before public
     return Response.json(null);
   }});
   await assert.rejects(vault.executePrivateQuery('11111111-1111-1111-1111-111111111111',
-    'kraken','market.spot_trade',{symbol:'BTCUSD'}),/PROVIDER_CONNECTION_NOT_FOUND/);
+    'binance','market.spot_trade',{symbol:'BTCUSDT'}),/PROVIDER_CONNECTION_NOT_FOUND/);
   assert.equal(calls,1);
 });
 
 }
 
-test('private Kraken WebSocket snapshot closes immediately after one verified market tick',async()=>{
-  const time=Date.now();
-  const sockets=[];
-  class MockSocket {
-    readyState=0; listeners=new Map(); sent=[]; closed=false;
-    constructor(url){this.url=url;sockets.push(this);queueMicrotask(()=>{this.readyState=1;this.emit('open',{});});}
-    addEventListener(event,fn){this.listeners.set(event,fn);}
-    emit(event,value){this.listeners.get(event)?.(value);}
-    send(payload){
-      this.sent.push(payload);
-      queueMicrotask(()=>{
-        this.emit('message',{data:JSON.stringify({method:'subscribe',success:true})});
-        this.emit('message',{data:JSON.stringify({channel:'ticker',type:'update',
-          data:[{symbol:'BTC/USD',last:'72004',timestamp:new Date(time).toISOString()}]})});
-      });
-    }
-    close(){this.closed=true;this.readyState=3;this.emit('close',{});}
-  }
-  const result=await fetchPrivateUserSpotWsSnapshot({
-    provider:'kraken',symbol:'BTCUSD',SocketClass:MockSocket,now:()=>time,
-  });
-  assert.equal(sockets.length,1);
-  assert.equal(sockets[0].url,'wss://ws.kraken.com/v2');
-  assert.deepEqual(JSON.parse(sockets[0].sent[0]),{
-    method:'subscribe',params:{channel:'ticker',symbol:['BTC/USD'],snapshot:true},
-  });
-  assert.equal(sockets[0].closed,true);
-  assert.deepEqual(result,{
-    provider:'kraken',symbol:'BTCUSD',quote:'USD',price:72004,observedAt:time,
-    mode:'websocket',timeSemantics:'realtime',dataScope:'USER_PRIVATE_MARKET_DATA',
-    publicDisplayAllowed:false,redistributionAllowed:false,sharedCacheAllowed:false,
-    jetStreamPublicationAllowed:false,actionable:false,executionEnabled:false,
-  });
+test('DEC03: Kraken REST and WebSocket entrypoints deny before any I/O',async()=>{
+  let calls=0;
+  class Socket {constructor(){calls++;}}
+  const fetchImpl=async()=>{calls++;throw Error('unexpected');};
+  await assert.rejects(fetchPrivateUserSpotTrade({provider:'kraken',symbol:'BTCUSD',fetchImpl}),/KRAKEN_PERMANENTLY_DISABLED/);
+  await assert.rejects(fetchPrivateUserSpotWsSnapshot({provider:'kraken',symbol:'BTCUSD',SocketClass:Socket}),/KRAKEN_PERMANENTLY_DISABLED/);
+  assert.equal((await fetchAdmittedSpotRest({provider:'kraken',symbol:'BTCUSD',env:enabled,fetchImpl})).status,'BLOCKED');
+  assert.equal(startAdmittedSpotWebSocket({provider:'kraken',symbol:'BTCUSD',env:enabled,SocketClass:Socket}).status,'BLOCKED');
+  assert.equal(calls,0);
 });
+
 test('private WS snapshots fail closed on spoofed symbol, stale price and non-market frame',async()=>{
   const time=Date.now();
   let created=0,closed=0;
@@ -279,7 +257,7 @@ test('private WS snapshots fail closed on spoofed symbol, stale price and non-ma
   for(const frame of [
     {e:'trade',s:'ETHUSDT',p:'72001',T:time},
     {e:'trade',s:'BTCUSDT',p:'72001',T:time-31000},
-    {channel:'ticker',type:'update',data:[{symbol:'ETH/USD',last:72001,timestamp:new Date(time).toISOString()}]},
+    {e:'trade',s:'BTCUSDT',p:'0',T:time},
   ]){
     const provider=frame.e?'binance':'kraken';
     const symbol=provider==='binance'?'BTCUSDT':'BTCUSD';
@@ -295,64 +273,19 @@ test('private WebSocket snapshot cannot open unsupported provider, cross-mapped 
   class UnauthorizedSocket {constructor(){created++;}}
   await assert.rejects(fetchPrivateUserSpotWsSnapshot({
     provider:'kraken',symbol:'AAPL',SocketClass:UnauthorizedSocket,
-  }),/SPOT_SYMBOL_MAPPING_UNADMITTED/);
+  }),/KRAKEN_PERMANENTLY_DISABLED/);
   await assert.rejects(fetchPrivateUserSpotWsSnapshot({
     provider:'unsupported',symbol:'BTCUSD',SocketClass:UnauthorizedSocket,
   }),/SPOT_PROVIDER_UNSUPPORTED/);
   assert.equal(created,0);
 });
 
-test('Vault-authorized private WS roundtrip requires own user key before opening the socket',async()=>{
-  for (const userId of ['11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222']) {
-  const time=Date.now();
-  let connections=0,providerAuth=0,opened=0;
-  const original=globalThis.WebSocket;
-  class MockSocket {
-    readyState=0;handlers={};
-    constructor(url){connections++;assert.equal(url,'wss://ws.kraken.com/v2');
-      queueMicrotask(()=>{this.readyState=1;this.handlers.open?.({});});}
-    addEventListener(event,fn){this.handlers[event]=fn;}
-    send(){
-      queueMicrotask(()=>this.handlers.message?.({data:JSON.stringify({
-        channel:'ticker',type:'snapshot',data:[{symbol:'BTC/USD',last:80001,timestamp:new Date(time).toISOString()}],
-      })}));
-    }
-    close(){this.readyState=3;this.handlers.close?.({});}
+test('DEC03: retired Kraken Vault WS denies both users before credential access',async()=>{
+  let calls=0;
+  const vault=createUserProviderVault({env:{SUPABASE_URL:'https://project.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_test_0123456789012345678901234567890123456789',AUTH_COOKIE_SIGNING_SECRET:'test-cookie-signing-secret-0123456789abcdef'},auth:{},fetchImpl:async()=>{calls++;throw Error('unexpected');}});
+  for(const userId of ['11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222']){
+    await assert.rejects(vault.executePrivateQuery(userId,'kraken','market.spot_ws_snapshot',{symbol:'BTCUSD'}),{code:'KRAKEN_PERMANENTLY_DISABLED'});
   }
-  globalThis.WebSocket=MockSocket;
-  const fetchImpl=async(url,options={})=>{
-    const parsed=new URL(String(url));
-    if(parsed.pathname.endsWith('/capital_ai_get_user_provider_secret')){
-      const args=JSON.parse(String(options.body));
-      assert.equal(args._user_id,userId);
-      assert.equal(args._provider,'kraken');
-      return Response.json({secretPayload:JSON.stringify({version:2,
-        spot:{apiKey:'user-verified-api-key-'+userId,apiSecret:'private-secret-'+userId},futures:null})});
-    }
-    if(parsed.pathname==='/0/private/GetApiKeyInfo'){
-      assert.equal(options.headers['API-Key'],'user-verified-api-key-'+userId);
-      providerAuth++;
-      return Response.json({error:[],result:{permissions:['query-funds']}});
-    }
-    opened++;
-    throw Error('unexpected upstream');
-  };
-  try{
-    const vault=createUserProviderVault({
-      env:{SUPABASE_URL:'https://project.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_test_0123456789012345678901234567890123456789',AUTH_COOKIE_SIGNING_SECRET:'test-cookie-signing-secret-0123456789abcdef'},
-      auth:{verify:async()=>({userId}),sameOrigin:()=>true},fetchImpl,
-    });
-    const row=await vault.executePrivateQuery(userId,'kraken','market.spot_ws_snapshot',{symbol:'BTCUSD'});
-    assert.equal(row.dataScope,'USER_PRIVATE_MARKET_DATA');
-    assert.equal(row.mode,'websocket');
-    assert.equal(row.price,80001);
-    assert.equal(row.sharedCacheAllowed,false);
-    assert.equal(row.publicDisplayAllowed,false);
-    assert.equal(row.jetStreamPublicationAllowed,false);
-    assert.equal(connections,1);
-    assert.equal(providerAuth,1);
-    assert.equal(opened,0);
-    assert.doesNotMatch(JSON.stringify(row),/private-secret|verified-api-key/);
-  }finally{globalThis.WebSocket=original;}
-  }
+  assert.equal(calls,0);
 });
+

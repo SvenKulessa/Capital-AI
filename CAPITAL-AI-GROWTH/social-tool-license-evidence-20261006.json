@@ -1,7 +1,7 @@
 {
   "schemaVersion": "SOCIAL_TOOL_LICENSE_EVIDENCE@1",
   "id": "CAPITAL-AI-SOCIAL-TOOL-LICENSE-EVIDENCE-20261006",
-  "status": "POINT_4_AUDIO_MODELS_REMOVED_FAIL_CLOSED",
+  "status": "POINT_4_AUDIO_CANDIDATES_FAIL_CLOSED",
   "correlatedAt": "2026-10-08",
   "targetMain": "c881081e1d6a08e1babd98c15371f6a8615d645b",
   "financeSource": "dcef421fe6e350a3a2ade61d0299aad9ecca213c",
@@ -21,7 +21,13 @@
       "chatterbox-code",
       "chatterbox-multilingual-v3-weights",
       "openai-whisper-code"
-    ]
+    ],
+    "audioHoldRevocation": {
+      "date": "2026-12-15",
+      "decision": "AUDIO_HOLD_REVOCATION",
+      "registry": "docs/product/vie-audio-registry.json",
+      "productionActivation": false
+    }
   },
   "items": [
     {
@@ -179,7 +185,7 @@
   },
   "point4Remaining": [
     "Bind immutable OCI registry digest/release handoff for the accepted hardened renderer image if production release is requested.",
-    "Keep Qwen, Chatterbox and Whisper-family runtimes absent from the Social Media Engine.",
+    "Keep all unadmitted audio runtimes absent; historical exclusion superseded by AUDIO_HOLD_REVOCATION, development candidates only.",
     "Complete SocialMediaEngine runtime and deterministic renderer target cutover.",
     "Only then promote status to POINT_4_PASS."
   ],

@@ -253,7 +253,7 @@ test('control center observability remains owner-projected without browser metri
 });
 
 
-test('provider bridge readiness remains owner-only and probe-only', async () => {
+test('retired provider bridge readiness remains owner-only and permanently disabled', async () => {
   const server = await readFile(new URL('../server/index.mjs', import.meta.url), 'utf8');
   const bridge = await readFile(new URL('../server/private-provider-query.mjs', import.meta.url), 'utf8');
 
@@ -261,7 +261,8 @@ test('provider bridge readiness remains owner-only and probe-only', async () => 
   assert.match(server, /auth\.authorizeIamRole\(req, res, 'owner'\)/);
   assert.match(server, /CAPITAL_AI_PROVIDER_BRIDGE_READINESS@1/);
   assert.match(bridge, /proofScope: 'APP_NATS_RUST_BRIDGE_EXECUTOR_ONLY'/);
-  assert.match(bridge, /PRIVATE_PROVIDER_BRIDGE_PROBE_ENABLED/);
+  assert.match(bridge, /function queryEnabled\(\)\s*\{\s*return false;/);
+  assert.match(bridge, /function probeEnabled\(\)\s*\{\s*return false;/);
   assert.match(bridge, /probeEnabled: probeEnabled\(\)/);
   assert.match(server, /PRIVATE_PROVIDER_BRIDGE_PROBE_ENABLED === 'true'/);
   assert.match(server, /status\.probeEnabled/);

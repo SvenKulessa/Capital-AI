@@ -121,7 +121,9 @@ export async function fetchMassiveClass({ category, token, fetchImpl = fetch, no
   return result('massive', category, assets, receivedAt, selected.length, requests + 1);
 }
 
+function krakenBatchRetired() { return true; }
 export async function fetchKrakenClass({ category, fetchImpl = fetch, now = Date.now, consume }) {
+  assert(!krakenBatchRetired(), 'KRAKEN_PERMANENTLY_DISABLED');
   assert(category === 'KRYPTO', 'PRIVATE_MARKET_CLASS_UNSUPPORTED');
   const signal = AbortSignal.timeout(4500);
   const pairs = await request(new URL('https://api.kraken.com/0/public/AssetPairs?aclass_base=currency'), { fetchImpl, signal, consume, maxBytes: 2097152 });

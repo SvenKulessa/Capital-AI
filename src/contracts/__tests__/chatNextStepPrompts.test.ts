@@ -246,6 +246,31 @@ test('enterprise blueprint is deterministic source snapshot, not production admi
   assert.ok(subset.relations.every(e=>subset.modules.some(x=>x.id===e.from)&&subset.modules.some(x=>x.id===e.to)));
   for(const invalid of [[],['UNKNOWN'],['GIE','GIE'],'GIE']) assert.throws(()=>generateEnterpriseBlueprint(invalid));
 });
+test('enterprise blueprint v2 separates target architecture from runtime and ACTI',()=>{
+  const b=generateEnterpriseBlueprint();
+  assert.equal(b.schema,'CAPITAL_AI_ENTERPRISE_BLUEPRINT@2-CANDIDATE');
+  assert.equal(b.brand,'CAPITAL-AI.online');
+  const a=b.targetArchitecture;
+  assert.equal(a.status,'TARGET_ARCHITECTURE');
+  assert.equal(a.framework.id,'CAI-EIF');
+  assert.equal(a.product.id,'CAI-ACT');
+  assert.equal(a.separateProduct.id,'ACTI');
+  assert.deepEqual(a.coreModules.map(x=>x.id),['PROMPT_INTELLIGENCE','ENTERPRISE_BLUEPRINT','INSTALLATION_BUNDLES','ACTION_PLANNING','BI_BA','AUTOMATION_TO_GTM']);
+  assert.deepEqual(a.integrations,['GIE','VIE','LEARNING','SPE','CAIDS','ORCHESTER']);
+  assert.deepEqual(b.agents.map(x=>[x.id,x.role]),[['A','TRUST_ORCHESTRATOR'],['B','PLATFORM_ROUTER'],['C','PRODUCT_COMMERCIAL'],['D','PR_STEWARD'],['E','MARKET_EDDY_ANALYTICS'],['SUNNY','ADVISORY_WATCHDOG']]);
+  assert.ok(Object.values(a.evidence).every(x=>x==='NOT_PROVEN'));
+  assert.equal(a.authorityGranted,false);
+  assert.equal(a.permissionExpansion,false);
+  assert.equal(a.langGraphActivation,false);
+  assert.equal(a.telemetryEnabled,false);
+  assert.equal(a.newScheduler,false);
+  assert.equal(a.additionalBudgetEur,0);
+  assert.equal(a.boundaries.public,'FIXED_SYNTHETIC_EXAMPLES_ONLY');
+  assert.equal(a.boundaries.private,'AUTHORIZED_SERVER_DELIVERY_ONLY');
+  assert.equal(a.boundaries.caids,'SEPARATE_DATA_PLANE');
+  assert.throws(()=>generateEnterpriseBlueprint(['ACTI']));
+  assert.throws(()=>createWorkstreamHandoff({...handoffFixture,recipient:'E'}));
+});
 test('shared public chat does not expose the internal blueprint or workstream export',()=>{
   const html=renderToStaticMarkup(React.createElement(ChatNextStepActions,{task:'Enterprise Architektur prüfen'}));
   assert.doesNotMatch(html,/Workstream-Handoff und Enterprise Blueprint|Handoff-JSON kopieren|Blueprint-JSON kopieren|PINNED_GIT_TREE_SOURCE_PRESENCE/);

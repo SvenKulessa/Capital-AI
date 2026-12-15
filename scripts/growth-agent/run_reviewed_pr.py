@@ -293,8 +293,8 @@ def main(*, improvement_observer=None):
     args = parser.parse_args()
     if args.merge:
         parser.error("Authenticated host execution required; use execute_reviewed_candidate")
-    if args.observe_existing_deploy and not args.merge:
-        parser.error("deployment observation requires a merged PR")
+    if args.observe_existing_deploy:
+        parser.error("Deployment observation requires separate authenticated readback")
     token = os.environ.get("GITHUB_TOKEN", "")
     if not token:
         parser.error("GITHUB_TOKEN not configured in trusted worker")
@@ -307,32 +307,22 @@ def main(*, improvement_observer=None):
             raise SystemExit(2)
         return
     pr = http.github(f"/pulls/{args.pr}")
-    record = None
-    if args.merge:
-        approval_path = private_root / "approvals" / (str(args.pr) + ".json")
-        record, assessment = assessment_from_private_file(str(approval_path), pr_number=args.pr)
-        if not assessment.approved():
-            parser.error("trusted assessment is not complete")
-        if pr.get("head", {}).get("sha") != record["head_sha"] or pr.get("base", {}).get("sha") != record["base_sha"]:
-            parser.error("approval stale: PR head or base changed")
     adapter = GitHubRenderActions(
-        http, pr_number=args.pr, assessment=assessment, enable_merge=args.merge,
-        approved_head_sha=record["head_sha"] if record else None,
-        approved_base_sha=record["base_sha"] if record else None,
+        http, pr_number=args.pr, assessment=assessment, enable_merge=False,
     )
     authority = Authority(
-        read_only=not args.merge,
-        allow_changes=args.merge,
-        allow_merge=args.merge,
-        observe_existing_deploy=args.observe_existing_deploy,
+        read_only=True,
+        allow_changes=False,
+        allow_merge=False,
+        observe_existing_deploy=False,
     )
     checkpoint_id = checkpoint_task_id(args.task_id, args.pr,
-                                       pr.get("head", {}).get("sha"), merge=args.merge)
+                                       pr.get("head", {}).get("sha"), merge=False)
     checkpoint_path = private_root / "checkpoints" / (checkpoint_id + ".sqlite3")
     if improvement_observer is not None and not callable(improvement_observer):
         parser.error("trusted improvement callback required")
     result = execute_durable(adapter, authority, checkpoint_id, str(checkpoint_path),
-                             improvement_observer=improvement_observer if args.merge else None)
+                             improvement_observer=None)
     # Never log raw responses or credentials.
     print(json.dumps({"task_id": args.task_id, "status": result["status"],
                       "merge_sha": result.get("merge_sha"), "history": result.get("history")}))

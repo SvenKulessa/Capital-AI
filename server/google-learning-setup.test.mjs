@@ -115,8 +115,9 @@ test('lead counts explicitly filter generate_lead and never relabel all keyEvent
   await f.api.call('ga4_learning_lead_report');
   assert.deepEqual(f.calls[0].body.metrics, [{ name: 'eventCount' }]);
   const filters = f.calls[0].body.dimensionFilter.andGroup.expressions;
-  assert.ok(filters.some(item => item.filter.fieldName === 'eventName' && item.filter.stringFilter.value === 'generate_lead'));
-  assert.ok(filters.some(item => item.filter.fieldName === 'sessionDefaultChannelGroup' && item.filter.stringFilter.value === 'Organic Search'));
+  assert.ok(filters.some(item => item.filter?.fieldName === 'eventName' && item.filter.stringFilter?.value === 'generate_lead'));
+  assert.ok(filters.some(item => item.filter?.fieldName === 'sessionDefaultChannelGroup' && item.filter.stringFilter?.value === 'Organic Search'));
+  assert.ok(filters.some(item => item.notExpression?.filter?.fieldName === 'landingPage' && Object.hasOwn(item.notExpression.filter, 'emptyFilter')));
 });
 
 test('country analysis separates clicks, sessions, lead events and unproven purchases without raw URLs', () => {

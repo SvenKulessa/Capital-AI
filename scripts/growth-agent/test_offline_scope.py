@@ -2,6 +2,7 @@
 import json
 import sqlite3
 import unittest
+from test_oss_mcp import OSSReadbackTests
 
 from offline_task_input import decode_offline_task, valid_research_query
 
