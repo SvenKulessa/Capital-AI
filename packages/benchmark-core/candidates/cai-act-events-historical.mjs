@@ -226,6 +226,7 @@ function validateEvidence(args) {
 }
 
 export function createEventsEndpoint(env, { open = openStore, send = post, now = Date.now, admitOAuth } = {}) {
+  let pendingObservationDigests = 0;
   let db;
   // Single-entry cache of derived scope only. Fresh manifest/expiry checks still run.
   let enrollmentScopeCache;
@@ -266,7 +267,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
   const modernEnrollment = () => oauthEnrollment() &&
     config('OAUTH_MCP2_DISCOVERY_ENABLED') === 'true' &&
     config('OAUTH_MCP2_ENROLLMENT_ENABLED') === 'true';
-  function observeConversation(params, admission) {
+  async function observeConversation(params, admission) {
     const proof = admission.verifiedIdentity;
     check(proof && hex(proof.sha256) && Number.isSafeInteger(proof.expiresAtMs) && proof.expiresAtMs > now());
     const meta = params._meta;
@@ -276,11 +277,29 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
     const subject = record(meta) && Object.hasOwn(meta, 'openai/subject') ? meta['openai/subject'] : null;
     const session = record(meta) && Object.hasOwn(meta, 'openai/session') ? meta['openai/session'] : null;
     const observed = valid(subject) && valid(session);
+    let conversationObservationSha256 = null;
+    if (observed) {
+      // Connection-scoped metadata correlation, not an OAuth password verifier.
+      // Use a versioned, bounded KDF rather than a fast hash of the admission proof.
+      check(pendingObservationDigests < 2);
+      pendingObservationDigests++;
+      try {
+        const salt = Buffer.from('CAI-ACT/CONVERSATION-OBSERVATION/v2\0' + proof.sha256, 'utf8');
+        conversationObservationSha256 = await new Promise((resolve, reject) => {
+          scrypt(JSON.stringify([subject, session]), salt, 32,
+            { N: 16384, r: 8, p: 5, maxmem: 32 * 1024 * 1024 },
+            (error, derived) => error ? reject(error) : resolve(derived.toString('hex')));
+        });
+        check(proof.expiresAtMs > now());
+      } finally {
+        pendingObservationDigests--;
+      }
+    }
     return {
       observationStatus: observed ? 'UNTRUSTED_METADATA_OBSERVED' : 'NOT_PROVEN',
       connectionIdentitySha256: proof.sha256,
-      conversationObservationSha256: observed ?
-        sha(JSON.stringify(['CAI-ACT/CONVERSATION-OBSERVATION/v1', proof.sha256, subject, session])) : null,
+      conversationObservationSha256,
+      conversationObservationAlgorithm: 'SCRYPT_N16384_R8_P5_V2',
       metadataAuthenticity: 'NOT_PROVEN',
       targetChatBinding: 'NOT_PROVEN',
       authorityGranted: false,
@@ -782,7 +801,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
       }
       let value;
       if (p.name === 'cai_act_connection_status') value = oauthRuntimeStatus(true);
-      else if (p.name === 'cai_act_conversation_probe' && conversationProbe()) value = observeConversation(p,admission);
+      else if (p.name === 'cai_act_conversation_probe' && conversationProbe()) value = await observeConversation(p,admission);
       else if (p.name === 'cai_act_binding_identity' && modernEnrollment()) {
         const proof = admission.verifiedIdentity;
         check(proof && hex(proof.sha256) && proof.expiresAtMs > now());
@@ -857,7 +876,7 @@ export function createEventsEndpoint(env, { open = openStore, send = post, now =
         else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog()};
         if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_conversation_probe' && conversationProbe() &&
             record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
-          result = {content:[{type:'text',text:JSON.stringify(observeConversation(msg.params, admission))}],isError:false};
+          result = {content:[{type:'text',text:JSON.stringify(await observeConversation(msg.params, admission))}],isError:false};
         } else if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_binding_identity' && oauthEnrollment() &&
             record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
           const proof = admission.verifiedIdentity;

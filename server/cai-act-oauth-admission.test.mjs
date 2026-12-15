@@ -333,6 +333,14 @@ test('conversation probe is separately opt-in, diagnostic only and never grants 
   assert.deepEqual((await f.request('A','tools/list')).body.result.tools.map(x=>x.name),['cai_act_connection_status',name]);
   const a=await read(params('conversation-A')),b=await read(params('conversation-B'));
   assert.equal(a.connectionIdentitySha256,b.connectionIdentitySha256);
+  assert.equal(a.conversationObservationAlgorithm,'SCRYPT_N16384_R8_P5_V2');
+  const expected=scryptSync(JSON.stringify(['synthetic-subject','conversation-A']),
+    Buffer.from('CAI-ACT/CONVERSATION-OBSERVATION/v2\0'+a.connectionIdentitySha256,'utf8'),32,
+    {N:16384,r:8,p:5,maxmem:32*1024*1024}).toString('hex');
+  assert.equal(a.conversationObservationSha256,expected);
+  const foreign=JSON.parse((await f.request('B','tools/call',params('conversation-A'))).body.result.content[0].text);
+  assert.notEqual(foreign.connectionIdentitySha256,a.connectionIdentitySha256);
+  assert.notEqual(foreign.conversationObservationSha256,a.conversationObservationSha256);
   assert.notEqual(a.conversationObservationSha256,b.conversationObservationSha256);
   assert.equal(a.conversationObservationSha256,(await read(params('conversation-A'))).conversationObservationSha256);
   assert.notEqual(a.conversationObservationSha256,(await read(params('conversation-A','other-subject'))).conversationObservationSha256);
@@ -655,7 +663,7 @@ test('runtime readback sanitizes invalid flags and source labels and remains aut
 });
 
 
-// Production entry point is intentionally distinct from the immutable historical pilot fixture.
+// Production entry point is distinct from the historical test adapter; original pilot blob 3029f95896ff5acfa628f466152b547978c583c4 remains in Git history.
 import {createEventsEndpoint as createRetiredProductionEndpoint} from '../shared/cai-act-events.mjs';
 const retiredFlags = {CAI_ACT_ENABLED:'true',CAI_ACT_OAUTH_BINDING_ENABLED:'true',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'true',CAI_ACT_OAUTH_TARGET_BINDINGS_JSON:'invalid-retired-manifest',CAI_ACT_SEAL_KEY_HEX:'9'.repeat(64)};
 async function retiredFixture(t,env,admitOAuth=make()) {
@@ -668,7 +676,7 @@ async function retiredFixture(t,env,admitOAuth=make()) {
   const call=async(method,params={},modern=false,bearer=token())=>{
     const version='2026-07-28';
     const headers={'content-type':'application/json',authorization:bearer,...(modern?{'mcp-protocol-version':version,'mcp-method':method,...(params.name?{'mcp-name':params.name}:{})}:{})};
-    const p=modern?{...params,_meta:{'io.modelcontextprotocol/protocolVersion':version,'io.modelcontextprotocol/clientCapabilities':{}}}:params;
+    const p=modern?{...params,_meta:{...params._meta,'io.modelcontextprotocol/protocolVersion':version,'io.modelcontextprotocol/clientCapabilities':{}}}:params;
     const r=await fetch(url,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method,params:p})});
     const raw=await r.text();return {status:r.status,body:raw?JSON.parse(raw):null};
   };
@@ -702,6 +710,16 @@ test('SO04 production connection diagnostic remains authenticated with stale enr
   for(const modern of [false,true]){
     const list=await f.call('tools/list',{},modern);assert.deepEqual(list.body.result.tools.map(x=>x.name),['cai_act_connection_status','cai_act_conversation_probe']);
     assert.equal((await f.call('tools/list',{},modern,'Bearer invalid')).status,401);
+    const probe=await f.call('tools/call',{name:'cai_act_conversation_probe',arguments:{},
+      _meta:{'openai/subject':'synthetic-subject','openai/session':'synthetic-session'}},modern);
+    const observation=JSON.parse(probe.body.result.content[0].text);
+    assert.equal(observation.conversationObservationAlgorithm,'SCRYPT_N16384_R8_P5_V2');
+    assert.equal(observation.conversationObservationSha256,
+      scryptSync(JSON.stringify(['synthetic-subject','synthetic-session']),
+        Buffer.from('CAI-ACT/CONVERSATION-OBSERVATION/v2\0'+observation.connectionIdentitySha256,'utf8'),32,
+        {N:16384,r:8,p:5,maxmem:32*1024*1024}).toString('hex'));
+    assert.equal(observation.authorityGranted,false);
+    assert.equal(observation.transportAllowed,false);
   }assert.equal(f.effects(),0);
 });
 test('SO05 real server route denies legacy activation and enrollment with signed OAuth',async t=>{

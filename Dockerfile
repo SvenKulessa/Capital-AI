@@ -120,7 +120,7 @@ COPY server/evidence-dashboard-readback.mjs server/acodex-p1-v2-archive.mjs serv
 COPY server/issue-intelligence.mjs server/issue-lifecycle.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs ./server/
 COPY server/google-analytics-mcp.mjs server/google-analytics-readback.mjs server/google-analytics-readback.test.mjs server/tinyfish-owner-readback.mjs ./server/
 COPY server/growth-ai-gateway.ts server/growth-ai-gateway.test.ts ./server/
-COPY server/oauth-consent.mjs server/oauth-consent.test.mjs server/cai-act-oauth-admission.mjs server/cai-act-oauth-admission.test.mjs server/cai-act-role-binding.test.mjs ./server/
+COPY server/oauth-consent.mjs server/oauth-consent.test.mjs server/cai-act-oauth-admission.mjs server/cai-act-oauth-admission.test.mjs server/cai-act-role-binding.test.mjs server/cai-act-events.test.mjs ./server/
 COPY scripts/agent-operations-pilot-migration.test.mjs ./scripts/
 COPY scripts/oauth-client-isolation.test.mjs ./scripts/
 COPY supabase/migrations/20261113152000_oauth_client_default_deny.sql ./supabase/migrations/

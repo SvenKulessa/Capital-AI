@@ -1,9 +1,8 @@
 // Production CAI-ACT connection-only endpoint. Retired agent enrollment and transport cannot be enabled by environment flags.
-import { createHash } from 'node:crypto';
+import { scrypt } from 'node:crypto';
 const oauthResource = 'https://capital-ai-uvsl.onrender.com/api/cai-act/mcp';
 const oauthMetadataPath = '/.well-known/oauth-protected-resource/api/cai-act/mcp';
 const oauthIssuer = 'https://ryzywoktpmyhwzxmstyu.supabase.co/auth/v1';
-const sha = (value) => createHash('sha256').update(value).digest('hex');
 const hex = (s) => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s) && !/^0+$/.test(s);
 const record = (obj) => !!obj && typeof obj === 'object' && !Array.isArray(obj);
 const exact = (obj, keys) =>
@@ -43,6 +42,7 @@ function decodeMcpName(value) {
 }
 
 export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
+  let pendingObservationDigests = 0;
   const prefix = 'CAI_ACT_';
   const config = (name) => env[prefix + name];
   // Bootstrap is discovery only, never token validation or transport admission.
@@ -69,7 +69,7 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
   const conversationProbe = () => oauthBootstrap() &&
     config('OAUTH_ADMISSION_ENABLED') === 'true' &&
     config('OAUTH_CONVERSATION_PROBE_ENABLED') === 'true';
-  function observeConversation(params, admission) {
+  async function observeConversation(params, admission) {
     const proof = admission.verifiedIdentity;
     check(proof && hex(proof.sha256) && Number.isSafeInteger(proof.expiresAtMs) && proof.expiresAtMs > now());
     const meta = params._meta;
@@ -79,11 +79,29 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
     const subject = record(meta) && Object.hasOwn(meta, 'openai/subject') ? meta['openai/subject'] : null;
     const session = record(meta) && Object.hasOwn(meta, 'openai/session') ? meta['openai/session'] : null;
     const observed = valid(subject) && valid(session);
+    let conversationObservationSha256 = null;
+    if (observed) {
+      // Connection-scoped metadata correlation, not an OAuth password verifier.
+      // Use a versioned, bounded KDF rather than a fast hash of the admission proof.
+      check(pendingObservationDigests < 2);
+      pendingObservationDigests++;
+      try {
+        const salt = Buffer.from('CAI-ACT/CONVERSATION-OBSERVATION/v2\0' + proof.sha256, 'utf8');
+        conversationObservationSha256 = await new Promise((resolve, reject) => {
+          scrypt(JSON.stringify([subject, session]), salt, 32,
+            { N: 16384, r: 8, p: 5, maxmem: 32 * 1024 * 1024 },
+            (error, derived) => error ? reject(error) : resolve(derived.toString('hex')));
+        });
+        check(proof.expiresAtMs > now());
+      } finally {
+        pendingObservationDigests--;
+      }
+    }
     return {
       observationStatus: observed ? 'UNTRUSTED_METADATA_OBSERVED' : 'NOT_PROVEN',
       connectionIdentitySha256: proof.sha256,
-      conversationObservationSha256: observed ?
-        sha(JSON.stringify(['CAI-ACT/CONVERSATION-OBSERVATION/v1', proof.sha256, subject, session])) : null,
+      conversationObservationSha256,
+      conversationObservationAlgorithm: 'SCRYPT_N16384_R8_P5_V2',
       metadataAuthenticity: 'NOT_PROVEN',
       targetChatBinding: 'NOT_PROVEN',
       authorityGranted: false,
@@ -190,7 +208,7 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
       }
       let value;
       if (p.name === 'cai_act_connection_status') value = oauthRuntimeStatus(true);
-      else if (p.name === 'cai_act_conversation_probe' && conversationProbe()) value = observeConversation(p,admission);
+      else if (p.name === 'cai_act_conversation_probe' && conversationProbe()) value = await observeConversation(p,admission);
       else return fail(400,-32602,'Tool not available');
       result = {content:[{type:'text',text:JSON.stringify(value)}],isError:false};
     } else return fail(404,-32601,'Method not found');
@@ -247,7 +265,7 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
         else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog()};
         if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_conversation_probe' && conversationProbe() &&
             record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
-          result = {content:[{type:'text',text:JSON.stringify(observeConversation(msg.params, admission))}],isError:false};
+          result = {content:[{type:'text',text:JSON.stringify(await observeConversation(msg.params, admission))}],isError:false};
         }
         else if (result !== undefined) { /* initialize or discovery result */ }
         else if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_connection_status' &&

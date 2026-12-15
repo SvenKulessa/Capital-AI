@@ -610,6 +610,7 @@
 !server/oauth-consent.test.mjs
 !server/cai-act-oauth-admission.mjs
 !server/cai-act-oauth-admission.test.mjs
+!server/cai-act-events.test.mjs
 !server/cai-act-role-binding.test.mjs
 !scripts/oauth-client-isolation.test.mjs
 !supabase/migrations/20261113152000_oauth_client_default_deny.sql
