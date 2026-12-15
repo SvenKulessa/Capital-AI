@@ -317,7 +317,8 @@
         {
           "path": ".github/workflows/build-security.yml",
           "sourceBlob": "4943888882d1af1c1094ae87280602a965efa6b4",
-          "state": "PARTIAL_TEST_WIRING_ONLY"
+          "state": "PARTIAL_TEST_WIRING_ONLY",
+          "reconciliation": "PR1301-only isolated PostgreSQL concurrency test; no route or provider activation"
         },
         {
           "path": "Dockerfile",
@@ -334,7 +335,9 @@
         {
           "path": "docs/platform/smartclip-sandbox-sql-candidate-20261122.sql",
           "sourceBlob": "36a2c51fc16e24df3b04ee992d5fc77dcc146d4a",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Isolated PostgreSQL fixture only; null reversal and live checkout denial; native CI pending"
         },
         {
           "path": "docs/trust/2026-11-22_TRUST_CHATGPT_SMARTCLIP_ACODE_STRIPE_PREFLIGHT_v1.md",
@@ -365,7 +368,9 @@
         {
           "path": "scripts/trust/smartclip-postgres-concurrency.sh",
           "sourceBlob": "350bcff7cf24fcb5a19304b14646003c79b91def",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Isolated PostgreSQL fixture only; null reversal and live checkout denial; native CI pending"
         },
         {
           "path": "server/index.mjs",
