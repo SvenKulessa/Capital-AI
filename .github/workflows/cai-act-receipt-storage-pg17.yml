@@ -32,6 +32,9 @@ jobs:
           (cd "$root" && sha256sum -c SHA256SUMS-E06)
           CAI_PG17_MODE=OFFLINE CAI_PG17_REQUIRE_NATIVE=0 node --test \
             "$root/transaction-runner-v2.test.mjs" "$root/pg17-adapter-integration.test.mjs"
+          hb="$root/trusted-host-binding-e04"
+          (cd "$hb" && sha256sum -c SHA256SUMS-E04 && cd e03-original && sha256sum -c SHA256SUMS)
+          CAI_PG17_MODE=OFFLINE CAI_PG17_REQUIRE_NATIVE=0 node --test "$hb"/e03-original/*.test.mjs "$hb/pg17-provider-bridge.test.mjs"
           image='postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f'
           docker pull "$image"
           cid=$(docker create --network none --read-only --user postgres \
@@ -54,3 +57,4 @@ jobs:
           test "$ready" = 1
           python3 -I -B "$root/pg17-integration.py"
           CAI_PG17_REQUIRE_NATIVE=1 node --test "$root/pg17-adapter-integration.test.mjs"
+          CAI_PG17_REQUIRE_NATIVE=1 node --test "$hb/pg17-provider-bridge.test.mjs"
