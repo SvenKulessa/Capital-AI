@@ -292,7 +292,7 @@
     {
       "pr": 916,
       "head": "f3ac4a30996a97b1cd6ae885140c0fb714154613",
-      "state": "PARTIAL_ISOLATED_SANDBOX_NO_ROUTE",
+      "state": "PARTIAL_ISOLATED_SANDBOX_AND_HISTORICAL_EVIDENCE_NO_ROUTE",
       "files": [
         {
           "path": ".dockerignore",
@@ -312,7 +312,9 @@
         {
           "path": "docs/growth/smartclip-homepage-content-draft-20261122.md",
           "sourceBlob": "b2a0070331819a613dfb994197aedc850b80b5d1",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "b2a0070331819a613dfb994197aedc850b80b5d1",
+          "authority": "NONE"
         },
         {
           "path": "docs/platform/smartclip-sandbox-sql-candidate-20261122.sql",
@@ -322,17 +324,23 @@
         {
           "path": "docs/trust/2026-11-22_TRUST_CHATGPT_SMARTCLIP_ACODE_STRIPE_PREFLIGHT_v1.md",
           "sourceBlob": "8ff11e55472ad6d66a7579487114fefa55f7856f",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "8ff11e55472ad6d66a7579487114fefa55f7856f",
+          "authority": "NONE"
         },
         {
           "path": "docs/trust/2026-11-22_TRUST_CHATGPT_SMARTCLIP_P0_SQL_READBACK_v1.md",
           "sourceBlob": "2961906f79c6ff3368e93c1cbd57faec15fe03e8",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "2961906f79c6ff3368e93c1cbd57faec15fe03e8",
+          "authority": "NONE"
         },
         {
           "path": "docs/trust/2026-11-24_TRUST_SMARTCLIP_OFFLINE_IMAGE_INTAKE_v1.md",
           "sourceBlob": "8e28be16be31a3ce342e0e2dd7c757439c5b1038",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "8e28be16be31a3ce342e0e2dd7c757439c5b1038",
+          "authority": "NONE"
         },
         {
           "path": "package.json",
