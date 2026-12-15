@@ -194,8 +194,6 @@ export async function discoverGrowthTools({fetchImpl=fetch,now=Date.now}={}) {
     publicPublishAllowed:false,paidProviderCalls:0,topics:rows.map(({topic,status})=>({topic,status})),candidates};
 }
 
-export {projectRadarEvidence} from '../packages/eif-product/cai-act-radar-evidence.mjs';
-
 // Freshness is observation coverage, not proof that all technologies are current.
 export function assessGrowthRadarFreshness(report, now=Date.now()) {
   const maxAgeMs=24*60*60*1000;
