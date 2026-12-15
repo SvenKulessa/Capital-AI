@@ -195,3 +195,15 @@ export async function discoverGrowthTools({fetchImpl=fetch,now=Date.now}={}) {
 }
 
 export {projectRadarEvidence} from '../packages/eif-product/cai-act-radar-evidence.mjs';
+
+// Freshness is observation coverage, not proof that all technologies are current.
+export function assessGrowthRadarFreshness(report, now=Date.now()) {
+  const maxAgeMs=24*60*60*1000;
+  const observed=Date.parse(report?.observedAt);
+  const ageMs=now-observed;
+  const topics=ENGINE_DISCOVERY_TOPICS.GIE;
+  const rows=Array.isArray(report?.topics)?report.topics:[];
+  const valid=report?.schema==='CAPITAL_AI_GROWTH_TOOL_RADAR@1'&&report.metadataOnly===true&&report.automaticInstall===false&&report.publicPublishAllowed===false&&Number.isFinite(ageMs)&&ageMs>=0;
+  const coverage=topics.map(topic=>({topic,observed:valid&&rows.filter(r=>r?.topic===topic).length===1&&rows.some(r=>r.topic===topic&&r.status==='METADATA_OBSERVED')}));
+  return {state:!valid?'NOT_PROVEN':ageMs>maxAgeMs?'STALE':coverage.every(r=>r.observed)?'METADATA_CURRENT':'PARTIAL',ageMs:valid?ageMs:null,maxAgeMs,coverage,releaseCurrency:'NOT_PROVEN',autoInstall:false,autoMerge:false};
+}
