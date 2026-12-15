@@ -36,6 +36,9 @@ on:
       - 'server/auth.test.mjs'
       - 'shared/hub-routes.mjs'
       - 'scripts/product-accessibility-browser.mjs'
+      - 'scripts/qa/analytics-hub-browser.mjs'
+      - 'src/features/account/AnalyticsHubPanel.tsx'
+      - 'src/features/account/analyticsHubModel.ts'
       - 'scripts/qa/vocabulary-session-browser.mjs'
       - 'src/features/account/PrivateDashboardPage.tsx'
       - 'src/features/account/privateNoteCardModel.ts'
@@ -145,6 +148,14 @@ jobs:
           CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
           test -n "$CHROME_BIN"
           CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/vocabulary-session-browser.mjs
+      - name: Analytics HUB owner session and freshness browser QA 320/390/1440
+        env:
+          CAPITAL_AI_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
+          test -n "$CHROME_BIN"
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/analytics-hub-browser.mjs
       - name: Universe Content Studio mobile and desktop visual QA
         run: |
           set -euo pipefail
@@ -202,6 +213,8 @@ jobs:
           name: financial-learning-browser-qa
           path: |
             artifacts/simulator-browser/*.png
+            artifacts/analytics-hub-browser/result.json
+            artifacts/analytics-hub-browser/*.png
             artifacts/vocabulary-browser/result.json
             artifacts/vocabulary-browser/*.png
             artifacts/chat-followup-browser/*.png

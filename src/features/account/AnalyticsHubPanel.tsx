@@ -21,24 +21,36 @@ export function AnalyticsHubPanel({ userId }: { userId: string }) {
   const [revision, setRevision] = useState(0);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const controller = new AbortController();
+    let disposed = false;
     let version = 0;
-    const load = async () => {
-      const current = ++version;
+    let request: AbortController | null = null;
+    const invalidate = () => {
+      version++;
+      request?.abort();
       setSnapshot(null);
+      setNow(Date.now());
+    };
+    const load = async () => {
+      invalidate();
+      if (disposed || document.visibilityState === 'hidden') return;
+      const controller = new AbortController();
+      request = controller;
+      const current = version;
       setStatus('Analytics werden geladen …');
-      const active = () => !controller.signal.aborted && current === version;
+      const active = () => !disposed && !controller.signal.aborted && current === version;
       try {
         const session = async () => {
           const response = await fetch('/api/auth/session', {credentials:'same-origin',cache:'no-store',signal:controller.signal});
           const body = response.ok ? await response.json() : null;
-          if (body?.authenticated !== true || body?.mfaRequired === true || body?.user?.id !== userId ||
+          if (!active() || body?.authenticated !== true || body?.mfaRequired !== false || body?.user?.id !== userId ||
               body?.account?.available !== true || body?.account?.iamRole !== 'owner') throw Error('ACCESS');
         };
         await session();
+        if (!active()) return;
         const response = await fetch('/api/profile/google-analytics-readback',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
         if (!response.ok) throw Error('READBACK');
         const result = projectAnalyticsHub(await response.json(), Date.now());
+        if (!active()) return;
         await session();
         if (!result) throw Error('EVIDENCE');
         if (active()) { setSnapshot(result); setNow(Date.now()); setStatus('Provider-Readback bestätigt'); }
@@ -46,17 +58,25 @@ export function AnalyticsHubPanel({ userId }: { userId: string }) {
         if (active()) { setSnapshot(null); setStatus('Keine autorisierte oder verifizierte Analytics-Evidence verfügbar.'); }
       }
     };
-    void load();
     const onFocus = () => { void load(); };
-    const onVisibility = () => { if (document.visibilityState === 'visible') void load(); };
+    const onBlur = () => { invalidate(); setStatus('Sitzung wird bei Rückkehr erneut geprüft.'); };
+    const onVisibility = () => { if (document.visibilityState === 'visible') void load(); else onBlur(); };
+    void load();
     window.addEventListener('focus', onFocus);
+    window.addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', onVisibility);
-    return () => { controller.abort(); window.removeEventListener('focus',onFocus); document.removeEventListener('visibilitychange',onVisibility); };
+    return () => { disposed = true; version++; request?.abort(); window.removeEventListener('focus',onFocus); window.removeEventListener('blur',onBlur); document.removeEventListener('visibilitychange',onVisibility); };
   },[userId,revision]);
+  // Local display clock only: no provider calls, background job or persistent scheduler.
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   return <section className="min-w-0 space-y-4 rounded-2xl border border-slate-700 bg-brand-canvas p-4" aria-labelledby="analytics-hub-title">
     <h2 id="analytics-hub-title" className="text-xl font-bold text-white">Analytics HUB</h2>
     <p className="text-sm text-slate-300">Privater GA4-Readback · Aktualitätsziel 4 Stunden. Abruf beim Öffnen, erneuten Fokus oder manuell; kein Hintergrund-Scheduler.</p>
-    <button type="button" className="min-h-11 rounded-lg border border-amber-400/50 px-3 text-amber-200" onClick={()=>setRevision(v=>v+1)}>Daten aktualisieren</button>
+    <button type="button" className="min-h-11 rounded-lg border border-amber-400/50 px-3 text-amber-200" onClick={()=>{setSnapshot(null);setRevision(v=>v+1);}}>Daten aktualisieren</button>
     <p role="status" className="text-sm text-slate-300">{status}</p>
     <p className="text-sm text-slate-300">Aktualität: {analyticsHubFreshness(snapshot,now)}</p>
     {snapshot && <><p className="text-sm text-slate-300">Beobachtet: <time dateTime={snapshot.observedAt}>{new Date(snapshot.observedAt).toLocaleString('de-DE')}</time></p>
