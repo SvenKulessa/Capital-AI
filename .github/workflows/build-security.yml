@@ -140,6 +140,12 @@ jobs:
             scripts/platform/acode-shared-delivery.test.mjs \
             scripts/platform/drive-artifact-router.test.mjs \
             scripts/platform/drive-artifact-delivery.test.mjs \
+            scripts/platform/elf-needed.test.mjs \
+            scripts/platform/ghcr-render-cutover-plan.test.mjs \
+            scripts/platform/runtime-font-provenance.test.mjs \
+            scripts/platform/runtime-license-coverage.test.mjs \
+            scripts/platform/runtime-native-linkage.test.mjs \
+            scripts/platform/runtime-unrar-files.test.mjs \
             scripts/skill-routing.test.mjs \
             scripts/docker-context.test.mjs \
             scripts/docker-build-cache-policy.test.mjs \
@@ -148,6 +154,7 @@ jobs:
             scripts/container-evidence-identity.test.mjs \
             scripts/os-source-inventory.test.mjs \
             scripts/verify-os-source-mirror.test.mjs \
+            scripts/fetch-os-distfiles.test.mjs \
             scripts/registry-manifest-evidence.test.mjs \
             scripts/github-analysis-policy.test.mjs \
             scripts/verify-main-ruleset-origin.test.mjs \
@@ -180,6 +187,8 @@ jobs:
             scripts/billing-catalog.test.mjs \
             server/cads-observability.test.mjs \
             server/cads-commerce.test.mjs \
+            server/smartclip-sandbox-commerce.test.mjs \
+            server/smartclip-image-local.test.mjs \
             scripts/font-distribution.test.mjs \
             server/ecb-reference-rates.test.mjs \
             server/user-provider-vault.test.mjs \
@@ -203,6 +212,11 @@ jobs:
           npm run validate:all
           git diff --exit-code -- generated/SKILL-INVENTORY.md generated/SKILL-READINESS.md generated/CAPITAL-AI-SKILL-EXPANSION-REPORT.md generated/ARCHITECTURE-GAP-ANALYSIS.md
           node scripts/license-evidence.mjs
+      - name: TerminalCopy PostgreSQL 17 concurrency and authorization (isolated)
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1301 && github.event.pull_request.head.repo.full_name == 'SvenKulessa/Capital-AI'
+        run: |
+          bash -n scripts/trust/smartclip-postgres-concurrency.sh
+          bash scripts/trust/smartclip-postgres-concurrency.sh
       - name: Gepinnte Sicherheitswerkzeuge bauen
         run: |
           docker build --file Dockerfile.security --tag capital-ai-security .
