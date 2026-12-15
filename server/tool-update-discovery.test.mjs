@@ -121,3 +121,5 @@ test('Growth tool radar finds new public candidates but cannot grant commercial 
   assert.doesNotMatch(JSON.stringify(report),/untrusted instructions|evil.test/);
   const failed=await discoverGrowthTools({fetchImpl:async()=>{throw Error('private')}});assert.equal(failed.candidates.length,0);assert.ok(failed.topics.every(x=>x.status==='NOT_PROVEN'));
 });
+
+test('engine discovery covers all four domains without granting activation',async()=>{const {discoverGrowthTools,ENGINE_DISCOVERY_TOPICS}=await import('./tool-update-discovery.mjs');const calls=[];const report=await discoverGrowthTools({now:()=>0,fetchImpl:async(url,options)=>{calls.push(url);assert.equal(options.redirect,'error');return new Response(JSON.stringify({items:[{full_name:'demo/tool',archived:false,fork:false,license:{spdx_id:'MIT'}}]}));}});assert.deepEqual(Object.keys(ENGINE_DISCOVERY_TOPICS),['GIE','VIE','SPE','CINEMATIC']);assert.deepEqual(new Set(report.candidates[0].engines),new Set(Object.keys(ENGINE_DISCOVERY_TOPICS)));assert.equal(report.automaticInstall,false);assert.equal(report.candidates[0].activationAllowed,false);assert.ok(calls.length<=16);});

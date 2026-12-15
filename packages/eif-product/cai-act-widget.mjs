@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BlueprintPreviewSurface } from '../../src/features/pricing/BlueprintPreviewSurface.tsx';
 import '../../src/features/pricing/cai-act-widget.css';
 
-import { planStoryboard, radarPreview } from './cai-act-cinematic.mjs';
+import { planStoryboard, radarPreview, audioPreview } from './cai-act-cinematic.mjs';
 const e=React.createElement;
 function Center(){
   const [tab,setTab]=React.useState('blueprint');
@@ -14,7 +14,7 @@ function Center(){
   return e(React.Fragment,null,
     e('header',{className:'cai-center'},e('h1',null,'ACTION INTELLIGENCE CENTER'),e('p',null,'Privater Entwurf · keine Ausführung')),
     e('nav',{'aria-label':'Produktbereiche',className:'cai-nav'},...['blueprint','cinematic','radar'].map((id,i)=>e('button',{key:id,type:'button','aria-pressed':tab===id,onClick:()=>setTab(id)},['Blueprint','Cinematic Studio','Technology Radar'][i]))),
-    tab==='blueprint'?e(BlueprintPreviewSurface,{}):tab==='cinematic'?e('section',{className:'cai-center','aria-label':'Cinematic Studio'},e('h2',null,'Cinematic Studio'),e('label',null,'Format ',e('select',{value:format,onChange:v=>setFormat(v.target.value)},...['9:16','16:9','1:1'].map(v=>e('option',{key:v,value:v},v)))),e('label',null,'Dauer ',e('select',{value:seconds,onChange:v=>setSeconds(Number(v.target.value))},...[15,30,60,120].map(v=>e('option',{key:v,value:v},v+' s')))),e('ol',{className:'cai-scenes'},...p.tracks[0].layers.map(l=>e('li',{key:l.id},l.title+' · '+l.range.durationFrames/24+' s'))),e('p',{role:'status'},'MediaProjectV2 · '+p.durationFrames+' Frames · Offline · Audio HOLD')):e('section',{className:'cai-center','aria-label':'Technology Radar'},e('h2',null,'Technology Radar'),...radarPreview().map(r=>e('article',{key:r.engine},e('h3',null,r.engine),e('p',null,r.topics.join(' · ')),e('p',null,'NOT_SCANNED · keine Installation oder Aktivierung')))));
+    tab==='blueprint'?e(BlueprintPreviewSurface,{}):tab==='cinematic'?e('section',{className:'cai-center','aria-label':'Cinematic Studio'},e('h2',null,'Cinematic Studio'),e('label',null,'Format ',e('select',{value:format,onChange:v=>setFormat(v.target.value)},...['9:16','16:9','1:1'].map(v=>e('option',{key:v,value:v},v)))),e('label',null,'Dauer ',e('select',{value:seconds,onChange:v=>setSeconds(Number(v.target.value))},...[15,30,60,120].map(v=>e('option',{key:v,value:v},v+' s')))),e('ol',{className:'cai-scenes'},...p.tracks[0].layers.map(l=>e('li',{key:l.id},l.title+' · '+l.range.durationFrames/24+' s'))),e('p',{role:'status'},'MediaProjectV2 · '+p.durationFrames+' Frames · Offline · Audio HOLD'),e('h3',null,'Audio-Kandidaten (nicht installiert)'),e('ul',null,...audioPreview().map(c=>e('li',{key:c.id},c.id+' · '+c.task+' · HOLD')))):e('section',{className:'cai-center','aria-label':'Technology Radar'},e('h2',null,'Technology Radar'),...radarPreview().map(r=>e('article',{key:r.engine},e('h3',null,r.engine),e('p',null,r.topics.join(' · ')),e('p',null,'NOT_SCANNED · keine Installation oder Aktivierung')))));
 }
 
 const root = document.getElementById('root');
