@@ -86,7 +86,7 @@ test('probe-only mode never enables the customer provider-query surface', () => 
   });
   assert.deepEqual(providerQuery.status(), {
     enabled: false,
-    probeEnabled: true,
+    probeEnabled: false,
     requestConnection: 'DISCONNECTED',
     executorConnection: 'DISCONNECTED',
     readiness: {
@@ -329,8 +329,12 @@ test('missing/ambiguous pause disables both customer and diagnostic broker paths
     env: { ...env, MARKET_BROKER_PAUSED: 'false', PRIVATE_PROVIDER_BRIDGE_ENABLED: 'true' },
     auth: {}, vault: {}, state: {},
   });
-  assert.equal(explicitlyAdmitted.status().enabled, true);
-  assert.equal(explicitlyAdmitted.status().probeEnabled, true);
+  assert.equal(explicitlyAdmitted.status().enabled, false);
+  assert.equal(explicitlyAdmitted.status().probeEnabled, false);
+  assert.equal(await explicitlyAdmitted.start(), false);
+  assert.equal((await explicitlyAdmitted.probe('retired-bridge')).status, 'DISABLED');
+  assert.equal(explicitlyAdmitted.status().requestConnection, 'DISCONNECTED');
+  assert.equal(explicitlyAdmitted.status().executorConnection, 'DISCONNECTED');
 });
 
 test('broker pause overrides both customer and diagnostic bridge enablement', async () => {

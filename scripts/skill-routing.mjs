@@ -138,9 +138,10 @@ function projectRepositoryRoute(domain, registry, app) {
       execution?.authority !== 'AGENTS.md' ||
       execution?.repository !== 'SvenKulessa/Capital-AI' ||
       execution?.runtimeAuthorizationRequired !== true ||
-      execution?.developmentConcurrency !== 'SINGLE_REPOSITORY_WRITER' ||
-      execution?.serializedWritesPerRepository !== true ||
-      execution?.maxConcurrentWriters !== 1 ||
+      execution?.developmentConcurrency !== 'DUAL_REPOSITORY_WRITER' ||
+      execution?.serializedWritesPerRepository !== false ||
+      execution?.maxConcurrentWriters !== 2 ||
+      execution?.maxConcurrentMerges !== 1 ||
       execution?.writerCoordinationRequired !== true ||
       execution?.oneWriterPerSharedTarget !== true) {
     throw new TypeError('invalid repository development route');
@@ -156,7 +157,7 @@ function projectRepositoryRoute(domain, registry, app) {
     developmentWorkstream: developmentWorkstreams[domain],
     mergeWorkstream: 'ANY_AUTHORIZED_OWNER_ACCOUNT_CHAT',
     developmentConcurrency: execution.developmentConcurrency,
-    sharedTargets: 'EXCLUSIVE_REPOSITORY_WRITER_AND_VERIFY_HEAD',
+    sharedTargets: 'EXCLUSIVE_CONFLICT_SCOPE_AND_VERIFY_HEAD',
     maxConcurrentWriters: execution.maxConcurrentWriters,
     scope: 'ADVISORY_ONLY',
     permissionExpansion: false,
