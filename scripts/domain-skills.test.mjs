@@ -151,9 +151,9 @@ test('machine-readable domain prompts are source-bound, scoped and discoverable'
   assert.deepEqual(app.domainPrompts, registry.promptContracts.domains);
   assert.equal(app.multiAgent.singlePermissionContext, true);
   assert.equal(app.multiAgent.serializedWrites, true);
-  assert.equal(app.projectExecution.serializedWritesPerRepository, true);
-  assert.equal(app.projectExecution.developmentConcurrency, 'SINGLE_REPOSITORY_WRITER');
-  assert.equal(app.projectExecution.maxConcurrentWriters, 1);
+  assert.equal(app.projectExecution.serializedWritesPerRepository, false);
+  assert.equal(app.projectExecution.developmentConcurrency, 'DUAL_REPOSITORY_WRITER');
+  assert.equal(app.projectExecution.maxConcurrentWriters, 2);
   assert.equal(app.projectExecution.writerCoordinationRequired, true);
   assert.equal(app.projectExecution.writerRuntimeEnforcement, 'NOT_PROVEN');
   assert.equal(app.projectExecution.oneWriterPerSharedTarget, true);
