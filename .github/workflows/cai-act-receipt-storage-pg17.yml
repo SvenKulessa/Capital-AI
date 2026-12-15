@@ -35,6 +35,7 @@ jobs:
           hb="$root/trusted-host-binding-e04"
           (cd "$hb" && sha256sum -c SHA256SUMS-E04 && cd e03-original && sha256sum -c SHA256SUMS)
           CAI_PG17_MODE=OFFLINE CAI_PG17_REQUIRE_NATIVE=0 node --test packages/benchmark-core/candidates/cai-act-receipt-storage-e02/trusted-host-binding-e04/e03-original/provider-authority-reader.test.mjs packages/benchmark-core/candidates/cai-act-receipt-storage-e02/trusted-host-binding-e04/e03-original/receipt-host-binding-contract.test.mjs packages/benchmark-core/candidates/cai-act-receipt-storage-e02/trusted-host-binding-e04/pg17-provider-bridge.test.mjs
+          node --test packages/benchmark-core/candidates/cai-act-receipt-storage-e02/trusted-receipt-host-composition.test.mjs
           image='postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f'
           docker pull "$image"
           cid=$(docker create --network none --read-only --user postgres \
