@@ -384,6 +384,11 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
     const pricingHtml = await pricingResponse.text();
     assert.match(pricingHtml, /<title>Tarife und Leistungen \| Capital-AI<\/title>/);
     assert.match(pricingHtml, /id="capital-ai-pricing-fallback"/);
+    assert.match(pricingHtml, /Die folgenden Preise dienen der Information über den archivierten Tarifkatalog/);
+    assert.match(pricingHtml, /Neue zahlungspflichtige Bestellungen dieser Abonnements sind derzeit nicht freigeschaltet/);
+    assert.match(pricingHtml, /Die bestehenden Vertragsbedingungen bleiben unverändert/);
+    assert.match(pricingHtml, /derzeit nicht neu bestellbar/);
+    assert.doesNotMatch(pricingHtml, /Der Checkout verlangt eine Anmeldung und verfügbare Zahlungsabwicklung/);
     assert.match(pricingHtml, /Starter: 7,00 € pro Monat oder 75,60 € pro Jahr/);
     assert.match(pricingHtml, /Pro: 29,00 € pro Monat oder 248,00 € pro Jahr/);
     assert.match(pricingHtml, /Enterprise: 109,00 € pro Monat oder 1\.280,00 € pro Jahr/);

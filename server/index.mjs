@@ -289,20 +289,20 @@ function injectPublicSeoSnapshot(html, pathname) {
 function injectPricingFallback(html, pathname) {
   if (pathname !== '/pricing' || !html.includes('<div id="root"></div>')) return html;
   // Prices mirror src/data/pricingCatalog.ts (PRICING_CATALOG) so the tariff
-  // information is readable without JavaScript; checkout stays interactive.
+  // information is readable without JavaScript; the archived subscriptions are not orderable.
   const fallback = '<main id="capital-ai-pricing-fallback" lang="de"><article>' +
     '<h1>Tarife und Leistungen</h1>' +
     '<p>CAPITAL-AI bietet einen öffentlichen Lernbereich sowie Tarifoptionen für Analysewerkzeuge. ' +
-    'Die folgenden Preise stehen im aktuellen Katalog; Verfügbarkeit und Leistungsumfang werden in der interaktiven Tarifansicht geprüft.</p>' +
+    'Die folgenden Preise dienen der Information über den archivierten Tarifkatalog.</p>' +
     '<ul>' +
     '<li>Starter: 7,00 € pro Monat oder 75,60 € pro Jahr</li>' +
     '<li>Pro: 29,00 € pro Monat oder 248,00 € pro Jahr</li>' +
     '<li>Enterprise: 109,00 € pro Monat oder 1.280,00 € pro Jahr</li>' +
     '</ul>' +
-    '<p>Ohne JavaScript kann hier kein Kauf abgeschlossen werden. ' +
-    'Der Checkout verlangt eine Anmeldung und verfügbare Zahlungsabwicklung; ' +
-    'Endpreis und Steuerbehandlung werden vor Zahlung im Checkout angezeigt; ' +
-    'ein Besuch dieser Seite ist noch keine Bestellung.</p>' +
+    '<p>Neue zahlungspflichtige Bestellungen dieser Abonnements sind derzeit nicht freigeschaltet. ' +
+    'Die bestehenden Vertragsbedingungen bleiben unverändert. ' +
+    'Verbindliche Angaben zu Verfügbarkeit, Leistungsumfang, Steuerbehandlung und Gesamtpreis erfolgen nach Freigabe des jeweiligen Angebots. ' +
+    'Ein Besuch dieser Seite ist keine Bestellung.</p>' +
     '<nav aria-label="Weiterführende Angebote"><a href="/learning">Learning Portal und Finanzwissen</a>' +
     ' · <a href="/login">Anmelden</a> · <a href="/agb">Nutzungsbedingungen</a></nav>' +
     '</article></main>';
@@ -310,7 +310,7 @@ function injectPricingFallback(html, pathname) {
     .replace('<div id="root"></div>', `<div id="root">${fallback}</div>`)
     .replace(/<title>[^<]*<\/title>/, '<title>Tarife und Leistungen | Capital-AI</title>')
     .replace(/(<meta name="description" content=")[^"]*("\s*\/?>)/,
-      '$1Tarifinformationen und Learning-Zugang: Verfügbarkeit, Preise und Checkout-Voraussetzungen prüfen.$2');
+      '$1Tarifinformationen zum archivierten Katalog und Learning-Zugang. Die Abonnements sind derzeit nicht neu bestellbar.$2');
 }
 
 function injectBlueprintPreview(html, pathname) {
