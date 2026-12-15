@@ -295,20 +295,6 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
     evidence: ['server/market.mjs', 'docs/security/LICENSE-RIGHTS.md'],
   },
   {
-    id: 'kraken-market-data', name: 'Kraken Market Data', domain: 'MARKET', kind: 'Market Data Provider',
-    installedAt: null, activeVersion: 'WebSocket v2 + REST', pipelineVersion: 'rights gate open', lifecycle: 'ACTIVE',
-    functionSummary: 'BTCUSD WebSocket/REST ingress and USD venue reference; data-rights approval remains open.',
-    webAppBinding: 'server/market.mjs', license: 'Provider terms / market-data rights', cadsScore: 72.0, scoreState: 'BLOCKED',
-    domainAssignments: ["ws.kraken.com + api.kraken.com server-side market ingress"],
-    dependencies: ['nats-jetstream', 'valkey'],
-    alternatives: [
-      { name: 'CCXT', role: 'fallback', license: 'MIT' },
-      { name: 'Cryptofeed', role: 'optimization', license: 'BSD-3-Clause' },
-      { name: 'Hummingbot', role: 'complement', license: 'Apache-2.0' },
-    ],
-    evidence: ['server/market.mjs', 'docs/security/LICENSE-RIGHTS.md'],
-  },
-  {
     id: 'twelve-data', name: 'Twelve Data', domain: 'MARKET', kind: 'Market Data Provider',
     installedAt: null, activeVersion: 'REST API', pipelineVersion: 'optional licensed fallback', lifecycle: 'APPROVED',
     functionSummary: 'Optional USD/stock/crypto fallback only when a server-side API key exists; no synthetic fallback.',
