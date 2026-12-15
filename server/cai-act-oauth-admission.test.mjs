@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign,createHash,scryptSync} from 'node:crypto';
 import {createOAuthAdmission,createOAuthAdmissionFromEnvironment} from './cai-act-oauth-admission.mjs';
-import {createEventsEndpoint,eventsSchema} from '../shared/cai-act-events.mjs';
+import {createEventsEndpoint,eventsSchema} from '../packages/benchmark-core/candidates/cai-act-events-historical.mjs';
 import {createServer} from 'node:http';
 const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
 const jwk={...publicKey.export({format:'jwk'}),kid:'fixture',alg:'ES256',use:'sig'};
@@ -651,4 +651,66 @@ test('runtime readback sanitizes invalid flags and source labels and remains aut
   assert.equal(denied.body.runtimeReadback,undefined);
   assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
   assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+});
+
+
+// Production entry point is intentionally distinct from the immutable historical pilot fixture.
+import {createEventsEndpoint as createRetiredProductionEndpoint} from '../shared/cai-act-events.mjs';
+const retiredFlags = {CAI_ACT_ENABLED:'true',CAI_ACT_OAUTH_BINDING_ENABLED:'true',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'true',CAI_ACT_OAUTH_TARGET_BINDINGS_JSON:'invalid-retired-manifest',CAI_ACT_SEAL_KEY_HEX:'9'.repeat(64)};
+async function retiredFixture(t,env,admitOAuth=make()) {
+  let effects=0;
+  const forbidden=()=>{effects++;throw Error('retired side effect');};
+  const endpoint=createRetiredProductionEndpoint(env,{admitOAuth,now:()=>time*1000,open:forbidden,send:forbidden});
+  const server=createServer(endpoint.handle);await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  t.after(()=>new Promise(r=>server.close(r)));
+  const url='http://127.0.0.1:'+server.address().port+'/api/cai-act/mcp';
+  const call=async(method,params={},modern=false,bearer=token())=>{
+    const version='2026-07-28';
+    const headers={'content-type':'application/json',authorization:bearer,...(modern?{'mcp-protocol-version':version,'mcp-method':method,...(params.name?{'mcp-name':params.name}:{})}:{})};
+    const p=modern?{...params,_meta:{'io.modelcontextprotocol/protocolVersion':version,'io.modelcontextprotocol/clientCapabilities':{}}}:params;
+    const r=await fetch(url,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method,params:p})});
+    const raw=await r.text();return {status:r.status,body:raw?JSON.parse(raw):null};
+  };
+  return {call,effects:()=>effects};
+}
+test('SO01 production legacy bearer cannot reactivate without OAuth',async t=>{
+  const f=await retiredFixture(t,{...retiredFlags});
+  assert.equal((await f.call('tools/list',{},false,'Bearer '+'1'.repeat(64))).status,404);assert.equal(f.effects(),0);
+});
+test('SO02 production old enrollment flags cannot advertise events or role binding in either protocol',async t=>{
+  const f=await retiredFixture(t,{...runtimeEnv,...retiredFlags,CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true'});
+  for(const modern of [false,true]){
+    const init=await f.call(modern?'server/discover':'initialize',{},modern);
+    assert.deepEqual(init.body.result.capabilities,{tools:{}});
+    assert.deepEqual((await f.call('tools/list',{},modern)).body.result.tools.map(x=>x.name),['cai_act_connection_status']);
+    const status=JSON.parse((await f.call('tools/call',{name:'cai_act_connection_status',arguments:{}},modern)).body.result.content[0].text);
+    assert.equal(status.authenticated,true);assert.equal(status.authorityGranted,false);assert.equal(status.transportAllowed,false);
+    assert.equal(status.runtimeReadback.effective.legacyEnrollmentFlagGate,false);assert.equal(status.runtimeReadback.effective.mcp2EnrollmentFlagGate,false);
+    assert.equal(status.runtimeReadback.effective.agentTenantAuthority,'RETIRED');
+  }assert.equal(f.effects(),0);
+});
+test('SO03 production dispatch, subscription and binding RPCs denied under retired flags',async t=>{
+  const f=await retiredFixture(t,{...runtimeEnv,...retiredFlags,CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true'});
+  for(const modern of [false,true]){
+    for(const method of ['events/list','events/subscribe','events/unsubscribe','tasks/claim'])assert.equal((await f.call(method,{},modern)).body.error.code,-32601);
+    for(const name of ['offer','claim','ack','status','cai_act_binding_identity'])assert.ok((await f.call('tools/call',{name,arguments:{}},modern)).body.error);
+  }assert.equal(f.effects(),0);
+});
+test('SO04 production connection diagnostic remains authenticated with stale enrollment flags',async t=>{
+  const f=await retiredFixture(t,{...runtimeEnv,...retiredFlags,CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED:'true',CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true'});
+  for(const modern of [false,true]){
+    const list=await f.call('tools/list',{},modern);assert.deepEqual(list.body.result.tools.map(x=>x.name),['cai_act_connection_status','cai_act_conversation_probe']);
+    assert.equal((await f.call('tools/list',{},modern,'Bearer invalid')).status,401);
+  }assert.equal(f.effects(),0);
+});
+test('SO05 real server route denies legacy activation and enrollment with signed OAuth',async t=>{
+  const {createApp}=await import('./index.mjs');const f=upstream();
+  const now=Math.floor(Date.now()/1000),bearer=token({iat:now-1,exp:now+60});
+  const server=createApp(undefined,{env:{...runtimeEnv,...retiredFlags},fetchImpl:f.fetchImpl});
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+  const url='http://127.0.0.1:'+server.address().port+'/api/cai-act/mcp';
+  for(const [method,params] of [['tools/list',{}],['events/subscribe',{}],['tools/call',{name:'cai_act_binding_identity',arguments:{}}]]){
+    const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',authorization:bearer},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+    const b=await r.json();if(method==='tools/list')assert.deepEqual(b.result.tools.map(x=>x.name),['cai_act_connection_status']);else assert.equal(b.error.code,-32601);
+  }
 });
