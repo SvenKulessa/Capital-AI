@@ -179,3 +179,11 @@ test('worker byte budget rejects a multibyte oversized stream before buffering t
   assert.deepEqual(await readWorkerJson(new Response('{"ok":true}'), 64), {ok:true});
   await assert.rejects(readWorkerJson(new Response('invalid'), 64), SyntaxError);
 });
+
+test('historical raw snapshot stays archived and cannot pass editorial authority',()=>{
+ const raw=JSON.parse(readFileSync('docs/product/milestone-news-archive-1275.json','utf8'));
+ assert.equal(raw.sourceSha,source.sourceSha);assert.equal(raw.lastBatchPr,source.lastBatchPr);assert.deepEqual(raw.sourcePrs,source.sourcePrs);
+ assert.throws(()=>assertBatch(raw,last,sha),/SOCIAL_BATCH_SOURCE_OR_AUTHORITY_INVALID/);
+ assert.equal(assertBatch(source,last,sha),source);
+ for(const mutate of [x=>x.contentEnginePlan.campaign.sourceSha='0'.repeat(40),x=>x.contentEnginePlan.cadsQuality.publicationApproval=true,x=>x.contentEnginePlan.publication.adapter='OTHER']){const x=structuredClone(source);mutate(x);assert.throws(()=>assertBatch(x,last,sha),/SOCIAL_BATCH_SOURCE_OR_AUTHORITY_INVALID/);}
+});

@@ -9,7 +9,7 @@
   },
   "closureAllowed": false,
   "mergeRequired": true,
-  "nativeAcceptance": "PENDING_NEW_HEAD",
+  "nativeAcceptance": "PENDING_E01_R01",
   "roadmap": {
     "retainedBlob": "cdff69d83d4029e06339d3b33dedd65c9804d175",
     "lastReconciledPr": 1287,
@@ -17,9 +17,12 @@
   },
   "news": {
     "activeSource": 1276,
-    "activeBlob": "5d94940e17c33ffbec3f64fd87b51a1a6d01f26c",
+    "activeBlob": "910ef85329c547b9c7a63f3dce9ae2b890edbdcc",
     "historicalArchive": "docs/product/milestone-news-archive-1242.json",
-    "historicalBlob": "fc1353b868473854c5bc9ed11d5b21cf4caf246d"
+    "historicalBlob": "fc1353b868473854c5bc9ed11d5b21cf4caf246d",
+    "original1275Archive": "docs/product/milestone-news-archive-1275.json",
+    "original1275Blob": "5d94940e17c33ffbec3f64fd87b51a1a6d01f26c",
+    "projection": "CANONICAL_EDITORIAL_SOURCE_IDENTITY_PRESERVED"
   },
   "sources": [
     {
@@ -29,7 +32,7 @@
           "path": ".dockerignore",
           "sourceBlob": "14c2ee78d3ca7ccd481d7e44cadc058c573b42d1",
           "previousTargetBlob": "62aa4b6450fe7088d0972d83bf9161c40c28b92f",
-          "targetBlob": "efe6476095ec49ddd6a46b3d8ce822e4da345773",
+          "targetBlob": "cbcfd2d4295d136c18e68ea50843f4875ec92e59",
           "disposition": "THREE_WAY_ADAPTED"
         },
         {
@@ -57,8 +60,8 @@
           "path": "scripts/growth/pr-merge-social-batch.test.mjs",
           "sourceBlob": "77641bcb299541b886ec345d52e8abe459ab2f48",
           "previousTargetBlob": "1785c56add53290888e0c064df745d20d06ff791",
-          "targetBlob": "77641bcb299541b886ec345d52e8abe459ab2f48",
-          "disposition": "EXACT"
+          "targetBlob": "19da7299b180b8b65958e7b3fc3cd1c776777ec6",
+          "disposition": "REGRESSION_EXTENDED"
         },
         {
           "path": "scripts/merge-milestone.mjs",
@@ -71,8 +74,8 @@
           "path": "scripts/merge-milestone.test.mjs",
           "sourceBlob": "27d8096d10c55511355c083d8189ba0369ebe4c6",
           "previousTargetBlob": "a18cd387bc80c542e716250c27109823e8dc0a28",
-          "targetBlob": "27d8096d10c55511355c083d8189ba0369ebe4c6",
-          "disposition": "EXACT"
+          "targetBlob": "b46acb854ed35dcb9ef64ffa12b4c6b202aa26f7",
+          "disposition": "REGRESSION_EXTENDED"
         },
         {
           "path": "scripts/seo-production-readback.mjs",
@@ -148,8 +151,8 @@
           "path": "src/data/controlCenterNews.json",
           "sourceBlob": "fc1353b868473854c5bc9ed11d5b21cf4caf246d",
           "previousTargetBlob": "39fba2d17fb1dc55cdfefad0254ec8b3b1764c6e",
-          "targetBlob": "5d94940e17c33ffbec3f64fd87b51a1a6d01f26c",
-          "disposition": "ARCHIVED_EXACT_NEWER_ACTIVE"
+          "targetBlob": "910ef85329c547b9c7a63f3dce9ae2b890edbdcc",
+          "disposition": "ARCHIVED_EXACT_CANONICAL_ACTIVE"
         },
         {
           "path": "src/data/socialLinks.ts",
@@ -256,8 +259,8 @@
           "path": "src/data/controlCenterNews.json",
           "sourceBlob": "5d94940e17c33ffbec3f64fd87b51a1a6d01f26c",
           "previousTargetBlob": "39fba2d17fb1dc55cdfefad0254ec8b3b1764c6e",
-          "targetBlob": "5d94940e17c33ffbec3f64fd87b51a1a6d01f26c",
-          "disposition": "EXACT"
+          "targetBlob": "910ef85329c547b9c7a63f3dce9ae2b890edbdcc",
+          "disposition": "ARCHIVED_EXACT_CANONICAL_ACTIVE"
         },
         {
           "path": "src/data/roadmapMergeReconciliation.json",
