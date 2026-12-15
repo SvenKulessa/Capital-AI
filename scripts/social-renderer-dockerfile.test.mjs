@@ -80,3 +80,13 @@ test('runtime remains a non-root short-lived renderer without an invented probe'
   assert.match(runtime, /CMD \[/);
   assert.doesNotMatch(runtime, /^HEALTHCHECK/m);
 });
+
+test('renderer runtime enforces the BusyBox security floor for CVE-2026-140044', () => {
+  const runtime = dockerfile.split(/\nFROM \S+ AS runtime\b/)[1];
+  assert.ok(runtime);
+  const install = runtime.split('\n\n').find(block => block.includes('RUN apk add --no-cache'));
+  assert.ok(install, 'runtime package install must exist');
+  for (const name of ['busybox', 'busybox-binsh', 'ssl_client']) {
+    assert.ok(install.split(/\s+/).includes("'" + name + ">=1.37.0-r21'"), name + ' security floor missing');
+  }
+});

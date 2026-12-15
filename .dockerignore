@@ -68,6 +68,11 @@
 !server/select-due-vocabulary.test.mjs
 !server/blueprint-commerce.mjs
 !server/blueprint-commerce.test.mjs
+!server/smartclip-sandbox-commerce.mjs
+!server/smartclip-sandbox-commerce.test.mjs
+!server/smartclip-client-pairing.mjs
+!server/smartclip-image-local.mjs
+!server/smartclip-image-local.test.mjs
 !server/blueprint-private-cloud.mjs
 !server/blueprint-private-cloud.test.mjs
 !server/private-knowledge-vault.mjs
@@ -217,6 +222,7 @@
 !scripts/growth/product-market-research.test.mjs
 !docs/product/
 !docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
+!docs/product/vie-audio-registry.json
 !scripts/growth/growth-intelligence-image-drafts.mjs
 !scripts/growth/visual-export.mjs
 !scripts/growth/visual-export.test.mjs
@@ -383,6 +389,8 @@
 !public/fonts/**
 !public/branding/
 !public/branding/capital-ai-logo.jpg
+!public/branding/products/
+!public/branding/products/terminalcopy.webp
 !public/branding/asset-pack/
 !public/branding/asset-pack/**
 !public/branding/badges/
