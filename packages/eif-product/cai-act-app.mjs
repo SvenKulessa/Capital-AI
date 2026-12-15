@@ -4,8 +4,6 @@ import { readFile } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHandler } from './mcp.mjs';
-import { verifyRadarEvidence, projectRadarEvidence } from './cai-act-radar-evidence.mjs';
-import { execFileSync } from 'node:child_process';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SOURCE = 'src/features/pricing/BlueprintPreviewSurface.tsx';
@@ -60,14 +58,14 @@ export function allowedModule(id) {
   const normalized = id.replace(/^\0/, '').split('?')[0];
   if (['commonjsHelpers.js','vite/preload-helper.js','vite/modulepreload-polyfill'].includes(normalized)) return true;
   const path = relative(ROOT, normalized).split(sep).join('/');
-  return [SOURCE, ENTRY, CSS, 'packages/eif-product/cai-act-cinematic.mjs', 'src/platform/SocialMediaEngine/Contracts/MediaProjectValidation.ts', 'src/platform/SocialMediaEngine/Contracts/MediaProject.ts', 'src/platform/SocialMediaEngine/Adapters/CinematicMediaPipeline.ts', 'docs/product/vie-audio-registry.json'].includes(path) ||
+  return [SOURCE, ENTRY, CSS].includes(path) ||
     /^node_modules\/(?:react|react-dom|scheduler)\//.test(path);
 }
 
 // Reuse the locked Vite/React/Tailwind toolchain. Never run the website config,
 // serve public assets, load .env files, or write a bundle into public/dist.
 export async function buildCaiActArtifact(expectedSourceBlob, radarInput) {
-  const radar=radarInput===undefined?null:verifyRadarEvidence(radarInput.evidence,radarInput.sourceSha,radarInput.sha256);
+  if(radarInput!==undefined)throw Error('ACTION_RADAR_MOVED_TO_GROWTH');
   const sourceSha256 = await verifySource(expectedSourceBlob);
   const [{build}, {default:react}, {default:tailwind}] = await Promise.all([
     import('vite'), import('@vitejs/plugin-react'), import('@tailwindcss/vite'),
@@ -77,7 +75,7 @@ export async function buildCaiActArtifact(expectedSourceBlob, radarInput) {
     mode:'production', logLevel:'silent', plugins:[react(),tailwind()],
     // Vite library mode deliberately preserves process.env references by default.
     // The isolated browser has no Node process global. Bind only this constant.
-    define:{'process.env.NODE_ENV':JSON.stringify('production'),__CAI_RADAR_EVIDENCE__:JSON.stringify(radar)},
+    define:{'process.env.NODE_ENV':JSON.stringify('production')},
     build:{write:false, sourcemap:false, target:'es2022', cssCodeSplit:false,
       lib:{entry:resolve(ROOT, ENTRY),formats:['es'],fileName:'cai-act-widget'},
       rolldownOptions:{output:{codeSplitting:false}}},
@@ -150,21 +148,8 @@ export function createCaiActHandler(artifact) {
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   try {
     const argument=process.argv[2] ?? '';
-    if (![3,4].includes(process.argv.length) || !argument.startsWith('--source-blob=')) throw Error('SOURCE_PIN_REQUIRED');
-    let radarInput;
-    if(process.argv.length===4){
-      const flag=process.argv[3];
-      if(!/^--radar-source-sha=[a-f0-9]{40}$/.test(flag))throw Error('RADAR_SOURCE_PIN_REQUIRED');
-      const sourceSha=flag.slice('--radar-source-sha='.length);
-      const git=(args)=>execFileSync('git',args,{cwd:ROOT,encoding:'utf8',timeout:5000,maxBuffer:65536}).trim();
-      const check=()=>{if(git(['rev-parse','HEAD'])!==sourceSha||git(['status','--porcelain','--untracked-files=normal']))throw Error('RADAR_CHECKOUT_MISMATCH');};
-      check();
-      const {discoverGrowthTools}=await import('../../server/tool-update-discovery.mjs');
-      const evidence=projectRadarEvidence(await discoverGrowthTools(),sourceSha);
-      check();
-      radarInput={evidence,sourceSha,sha256:evidence.sha256};
-    }
-    const artifact=await buildCaiActArtifact(argument.slice('--source-blob='.length),radarInput);
+    if(process.argv.length!==3||!argument.startsWith('--source-blob='))throw Error('SOURCE_PIN_REQUIRED');
+    const artifact=await buildCaiActArtifact(argument.slice('--source-blob='.length));
     const {runStdio}=await import('./stdio.mjs');
     await runStdio(createCaiActHandler(artifact));
   } catch {
