@@ -72,6 +72,12 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
+      - name: CAI-ACT reproducible private candidate packaging and MCP build
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1216 && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          python3 scripts/qa/cai-act-package-repro.py
+          node --import tsx --test packages/eif-product/cai-act-build.test.mjs
       - name: Universe Media CADS and asset identity regression
         run: |
           node --import tsx --test \
