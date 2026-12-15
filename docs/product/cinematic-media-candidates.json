@@ -30,27 +30,32 @@
       "license": "MIT",
       "version": null,
       "sourceSha256": null,
-      "ownerRuntimeHold": true,
       "admitted": false,
-      "installed": false
+      "installed": false,
+      "historicalOwnerRuntimeHold": true,
+      "admissionState": "NOT_SELECTED_NOT_ADMITTED"
     },
     {
       "id": "qwen3-tts",
       "license": "Apache-2.0",
       "version": null,
       "sourceSha256": null,
-      "ownerRuntimeHold": true,
       "admitted": false,
-      "installed": false
+      "installed": false,
+      "historicalOwnerRuntimeHold": true,
+      "admissionState": "NOT_SELECTED_NOT_ADMITTED"
     },
     {
       "id": "chatterbox",
       "license": "MIT",
       "version": null,
       "sourceSha256": null,
-      "ownerRuntimeHold": true,
       "admitted": false,
-      "installed": false
+      "installed": false,
+      "historicalOwnerRuntimeHold": true,
+      "admissionState": "NOT_SELECTED_NOT_ADMITTED"
     }
-  ]
+  ],
+  "audioCandidateRegistry": "vie-audio-registry.json",
+  "ownerDecision": "AUDIO_HOLD_REVOCATION"
 }
