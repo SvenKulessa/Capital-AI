@@ -100,10 +100,11 @@ test('network REST and websocket connectors refuse unlicensed providers before A
   const store={status(){networkCalls++;throw Error('forbidden broker read');}};
   for(const provider of ['kraken','binance']){
     const symbol=provider==='kraken'?'BTCUSD':'BTCUSDT';
+    const reason=provider==='kraken'?'KRAKEN_PERMANENTLY_DISABLED':'REALTIME_MARKET_DATA_RIGHTS_NOT_ADMITTED';
     assert.deepEqual(await fetchAdmittedSpotRest({provider,symbol,env:enabled,store,fetchImpl}),
-      {status:'BLOCKED',reason:'REALTIME_MARKET_DATA_RIGHTS_NOT_ADMITTED'});
+      {status:'BLOCKED',reason});
     assert.deepEqual(startAdmittedSpotWebSocket({provider,symbol,env:enabled,store,SocketClass:FakeSocket}),
-      {status:'BLOCKED',reason:'REALTIME_MARKET_DATA_RIGHTS_NOT_ADMITTED'});
+      {status:'BLOCKED',reason});
   }
   assert.equal(networkCalls,0);
 });
