@@ -1,6 +1,6 @@
 import { createYouTubeDescription as youtubeDescription } from '../../platform/SocialMediaEngine/Editing/MediaStudioTemplates';
 import React from 'react';
-import { BRAND_COLORS } from '../../../shared/hub-branding.mjs';
+import { BRAND_COLORS, brandKitDescriptor, brandIdentityGeometry } from '../../../shared/hub-branding.mjs';
 import { BrandGlobeStudio } from './BrandGlobeStudio';
 import { OWNER_OPERATIONS_VISUAL_KIT } from '../../platform/SocialMediaEngine/Editing/OwnerOperationsVisualKit';
 import { InstagramLearningPilot } from './InstagramLearningPilot';
@@ -34,6 +34,8 @@ import {
   FIRST_X_PILOT_TEXT,
 } from '../../data/growthMarketingPilot.ts';
 
+const identityNodes = brandIdentityGeometry();
+const brandPreviewTargets = ['web','game','chatgpt','product','profile'].map(brandKitDescriptor);
 const campaign = CAPITAL_AI_SCORE_BUILDER_CAMPAIGN_20261007;
 const plan = planContentCampaign(campaign.brief);
 
@@ -48,6 +50,21 @@ export const ContentStudioPanel: React.FC = () => {
   return (
     <div className="space-y-5">
       <BrandGlobeStudio />
+      <section aria-labelledby="brand-os-preview" className="rounded-2xl border border-slate-700 bg-slate-950 p-4 sm:p-6">
+        <h2 id="brand-os-preview" className="text-lg font-bold text-white">Universe 7 · Branding-Kits</h2>
+        <p className="mt-2 text-sm text-slate-300">Gemeinsame Designbasis. Vorschau, keine Produkt- oder Anbieterfreigabe.</p>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {brandPreviewTargets.map(kit => <article key={kit.target} data-brand-kit={kit.kit} className="min-w-0 rounded-xl border border-slate-700 p-3">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 100 100" className="mx-auto h-24 w-24">
+              <circle cx="50" cy="50" r="32" stroke="#F8FAFC" strokeOpacity=".7" fill="none" />
+              {identityNodes.map(p=><circle key={p.family} cx={p.x} cy={p.y} r="3.5" fill={p.color}/>)}
+            </svg>
+            <h3 className="break-words text-sm font-semibold text-white">{kit.kit}</h3>
+            <p className="text-xs text-slate-300">{kit.target} · DRAFT_ONLY</p>
+            <div className="mt-2 grid grid-cols-7 gap-1" aria-hidden="true">{identityNodes.map(p=><span key={p.family} className="h-1 rounded" style={{backgroundColor:p.color}}/>)}</div>
+          </article>)}
+        </div>
+      </section>
       <section aria-labelledby="capital-universe-profile" className="relative isolate overflow-hidden rounded-2xl border border-violet-400/30 bg-[#050914] p-4 sm:p-6">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-60" style={{
           backgroundImage: 'radial-gradient(ellipse at 86% 13%, rgba(183,148,244,.22), transparent 36%), radial-gradient(ellipse at 8% 92%, rgba(103,232,249,.14), transparent 46%)',

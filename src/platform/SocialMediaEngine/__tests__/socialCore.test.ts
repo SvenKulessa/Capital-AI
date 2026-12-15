@@ -173,6 +173,13 @@ test('silent Capital-AI tour has twenty seconds and no revoked Kraken promotion'
  assert.match(description,/Keine persönliche Anlageberatung/);
 });
 
+test('Media Studio draft recipes reference the universal brand contract without release authority',()=>{
+ for(const p of [createCapitalAiMediaStudioProject(),createCapitalAiLandingBlueprintVideoProject()]){
+  assert.equal(p.metadata?.universeBrandContract,'CAPITAL_AI_UNIVERSE_BRAND_OS@1');
+  assert.equal(p.renderRecipe.publishReady,false);
+ }
+});
+
 import { planCinematicMedia, executeCinematicMedia, CINEMATIC_ADAPTERS } from '../Adapters/CinematicMediaPipeline';
 
 test('cinematic adapters are metadata-only and deny all execution', () => {

@@ -1,0 +1,117 @@
+{
+  "schema": "PRODUCT_CROSS_PR_CONSOLIDATION@1",
+  "targetPr": 1301,
+  "baseHead": "a23ed23bdb1c5c709d4a67e7590948e3b1bbf86b",
+  "sourcePrs": [
+    {
+      "pr": 1032,
+      "head": "9df53352c20ce42b9a0eb7ff5225d77b095b0732",
+      "files": [
+        {
+          "path": "docs/branding/UNIVERSE-BRAND-OS-20261128.md",
+          "sourceBlob": "4102b03ad813aa65cb5514cb8ea9607011cc99f5",
+          "previousTargetBlob": null,
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "packages/eif-product/directives.mjs",
+          "sourceBlob": "31117c8f4973a59b538065d6adb12522e286cd8a",
+          "previousTargetBlob": "9b0d4ded798cd73d80fd70c9fdf2c3ce233775a2",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "packages/eif-product/index.test.mjs",
+          "sourceBlob": "799dd3897049333398bf36eb5c62844d2fae557b",
+          "previousTargetBlob": "070824a3524e8b383fbc3b5ac4d585ade32a16c8",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/domain-skills.test.mjs",
+          "sourceBlob": "24ae005f74d9cb04cd14ffbbabbf3a90a964aa18",
+          "previousTargetBlob": "b1c045fb900849e1a773403d567fd99b3861f800",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/growth/growth-intelligence-drafts.mjs",
+          "sourceBlob": "79c159e3ed050ecc931c7ed104098118b81cb267",
+          "previousTargetBlob": "8a75c4d15ea27123ec4ec0c317aca334899788c2",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/growth/growth-intelligence-drafts.test.mjs",
+          "sourceBlob": "8ff07ebc3d47b147efe15139738dfcea8723fe44",
+          "previousTargetBlob": "e0862b1539a9a9ed712443cd92b661698deacd29",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/export-branding-drive-pack.mjs",
+          "sourceBlob": "8dfb1566f4c5b8a45d6441361cf824633f26f55f",
+          "previousTargetBlob": "0a22ef22d8920c51d9a88d8fdade509bb20449c5",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/product-accessibility-browser.mjs",
+          "sourceBlob": "e75fbfcbfb24a2d64754eb02f9ec0f1bb23f2b3d",
+          "previousTargetBlob": "1edd1cbebed318c12d4077161febdf830ab6d292",
+          "state": "DEFERRED_CONTEXT_DRIFT"
+        },
+        {
+          "path": "scripts/qa/universe-content-studio-browser.mjs",
+          "sourceBlob": "a6d69988819395d022065f7f8e6ffaad6cf7b9ac",
+          "previousTargetBlob": "bc93abeb1d6dfe4d7c563f21c4bf4ed33d7566ad",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "shared/hub-branding.mjs",
+          "sourceBlob": "1d689270ddb2dc0d7c893b488511e2c11ea525d2",
+          "previousTargetBlob": "7561e6f024a538d175a6e2fd3b4f2eb0d7666cc7",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "src/features/account/SkillRoutingPanel.tsx",
+          "sourceBlob": "7e74b676f00a3dd8b439113493f174b382064f92",
+          "previousTargetBlob": "b65d6b3488873e3ac500791ed87a50e344b098a1",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "src/features/pricing/BlueprintOfferPage.tsx",
+          "sourceBlob": "e6de467f7532e0ab90d2f944d2301cd8f0b82b56",
+          "previousTargetBlob": "26dae87dd67b933ac71993968ebe4bdac8654be1",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "src/features/studio/ContentStudioPanel.tsx",
+          "sourceBlob": "90fc624b745b3e41f2f5d9269412a979dd600a07",
+          "previousTargetBlob": "ec191982688f000191c3d8130e232e3dca267c1b",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "src/platform/SocialMediaEngine/Editing/MediaStudioTemplates.ts",
+          "sourceBlob": "af12ca3bb1a9c2def6058e42721cffc546424dd4",
+          "previousTargetBlob": "805c7b79af1c183f694fe63ee1a17dc1a325937a",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "src/platform/SocialMediaEngine/__tests__/socialCore.test.ts",
+          "sourceBlob": "f05d3ae3083f50d16249ed482aac13f68d75e328",
+          "previousTargetBlob": "3603386f7e1d8458bcbd7a225aaee738aa5937e9",
+          "state": "INTEGRATED_CANDIDATE"
+        }
+      ]
+    },
+    {
+      "pr": 913,
+      "head": "57b4297929a1eaac631d47f8cd416ce75c43ba71",
+      "state": "HOLD_PENDING_OFFLINE_RECONCILIATION"
+    },
+    {
+      "pr": 916,
+      "head": "f3ac4a30996a97b1cd6ae885140c0fb714154613",
+      "state": "HOLD_PENDING_SANDBOX_RECONCILIATION"
+    }
+  ],
+  "publicationAllowed": false,
+  "providerActivation": false,
+  "mergeAdmission": false,
+  "sourceClosureAllowed": false
+}
