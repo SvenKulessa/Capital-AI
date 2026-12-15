@@ -244,7 +244,7 @@ Vor **jedem** Merge genügt zuerst eine **kompakte Übersicht** der offenen PRs 
 - Unmittelbar vor dem Merge aktuellen Main, Head, Mergefähigkeit und geänderte relevante PR-Abhängigkeiten prüfen; unabhängige PRs benötigen keinen weiteren Abgleich. Begründung einmalig im vorhandenen PR dokumentieren, ohne zweite Pflichtdatei.
 - Die bestehende lineare Post-Merge-Korrelation bleibt als begrenzter read-only/Evidence-Mechanismus bestehen. Sie ersetzt weder diese vorgezogene Reihenfolgeprüfung noch die fachliche Branch-Synchronisierung.
 
-**Aktuelle Produktprioritäten:** (1) Rechtegebundene Blueprints für die Anbindung der 50 Analysekomponenten und sichere Kundenauslieferung; (2) Learning Portal einschließlich Benutzerisolation; (3) YouTube/X-Marketing und die vorhandene Social Media Content Engine einschließlich Status und Migration der Social Media Engine aus Finance; (4) Agent-Skill-Routing und SEO-Management. Überschneidungen sind nach technischen Abhängigkeiten zu ordnen, nicht allein nach PR-Nummer. **NATS und Rust Provider Bridge bleiben deaktiviert**, solange die notwendigen Lizenzen für echte Marktdaten fehlen. Kein Aktivieren, Deployen oder Vermarkten dieser Dienste aufgrund der Merge-Reihenfolge. Vorhandene Infrastruktur-Evidence darf read-only geprüft werden.
+**Aktuelle Produktprioritäten:** (1) Rechtegebundene Blueprints für die Anbindung der 50 Analysekomponenten und sichere Kundenauslieferung; (2) Learning Portal einschließlich Benutzerisolation; (3) YouTube/X-Marketing und die vorhandene Social Media Content Engine einschließlich Status und Migration der Social Media Engine aus Finance; (4) Agent-Skill-Routing und SEO-Management. Überschneidungen sind nach technischen Abhängigkeiten zu ordnen, nicht allein nach PR-Nummer. **NATS, JetStream, Kraken Spot/Futures und der NATS-basierte Rust Provider Bridge sind dauerhaft stillgelegt.** Historische Flags, Lizenzen und Credentials begründen keine Reaktivierungsautorität. Unabhängige HTTP-Rust-Komponenten und bestehende Rechte anderer Provider bleiben davon unberührt. Kein Aktivieren, Deployen oder Vermarkten dieser Dienste aufgrund der Merge-Reihenfolge. Vorhandene Infrastruktur-Evidence darf read-only geprüft werden.
 
 ## Delegierte Agenten-Merge-Regel
 
@@ -395,8 +395,7 @@ Diese konkrete Trust Boundary erzeugt **keine** zusätzlichen GitHub Required Ch
 - Render-Webservice: `branch: main`.
 - Zielzustand: Deployment nach erfolgreichen Checks (`autoDeployTrigger: checksPass`).
 - Runtime-Health und Source-Identität müssen nach dem Deploy prüfbar bleiben.
-- Ein Repository-HEAD allein löst keinen NATS-Redeploy aus.
-- NATS wird nur bei NATS-spezifischen Änderungen oder einer ausdrücklich erforderlichen Runtime-/Security-Maßnahme neu deployed.
+- NATS und JetStream dürfen nicht erneut produktiv bereitgestellt oder verbunden werden; Kraken darf nicht erneut produktiv aktiviert werden. Historische Evidence und autorisierte Credential-Löschung bleiben erhalten.
 
 ## Lineare Post-Merge-Korrelation
 
