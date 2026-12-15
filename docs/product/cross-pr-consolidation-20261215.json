@@ -274,7 +274,7 @@
     {
       "pr": 916,
       "head": "f3ac4a30996a97b1cd6ae885140c0fb714154613",
-      "state": "INVENTORIED_NOT_INTEGRATED",
+      "state": "PARTIAL_ISOLATED_SANDBOX_NO_ROUTE",
       "files": [
         {
           "path": ".dockerignore",
@@ -284,7 +284,7 @@
         {
           "path": ".github/workflows/build-security.yml",
           "sourceBlob": "4943888882d1af1c1094ae87280602a965efa6b4",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "PARTIAL_TEST_WIRING_ONLY"
         },
         {
           "path": "Dockerfile",
@@ -334,27 +334,27 @@
         {
           "path": "server/smartclip-client-pairing.mjs",
           "sourceBlob": "837719b17dca7128e965c56793e766fa6acee767",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_CANDIDATE"
         },
         {
           "path": "server/smartclip-image-local.mjs",
           "sourceBlob": "8d9118c9fbaf92eaa3bf0124b3dd15895cca1dc5",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_CANDIDATE"
         },
         {
           "path": "server/smartclip-image-local.test.mjs",
           "sourceBlob": "8226f2390c61f328d71e384de424ab00de4b0ec9",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_CANDIDATE"
         },
         {
           "path": "server/smartclip-sandbox-commerce.mjs",
           "sourceBlob": "5c7a3ac03086ed9e689c23745c7b0fdcf04bc212",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_CANDIDATE"
         },
         {
           "path": "server/smartclip-sandbox-commerce.test.mjs",
           "sourceBlob": "034b5cf789e10b642b82b35b35d5dfd1a64c1141",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_CANDIDATE"
         }
       ]
     }
@@ -369,11 +369,12 @@
     "sourcePr": 916,
     "branding": {
       "status": "OWNER_SUPPLIED_ASSET_PENDING_BINARY_COMMIT",
-      "plannedPath": "public/branding/products/terminalcopy.png",
+      "plannedPath": "public/branding/products/terminalcopy.webp",
       "sha256": "1976c1c81d66497b90b17c603f31a9286f71b509a8ee8b5b7a307e5c017c28d9",
       "bytes": 100016,
       "width": 1536,
-      "height": 1536
+      "height": 1536,
+      "mime": "image/webp"
     },
     "preserveTechnicalIds": true,
     "publicationAllowed": false

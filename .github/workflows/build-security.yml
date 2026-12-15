@@ -186,6 +186,8 @@ jobs:
             scripts/billing-catalog.test.mjs \
             server/cads-observability.test.mjs \
             server/cads-commerce.test.mjs \
+            server/smartclip-sandbox-commerce.test.mjs \
+            server/smartclip-image-local.test.mjs \
             scripts/font-distribution.test.mjs \
             server/ecb-reference-rates.test.mjs \
             server/user-provider-vault.test.mjs \

@@ -95,3 +95,5 @@ test('SaaS marketplace candidates preserve manual submission, review and zero au
 test('game products cannot re-enter the CAPITAL-AI commercial projection from a stale registry',()=>{for(const id of ['AGENT-RACE','NEXAFORGE','FIND-PIPPI']){assert.throws(()=>projectProductChannels(sample(id)),/GAME_PRODUCT_OUT_OF_SCOPE/);assert.throws(()=>parseProductRegistry(sample(id)),/GAME_PRODUCT_OUT_OF_SCOPE/);}assert.equal(projectProductChannels(sample('EIF')).products.find(p=>p.id==='eif').profile,'engineering');});
 
 test('TerminalCopy retains historical commerce identity without live sales authority',()=>{const p=buildProductChannelIntelligence().products.find(x=>x.id==='smartclip');assert.equal(p.name,'TerminalCopy');assert.equal(buildProductChannelIntelligence().liveSalesAllowed,false);});
+
+test('TerminalCopy branding does not advertise an absent asset',()=>{const p=buildProductChannelIntelligence().products.find(x=>x.id==='smartclip');assert.equal(p.name,'TerminalCopy');assert.equal(p.branding.assetRef,null);assert.equal(p.branding.publicationAllowed,false);});
