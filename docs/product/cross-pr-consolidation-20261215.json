@@ -53,7 +53,7 @@
           "path": "scripts/product-accessibility-browser.mjs",
           "sourceBlob": "e75fbfcbfb24a2d64754eb02f9ec0f1bb23f2b3d",
           "previousTargetBlob": "1edd1cbebed318c12d4077161febdf830ab6d292",
-          "state": "DEFERRED_CONTEXT_DRIFT"
+          "state": "INTEGRATED_CANDIDATE"
         },
         {
           "path": "scripts/qa/universe-content-studio-browser.mjs",
