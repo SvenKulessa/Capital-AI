@@ -1,1 +1,1 @@
-export { reconcile, planRollback } from '../../shared/plugin-update-manager.mjs';
+export { reconcile, planRollback, engineProducts, catalogDigest, remoteEvidence, dependencyEvidence } from '../../shared/plugin-update-manager.mjs';

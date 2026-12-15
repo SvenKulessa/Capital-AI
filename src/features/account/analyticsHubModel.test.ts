@@ -10,9 +10,9 @@ test('four hour freshness boundary',()=>{const r=projectAnalyticsHub(base,now);a
 
 test('plugin rows reject client authority and cross-product source claims',async()=>{
   const {projectPluginRows}=await import('./analyticsHubModel.ts');
-  const rows=['cai-act','capital-intelligence-mcp','cai-orchester'].map(product=>({product,sourceSha:null,sourceEvidence:'NOT_PROVEN',state:'RELEASE_NOT_PROVEN',clientCatalog:'NOT_PROVEN',automaticHostRefresh:false}));
+  const rows=['cai-act','capital-intelligence-mcp','cai-orchester','growth','vie','spe'].map(product=>({product,sourceSha:null,sourceEvidence:'NOT_PROVEN',state:'RELEASE_NOT_PROVEN',clientCatalog:'NOT_PROVEN',automaticHostRefresh:false}));
   const value={schema:'CAI_PLUGIN_INTELLIGENCE_OWNER@1',private:true,readOnly:true,authorityGranted:false,rows};
-  assert.equal(projectPluginRows(value)?.length,3);
+  assert.equal(projectPluginRows(value)?.length,6);
   assert.equal(projectPluginRows({...value,authorityGranted:true}),null);
   assert.equal(projectPluginRows({...value,rows:[{...rows[0],sourceSha:'a'.repeat(40),sourceEvidence:'RENDER_ENVIRONMENT_CLAIM_ONLY'},...rows.slice(1)]}),null);
 });

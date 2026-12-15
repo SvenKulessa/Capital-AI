@@ -35,8 +35,8 @@ export type PluginIntelligenceRow = {product:string;sourceSha:string|null;source
 export function projectPluginRows(value:unknown): PluginIntelligenceRow[] | null {
   if (!value || typeof value !== 'object') return null;
   const v=value as Record<string,unknown>;
-  if(v.schema!=='CAI_PLUGIN_INTELLIGENCE_OWNER@1'||v.private!==true||v.readOnly!==true||v.authorityGranted!==false||!Array.isArray(v.rows)||v.rows.length!==3)return null;
-  const products=['cai-act','capital-intelligence-mcp','cai-orchester'];
+  if(v.schema!=='CAI_PLUGIN_INTELLIGENCE_OWNER@1'||v.private!==true||v.readOnly!==true||v.authorityGranted!==false||!Array.isArray(v.rows)||v.rows.length!==6)return null;
+  const products=['cai-act','capital-intelligence-mcp','cai-orchester','growth','vie','spe'];
   const result:PluginIntelligenceRow[]=[];
   for(const row of v.rows){
     if(!row||!products.includes(row.product)||result.some(r=>r.product===row.product)||row.state!=='RELEASE_NOT_PROVEN'||row.clientCatalog!=='NOT_PROVEN'||row.automaticHostRefresh!==false)return null;

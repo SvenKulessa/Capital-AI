@@ -539,7 +539,7 @@ test('plugin intelligence reuses GA4 cache and never promotes runtime SHA to hos
   const result=await h.request('GET',route);
   assert.equal(result.status,200);assert.equal(calls.length,4);
   assert.equal(result.body.authorityGranted,false);assert.equal(result.body.analytics.state,'CURRENT');
-  assert.equal(result.body.rows.length,3);
+  assert.equal(result.body.rows.length,6);
   assert.equal(result.body.rows[1].sourceSha,sha);
   assert.ok(result.body.rows.every(row=>row.state==='RELEASE_NOT_PROVEN'&&row.clientCatalog==='NOT_PROVEN'&&row.automaticHostRefresh===false));
   assert.equal(result.body.rows[0].sourceSha,null);assert.equal(result.body.rows[2].sourceSha,null);

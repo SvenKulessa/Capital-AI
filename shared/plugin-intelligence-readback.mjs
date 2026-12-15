@@ -2,7 +2,7 @@
 // never from request JSON, client flags, or an inferred host admission.
 import { reconcile } from './plugin-update-manager.mjs';
 const sha = v => typeof v === 'string' && /^[a-f0-9]{40}$/.test(v) && !/^0+$/.test(v) ? v : null;
-const products = ['cai-act','capital-intelligence-mcp','cai-orchester'];
+const products = ['cai-act','capital-intelligence-mcp','cai-orchester','growth','vie','spe'];
 export function projectPluginIntelligence({runtimeIdentity, analytics, now} = {}) {
   const runtimeSha = runtimeIdentity?.evidence === 'RENDER_DEPLOYMENT_ENVIRONMENT' ? sha(runtimeIdentity.sourceSha) : null;
   const observed = typeof analytics?.observedAt === 'string' ? Date.parse(analytics.observedAt) : NaN;
