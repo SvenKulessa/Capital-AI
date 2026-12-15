@@ -332,6 +332,9 @@ test('missing/ambiguous pause disables both customer and diagnostic broker paths
   assert.equal(explicitlyAdmitted.status().enabled, false);
   assert.equal(explicitlyAdmitted.status().probeEnabled, false);
   assert.equal(await explicitlyAdmitted.start(), false);
+  assert.equal((await explicitlyAdmitted.probe('retired-bridge')).status, 'DISABLED');
+  assert.equal(explicitlyAdmitted.status().requestConnection, 'DISCONNECTED');
+  assert.equal(explicitlyAdmitted.status().executorConnection, 'DISCONNECTED');
 });
 
 test('broker pause overrides both customer and diagnostic bridge enablement', async () => {
