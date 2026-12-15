@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {reconcile,planRollback} from './plugin-update-manager.mjs';
+const release={product:'cai-act',sourceSha:'a'.repeat(40),artifactSha256:'b'.repeat(64),tools:['cai_act_list_workflows','cai_act_plan_integration'],ciSourceSha:'a'.repeat(40),ciPassed:true,admitted:true};
+const deployment={sourceSha:release.sourceSha,state:'live',providerVerified:true};const host={...release,clientCatalogVerified:true};const run=(o={})=>reconcile({release,deployment,host,...o});
+test('current only when all three layers agree',()=>assert.equal(run().state,'CURRENT'));
+test('CI evidence bound to source',()=>assert.equal(run({release:{...release,ciSourceSha:'c'.repeat(40)}}).state,'RELEASE_NOT_PROVEN'));
+test('deployment must be provider verified',()=>assert.equal(run({deployment:{...deployment,providerVerified:false}}).state,'DEPLOYMENT_NOT_PROVEN'));
+test('server catalog is not client catalog',()=>assert.equal(run({host:{...host,clientCatalogVerified:false}}).state,'HOST_NOT_PROVEN'));
+test('catalog drift',()=>assert.equal(run({host:{...host,tools:['other']}}).state,'HOST_DRIFT'));
+test('artifact drift',()=>assert.equal(run({host:{...host,artifactSha256:'c'.repeat(64)}}).state,'HOST_DRIFT'));
+test('cross product rejected',()=>assert.equal(run({host:{...host,product:'vie'}}).state,'HOST_NOT_PROVEN'));
+test('catalog ordering irrelevant',()=>assert.equal(run({host:{...host,tools:[...host.tools].reverse()}}).state,'CURRENT'));
+test('rollback never executes',()=>{const previous={...release,sourceSha:'c'.repeat(40),ciSourceSha:'c'.repeat(40)};assert.equal(planRollback({current:release,previous}).state,'REVIEW_REQUIRED');assert.equal(planRollback({current:release,previous}).execution,'NOT_EXECUTED');assert.equal(planRollback({current:release,previous:{...previous,product:'vie'}}).state,'BLOCKED')});
+for(const product of ['capital-intelligence-mcp','cai-orchester']) test(product+' isolated reconciliation',()=>{const r={...release,product}; assert.equal(reconcile({release:r,deployment,host:{...host,product}}).state,'CURRENT');assert.equal(reconcile({release:r,deployment,host}).state,'HOST_NOT_PROVEN');});
