@@ -212,3 +212,27 @@ test('A09 candidates cannot download or call providers', () => {for(const id of 
 test('A10 complete caller evidence grants no execution', () => {assert.equal(inspectAudioEvidence(validShape).admitted,false);assert.throws(()=>executeAudioCandidate(validShape),/AUDIO_RUNTIME_DISABLED/);});
 test('A11 publication and registry promotion denied', () => {const r=audioRegistry();assert.equal(r.publicationAllowed,false);assert.deepEqual(r.candidates.map((c:{id:string})=>c.id),Object.keys(AUDIO_CANDIDATE_TASKS));for(const c of r.candidates){assert.equal(c.state,'RESEARCH_ONLY');assert.equal(c.installed,false);assert.equal(c.artifactSha256,null);}});
 test('A12 existing LGPL profile preserved', () => {const p=JSON.parse(readFileSync(resolve('deploy/social-media/ffmpeg-build-profile.json'),'utf8'));assert.equal(p.licenseProfile.sharedLibraries,true);assert.equal(p.licenseProfile.staticLibraries,false);assert.ok(p.licenseProfile.forbiddenConfigureFlags.includes('--enable-gpl'));assert.ok(p.licenseProfile.forbiddenConfigureFlags.includes('--enable-nonfree'));assert.equal(p.productionEligible,false);});
+
+test('AR01 model evidence stays revision-bound and missing weights deny admission', () => {
+  const r = audioRegistry();
+  for (const c of r.candidates) {
+    assert.match(c.revision, /^[a-f0-9]{40}$/);
+    assert.equal(c.artifactEvidence.modelCardUrl, 'https://huggingface.co/' + c.repo + '/blob/' + c.revision + '/README.md');
+    assert.equal(c.artifactEvidence.weightsDownloaded, false);
+    assert.equal(c.artifactEvidence.status, 'NOT_PROVEN');
+    assert.equal(c.artifactSha256, null);
+    assert.equal(c.commercialRights, 'NOT_PROVEN');
+    assert.equal(inspectAudioEvidence(c).admitted, false);
+  }
+});
+test('AR02 Git blob identity is not a model weight SHA256 or transitive closure', () => {
+  for (const c of audioRegistry().candidates) {
+    if (!c.codeEvidence) continue;
+    assert.match(c.codeRevision, /^[a-f0-9]{40}$/);
+    assert.match(c.codeEvidence.licenseGitBlob, /^[a-f0-9]{40}$/);
+    assert.match(c.codeEvidence.dependencyManifestGitBlob, /^[a-f0-9]{40}$/);
+    assert.equal(c.codeEvidence.transitiveClosure, 'NOT_PROVEN');
+    assert.equal(c.dependencyInventorySha256, null);
+    assert.ok(inspectAudioEvidence({...validShape, artifactSha256: c.codeEvidence.licenseGitBlob}).blockers.includes('ARTIFACT_SHA256'));
+  }
+});

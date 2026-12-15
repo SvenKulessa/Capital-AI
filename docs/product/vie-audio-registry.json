@@ -12,13 +12,28 @@
       "repo": "Zyphra/ZONOS3-Mini",
       "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
       "modelLicense": "Apache-2.0",
-      "codeRevision": null,
-      "codeLicense": null,
+      "codeRevision": "77a3bafdeb2eb2b99d1c15d2bf3339b6062bfc74",
+      "codeLicense": "MIT",
       "artifactSha256": null,
       "dependencyInventorySha256": null,
       "commercialRights": "NOT_PROVEN",
       "state": "RESEARCH_ONLY",
-      "installed": false
+      "installed": false,
+      "codeEvidence": {
+        "repository": "Zyphra/ZONOS3-Mini",
+        "licensePath": "LICENSE",
+        "licenseGitBlob": "382d4b641c29a10579149683e735eeea612d25b1",
+        "dependencyManifestPath": "pyproject.toml",
+        "dependencyManifestGitBlob": "c1428ef4e8bb9cc88dc7c80fc76d434001eb6588",
+        "compatibility": "NOT_PROVEN",
+        "transitiveClosure": "NOT_PROVEN"
+      },
+      "artifactEvidence": {
+        "status": "NOT_PROVEN",
+        "digestType": "SHA256",
+        "weightsDownloaded": false,
+        "modelCardUrl": "https://huggingface.co/Zyphra/ZONOS3-Mini/blob/2921b8821772b0bd10a04456863d21abf9d2f283/README.md"
+      }
     },
     {
       "id": "ming-3-tts",
@@ -26,13 +41,28 @@
       "repo": "inclusionAI/Ming-3.0-tts-0.5B",
       "revision": "ffd36ab5764c39c7e5565dfed66a3aeeced58ab9",
       "modelLicense": "MIT",
-      "codeRevision": null,
-      "codeLicense": null,
+      "codeRevision": "c88c023ea6ccc08fd1e7a1d289cb6246c21deff1",
+      "codeLicense": "MIT",
       "artifactSha256": null,
       "dependencyInventorySha256": null,
       "commercialRights": "NOT_PROVEN",
       "state": "RESEARCH_ONLY",
-      "installed": false
+      "installed": false,
+      "codeEvidence": {
+        "repository": "inclusionAI/Ming-3.0-tts",
+        "licensePath": "LICENSE",
+        "licenseGitBlob": "fc637dcc53bd81e03b6b896e632eee77b0e4ccae",
+        "dependencyManifestPath": "requirements.txt",
+        "dependencyManifestGitBlob": "d5829062e3af77981d4077d53a52a19c53a32afd",
+        "compatibility": "NOT_PROVEN",
+        "transitiveClosure": "NOT_PROVEN"
+      },
+      "artifactEvidence": {
+        "status": "NOT_PROVEN",
+        "digestType": "SHA256",
+        "weightsDownloaded": false,
+        "modelCardUrl": "https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B/blob/ffd36ab5764c39c7e5565dfed66a3aeeced58ab9/README.md"
+      }
     },
     {
       "id": "voxcpm2",
@@ -40,13 +70,28 @@
       "repo": "openbmb/VoxCPM2",
       "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
       "modelLicense": "Apache-2.0",
-      "codeRevision": null,
-      "codeLicense": null,
+      "codeRevision": "300e4260b509066151d623dc9c0aa922cf82232b",
+      "codeLicense": "Apache-2.0",
       "artifactSha256": null,
       "dependencyInventorySha256": null,
       "commercialRights": "NOT_PROVEN",
       "state": "RESEARCH_ONLY",
-      "installed": false
+      "installed": false,
+      "codeEvidence": {
+        "repository": "OpenBMB/VoxCPM",
+        "licensePath": "LICENSE",
+        "licenseGitBlob": "abd7fd66f359b65b3f65c9b495f24a5120e9b98e",
+        "dependencyManifestPath": "pyproject.toml",
+        "dependencyManifestGitBlob": "95659faadfac8a9658d6a6cbd502e3e8aca1934d",
+        "compatibility": "NOT_PROVEN",
+        "transitiveClosure": "NOT_PROVEN"
+      },
+      "artifactEvidence": {
+        "status": "NOT_PROVEN",
+        "digestType": "SHA256",
+        "weightsDownloaded": false,
+        "modelCardUrl": "https://huggingface.co/openbmb/VoxCPM2/blob/7936080b41163874f38610f46f438e2c0757f9fd/README.md"
+      }
     },
     {
       "id": "moss-soundeffect-2",
@@ -54,13 +99,28 @@
       "repo": "OpenMOSS-Team/MOSS-SoundEffect-v2.0",
       "revision": "517659da401f2702565ddafda9379efc7ccfc6ab",
       "modelLicense": "Apache-2.0",
-      "codeRevision": null,
-      "codeLicense": null,
+      "codeRevision": "6d24d68d3cb785c9ce8b627e18e1ae83c162c7f0",
+      "codeLicense": "Apache-2.0",
       "artifactSha256": null,
       "dependencyInventorySha256": null,
       "commercialRights": "NOT_PROVEN",
       "state": "RESEARCH_ONLY",
-      "installed": false
+      "installed": false,
+      "codeEvidence": {
+        "repository": "OpenMOSS/MOSS-TTS",
+        "licensePath": "LICENSE",
+        "licenseGitBlob": "0652054b20b554fa1cb6208a1f8dbc2ceab35233",
+        "dependencyManifestPath": "pyproject.toml",
+        "dependencyManifestGitBlob": "0e9958d393d54eb9cfc7e47903d2d8aae5cfcdeb",
+        "compatibility": "NOT_PROVEN",
+        "transitiveClosure": "NOT_PROVEN"
+      },
+      "artifactEvidence": {
+        "status": "NOT_PROVEN",
+        "digestType": "SHA256",
+        "weightsDownloaded": false,
+        "modelCardUrl": "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0/blob/517659da401f2702565ddafda9379efc7ccfc6ab/README.md"
+      }
     },
     {
       "id": "ace-step-1.5",
@@ -74,21 +134,43 @@
       "dependencyInventorySha256": null,
       "commercialRights": "NOT_PROVEN",
       "state": "RESEARCH_ONLY",
-      "installed": false
+      "installed": false,
+      "artifactEvidence": {
+        "status": "NOT_PROVEN",
+        "digestType": "SHA256",
+        "weightsDownloaded": false,
+        "modelCardUrl": "https://huggingface.co/ACE-Music/Ace-Step1.5/blob/19671f406d603126926c1b7e2adc169acbcade22/README.md"
+      }
     },
     {
       "id": "moss-tts-1.5",
       "task": "tts",
-      "repo": "OpenMOSS-Team/MOSS-TTS-1.5",
-      "revision": null,
-      "modelLicense": null,
-      "codeRevision": null,
-      "codeLicense": null,
+      "repo": "OpenMOSS-Team/MOSS-TTS-v1.5",
+      "revision": "e67c3af90c539c7cd018ea9d11563b93126a5423",
+      "modelLicense": "Apache-2.0",
+      "codeRevision": "6d24d68d3cb785c9ce8b627e18e1ae83c162c7f0",
+      "codeLicense": "Apache-2.0",
       "artifactSha256": null,
       "dependencyInventorySha256": null,
       "commercialRights": "NOT_PROVEN",
       "state": "RESEARCH_ONLY",
-      "installed": false
+      "installed": false,
+      "codeEvidence": {
+        "repository": "OpenMOSS/MOSS-TTS",
+        "licensePath": "LICENSE",
+        "licenseGitBlob": "0652054b20b554fa1cb6208a1f8dbc2ceab35233",
+        "dependencyManifestPath": "pyproject.toml",
+        "dependencyManifestGitBlob": "0e9958d393d54eb9cfc7e47903d2d8aae5cfcdeb",
+        "compatibility": "NOT_PROVEN",
+        "transitiveClosure": "NOT_PROVEN"
+      },
+      "artifactEvidence": {
+        "status": "NOT_PROVEN",
+        "digestType": "SHA256",
+        "weightsDownloaded": false,
+        "modelCardUrl": "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5/blob/e67c3af90c539c7cd018ea9d11563b93126a5423/README.md"
+      }
     }
-  ]
+  ],
+  "evidenceSourceMain": "796963bf1c35a6c9cc45a7cab629b0ee9dfc9805"
 }
