@@ -667,6 +667,7 @@
 !scripts/analytics/workstream-e/chat-receipt-mapping.mjs
 !scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs
 
+!shared/public-content-boundary.mjs
 !shared/plugin-update-manager.mjs
 !shared/plugin-intelligence-readback.mjs
 !shared/cai-act-public.mjs

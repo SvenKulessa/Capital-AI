@@ -70,25 +70,22 @@ test('budget proportions sum to 100 with zero unattended activity and no spam au
   assert.equal(GROWTH_X_TEST_BUDGET.liveBalanceVerified,false);
 });
 
-test('public home visualizes the real pilot workflow without making provider success claims', () => {
+test('public surfaces render educational process without importing private pilot records', () => {
   const ui = readFileSync(new URL('../../features/home/SocialContentEngineStatus.tsx', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../../features/home/ContentEngineConcept.tsx', import.meta.url), 'utf8');
   const studio = readFileSync(new URL('../../features/studio/ContentStudioPanel.tsx', import.meta.url), 'utf8');
   assert.match(home, /<SocialContentEngineStatus\s*\/>/);
-  assert.match(studio, /FIRST_X_PILOT_PACKAGE/);
-  assert.match(studio, /FIRST_X_PILOT_TEXT/);
-  assert.match(studio, /readOnly rows=\{5\}/);
-  assert.doesNotMatch(studio, /article-test\/publish/);
-  assert.match(ui, /GROWTH_SOCIAL_PROCESS_STAGES\.map/);
+  assert.match(ui, /publicSteps\.map/);
   assert.match(ui, /aria-labelledby="social-content-engine-status"/);
   assert.match(ui, /sm:grid-cols-2 lg:grid-cols-4/);
-  assert.match(ui, /FIRST_X_PILOT_STATE\.published/);
-  assert.match(ui, /GROWTH_X_TEST_BUDGET\.ownerReportedCreditUsd/);
-  assert.doesNotMatch(ui, /\/api\/social-media\/x\/article-test\/publish/);
-  assert.doesNotMatch(ui, /fetch\(/);
+  for (const source of [ui,studio]) {
+    assert.doesNotMatch(source, /growthMarketingPilot|FIRST_X_PILOT|GROWTH_X_TEST_BUDGET|GROWTH_CONTENT_ADAPTERS|\/api\/social-media\/x\//);
+    assert.match(source, /href="\/social\/news"/);
+  }
+  assert.doesNotMatch(studio, /OWNER_OPERATIONS_VISUAL_KIT|<InstagramLearningPilot|youtubeDescription\(/);
 });
 
-test('public process graph includes PR-blog, single X URL context, Social, YouTube and Gemini TTS without claims of publishing', () => {
+test('internal process graph includes PR-blog, single X URL context, Social, YouTube and Gemini TTS without claims of publishing', () => {
   assert.deepEqual(GROWTH_CONTENT_ADAPTERS.map(value => value.id),
     ['pr_blog','x_context','social_engine','youtube','gemini_tts']);
   for (const item of GROWTH_CONTENT_ADAPTERS) {
@@ -97,7 +94,4 @@ test('public process graph includes PR-blog, single X URL context, Social, YouTu
     assert.ok(['REPO_IMPLEMENTED','REVIEW_REQUIRED'].includes(item.status));
   }
   const ui = readFileSync(new URL('../../features/home/SocialContentEngineStatus.tsx', import.meta.url), 'utf8');
-  assert.match(ui, /GROWTH_CONTENT_ADAPTERS\.map/);
-  assert.match(ui, /api\/social-media\/x\/url-context/);
-  assert.doesNotMatch(ui, /api\/social-media\/x\/url-context[^\n]*publish/);
 });

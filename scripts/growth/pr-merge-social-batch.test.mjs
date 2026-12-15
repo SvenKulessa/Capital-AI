@@ -23,6 +23,7 @@ test('handoff validates existing 20-merge milestone and blocks stale, tampered o
   assert.throws(()=>assertBatch(source,last,'a'.repeat(40)),/SOCIAL_BATCH_SOURCE_OR_AUTHORITY_INVALID/);
   for(const mutation of [
     x=>x.state='PUBLISHED', x=>x.socialMediaEngine.published=true,
+    x=>x.article+='\nPRIVATE_MARKER',x=>x.title='PRIVATE_MARKER',
     x=>x.contentEnginePlan.publication.publicPublishAllowed=true,
     x=>x.sourcePrs=x.sourcePrs.slice(1),x=>x.mergeCount=419,
     x=>x.sourcePrs[0].url='https://evil.example/pull/1',
@@ -55,7 +56,7 @@ test('real canonical watermark is digest-pinned and public-domain-facing but dra
   assert.ok(!html.includes('src="https://capital-ai.online/branding/'));
   assert.match(html, /opacity:.09/);
   assert.match(html, /sources-heading/);
-  assert.match(html, /GitHub Pull Request #/);
+  assert.doesNotMatch(html, /GitHub Pull Request #|github\.com\/SvenKulessa/);
   assert.match(html,/alt="" aria-hidden="true"/);
   assert.match(html,/ENTWURF/);
   assert.doesNotMatch(html,/<script/);
@@ -65,6 +66,16 @@ test('resvg draft is deterministic, dimension-bound and included in the CADS pac
   const first = await runBatch(source,{...opts,fetchImpl});
   const second = await runBatch(source,{...opts,fetchImpl});
   assert.deepEqual(first.png,second.png);
+  assert.deepEqual(first.newsGraphicPng,second.newsGraphicPng);
+  assert.equal(first.newsGraphicPng.readUInt32BE(16),1440);
+  assert.equal(first.newsGraphicPng.readUInt32BE(20),960);
+  assert.equal(first.outcome.newsGraphic.sha256,createHash('sha256').update(first.newsGraphicPng).digest('hex'));
+  assert.equal(first.outcome.newsGraphic.publicationAllowed,false);
+  assert.ok(!first.outcome.manifest.assets.some(asset=>asset.assetId===first.outcome.newsGraphic.assetId));
+  assert.doesNotMatch(JSON.stringify(first.outcome.manifest.campaign),/github\.com|SvenKulessa|PR #/);
+  assert.equal(first.outcome.vlogDraft.publicPublishAllowed,false);
+  assert.equal(first.outcome.cads.editorialGraphic.technicalStatus,'PASS');
+  assert.ok(first.html.includes(first.newsGraphicPng.toString('base64')));
   assert.equal(first.png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   assert.equal(first.png.readUInt32BE(16),1440);
   assert.equal(first.png.readUInt32BE(20),810);

@@ -1,0 +1,279 @@
+{
+  "schema": "CAPITAL_AI_MILESTONE_CLOSURE_E03@1",
+  "targetPr": 1216,
+  "preChangeHead": "66a98ff5cac468fc313ee0fc9c874db2bd45d05b",
+  "sourceHeads": {
+    "1102": "3d52886ec4adb1367fd49e882f837c1334d0bd21",
+    "1256": "44c4620601874db65f8e500d994f379e0dd449a2",
+    "1276": "1adc2960498ccb3fb1aef48635201b2e332f36be"
+  },
+  "closureAllowed": false,
+  "mergeRequired": true,
+  "nativeAcceptance": "PENDING_NEW_HEAD",
+  "roadmap": {
+    "retainedBlob": "cdff69d83d4029e06339d3b33dedd65c9804d175",
+    "lastReconciledPr": 1287,
+    "identicalPackageRecords": 113
+  },
+  "news": {
+    "activeSource": 1276,
+    "activeBlob": "5d94940e17c33ffbec3f64fd87b51a1a6d01f26c",
+    "historicalArchive": "docs/product/milestone-news-archive-1242.json",
+    "historicalBlob": "fc1353b868473854c5bc9ed11d5b21cf4caf246d"
+  },
+  "sources": [
+    {
+      "pr": 1102,
+      "files": [
+        {
+          "path": ".dockerignore",
+          "sourceBlob": "14c2ee78d3ca7ccd481d7e44cadc058c573b42d1",
+          "previousTargetBlob": "62aa4b6450fe7088d0972d83bf9161c40c28b92f",
+          "targetBlob": "efe6476095ec49ddd6a46b3d8ce822e4da345773",
+          "disposition": "THREE_WAY_ADAPTED"
+        },
+        {
+          "path": "docs/product/MILESTONE-CONSOLIDATION-20261209.md",
+          "sourceBlob": "a5ec69784e9de46ec979687a11007ebd7b38548c",
+          "previousTargetBlob": "a5ec69784e9de46ec979687a11007ebd7b38548c",
+          "targetBlob": "a5ec69784e9de46ec979687a11007ebd7b38548c",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "scripts/browser-boundary-fixtures.test.mjs",
+          "sourceBlob": "1c58b9c36f4ffc0f01832a7da0ec5ddb0f502d2f",
+          "previousTargetBlob": "dbd6e4bdd385bcb563cbe2264ea84cd0ae14771c",
+          "targetBlob": "1c58b9c36f4ffc0f01832a7da0ec5ddb0f502d2f",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "scripts/growth/pr-merge-social-batch.mjs",
+          "sourceBlob": "5c6f628e6dd9db2b688a4489b361ca86b42a8ab5",
+          "previousTargetBlob": "6e2ab583944cb0ccc917d30d9fdc8eeedaee3860",
+          "targetBlob": "5c6f628e6dd9db2b688a4489b361ca86b42a8ab5",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "scripts/growth/pr-merge-social-batch.test.mjs",
+          "sourceBlob": "77641bcb299541b886ec345d52e8abe459ab2f48",
+          "previousTargetBlob": "1785c56add53290888e0c064df745d20d06ff791",
+          "targetBlob": "77641bcb299541b886ec345d52e8abe459ab2f48",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "scripts/merge-milestone.mjs",
+          "sourceBlob": "23c9f295c325117a863700df918aec9ab399ddad",
+          "previousTargetBlob": "905d8a6679a104ee80d2153c8a61b61688786460",
+          "targetBlob": "23c9f295c325117a863700df918aec9ab399ddad",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "scripts/merge-milestone.test.mjs",
+          "sourceBlob": "27d8096d10c55511355c083d8189ba0369ebe4c6",
+          "previousTargetBlob": "a18cd387bc80c542e716250c27109823e8dc0a28",
+          "targetBlob": "27d8096d10c55511355c083d8189ba0369ebe4c6",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "scripts/seo-production-readback.mjs",
+          "sourceBlob": "a4b3e9632844b122d3c18f3fa16953188eea7f3d",
+          "previousTargetBlob": "ca3cd4579306de8d8b2c84586262918fea0c351d",
+          "targetBlob": "a4b3e9632844b122d3c18f3fa16953188eea7f3d",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "scripts/seo-production-readback.test.mjs",
+          "sourceBlob": "efaee4a41e94849d5175ae1c3d7abd58d7bfce87",
+          "previousTargetBlob": "dd7ed30a24ede49d58f61ca4c85e2628e4d946b0",
+          "targetBlob": "efaee4a41e94849d5175ae1c3d7abd58d7bfce87",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "scripts/verify-browser-boundary.mjs",
+          "sourceBlob": "f04b3e98e01e8e0f261ae7c80e994dde04c5676e",
+          "previousTargetBlob": "a30a02bd43380a1e7a7c637ce2cb912c11b9c652",
+          "targetBlob": "f04b3e98e01e8e0f261ae7c80e994dde04c5676e",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "shared/public-content-boundary.mjs",
+          "sourceBlob": "7295c88affe957fa3f698c064015affd03b66ce7",
+          "previousTargetBlob": null,
+          "targetBlob": "7295c88affe957fa3f698c064015affd03b66ce7",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "src/components/ControlCenterNewsPanel.tsx",
+          "sourceBlob": null,
+          "previousTargetBlob": "6b3b27742a2d0fa21e15e0ebdadad18b4a36f0e3",
+          "targetBlob": null,
+          "disposition": "THREE_WAY_ADAPTED"
+        },
+        {
+          "path": "src/components/ControlCenterPage.tsx",
+          "sourceBlob": "edda40ddfba09d9e0d5ba83bf24648c7f98560c1",
+          "previousTargetBlob": "03b651edd0a422e055ed77c31e938600f9ad6d27",
+          "targetBlob": "edda40ddfba09d9e0d5ba83bf24648c7f98560c1",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "src/components/HubCatalog.tsx",
+          "sourceBlob": "79fadf0de961b31f714f5d77435b442e8566eefd",
+          "previousTargetBlob": "407663d1d95cea0db69c908de11dcdc29526e599",
+          "targetBlob": "aa07dd7c20e76cc53eca0558c60e9d761045c2c1",
+          "disposition": "THREE_WAY_ADAPTED"
+        },
+        {
+          "path": "src/contracts/growthIntelligenceContent.ts",
+          "sourceBlob": "057e2a5c6a225ea4e5da482b4a8f253395fe7800",
+          "previousTargetBlob": "2cc3f2b7f758cd28bc52585fb7c8a4d53723fda9",
+          "targetBlob": "f0c16928f09ec08cfbbef01af9a27f5e0845e05f",
+          "disposition": "THREE_WAY_ADAPTED"
+        },
+        {
+          "path": "src/data/__tests__/growthMarketingPilot.test.ts",
+          "sourceBlob": "ba92d4f5ab60361f9b266a227ef928cfaa4fe187",
+          "previousTargetBlob": "f7483a81168be0f5cb75633836beb439d165cedb",
+          "targetBlob": "ba92d4f5ab60361f9b266a227ef928cfaa4fe187",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "src/data/__tests__/instagramLearningPilot.test.ts",
+          "sourceBlob": "09fe0aba4536b0efbaa4e71eda39fb42137b35bb",
+          "previousTargetBlob": "23907b2e9f6dea702cc0ec9154789820e0729245",
+          "targetBlob": "09fe0aba4536b0efbaa4e71eda39fb42137b35bb",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "src/data/controlCenterNews.json",
+          "sourceBlob": "fc1353b868473854c5bc9ed11d5b21cf4caf246d",
+          "previousTargetBlob": "39fba2d17fb1dc55cdfefad0254ec8b3b1764c6e",
+          "targetBlob": "5d94940e17c33ffbec3f64fd87b51a1a6d01f26c",
+          "disposition": "ARCHIVED_EXACT_NEWER_ACTIVE"
+        },
+        {
+          "path": "src/data/socialLinks.ts",
+          "sourceBlob": "1d29058a76f29939c6790d854b1741cefc22d1bc",
+          "previousTargetBlob": "226f2ce907aa6c7768f55bde66e1e7fa5d72138c",
+          "targetBlob": "1d29058a76f29939c6790d854b1741cefc22d1bc",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "src/features/home/SocialContentEngineStatus.tsx",
+          "sourceBlob": "8e2736cf716dc30583e8c08de773333ff03d780d",
+          "previousTargetBlob": "307fb75c893eb30b92bc7f695e45cb21f7b28f5d",
+          "targetBlob": "8e2736cf716dc30583e8c08de773333ff03d780d",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "src/features/studio/ContentStudioPanel.tsx",
+          "sourceBlob": "dcf21b48e52ae9efb3eefb22a7d05a19562c01b1",
+          "previousTargetBlob": "a927530ed70d688fce23308395dec1cd2f5dc0f0",
+          "targetBlob": "f224c7c92247bf4318ed0c9597552a92cd33f192",
+          "disposition": "THREE_WAY_ADAPTED"
+        },
+        {
+          "path": "src/shared/growthVisualScenes.ts",
+          "sourceBlob": "927f83a952f153ac0eb4fde1f9429e305acb7c4b",
+          "previousTargetBlob": "4ca02d7ebd8b61de93511b70bde8dbd00b4c0c6c",
+          "targetBlob": "927f83a952f153ac0eb4fde1f9429e305acb7c4b",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "src/utils/appNavigation.ts",
+          "sourceBlob": "527860628fb1f38fc7b9e80d33a45a4602dd0f3e",
+          "previousTargetBlob": "d73facd85f32b0265ab1a918f2586eef9d186a6b",
+          "targetBlob": "527860628fb1f38fc7b9e80d33a45a4602dd0f3e",
+          "disposition": "EXACT"
+        }
+      ]
+    },
+    {
+      "pr": 1256,
+      "files": [
+        {
+          "path": "docs/product/roadmap-merge-reconciliation-1159.json",
+          "sourceBlob": "03d9ad61fc9668b47533559d95290d569b5d4bed",
+          "previousTargetBlob": "03d9ad61fc9668b47533559d95290d569b5d4bed",
+          "targetBlob": "03d9ad61fc9668b47533559d95290d569b5d4bed",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "docs/product/roadmap-merge-reconciliation-1173.json",
+          "sourceBlob": "6c48c572cc29faee21ccb1756eeb5e9e77381c6e",
+          "previousTargetBlob": "6c48c572cc29faee21ccb1756eeb5e9e77381c6e",
+          "targetBlob": "6c48c572cc29faee21ccb1756eeb5e9e77381c6e",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "docs/product/roadmap-merge-reconciliation-1201.json",
+          "sourceBlob": "8a33ec6717cd5067e0acb16715492ed233ae7c3e",
+          "previousTargetBlob": "8a33ec6717cd5067e0acb16715492ed233ae7c3e",
+          "targetBlob": "8a33ec6717cd5067e0acb16715492ed233ae7c3e",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "docs/product/roadmap-merge-reconciliation-1242.json",
+          "sourceBlob": "1d8429d27462fb16a08bbe788f0101b5bb333350",
+          "previousTargetBlob": "1d8429d27462fb16a08bbe788f0101b5bb333350",
+          "targetBlob": "1d8429d27462fb16a08bbe788f0101b5bb333350",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "docs/product/roadmap-merge-reconciliation-1254.json",
+          "sourceBlob": "adbd403800e94edef37329e6b09fd5c3a4e4efd6",
+          "previousTargetBlob": "adbd403800e94edef37329e6b09fd5c3a4e4efd6",
+          "targetBlob": "adbd403800e94edef37329e6b09fd5c3a4e4efd6",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "src/data/roadmapMergeReconciliation.json",
+          "sourceBlob": "adbd403800e94edef37329e6b09fd5c3a4e4efd6",
+          "previousTargetBlob": "cdff69d83d4029e06339d3b33dedd65c9804d175",
+          "targetBlob": "cdff69d83d4029e06339d3b33dedd65c9804d175",
+          "disposition": "SUPERSEDED_IDENTICAL_PACKAGE_RECORDS"
+        }
+      ]
+    },
+    {
+      "pr": 1276,
+      "files": [
+        {
+          "path": "docs/growth/news-release-pr-1275.md",
+          "sourceBlob": "f1ac180b1e2d18dc3bda59c24169bd794f3c300c",
+          "previousTargetBlob": "f1ac180b1e2d18dc3bda59c24169bd794f3c300c",
+          "targetBlob": "f1ac180b1e2d18dc3bda59c24169bd794f3c300c",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "docs/product/roadmap-merge-reconciliation-1275.json",
+          "sourceBlob": "5e4cec7cb8ce01b0ebef0492e4cdaa204e85a883",
+          "previousTargetBlob": "5e4cec7cb8ce01b0ebef0492e4cdaa204e85a883",
+          "targetBlob": "5e4cec7cb8ce01b0ebef0492e4cdaa204e85a883",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "src/data/controlCenterNews.json",
+          "sourceBlob": "5d94940e17c33ffbec3f64fd87b51a1a6d01f26c",
+          "previousTargetBlob": "39fba2d17fb1dc55cdfefad0254ec8b3b1764c6e",
+          "targetBlob": "5d94940e17c33ffbec3f64fd87b51a1a6d01f26c",
+          "disposition": "EXACT"
+        },
+        {
+          "path": "src/data/roadmapMergeReconciliation.json",
+          "sourceBlob": "5e4cec7cb8ce01b0ebef0492e4cdaa204e85a883",
+          "previousTargetBlob": "cdff69d83d4029e06339d3b33dedd65c9804d175",
+          "targetBlob": "cdff69d83d4029e06339d3b33dedd65c9804d175",
+          "disposition": "SUPERSEDED_IDENTICAL_PACKAGE_RECORDS"
+        }
+      ]
+    }
+  ],
+  "postMergeRequired": [
+    "verify merge commit on main",
+    "verify resulting blobs and semantic replacements",
+    "native required checks and security regressions",
+    "authorized closure only"
+  ],
+  "additionalBudgetEur": 0
+}
