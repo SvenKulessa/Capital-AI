@@ -277,3 +277,58 @@ test('AR09 resolver never upgrades caller evidence to runtime authority', () => 
   assert.equal(inspectAudioEvidence({...validShape, artifactSha256:result.publishedSha256, observedSha256:undefined}).admitted,false);
   assert.throws(() => executeAudioCandidate(result), /AUDIO_RUNTIME_DISABLED/);
 });
+
+import { collectAudioMetadata, AUDIO_METADATA_LIMITS } from '../Adapters/AudioMetadataCollector';
+const collectorId = 'ming-3-tts';
+const collectorEntry = {type:'file',path:'model.safetensors',oid:'a'.repeat(40),size:1024,lfs:{sha256:'b'.repeat(64),size:1024}};
+function metadataResponse(url:string, entries:unknown, headers:Record<string,string> = {}, status=200) {
+  const response = new Response(JSON.stringify(entries),{status,headers:{'content-type':'application/json',...headers}});
+  Object.defineProperty(response,'url',{value:url});
+  return response;
+}
+test('AC01 collector uses only pinned HTTPS metadata and normalizes SHA256',async()=>{
+  const result=await collectAudioMetadata(collectorId,async(url,init)=>{
+    assert.match(url,/^https:\/\/huggingface\.co\/api\/models\/inclusionAI\/Ming-3\.0-tts-0\.5B\/tree\/ffd36ab5764c39c7e5565dfed66a3aeeced58ab9\?/);
+    assert.equal(init.redirect,'error'); assert.equal(init.credentials,'omit'); assert.equal(init.method,'GET'); assert.ok(init.signal);
+    return metadataResponse(url,[collectorEntry]);
+  });
+  assert.equal(result.pointers[0].publishedSha256,'b'.repeat(64)); assert.equal(result.admitted,false); assert.equal(result.weightsDownloaded,false);
+});
+test('AC02 unknown candidate denied before network access',async()=>{
+  await assert.rejects(collectAudioMetadata('__proto__',async()=>{throw Error('UNEXPECTED_NETWORK')}),/METADATA_UNKNOWN_CANDIDATE/);
+});
+test('AC03 pagination stays on identical pinned tree',async()=>{
+  let calls=0;
+  const result=await collectAudioMetadata(collectorId,async(url)=>{
+    calls++;
+    return calls===1?metadataResponse(url,[collectorEntry],{link:'<'+url+'&cursor=abc>; rel="next"'}):metadataResponse(url,[{...collectorEntry,path:'other.safetensors'}]);
+  });
+  assert.equal(calls,2); assert.equal(result.pointers.length,2);
+});
+test('AC04 external and weight endpoint pagination denied',async()=>{
+  for(const next of ['https://example.com/api/models/x','https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B/resolve/main/model.safetensors']){
+    await assert.rejects(collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,[],{link:'<'+next+'>; rel="next"'})),/METADATA_LINK_INVALID/);
+  }
+});
+test('AC05 redirects and response URL drift denied',async()=>{
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,[],{},302)),/METADATA_RESPONSE_INVALID/);
+  await assert.rejects(collectAudioMetadata(collectorId,async()=>metadataResponse('https://example.com',[])),/METADATA_RESPONSE_INVALID/);
+});
+test('AC06 response byte and content type limits enforced',async()=>{
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,[],{'content-length':String(AUDIO_METADATA_LIMITS.pageBytes+1)})),/METADATA_BYTE_LIMIT/);
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,[],{'content-type':'application/octet-stream'})),/METADATA_CONTENT_TYPE/);
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,'x'.repeat(AUDIO_METADATA_LIMITS.pageBytes))),/METADATA_BYTE_LIMIT/);
+});
+test('AC07 repeated cursors and duplicate paths fail closed',async()=>{
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,[collectorEntry,collectorEntry])),/METADATA_ENTRY_INVALID/);
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,[],{link:'<'+url.split('&cursor=')[0]+'&cursor=abc>; rel="next"'})),/METADATA_PAGE_LIMIT/);
+});
+test('AC08 conflicting digests rejected',async()=>{
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,[{...collectorEntry,lfs:{...collectorEntry.lfs,oid:'c'.repeat(64)}}])),/METADATA_DIGEST_CONFLICT/);
+});
+test('AC09 registry and collector revision pins agree',async()=>{
+  for(const c of audioRegistry().candidates){
+    const result=await collectAudioMetadata(c.id,async(url)=>metadataResponse(url,[]));
+    assert.equal(result.repository,c.repo); assert.equal(result.revision,c.revision);
+  }
+});
