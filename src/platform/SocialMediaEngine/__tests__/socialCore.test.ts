@@ -328,7 +328,64 @@ test('AC08 conflicting digests rejected',async()=>{
 });
 test('AC09 registry and collector revision pins agree',async()=>{
   for(const c of audioRegistry().candidates){
-    const result=await collectAudioMetadata(c.id,async(url)=>metadataResponse(url,[]));
+    const result=await collectAudioMetadata(c.id,async(url)=>metadataResponse(url,[collectorEntry]));
     assert.equal(result.repository,c.repo); assert.equal(result.revision,c.revision);
   }
+});
+
+test('AC10 ZONOS paths with internal spaces preserve exact identity',async()=>{
+  const path='gguf/voices/Mandarin Chinese/voice.gguf';
+  const result=await collectAudioMetadata('zonos3-mini',async(url)=>metadataResponse(url,[{...collectorEntry,path}]));
+  assert.equal(result.pointers[0].path,path); assert.equal(result.admitted,false);
+});
+test('AC11 traversal, controls and URL manipulation denied',async()=>{
+  for(const path of ['../x','a/../x','a//x','a\\x','a/%2e%2e/x','a/x?y','a/x#y','a/ x','a/x ','a/\nx','/x']){
+    await assert.rejects(collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,[{...collectorEntry,path}])),/METADATA_ENTRY_INVALID/);
+  }
+});
+test('AC12 ignoring abort cannot block request deadline',async()=>{
+  let captured: AbortSignal | undefined;
+  await assert.rejects(collectAudioMetadata(collectorId,async(_url,init)=>{
+    captured=init.signal as AbortSignal;
+    return new Promise<Response>(()=>{});
+  },{timeoutMs:20}),/METADATA_TIMEOUT/);
+  assert.equal(captured?.aborted,true);
+});
+test('AC13 blocked response stream is cancelled at deadline',async()=>{
+  let cancelled=false;
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>{
+    const response=new Response(new ReadableStream({pull(){return new Promise<void>(()=>{});},cancel(){cancelled=true;}}),{headers:{'content-type':'application/json'}});
+    Object.defineProperty(response,'url',{value:url});
+    return response;
+  },{timeoutMs:20}),/METADATA_TIMEOUT/);
+  assert.equal(cancelled,true);
+});
+test('AC14 overall deadline overrides per-request timeout',async()=>{
+  let signal: AbortSignal | undefined;
+  await assert.rejects(collectAudioMetadata(collectorId,async(_url,init)=>{
+    signal=init.signal as AbortSignal;
+    return new Promise<Response>(()=>{});
+  },{timeoutMs:1000,totalTimeoutMs:20}),/METADATA_TIMEOUT/);
+  assert.equal(signal?.aborted,true);
+});
+test('AC15 page cap and non-increasing limits enforced',async()=>{
+  let calls=0;
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>{
+    calls++;return metadataResponse(url,[collectorEntry],{link:'<'+url+'&cursor=abc>; rel="next"'});
+  },{pages:1}),/METADATA_PAGE_LIMIT/);
+  assert.equal(calls,1);
+  await assert.rejects(collectAudioMetadata(collectorId,async()=>{throw Error('UNEXPECTED_NETWORK');},{pages:21}),/METADATA_LIMIT_INVALID/);
+});
+test('AC16 cumulative byte limit enforced across pages',async()=>{
+  const bytes=new TextEncoder().encode(JSON.stringify([collectorEntry])).length;
+  let calls=0;
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>{
+    calls++;return calls===1?metadataResponse(url,[collectorEntry],{link:'<'+url+'&cursor=abc>; rel="next"'}):metadataResponse(url,[{...collectorEntry,path:'other.safetensors'}]);
+  },{totalBytes:bytes+1}),/METADATA_BYTE_LIMIT/);
+  assert.equal(calls,2);
+});
+test('AC17 empty inventory rejected and partial evidence never admitted',async()=>{
+  await assert.rejects(collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,[])),/METADATA_INVENTORY_EMPTY/);
+  const result=await collectAudioMetadata(collectorId,async(url)=>metadataResponse(url,[collectorEntry]));
+  assert.equal(result.inventoryComplete,false);assert.equal(result.admitted,false);
 });

@@ -9,6 +9,11 @@ export interface ArtifactMetadataRequest {
 }
 const sha40 = /^[a-f0-9]{40}$/;
 const sha64 = /^[a-f0-9]{64}$/;
+export function isSafeAudioMetadataPath(path: unknown): path is string {
+  return typeof path === 'string' && path.length <= 512 &&
+    path.split('/').every(part => /^[A-Za-z0-9._-][A-Za-z0-9._ -]*$/.test(part) && part !== '.' && part !== '..' &&
+      part.trim() === part && !part.endsWith('.'));
+}
 function record(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw Error('LFS_METADATA_INVALID');
   return value as Record<string, unknown>;
@@ -16,9 +21,7 @@ function record(value: unknown): Record<string, unknown> {
 export function audioMetadataUrl(request: ArtifactMetadataRequest): string {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(request.repository)
       || !sha40.test(request.revision)
-      || typeof request.path !== 'string'
-      || request.path.length > 512
-      || !request.path.split('/').every(part => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(part))) {
+      || !isSafeAudioMetadataPath(request.path)) {
     throw Error('LFS_REQUEST_INVALID');
   }
   return 'https://huggingface.co/api/models/' + request.repository + '/tree/' + request.revision + '?recursive=true&expand=false';

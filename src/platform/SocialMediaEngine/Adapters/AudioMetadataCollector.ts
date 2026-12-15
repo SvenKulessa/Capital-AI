@@ -1,4 +1,4 @@
-import { audioMetadataUrl, resolveAudioLfsMetadata } from './AudioArtifactMetadata';
+import { audioMetadataUrl, resolveAudioLfsMetadata, isSafeAudioMetadataPath } from './AudioArtifactMetadata';
 
 const pins = Object.freeze({
   'zonos3-mini': ['Zyphra/ZONOS3-Mini','2921b8821772b0bd10a04456863d21abf9d2f283'],
@@ -10,6 +10,32 @@ const pins = Object.freeze({
 } as const);
 export const AUDIO_METADATA_LIMITS = Object.freeze({ pageBytes: 4*1024*1024, totalBytes: 16*1024*1024, pages: 20, timeoutMs: 10000, totalTimeoutMs: 60000, entries: 10000 });
 type FetchMetadata = (url: string, init: RequestInit) => Promise<Response>;
+type CollectionLimits = { [K in keyof typeof AUDIO_METADATA_LIMITS]: number };
+function boundedLimits(overrides: Partial<CollectionLimits>): CollectionLimits {
+  const limits = {...AUDIO_METADATA_LIMITS,...overrides};
+  for (const key of Object.keys(AUDIO_METADATA_LIMITS) as (keyof CollectionLimits)[]) {
+    if (!Number.isSafeInteger(limits[key]) || limits[key] <= 0 || limits[key] > AUDIO_METADATA_LIMITS[key]) throw Error('METADATA_LIMIT_INVALID');
+  }
+  return limits;
+}
+function deadline(ms: number, parent?: AbortSignal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort(Error('METADATA_TIMEOUT'));
+  const timer = setTimeout(abort,ms);
+  if (parent?.aborted) abort();
+  else parent?.addEventListener('abort',abort,{once:true});
+  return {signal:controller.signal, close(){clearTimeout(timer);parent?.removeEventListener('abort',abort);}};
+}
+async function abortable<T>(operation: Promise<T>, signal: AbortSignal): Promise<T> {
+  let abort!: () => void;
+  const cancelled = new Promise<never>((_,reject) => {
+    abort = () => reject(Error('METADATA_TIMEOUT'));
+    if (signal.aborted) abort();
+    else signal.addEventListener('abort',abort,{once:true});
+  });
+  try { return await Promise.race([operation,cancelled]); }
+  finally { signal.removeEventListener('abort',abort); }
+}
 function nextPage(link: string | null, base: string): string | null {
   if (!link) return null;
   const matches = [...link.matchAll(/<([^>]+)>\s*;\s*rel="next"/g)];
@@ -32,8 +58,8 @@ async function boundedJson(response: Response, max: number, signal: AbortSignal)
   let size = 0;
   try {
     while (true) {
-      signal.throwIfAborted();
-      const {done,value} = await reader.read();
+      if (signal.aborted) throw Error('METADATA_TIMEOUT');
+      const {done,value} = await abortable(reader.read(),signal);
       if (done) break;
       size += value.byteLength;
       if (size > max) throw Error('METADATA_BYTE_LIMIT');
@@ -48,33 +74,44 @@ async function boundedJson(response: Response, max: number, signal: AbortSignal)
   } finally { void reader.cancel().catch(() => undefined); reader.releaseLock(); }
 }
 /** Explicit research call only; no automatic invocation, credentials, model bytes or admission. */
-export async function collectAudioMetadata(id: string, fetchMetadata: FetchMetadata = fetch) {
+export async function collectAudioMetadata(id: string, fetchMetadata: FetchMetadata = fetch, overrides: Partial<CollectionLimits> = {}) {
   if (typeof id !== 'string' || !Object.hasOwn(pins,id)) throw Error('METADATA_UNKNOWN_CANDIDATE');
   const [repository,revision] = pins[id as keyof typeof pins];
   const base = audioMetadataUrl({repository,revision,path:'metadata'});
   const seen = new Set<string>(), paths = new Set<string>(), pointers: ReturnType<typeof resolveAudioLfsMetadata>[] = [];
-  const totalSignal = AbortSignal.timeout(AUDIO_METADATA_LIMITS.totalTimeoutMs);
+  const limits = boundedLimits(overrides);
+  const overall = deadline(limits.totalTimeoutMs);
   let url: string | null = base, total = 0, count = 0;
+  try {
   while (url !== null) {
-    if (seen.has(url) || seen.size >= AUDIO_METADATA_LIMITS.pages) throw Error('METADATA_PAGE_LIMIT');
+    if (seen.has(url) || seen.size >= limits.pages) throw Error('METADATA_PAGE_LIMIT');
     seen.add(url);
-    const signal = AbortSignal.any([totalSignal,AbortSignal.timeout(AUDIO_METADATA_LIMITS.timeoutMs)]);
-    const response = await fetchMetadata(url,{method:'GET',redirect:'error',credentials:'omit',cache:'no-store',headers:{Accept:'application/json'},signal});
+    const page = deadline(limits.timeoutMs,overall.signal);
+    const signal = page.signal;
+    let response: Response | undefined;
+    try {
+    if (signal.aborted) throw Error('METADATA_TIMEOUT');
+    const pending = fetchMetadata(url,{method:'GET',redirect:'error',credentials:'omit',cache:'no-store',headers:{Accept:'application/json'},signal});
+    void pending.then(late => { if (signal.aborted) void late.body?.cancel().catch(()=>undefined); },()=>undefined);
+    response = await abortable(pending,signal);
     if (response.status !== 200 || response.redirected || response.url !== url) { void response.body?.cancel().catch(()=>undefined); throw Error('METADATA_RESPONSE_INVALID'); }
-    const {entries,size} = await boundedJson(response,Math.min(AUDIO_METADATA_LIMITS.pageBytes,AUDIO_METADATA_LIMITS.totalBytes-total),signal);
+    const {entries,size} = await boundedJson(response,Math.min(limits.pageBytes,limits.totalBytes-total),signal);
     total += size; count += entries.length;
-    if (count > AUDIO_METADATA_LIMITS.entries) throw Error('METADATA_ENTRY_LIMIT');
+    if (count > limits.entries) throw Error('METADATA_ENTRY_LIMIT');
     for (const entry of entries) {
-      if (!entry || typeof entry !== 'object' || typeof entry.path !== 'string' || paths.has(entry.path)) throw Error('METADATA_ENTRY_INVALID');
+      if (!entry || typeof entry !== 'object' || !isSafeAudioMetadataPath(entry.path) || paths.has(entry.path)) throw Error('METADATA_ENTRY_INVALID');
       paths.add(entry.path);
       if (entry.type !== 'file' || entry.lfs == null) continue;
       const lfs = entry.lfs;
       if (typeof lfs !== 'object' || Array.isArray(lfs) || (lfs.oid !== undefined && lfs.sha256 !== undefined && lfs.oid !== lfs.sha256)) throw Error('METADATA_DIGEST_CONFLICT');
-      // Paths containing spaces are not supported by the existing resolver; fail closed.
       const normalized = {...entry,lfs:{...lfs,oid:lfs.oid ?? lfs.sha256}};
       pointers.push(resolveAudioLfsMetadata({repository,revision,path:entry.path},base,[normalized]));
     }
     url = nextPage(response.headers.get('link'),base);
+    } finally { page.close(); if (response?.body && !response.body.locked) void response.body.cancel().catch(()=>undefined); }
   }
-  return Object.freeze({repository,revision,pages:seen.size,bytes:total,pointers:Object.freeze(pointers),state:'UNVERIFIED_CAPTURE' as const,admitted:false,weightsDownloaded:false});
+  if (overall.signal.aborted) throw Error('METADATA_TIMEOUT');
+  if (!pointers.length) throw Error('METADATA_INVENTORY_EMPTY');
+  return Object.freeze({repository,revision,pages:seen.size,bytes:total,pointers:Object.freeze(pointers),state:'UNVERIFIED_CAPTURE' as const,admitted:false,weightsDownloaded:false, inventoryComplete:false});
+  } finally { overall.close(); }
 }
