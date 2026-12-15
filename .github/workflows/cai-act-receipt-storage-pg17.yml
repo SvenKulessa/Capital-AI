@@ -29,6 +29,9 @@ jobs:
           (cd "$root" && sha256sum -c SHA256SUMS)
           node --test packages/benchmark-core/candidates/cai-act-receipt-storage-e02/packages/benchmark-core/cai-act-receipt-storage.test.mjs
           python3 -I -B "$root/pg17-integration-preflight.test.py"
+          (cd "$root" && sha256sum -c SHA256SUMS-E06)
+          CAI_PG17_MODE=OFFLINE CAI_PG17_REQUIRE_NATIVE=0 node --test \
+            "$root/transaction-runner-v2.test.mjs" "$root/pg17-adapter-integration.test.mjs"
           image='postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f'
           docker pull "$image"
           cid=$(docker create --network none --read-only --user postgres \
@@ -50,3 +53,4 @@ jobs:
           done
           test "$ready" = 1
           python3 -I -B "$root/pg17-integration.py"
+          CAI_PG17_REQUIRE_NATIVE=1 node --test "$root/pg17-adapter-integration.test.mjs"
