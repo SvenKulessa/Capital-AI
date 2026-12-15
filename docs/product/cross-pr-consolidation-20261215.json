@@ -312,7 +312,9 @@
         {
           "path": ".dockerignore",
           "sourceBlob": "999752b04a7d399e83150dcf01e5340ab9914822",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_SELECTIVE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Build/test only; no runtime COPY or route activation; native CI pending"
         },
         {
           "path": ".github/workflows/build-security.yml",
@@ -323,7 +325,9 @@
         {
           "path": "Dockerfile",
           "sourceBlob": "955624ab46f5be9a7971f3e8218821820981ea76",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_SELECTIVE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Build/test only; no runtime COPY or route activation; native CI pending"
         },
         {
           "path": "docs/growth/smartclip-homepage-content-draft-20261122.md",
@@ -363,7 +367,9 @@
         {
           "path": "package.json",
           "sourceBlob": "1b282d5ff236babae714dca8d3978b941056f729",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "INTEGRATED_SELECTIVE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Build/test only; no runtime COPY or route activation; native CI pending"
         },
         {
           "path": "scripts/trust/smartclip-postgres-concurrency.sh",
@@ -375,7 +381,9 @@
         {
           "path": "server/index.mjs",
           "sourceBlob": "b60f0c8e1fe55d7d03dac499b9cca71d273089d0",
-          "state": "DEFERRED_SANDBOX_REVIEW"
+          "state": "DEFERRED_ROUTE_ACTIVATION_HOLD",
+          "reconciliation": "Historical handler import, construction and routing intentionally excluded; no public route activation",
+          "authority": "NONE"
         },
         {
           "path": "server/smartclip-client-pairing.mjs",
