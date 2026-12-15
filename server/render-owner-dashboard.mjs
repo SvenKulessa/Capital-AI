@@ -14,7 +14,7 @@ const SAMPLES = Object.freeze({
 });
 
 const PROVIDER_BINDINGS = Object.freeze([
-  { id: 'kraken', label: 'Kraken', pairs: [['KRAKEN_API_KEY', 'KRAKEN_API_SECRET'], ['KRAKEN_SPOT_API_KEY', 'KRAKEN_SPOT_API_SECRET']], probe: true },
+  { id: 'kraken', label: 'Kraken', retired: true, probe: false },
   { id: 'massive', label: 'Massive / Polygon', keys: ['MASSIVE_API_KEY', 'POLYGON_API_KEY', 'POLYGON_MASSIVE_API_KEY'], probe: true },
   { id: 'binance', label: 'Binance', pairs: [['BINANCE_API_KEY', 'BINANCE_API_SECRET']], probe: false },
   { id: 'alpaca', label: 'Alpaca', pairs: [['ALPACA_API_KEY', 'ALPACA_SECRET_KEY']], probe: false },
@@ -82,7 +82,7 @@ export function createRenderOwnerDashboard({ env = process.env, auth, fetchImpl 
     return PROVIDER_BINDINGS.map(provider => ({
       id: provider.id,
       label: provider.label,
-      status: credentialsFor(env, provider) ? 'CONFIGURED_UNVERIFIED' : 'NOT_CONFIGURED',
+      status: provider.retired ? 'PERMANENTLY_DISABLED' : credentialsFor(env, provider) ? 'CONFIGURED_UNVERIFIED' : 'NOT_CONFIGURED',
       verificationAvailable: provider.probe,
     }));
   }

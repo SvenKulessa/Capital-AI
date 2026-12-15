@@ -11,7 +11,6 @@ const contracts: Record<string, z.ZodType> = {
 };
 const providerAliases: Record<string, string> = {
   binance: 'binance_market_data',
-  kraken: 'kraken_websocket',
   twelvedata: 'twelve_data_market',
   fred: 'fred_stlouis_fed',
   alchemy: 'alchemy_ethereum_rpc',
