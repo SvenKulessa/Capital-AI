@@ -236,3 +236,44 @@ test('AR02 Git blob identity is not a model weight SHA256 or transitive closure'
     assert.ok(inspectAudioEvidence({...validShape, artifactSha256: c.codeEvidence.licenseGitBlob}).blockers.includes('ARTIFACT_SHA256'));
   }
 });
+
+import { audioMetadataUrl, resolveAudioLfsMetadata } from '../Adapters/AudioArtifactMetadata';
+const lfsRequest = { repository: 'Example/Audio', revision: 'a'.repeat(40), path: 'weights/model.safetensors' };
+const lfsEntry = { type: 'file', path: lfsRequest.path, oid: 'b'.repeat(40), size: 1024, lfs: { oid: 'c'.repeat(64), size: 1024 } };
+const lfsUrl = audioMetadataUrl(lfsRequest);
+test('AR03 ACE code evidence persists without admission', () => {
+  const c = audioRegistry().candidates.find((candidate: {id:string}) => candidate.id === 'ace-step-1.5');
+  assert.equal(c.codeRevision, '2e59c9d00d62c86ddb3d3b779203a20663f001f7');
+  assert.equal(c.codeLicense, 'MIT');
+  assert.equal(c.codeEvidence.transitiveClosure, 'NOT_PROVEN');
+  assert.equal(c.artifactSha256, null);
+});
+test('AR04 metadata captures published digest but never observed bytes or admission', () => {
+  const result = resolveAudioLfsMetadata(lfsRequest, lfsUrl, [lfsEntry]);
+  assert.equal(result.publishedSha256, 'c'.repeat(64));
+  assert.equal(result.observedSha256, null);
+  assert.equal(result.state, 'UNVERIFIED_CAPTURE');
+  assert.equal(result.admitted, false);
+  assert.equal(result.weightsDownloaded, false);
+});
+test('AR05 mutable revisions and unsafe paths are denied', () => {
+  for (const request of [{...lfsRequest, revision:'main'}, {...lfsRequest, path:'../model'}, {...lfsRequest, repository:'https://example.com/a'}]) {
+    assert.throws(() => audioMetadataUrl(request), /LFS_REQUEST_INVALID/);
+  }
+});
+test('AR06 wrong source or revision cannot satisfy pointer binding', () => {
+  assert.throws(() => resolveAudioLfsMetadata(lfsRequest, lfsUrl.replace(lfsRequest.revision,'d'.repeat(40)), [lfsEntry]), /LFS_SOURCE_MISMATCH/);
+});
+test('AR07 missing or duplicate exact paths deny pointer resolution', () => {
+  for (const entries of [[], [lfsEntry,lfsEntry]]) assert.throws(() => resolveAudioLfsMetadata(lfsRequest,lfsUrl,entries), /LFS_PATH_MISSING_OR_DUPLICATE/);
+});
+test('AR08 invalid digest or size cannot be used as SHA256 evidence', () => {
+  for (const lfs of [{oid:'b'.repeat(40),size:1024},{oid:'c'.repeat(64),size:0},{oid:'c'.repeat(64),size:2048}]) {
+    assert.throws(() => resolveAudioLfsMetadata(lfsRequest,lfsUrl,[{...lfsEntry,lfs}]), /LFS_POINTER_INVALID/);
+  }
+});
+test('AR09 resolver never upgrades caller evidence to runtime authority', () => {
+  const result = resolveAudioLfsMetadata(lfsRequest,lfsUrl,[lfsEntry]);
+  assert.equal(inspectAudioEvidence({...validShape, artifactSha256:result.publishedSha256, observedSha256:undefined}).admitted,false);
+  assert.throws(() => executeAudioCandidate(result), /AUDIO_RUNTIME_DISABLED/);
+});

@@ -32,7 +32,8 @@
         "status": "NOT_PROVEN",
         "digestType": "SHA256",
         "weightsDownloaded": false,
-        "modelCardUrl": "https://huggingface.co/Zyphra/ZONOS3-Mini/blob/2921b8821772b0bd10a04456863d21abf9d2f283/README.md"
+        "modelCardUrl": "https://huggingface.co/Zyphra/ZONOS3-Mini/blob/2921b8821772b0bd10a04456863d21abf9d2f283/README.md",
+        "pointerStatus": "NOT_PROVEN"
       }
     },
     {
@@ -61,7 +62,8 @@
         "status": "NOT_PROVEN",
         "digestType": "SHA256",
         "weightsDownloaded": false,
-        "modelCardUrl": "https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B/blob/ffd36ab5764c39c7e5565dfed66a3aeeced58ab9/README.md"
+        "modelCardUrl": "https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B/blob/ffd36ab5764c39c7e5565dfed66a3aeeced58ab9/README.md",
+        "pointerStatus": "NOT_PROVEN"
       }
     },
     {
@@ -90,7 +92,8 @@
         "status": "NOT_PROVEN",
         "digestType": "SHA256",
         "weightsDownloaded": false,
-        "modelCardUrl": "https://huggingface.co/openbmb/VoxCPM2/blob/7936080b41163874f38610f46f438e2c0757f9fd/README.md"
+        "modelCardUrl": "https://huggingface.co/openbmb/VoxCPM2/blob/7936080b41163874f38610f46f438e2c0757f9fd/README.md",
+        "pointerStatus": "NOT_PROVEN"
       }
     },
     {
@@ -119,7 +122,8 @@
         "status": "NOT_PROVEN",
         "digestType": "SHA256",
         "weightsDownloaded": false,
-        "modelCardUrl": "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0/blob/517659da401f2702565ddafda9379efc7ccfc6ab/README.md"
+        "modelCardUrl": "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0/blob/517659da401f2702565ddafda9379efc7ccfc6ab/README.md",
+        "pointerStatus": "NOT_PROVEN"
       }
     },
     {
@@ -128,8 +132,8 @@
       "repo": "ACE-Music/Ace-Step1.5",
       "revision": "19671f406d603126926c1b7e2adc169acbcade22",
       "modelLicense": "MIT",
-      "codeRevision": null,
-      "codeLicense": null,
+      "codeRevision": "2e59c9d00d62c86ddb3d3b779203a20663f001f7",
+      "codeLicense": "MIT",
       "artifactSha256": null,
       "dependencyInventorySha256": null,
       "commercialRights": "NOT_PROVEN",
@@ -139,7 +143,17 @@
         "status": "NOT_PROVEN",
         "digestType": "SHA256",
         "weightsDownloaded": false,
-        "modelCardUrl": "https://huggingface.co/ACE-Music/Ace-Step1.5/blob/19671f406d603126926c1b7e2adc169acbcade22/README.md"
+        "modelCardUrl": "https://huggingface.co/ACE-Music/Ace-Step1.5/blob/19671f406d603126926c1b7e2adc169acbcade22/README.md",
+        "pointerStatus": "NOT_PROVEN"
+      },
+      "codeEvidence": {
+        "repository": "ACE-Music/ACE-Step-1.5",
+        "licensePath": "LICENSE",
+        "licenseGitBlob": "600451d484a555c1273baa2602f32a37fdd0d0ab",
+        "dependencyManifestPath": "pyproject.toml",
+        "dependencyManifestGitBlob": "b353723bd6c359c5ef3b9f6be3fdc04b494779a0",
+        "compatibility": "NOT_PROVEN",
+        "transitiveClosure": "NOT_PROVEN"
       }
     },
     {
@@ -168,7 +182,8 @@
         "status": "NOT_PROVEN",
         "digestType": "SHA256",
         "weightsDownloaded": false,
-        "modelCardUrl": "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5/blob/e67c3af90c539c7cd018ea9d11563b93126a5423/README.md"
+        "modelCardUrl": "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5/blob/e67c3af90c539c7cd018ea9d11563b93126a5423/README.md",
+        "pointerStatus": "NOT_PROVEN"
       }
     }
   ],
