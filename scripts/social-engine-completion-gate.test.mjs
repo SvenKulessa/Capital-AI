@@ -12,7 +12,7 @@ test('Punkt 6 hält Finance-Scoring bis zu Lizenz-PASS und Social-Engine-Cutover
   assert.equal(result.renderer.required, 2);
   assert.equal(result.evidence.present, 12);
   assert.equal(result.evidence.required, 12);
-  assert.equal(result.licenseEvidence.status, 'POINT_4_AUDIO_MODELS_REMOVED_FAIL_CLOSED');
+  assert.equal(result.licenseEvidence.status, 'POINT_4_AUDIO_CANDIDATES_FAIL_CLOSED');
   assert.equal(result.licenseEvidence.requiredStatus, 'POINT_4_PASS');
   assert.equal(result.licenseEvidence.pass, false);
   assert.deepEqual(result.financeScoringRuntimePresentBeforePass, []);
