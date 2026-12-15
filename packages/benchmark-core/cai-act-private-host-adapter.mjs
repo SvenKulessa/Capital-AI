@@ -6,6 +6,7 @@ import {resolveHostRoleBinding} from '../../shared/cai-act-role-binding.mjs';
 import {registryDigest} from './orchester-role-recovery.mjs';
 import {commitRoleRecovery} from './orchester-role-recovery-storage.mjs';
 import {projectQueue} from '../../scripts/pr-queue.mjs';
+import {receiptTools,executeReceiptTool} from './cai-act-receipt-intelligence.mjs';
 
 const names=Object.freeze(['cai_act_host_capabilities','cai_act_authority_read',
   'cai_act_registry_read','cai_act_registry_cas','cai_act_execution_receipt']);
@@ -32,10 +33,10 @@ function snapshot(v,scope,version,digest){
   ensure(registryDigest(bytes)===digest);
   return {storageId:v.storageId,version,bytes};
 }
-export function createPrivateHostAdapter({enabled=false,mergeEvidenceEnabled=false,sourceSha,tenantSha256,storageId,host}={}){
+export function createPrivateHostAdapter({enabled=false,mergeEvidenceEnabled=false,receiptIntelligenceEnabled=false,sourceSha,tenantSha256,storageId,host}={}){
   const available=enabled===true&&hex(sourceSha,40)&&hex(tenantSha256)&&validId(storageId)&&
     ['readTrustedState','proveRole','authorize','claimRequest'].every(k=>typeof host?.[k]==='function');
-  const capabilities=Object.freeze(available?[...names,...(mergeEvidenceEnabled===true?[mergeEvidenceTool]:[])]:[]);
+  const capabilities=Object.freeze(available?[...names,...(mergeEvidenceEnabled===true?[mergeEvidenceTool]:[]),...(receiptIntelligenceEnabled===true?receiptTools:[])]:[]);
   if(!available)return Object.freeze({capabilities,invoke:async()=>denied()});
   const readTrustedState=host.readTrustedState.bind(host),proveRole=host.proveRole.bind(host),
     authorize=host.authorize.bind(host),claimRequest=host.claimRequest.bind(host);
@@ -47,16 +48,18 @@ export function createPrivateHostAdapter({enabled=false,mergeEvidenceEnabled=fal
       const bytes=Buffer.from(requestBytes);
       const r=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
       const cas=tool==='cai_act_registry_cas',read=tool==='cai_act_registry_read',mergeRead=tool===mergeEvidenceTool;
+      const analytics=receiptTools.includes(tool),ingest=tool===receiptTools[0];
       ensure(Buffer.from(JSON.stringify(r)).equals(bytes)&&exact(r,[...fields,
-        ...(cas||read?registryFields:[]),...(cas?['candidateDigest']:[]),...(mergeRead?mergeFields:[])])&&
+        ...(cas||read?registryFields:[]),...(cas?['candidateDigest']:[]),...(mergeRead?mergeFields:[]),...(analytics?['runId']:[]),...(ingest?['receipt']:[])])&&
         r.tool===tool&&r.tenantSha256===tenantSha256&&r.sourceSha===sourceSha&&
-        (mergeRead?r.role==='D':['A','B'].includes(r.role))&&positive(r.generation)&&hex(r.requestId)&&
+        (mergeRead?r.role==='D':analytics?(ingest?['A','B','C','D']:['A','B','C','D','E']).includes(r.role):['A','B'].includes(r.role))&&positive(r.generation)&&hex(r.requestId)&&
         positive(r.expiresAtMs)&&r.expiresAtMs>Date.now()&&r.expiresAtMs<=Date.now()+30000);
       if(cas||read)ensure(r.storageId===storageId&&positive(r.expectedVersion)&&
         r.expectedVersion<Number.MAX_SAFE_INTEGER&&hex(r.expectedDigest));
       if(cas)ensure(hex(r.candidateDigest)&&r.candidateDigest!==r.expectedDigest);
       if(mergeRead)ensure(r.repositoryId===1293009324&&r.project==='ORCHESTER'&&positive(r.pr)&&
         hex(r.headSha,40)&&hex(r.mainSha,40)&&hex(r.policySha256));
+      if(analytics)ensure(hex(r.runId,32));
       deadline=r.expiresAtMs;
       const requestSha256=hash(bytes);
       const scope=Object.freeze({repository,contextId,...r,storageId,requestSha256});
@@ -106,6 +109,10 @@ export function createPrivateHostAdapter({enabled=false,mergeEvidenceEnabled=fal
       await authenticate();
       // The host claim must be atomic and persistent across instances.
       ensure(await claimRequest(boundScope('CLAIM'))==='CLAIMED');fresh();
+      if(analytics){
+        await authenticate();
+        return await executeReceiptTool(tool,scope,operation,()=>{dispatched=true;});
+      }
       if(mergeRead){
         // The independently authorized provider must read actual current GitHub
         // and root policy evidence; echoing request fields is NOT provider proof.
