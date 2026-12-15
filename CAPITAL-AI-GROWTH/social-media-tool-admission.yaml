@@ -1,6 +1,6 @@
 schemaVersion: "SOCIAL_MEDIA_TOOL_ADMISSION@1"
 id: "CAPITAL-AI-SOCIAL-TOOL-ADMISSION-20261005"
-status: "POINT_4_AUDIO_MODELS_REMOVED_FAIL_CLOSED"
+status: "POINT_4_AUDIO_CANDIDATES_FAIL_CLOSED"
 workPackage: "CAPITAL-AI-FINANCE-SOCIAL-MARKET-MIGRATION-01"
 
 baseline:
@@ -190,7 +190,10 @@ point4Decision:
   socialAudioRuntime:
     activeTtsModel: null
     activeAsrModel: null
-    removedByOwnerDecision:
+    historicalRemovalSupersededBy: "AUDIO_HOLD_REVOCATION_20261215"
+    candidateRegistry: "docs/product/vie-audio-registry.json"
+    productionActivation: false
+    historicalRemovedByOwnerDecision:
       - "qwen3-tts"
       - "chatterbox"
       - "openai-whisper"

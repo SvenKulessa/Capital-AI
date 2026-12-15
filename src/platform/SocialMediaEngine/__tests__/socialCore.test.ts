@@ -196,3 +196,19 @@ test('cinematic adapters are metadata-only and deny all execution', () => {
   assert.throws(() => planCinematicMedia({ ...project, renderRecipe: { ...project.renderRecipe, networkPolicy: 'provider-isolated' } }, 'ffmpeg'), /INVALID_PROJECT/);
   assert.throws(() => planCinematicMedia({ ...project, assets: [{ id: 'foreign', kind: 'audio', sourceType: 'asset-registry', reference: 'foreign-asset' }] }, 'tts'), /ASSET_ADMISSION_REQUIRED/);
 });
+
+import { AUDIO_CANDIDATE_TASKS, inspectAudioEvidence, planAudioCandidate, executeAudioCandidate } from '../Adapters/AudioCandidateRegistry';
+const audioRegistry = () => JSON.parse(readFileSync(resolve('docs/product/vie-audio-registry.json'), 'utf8'));
+const validShape = { revision: 'a'.repeat(40), artifactSha256: 'b'.repeat(64), observedSha256: 'b'.repeat(64), codeLicense: 'MIT', modelLicense: 'Apache-2.0', dependencyInventorySha256: 'c'.repeat(64), commercialRights: 'VERIFIED' };
+test('A01 owner revocation recorded without activation', () => { const r = audioRegistry(); assert.equal(r.ownerDecision, 'AUDIO_HOLD_REVOCATION'); assert.equal(r.productionActivation, false); });
+test('A02 missing revision denied', () => assert.ok(inspectAudioEvidence({...validShape, revision: undefined}).blockers.includes('REVISION')));
+test('A03 missing artifact SHA denied', () => assert.ok(inspectAudioEvidence({...validShape, artifactSha256: undefined}).blockers.includes('ARTIFACT_SHA256')));
+test('A04 mismatched hash denied', () => assert.ok(inspectAudioEvidence({...validShape, observedSha256: 'd'.repeat(64)}).blockers.includes('HASH_MATCH')));
+test('A05 unknown model license denied', () => assert.ok(inspectAudioEvidence({...validShape, modelLicense: undefined}).blockers.includes('LICENSE')));
+test('A06 noncommercial license denied', () => assert.ok(inspectAudioEvidence({...validShape, modelLicense: 'CC-BY-NC-4.0'}).blockers.includes('LICENSE')));
+test('A07 missing rights or dependencies denied', () => { const r=inspectAudioEvidence({...validShape, commercialRights: undefined, dependencyInventorySha256: undefined}); assert.ok(r.blockers.includes('COMMERCIAL_RIGHTS')); assert.ok(r.blockers.includes('DEPENDENCIES')); });
+test('A08 unadmitted assets denied', () => {const p=createCapitalAiMediaStudioProject(); assert.throws(()=>planAudioCandidate({...p,assets:[{id:'foreign',kind:'audio',sourceType:'asset-registry',reference:'foreign-asset'}]},'zonos3-mini'),/ASSET_ADMISSION_REQUIRED/);});
+test('A09 candidates cannot download or call providers', () => {for(const id of Object.keys(AUDIO_CANDIDATE_TASKS)){const p=planAudioCandidate(createCapitalAiMediaStudioProject(),id);assert.equal(p.modelDownloadsAllowed,false);assert.equal(p.providerCallsAllowed,false);}});
+test('A10 complete caller evidence grants no execution', () => {assert.equal(inspectAudioEvidence(validShape).admitted,false);assert.throws(()=>executeAudioCandidate(validShape),/AUDIO_RUNTIME_DISABLED/);});
+test('A11 publication and registry promotion denied', () => {const r=audioRegistry();assert.equal(r.publicationAllowed,false);assert.deepEqual(r.candidates.map((c:{id:string})=>c.id),Object.keys(AUDIO_CANDIDATE_TASKS));for(const c of r.candidates){assert.equal(c.state,'RESEARCH_ONLY');assert.equal(c.installed,false);assert.equal(c.artifactSha256,null);}});
+test('A12 existing LGPL profile preserved', () => {const p=JSON.parse(readFileSync(resolve('deploy/social-media/ffmpeg-build-profile.json'),'utf8'));assert.equal(p.licenseProfile.sharedLibraries,true);assert.equal(p.licenseProfile.staticLibraries,false);assert.ok(p.licenseProfile.forbiddenConfigureFlags.includes('--enable-gpl'));assert.ok(p.licenseProfile.forbiddenConfigureFlags.includes('--enable-nonfree'));assert.equal(p.productionEligible,false);});
