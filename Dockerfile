@@ -79,6 +79,7 @@ COPY apps/cads-github-app/marketplace-plans.production.json apps/cads-github-app
 COPY documentary/evidence ./documentary/evidence
 COPY generated/documentary ./generated/documentary
 COPY public/branding/capital-ai-logo.jpg ./public/branding/capital-ai-logo.jpg
+COPY public/branding/products/terminalcopy.webp ./public/branding/products/terminalcopy.webp
 COPY public/branding/asset-pack ./public/branding/asset-pack
 COPY public/branding/badges ./public/branding/badges
 COPY public/branding/social ./public/branding/social

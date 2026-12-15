@@ -220,3 +220,6 @@ export function brandIdentitySvg(){
  const nodes=brandIdentityGeometry().map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="3.5" fill="'+p.color+'"/>').join('');
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="CAPITAL-AI Universe 7 Identity Ring"><circle cx="50" cy="50" r="32" fill="none" stroke="#F8FAFC" stroke-opacity=".7" stroke-width="1"/>'+nodes+'</svg>\n';
 }
+
+// Owner-supplied product artwork; exact-byte build admission is not a sales or publishing grant.
+export const TERMINALCOPY_BRANDING = Object.freeze({name:'TerminalCopy',legacyId:'smartclip',state:'DRAFT_ONLY',assetRef:'/branding/products/terminalcopy.webp',sha256:'1976c1c81d66497b90b17c603f31a9286f71b509a8ee8b5b7a307e5c017c28d9',width:1536,height:1536,publicationAllowed:false,commercialAllowed:false});

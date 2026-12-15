@@ -368,13 +368,16 @@
     "displayName": "TerminalCopy",
     "sourcePr": 916,
     "branding": {
-      "status": "OWNER_SUPPLIED_ASSET_PENDING_BINARY_COMMIT",
+      "status": "GITHUB_BYTES_SHA256_VERIFIED_DRAFT_ONLY",
       "plannedPath": "public/branding/products/terminalcopy.webp",
       "sha256": "1976c1c81d66497b90b17c603f31a9286f71b509a8ee8b5b7a307e5c017c28d9",
       "bytes": 100016,
       "width": 1536,
       "height": 1536,
-      "mime": "image/webp"
+      "mime": "image/webp",
+      "gitBlob": "b54417afff571026df7f2a890c0b947d7c099d33",
+      "assetRef": "/branding/products/terminalcopy.webp",
+      "publicationAllowed": false
     },
     "preserveTechnicalIds": true,
     "publicationAllowed": false

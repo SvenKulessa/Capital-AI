@@ -384,6 +384,8 @@
 !public/fonts/**
 !public/branding/
 !public/branding/capital-ai-logo.jpg
+!public/branding/products/
+!public/branding/products/terminalcopy.webp
 !public/branding/asset-pack/
 !public/branding/asset-pack/**
 !public/branding/badges/

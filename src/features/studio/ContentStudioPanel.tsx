@@ -1,6 +1,6 @@
 import { createYouTubeDescription as youtubeDescription } from '../../platform/SocialMediaEngine/Editing/MediaStudioTemplates';
 import React from 'react';
-import { BRAND_COLORS, brandKitDescriptor, brandIdentityGeometry } from '../../../shared/hub-branding.mjs';
+import { BRAND_COLORS, brandKitDescriptor, brandIdentityGeometry, TERMINALCOPY_BRANDING } from '../../../shared/hub-branding.mjs';
 import { BrandGlobeStudio } from './BrandGlobeStudio';
 import { OWNER_OPERATIONS_VISUAL_KIT } from '../../platform/SocialMediaEngine/Editing/OwnerOperationsVisualKit';
 import { InstagramLearningPilot } from './InstagramLearningPilot';
@@ -50,6 +50,11 @@ export const ContentStudioPanel: React.FC = () => {
   return (
     <div className="space-y-5">
       <BrandGlobeStudio />
+      <section aria-labelledby="terminalcopy-brand-preview" className="rounded-2xl border border-slate-700 bg-slate-950 p-4 sm:p-6">
+        <h2 id="terminalcopy-brand-preview" className="text-lg font-bold text-white">{TERMINALCOPY_BRANDING.name} · Branding</h2>
+        <img src={TERMINALCOPY_BRANDING.assetRef} alt="TerminalCopy: Smartphone mit Code und Android-Roboter im Universe-7-Design" width={1536} height={1536} loading="lazy" decoding="async" className="mt-3 h-auto w-full max-w-xs rounded-xl" />
+        <p className="mt-2 text-sm text-slate-300">Produktentwurf · Keine Verkaufs- oder Publikationsfreigabe.</p>
+      </section>
       <section aria-labelledby="brand-os-preview" className="rounded-2xl border border-slate-700 bg-slate-950 p-4 sm:p-6">
         <h2 id="brand-os-preview" className="text-lg font-bold text-white">Universe 7 · Branding-Kits</h2>
         <p className="mt-2 text-sm text-slate-300">Gemeinsame Designbasis. Vorschau, keine Produkt- oder Anbieterfreigabe.</p>

@@ -96,4 +96,4 @@ test('game products cannot re-enter the CAPITAL-AI commercial projection from a 
 
 test('TerminalCopy retains historical commerce identity without live sales authority',()=>{const p=buildProductChannelIntelligence().products.find(x=>x.id==='smartclip');assert.equal(p.name,'TerminalCopy');assert.equal(buildProductChannelIntelligence().liveSalesAllowed,false);});
 
-test('TerminalCopy branding does not advertise an absent asset',()=>{const p=buildProductChannelIntelligence().products.find(x=>x.id==='smartclip');assert.equal(p.name,'TerminalCopy');assert.equal(p.branding.assetRef,null);assert.equal(p.branding.publicationAllowed,false);});
+test('TerminalCopy branding references exact owner asset without publication authority',()=>{const p=buildProductChannelIntelligence().products.find(x=>x.id==='smartclip');assert.equal(p.name,'TerminalCopy');assert.equal(p.branding.assetRef,'/branding/products/terminalcopy.webp');assert.equal(p.branding.sha256,'1976c1c81d66497b90b17c603f31a9286f71b509a8ee8b5b7a307e5c017c28d9');assert.equal(p.branding.publicationAllowed,false);assert.equal(p.branding.commercialAllowed,false);});
