@@ -170,9 +170,13 @@ function draftLandingPage(item: GrowthContentRecommendation): string {
 
 export const GROWTH_INTELLIGENCE_PLAN_PATH = 'CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json';
 
-export function buildGrowthIntelligenceContentDrafts(raw: unknown, contentIds?: readonly string[]) {
+export function buildGrowthIntelligenceContentDrafts(raw: unknown, contentIds?: readonly string[], source: 'CANONICAL' | 'MILESTONE' = 'CANONICAL') {
+  if (source !== 'CANONICAL' && source !== 'MILESTONE') throw Error('GROWTH_DRAFT_SOURCE_INVALID');
   // Validate the full snapshot before selecting a renderer's subset.
   const snapshot = validateGrowthIntelligenceContentPlan(raw);
+  if (source === 'MILESTONE' && (snapshot.recommendations.length !== 1 || snapshot.recommendations[0].content_id !== 'CAP-GROW-008')) {
+    throw Error('GROWTH_MILESTONE_CONTENT_ID_INVALID');
+  }
   const selected = contentIds === undefined ? null : new Set(contentIds);
   const recommendations = selected === null ? snapshot.recommendations :
     snapshot.recommendations.filter(item => selected.has(item.content_id));
@@ -194,7 +198,7 @@ export function buildGrowthIntelligenceContentDrafts(raw: unknown, contentIds?: 
       'Entwurf: redaktionelle und Rechteprüfung ausstehend; keine Veröffentlichung.',
     ].join('\n');
     const campaign = ContentCampaignBriefSchema.parse({
-      campaignId: 'capital-ai-growth-20261120',
+      campaignId: source === 'MILESTONE' ? 'capital-ai-milestone-editorial' : 'capital-ai-growth-20261120',
       productId: 'capital-ai',
       sourceSha,
       canonicalUrl,
@@ -212,7 +216,7 @@ export function buildGrowthIntelligenceContentDrafts(raw: unknown, contentIds?: 
       kind: 'TEXT' as const,
       sha256: createHash('sha256').update(draftText, 'utf8').digest('hex'),
       mimeType: 'text/plain',
-      evidenceRef: GROWTH_INTELLIGENCE_PLAN_PATH + '#' + item.content_id,
+      evidenceRef: (source === 'MILESTONE' ? 'docs/growth/news-hub-cai-act-20261215.md' : GROWTH_INTELLIGENCE_PLAN_PATH) + '#' + item.content_id,
       sourceSha,
     };
     const socialPackage = buildDraftContentSocialPackage({
