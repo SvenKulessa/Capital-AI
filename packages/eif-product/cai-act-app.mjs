@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHandler } from './mcp.mjs';
+import { verifyRadarEvidence } from './cai-act-radar-evidence.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SOURCE = 'src/features/pricing/BlueprintPreviewSurface.tsx';
@@ -64,7 +65,8 @@ export function allowedModule(id) {
 
 // Reuse the locked Vite/React/Tailwind toolchain. Never run the website config,
 // serve public assets, load .env files, or write a bundle into public/dist.
-export async function buildCaiActArtifact(expectedSourceBlob) {
+export async function buildCaiActArtifact(expectedSourceBlob, radarInput) {
+  const radar=radarInput===undefined?null:verifyRadarEvidence(radarInput.evidence,radarInput.sourceSha,radarInput.sha256);
   const sourceSha256 = await verifySource(expectedSourceBlob);
   const [{build}, {default:react}, {default:tailwind}] = await Promise.all([
     import('vite'), import('@vitejs/plugin-react'), import('@tailwindcss/vite'),
@@ -74,7 +76,7 @@ export async function buildCaiActArtifact(expectedSourceBlob) {
     mode:'production', logLevel:'silent', plugins:[react(),tailwind()],
     // Vite library mode deliberately preserves process.env references by default.
     // The isolated browser has no Node process global. Bind only this constant.
-    define:{'process.env.NODE_ENV':JSON.stringify('production')},
+    define:{'process.env.NODE_ENV':JSON.stringify('production'),__CAI_RADAR_EVIDENCE__:JSON.stringify(radar)},
     build:{write:false, sourcemap:false, target:'es2022', cssCodeSplit:false,
       lib:{entry:resolve(ROOT, ENTRY),formats:['es'],fileName:'cai-act-widget'},
       rolldownOptions:{output:{codeSplitting:false}}},

@@ -193,3 +193,5 @@ export async function discoverGrowthTools({fetchImpl=fetch,now=Date.now}={}) {
   return {schema:'CAPITAL_AI_GROWTH_TOOL_RADAR@1',observedAt,metadataOnly:true,automaticInstall:false,
     publicPublishAllowed:false,paidProviderCalls:0,topics:rows.map(({topic,status})=>({topic,status})),candidates};
 }
+
+export {projectRadarEvidence} from '../packages/eif-product/cai-act-radar-evidence.mjs';
