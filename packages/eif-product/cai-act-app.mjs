@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHandler } from './mcp.mjs';
-import { verifyRadarEvidence } from './cai-act-radar-evidence.mjs';
+import { verifyRadarEvidence, projectRadarEvidence } from './cai-act-radar-evidence.mjs';
+import { execFileSync } from 'node:child_process';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SOURCE = 'src/features/pricing/BlueprintPreviewSurface.tsx';
@@ -149,8 +150,21 @@ export function createCaiActHandler(artifact) {
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   try {
     const argument=process.argv[2] ?? '';
-    if (process.argv.length!==3 || !argument.startsWith('--source-blob=')) throw Error('SOURCE_PIN_REQUIRED');
-    const artifact=await buildCaiActArtifact(argument.slice('--source-blob='.length));
+    if (![3,4].includes(process.argv.length) || !argument.startsWith('--source-blob=')) throw Error('SOURCE_PIN_REQUIRED');
+    let radarInput;
+    if(process.argv.length===4){
+      const flag=process.argv[3];
+      if(!/^--radar-source-sha=[a-f0-9]{40}$/.test(flag))throw Error('RADAR_SOURCE_PIN_REQUIRED');
+      const sourceSha=flag.slice('--radar-source-sha='.length);
+      const git=(args)=>execFileSync('git',args,{cwd:ROOT,encoding:'utf8',timeout:5000,maxBuffer:65536}).trim();
+      const check=()=>{if(git(['rev-parse','HEAD'])!==sourceSha||git(['status','--porcelain','--untracked-files=normal']))throw Error('RADAR_CHECKOUT_MISMATCH');};
+      check();
+      const {discoverGrowthTools}=await import('../../server/tool-update-discovery.mjs');
+      const evidence=projectRadarEvidence(await discoverGrowthTools(),sourceSha);
+      check();
+      radarInput={evidence,sourceSha,sha256:evidence.sha256};
+    }
+    const artifact=await buildCaiActArtifact(argument.slice('--source-blob='.length),radarInput);
     const {runStdio}=await import('./stdio.mjs');
     await runStdio(createCaiActHandler(artifact));
   } catch {
