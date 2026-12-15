@@ -58,7 +58,7 @@ export function allowedModule(id) {
   const normalized = id.replace(/^\0/, '').split('?')[0];
   if (['commonjsHelpers.js','vite/preload-helper.js','vite/modulepreload-polyfill'].includes(normalized)) return true;
   const path = relative(ROOT, normalized).split(sep).join('/');
-  return [SOURCE, ENTRY, CSS].includes(path) ||
+  return [SOURCE, ENTRY, CSS, 'packages/eif-product/cai-act-cinematic.mjs'].includes(path) ||
     /^node_modules\/(?:react|react-dom|scheduler)\//.test(path);
 }
 
