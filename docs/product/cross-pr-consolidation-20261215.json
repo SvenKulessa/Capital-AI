@@ -195,7 +195,9 @@
         {
           "path": "scripts/assert-ghcr-publication-rights.test.mjs",
           "sourceBlob": "d305d48de2b21145c3f40aad8e3e5096ecf164a9",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "PARTIAL_REGRESSION_RECONCILIATION",
+          "previousTargetBlob": "26070eb0f08c6be3a4e718e7a4ab45941956cf4f",
+          "remaining": "Provider and hero provenance regressions require current ledger reconciliation"
         },
         {
           "path": "scripts/collect_os_source_mirror.sh",
@@ -280,12 +282,15 @@
         {
           "path": "src/components/AssetLogo.tsx",
           "sourceBlob": "98e951e56e3d93bc07abf44c7dbf4991c2c8fe12",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_CANDIDATE",
+          "targetBlob": "98e951e56e3d93bc07abf44c7dbf4991c2c8fe12",
+          "previousTargetBlob": "84ebd443622aa0f91ed1c908614ef437d9132b5d"
         },
         {
           "path": "src/data/externalComponentInventory.ts",
           "sourceBlob": "eeec0bfdc4cf07945615aad8771a357df3276255",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_SELECTIVE_CANDIDATE",
+          "previousTargetBlob": "4965a383f5fe52321bf861d67bd177623e982c3e"
         }
       ]
     },
