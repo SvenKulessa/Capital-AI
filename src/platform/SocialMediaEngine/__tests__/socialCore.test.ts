@@ -172,3 +172,27 @@ test('silent Capital-AI tour has twenty seconds and no revoked Kraken promotion'
  assert.match(description,/https:\/\/capital-ai\.online\/learning/);
  assert.match(description,/Keine persönliche Anlageberatung/);
 });
+
+import { planCinematicMedia, executeCinematicMedia, CINEMATIC_ADAPTERS } from '../Adapters/CinematicMediaPipeline';
+
+test('cinematic adapters are metadata-only and deny all execution', () => {
+  const project = createCapitalAiMediaStudioProject();
+  const before = JSON.stringify(project);
+  for (const adapter of CINEMATIC_ADAPTERS) {
+    const plan = planCinematicMedia(project, adapter);
+    assert.equal(plan.executionEnabled, false);
+    assert.equal(plan.providerCallsAllowed, false);
+    assert.equal(plan.modelDownloadsAllowed, false);
+    assert.equal(plan.publicationAllowed, false);
+    assert.equal(plan.customerDistributionAllowed, false);
+    assert.equal(plan.additionalBudgetEur, 0);
+    assert.equal(plan.networkPolicy, 'offline');
+    assert.equal(plan.canonicalTimeline, 'MediaProjectV2');
+    assert.equal(plan.durationFrames, project.durationFrames);
+    assert.throws(() => executeCinematicMedia({ ...plan, executionEnabled: true }), /RUNTIME_DISABLED/);
+  }
+  assert.equal(JSON.stringify(project), before);
+  assert.throws(() => planCinematicMedia(project, 'unknown'), /UNKNOWN_ADAPTER/);
+  assert.throws(() => planCinematicMedia({ ...project, renderRecipe: { ...project.renderRecipe, networkPolicy: 'provider-isolated' } }, 'ffmpeg'), /INVALID_PROJECT/);
+  assert.throws(() => planCinematicMedia({ ...project, assets: [{ id: 'foreign', kind: 'audio', sourceType: 'asset-registry', reference: 'foreign-asset' }] }, 'tts'), /ASSET_ADMISSION_REQUIRED/);
+});
