@@ -56,7 +56,7 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
     sourceBlobSha: '18e7cf7f74f55febed15d25d98ca9aa577ec32ed', contentSha256: '28903a32624326f053f27ad1ffa5e57a3a31d162a4e3f8a5858b92058fabf9c4',
   }),
   'src/privacy/privacyPolicy.ts': Object.freeze({
-    sourceBlobSha: 'ed273835f08851d951a56df6eaffe802224a4930', contentSha256: '35e801b29b8837c10e29496b60fef7cc067df28885c44f04f357b134805ab8db',
+    sourceBlobSha: '30a819fbbb96fa9238dbfb89cd887d55f6d8a4f5', contentSha256: '6f21804d7ed288274116de38956e7281169cc9e2e3c2d1267fe1ebfbf787ff05',
   }),
   'src/content/legalDocumentVersions.ts': Object.freeze({
     sourceBlobSha: '669160803b36811afaeb625b083de38738de3787',
@@ -75,7 +75,7 @@ const SEO_SOURCE_SET_DIGESTS = Object.freeze({
   'shared/license-metadata.mjs|src/data/providerLicenseReview.ts': '2e375a74392a03b232bb08fe83cee27f418375c7df10c65bb01e4d7d6ac8195e',
   'OPEN_SOURCE_LICENSES.md|shared/license-metadata.mjs': 'db2cb5f53bcfb48b0fdd17adbeeefc2e69c38da81c11e4eac5ce736aa7654031',
   'shared/legal-identity.mjs|src/components/LegalAndFaqPages.tsx': '49ab4f0097ba2d64e475a7423645946522f8d7300a01753001a5cb3f7d199e83',
-  'src/components/LegalAndFaqPages.tsx|src/privacy/privacyPolicy.ts': '5184ed68bfbc0bc496eb1dbcc2892dbd3aa9f3c4245ba0e6261631e339b500b7',
+  'src/components/LegalAndFaqPages.tsx|src/privacy/privacyPolicy.ts': 'e67cb2705a2b5f33c8fd65b514b5ce075a71e95ede4ce1cb991a71a0d27ebc47',
   'src/components/LegalAndFaqPages.tsx|src/content/legalDocumentVersions.ts': '8fd7210d1bc9135ae5336b6ad2d937476397ef7b02496a4a5fdd3e597247c118',
   'shared/architecture-governance-vocabulary.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs': 'df0acc7a0d37a28c85898aefa65827eddd6b6c51119ac9d9b7d058335684e237',
 });
