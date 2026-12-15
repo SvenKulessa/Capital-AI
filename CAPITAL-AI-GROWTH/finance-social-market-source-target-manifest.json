@@ -76,7 +76,7 @@
     {
       "id": "TA-COMPONENT-REGISTRY",
       "path": "src/contracts/analysisComponentRegistry.ts",
-      "blobSha": "70785bc79ae452f3849b916ac69d8a80e327020c",
+      "blobSha": "5cd16a2cdd3ade5c8b443a887936a46195bed106",
       "role": "Canonical analysis component registry"
     },
     {
