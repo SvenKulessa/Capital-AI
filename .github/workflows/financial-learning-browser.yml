@@ -79,6 +79,7 @@ jobs:
           python3 scripts/qa/cai-act-package-repro.py
           node --import tsx --test packages/eif-product/cai-act-build.test.mjs
           node --test packages/eif-product/plugin-update-manager.test.mjs packages/eif-product/analytics-freshness.test.mjs
+          node --import tsx --test src/features/account/analyticsHubModel.test.ts
       - name: Universe Media CADS and asset identity regression
         run: |
           node --import tsx --test \
