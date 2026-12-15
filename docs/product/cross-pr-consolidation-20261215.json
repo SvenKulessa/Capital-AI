@@ -102,7 +102,7 @@
     {
       "pr": 913,
       "head": "57b4297929a1eaac631d47f8cd416ce75c43ba71",
-      "state": "PARTIAL_OFFLINE_ONLY",
+      "state": "PARTIAL_OFFLINE_AND_HISTORICAL_EVIDENCE_ONLY",
       "files": [
         {
           "path": ".github/workflows/build-security.yml",
@@ -117,42 +117,58 @@
         {
           "path": "docs/platform/GHCR-RENDER-CUTOVER-PREFLIGHT-20261122.md",
           "sourceBlob": "8ca42fccac94dadbab9fa3643b6a02b86c8dd7e7",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "8ca42fccac94dadbab9fa3643b6a02b86c8dd7e7",
+          "authority": "NONE"
         },
         {
           "path": "docs/platform/GHCR-RENDER-MAIN-RECONCILIATION-20261123.md",
           "sourceBlob": "49adaba6c457ba3577c15e020da97360ff9b5639",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "49adaba6c457ba3577c15e020da97360ff9b5639",
+          "authority": "NONE"
         },
         {
           "path": "docs/platform/GHCR-RENDER-PRIVATE-COPYLEFT-DELIVERY-DRAFT-20261122.md",
           "sourceBlob": "46ae91693681ba59ab9ed7aa9390f3c9bb9dba55",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "46ae91693681ba59ab9ed7aa9390f3c9bb9dba55",
+          "authority": "NONE"
         },
         {
           "path": "docs/platform/OS-NOTICE-BYTE-REVIEW-FA706-20261122.md",
           "sourceBlob": "5fe0635aed66975b036c5315bb3a9b53e04549c2",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "5fe0635aed66975b036c5315bb3a9b53e04549c2",
+          "authority": "NONE"
         },
         {
           "path": "docs/platform/OS-SOURCE-LICENSE-AUDIT-FA706-20261122.md",
           "sourceBlob": "6891433b4c1f39af9d0011885dc7e016d306ca85",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "6891433b4c1f39af9d0011885dc7e016d306ca85",
+          "authority": "NONE"
         },
         {
           "path": "docs/platform/RUNTIME-LICENSE-COVERAGE-FA706-20261122.md",
           "sourceBlob": "ab6443c53c1fe331e87277f2ae4c0316c4777eef",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "ab6443c53c1fe331e87277f2ae4c0316c4777eef",
+          "authority": "NONE"
         },
         {
           "path": "docs/platform/RUNTIME-NATIVE-LINKAGE-PREFLIGHT-FA706-20261122.md",
           "sourceBlob": "60cbec7e8a4740dc48d741cf6ad1ec0f05e20de2",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "60cbec7e8a4740dc48d741cf6ad1ec0f05e20de2",
+          "authority": "NONE"
         },
         {
           "path": "docs/platform/UNRAR-OPTIONAL-LOADER-FA706-20261122.md",
           "sourceBlob": "9abfeec5f3ec95dfa86b9c37ccae5311bb0198c4",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "9abfeec5f3ec95dfa86b9c37ccae5311bb0198c4",
+          "authority": "NONE"
         },
         {
           "path": "docs/security/evidence/license-rights-review.json",
@@ -162,7 +178,9 @@
         {
           "path": "docs/security/evidence/os-aports-recipe-lock-808442e9-20261207.json",
           "sourceBlob": "83fb8a6a9780906137b344c0a52e93d5e994f227",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "83fb8a6a9780906137b344c0a52e93d5e994f227",
+          "authority": "NONE"
         },
         {
           "path": "docs/security/evidence/os-aports-recipe-lock-fa706af9-20261122.json",
