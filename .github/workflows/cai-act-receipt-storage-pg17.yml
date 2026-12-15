@@ -1,0 +1,52 @@
+name: CAI-ACT Receipt Storage PG17 (isolated candidate)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/cai-act-receipt-storage-pg17.yml'
+      - 'packages/benchmark-core/candidates/cai-act-receipt-storage-e02/**'
+permissions:
+  contents: read
+concurrency:
+  group: cai-receipt-pg17-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  receipt-pg17:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CAI_PG17_HEAD: ${{ github.event.pull_request.head.sha }}
+      CAI_PG17_MODE: DISPOSABLE_CI_ONLY
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Run existing offline contracts and native isolated PostgreSQL tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          root=packages/benchmark-core/candidates/cai-act-receipt-storage-e02
+          (cd "$root" && sha256sum -c SHA256SUMS)
+          node --test packages/benchmark-core/candidates/cai-act-receipt-storage-e02/packages/benchmark-core/cai-act-receipt-storage.test.mjs
+          python3 -I -B "$root/pg17-integration-preflight.test.py"
+          image='postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f'
+          docker pull "$image"
+          cid=$(docker create --network none --read-only --user postgres \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 150 --memory 1g --cpus 2 \
+            --tmpfs /tmp:rw,exec,nosuid,size=512m \
+            --tmpfs /var/lib/postgresql/data:rw,nosuid,size=16m \
+            --tmpfs /var/run/postgresql:rw,nosuid,size=16m \
+            --label "cai.receipt.run=$GITHUB_RUN_ID" --label "cai.receipt.head=$CAI_PG17_HEAD" \
+            --entrypoint /bin/sh "$image" -ec 'mkdir -m 700 /tmp/cai-pg-socket; initdb -D /tmp/cai-pgdata -A trust --no-locale -E UTF8 >/dev/null; exec postgres -D /tmp/cai-pgdata -c listen_addresses= -c unix_socket_directories=/tmp/cai-pg-socket')
+          trap 'docker rm -f "$cid" >/dev/null' EXIT
+          export CAI_PG17_CONTAINER_ID="$cid"
+          python3 -I -B "$root/pg17-integration.py" --prestart
+          docker start "$cid" >/dev/null
+          ready=0
+          for i in {1..30}; do
+            if docker exec "$cid" pg_isready -h /tmp/cai-pg-socket -U postgres -d postgres >/dev/null 2>&1; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          python3 -I -B "$root/pg17-integration.py"
