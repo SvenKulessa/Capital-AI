@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createEventsEndpoint, eventsSchema, publicAddress } from '../shared/cai-act-events.mjs';
+import { createEventsEndpoint, eventsSchema, publicAddress } from '../packages/benchmark-core/candidates/cai-act-events-historical.mjs';
 
 const hash = (v) => createHash('sha256').update(v).digest('hex');
 const random = () => randomBytes(32).toString('hex');
