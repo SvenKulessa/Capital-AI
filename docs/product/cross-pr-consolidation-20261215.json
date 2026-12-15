@@ -185,7 +185,9 @@
         {
           "path": "docs/security/evidence/os-aports-recipe-lock-fa706af9-20261122.json",
           "sourceBlob": "35667b0f36ac2595b1200ea435b4bedaf2107de3",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "authority": "NONE",
+          "targetBlob": "35667b0f36ac2595b1200ea435b4bedaf2107de3"
         },
         {
           "path": "public/downloads/CAPITAL-AI_Market-Screener-Hub_Open-Source-PRESENTATION-LICENSE_2026-10-04.txt",
@@ -202,17 +204,23 @@
         {
           "path": "scripts/collect_os_source_mirror.sh",
           "sourceBlob": "f87d572f383296eb54c3735120d20ae7bbbc2a8b",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Hardened candidate; native CI pending"
         },
         {
           "path": "scripts/fetch-os-distfiles.mjs",
           "sourceBlob": "56089e23a3f99010a6984c99ddc97b111014834a",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Hardened candidate; native CI pending"
         },
         {
           "path": "scripts/fetch-os-distfiles.test.mjs",
           "sourceBlob": "7487bde67df89f734f176509739c1282bd3488a2",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Hardened candidate; native CI pending"
         },
         {
           "path": "scripts/platform/elf-needed.mjs",
@@ -277,7 +285,9 @@
         {
           "path": "scripts/verify-os-source-mirror.test.mjs",
           "sourceBlob": "723fef15974dcec6265b564c99b589713dc8a849",
-          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "targetBlob": "723fef15974dcec6265b564c99b589713dc8a849"
         },
         {
           "path": "src/components/AssetLogo.tsx",
