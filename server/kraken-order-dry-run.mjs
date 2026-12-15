@@ -182,7 +182,7 @@ export function createKrakenOrderDryRun({
 } = {}) {
   const confirmationSecret = String(env.TRADING_CONFIRMATION_SECRET || '');
   const maxQuoteUnits = configuredMaxQuote(env);
-  const configured = confirmationSecret.length >= 32 && maxQuoteUnits !== null;
+  const configured = false; // Permanent retirement: credentials and flags cannot activate dry-run.
   const idempotency = new Map();
 
   function prune(nowMs) {
@@ -314,7 +314,7 @@ export function createKrakenOrderDryRun({
         configured,
         previewEnabled: configured,
         providerValidationEnabled: configured,
-        executionMode: 'KRAKEN_VALIDATE_ONLY',
+        executionMode: 'PERMANENTLY_DISABLED',
         liveExecutionEnabled: false,
         persistentIdempotencyReady: false,
         persistentAuditReady: false,
@@ -326,10 +326,10 @@ export function createKrakenOrderDryRun({
     if (url.pathname === '/api/market/trading/kraken/futures/readiness' && req.method === 'GET') {
       json(res, 200, {
         schema: 'CAPITAL_AI_KRAKEN_FUTURES_EXECUTION_READINESS@1',
-        credentialCapabilitySupported: true,
+        credentialCapabilitySupported: false,
         dryRunEnabled: false,
         liveExecutionEnabled: false,
-        blocker: 'SEPARATE_FUTURES_RISK_IDEMPOTENCY_AUDIT_GATE_REQUIRED',
+        blocker: 'KRAKEN_PERMANENTLY_DISABLED',
       });
       return true;
     }
@@ -344,7 +344,7 @@ export function createKrakenOrderDryRun({
       return true;
     }
     if (!configured) {
-      json(res, 503, { error: 'kraken_order_dry_run_not_configured' });
+      json(res, 410, { error: 'kraken_permanently_disabled' });
       return true;
     }
 
