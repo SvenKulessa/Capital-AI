@@ -46,3 +46,20 @@ export function projectPluginRows(value:unknown): PluginIntelligenceRow[] | null
   }
   return result;
 }
+
+// Only the server's reduced owner evidence is accepted; no raw artifact or HTML.
+export type EngineEvidence = {observedAt:string;sourceSha:string;remoteCatalog:string;candidates:{repository:string;engines:string[];version:string|null;releaseSha:string|null;license:string|null;cveState:string;cveIds:string[];securityBlocked:boolean}[]};
+export function projectEngineEvidence(value:unknown,now:number):EngineEvidence|null {
+ if(!projectPluginRows(value))return null;
+ const e=(value as {engineEvidence?:any}).engineEvidence;
+ if(!e||e.state!=='ARTIFACT_OBSERVED'||e.installationAllowed!==false||e.authorityGranted!==false||typeof e.sourceSha!=='string'||!/^[a-f0-9]{40}$/.test(e.sourceSha)||!Number.isFinite(now)||!Number.isFinite(Date.parse(e.observedAt))||Date.parse(e.observedAt)>now||now-Date.parse(e.observedAt)>86400000||!Array.isArray(e.candidates)||e.candidates.length>3)return null;
+ const rows:EngineEvidence['candidates']=[];
+ for(const c of e.candidates){
+  if(!c||typeof c.repository!=='string'||! /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(c.repository)||c.repository.length>200||!Array.isArray(c.engines)||!c.engines.length||c.engines.length>3||c.engines.some((x:unknown)=>!['GIE','VIE','SPE'].includes(String(x)))||c.installationAllowed!==false||typeof c.securityBlocked!=='boolean'||!['ADVISORIES_FOUND','NO_MATCHES_REPORTED','NOT_PROVEN'].includes(c.cveState)||!Array.isArray(c.cveIds)||c.cveIds.length>20||c.cveIds.some((x:unknown)=>typeof x!=='string'||!/^CVE-\d{4}-\d{4,}$/.test(x)))return null;
+  if(c.releaseSha!==null&&(typeof c.releaseSha!=='string'||!/^[a-f0-9]{40}$/.test(c.releaseSha)))return null;
+  if(c.version!==null&&(typeof c.version!=='string'||!/^v?\d+\.\d+\.\d+$/.test(c.version)))return null;
+  if(c.license!==null&&(typeof c.license!=='string'||!/^[A-Za-z0-9.+-]{1,40}$/.test(c.license)))return null;
+  rows.push({repository:c.repository,engines:c.engines,version:c.version,releaseSha:c.releaseSha,license:c.license,cveState:c.cveState,cveIds:c.cveIds,securityBlocked:c.securityBlocked});
+ }
+ return {observedAt:e.observedAt,sourceSha:e.sourceSha,remoteCatalog:e.remoteCatalog==='SERVER_OBSERVED_ONLY'?'SERVER_OBSERVED_ONLY':'NOT_PROVEN',candidates:rows};
+}

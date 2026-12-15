@@ -136,6 +136,15 @@ jobs:
         run: |
           node --input-type=module -e 'import {readFileSync} from "node:fs"; import {discoverEngineReleaseEvidence,readPublicMcpCatalog} from "./server/tool-update-discovery.mjs"; const read=p=>JSON.parse(readFileSync("security-reports/"+p,"utf8")); const release=await discoverEngineReleaseEvidence({radar:read("growth-tool-radar.json"),watch:read("daily-dependency-summary.json"),sourceSha:process.env.GITHUB_SHA}); console.log(JSON.stringify({release,remote:await readPublicMcpCatalog()}))' > security-reports/plugin-live-discovery.json
 
+      - name: Upload bounded plugin evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugin-live-discovery-${{ github.run_id }}
+          path: security-reports/plugin-live-discovery.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload daily evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

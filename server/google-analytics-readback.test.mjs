@@ -80,11 +80,13 @@ function harness({
   vars = env,
   client = fakeClient(),
   now = () => 1_800_000_000_000,
+  readPluginEvidence,
 } = {}) {
   const readback = createGoogleAnalyticsReadback({
     env: vars,
     client,
     now,
+    readPluginEvidence,
     auth: {
       verify: async () => identity,
       authorizeIamRole: async () => role,
@@ -549,4 +551,34 @@ test('plugin intelligence rejects malformed SHA and missing provider evidence',a
   const r=await h.request('GET','/api/profile/analytics-hub/plugin-intelligence');
   assert.equal(r.status,200);assert.equal(r.body.analytics.state,'NOT_PROVEN');
   assert.ok(r.body.rows.every(row=>row.sourceSha===null&&row.authorityGranted!==true));
+});
+
+test('CV07 verifies ZIP digest, single entry, size and rejects tampering',async()=>{
+ const {decodePluginEvidenceZip}=await import('../shared/plugin-intelligence-readback.mjs');
+ const {createHash}=await import('node:crypto');
+ const name=Buffer.from('plugin-live-discovery.json'),body=Buffer.from('{}');
+ const local=Buffer.alloc(30);local.writeUInt32LE(0x04034b50);local.writeUInt32LE(body.length,18);local.writeUInt32LE(body.length,22);local.writeUInt16LE(name.length,26);
+ const central=Buffer.alloc(46);central.writeUInt32LE(0x02014b50);central.writeUInt32LE(body.length,20);central.writeUInt32LE(body.length,24);central.writeUInt16LE(name.length,28);
+ const end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(1,8);end.writeUInt16LE(1,10);end.writeUInt32LE(46+name.length,12);end.writeUInt32LE(30+name.length+body.length,16);
+ const zip=Buffer.concat([local,name,body,central,name,end]),hash=b=>'sha256:'+createHash('sha256').update(b).digest('hex');
+ assert.deepEqual(decodePluginEvidenceZip(zip,hash(zip)),{});
+ assert.throws(()=>decodePluginEvidenceZip(zip,'sha256:'+'0'.repeat(64)));
+ const bad=Buffer.from(zip);bad.writeUInt16LE(2,bad.length-12);assert.throws(()=>decodePluginEvidenceZip(bad,hash(bad)));
+ assert.throws(()=>decodePluginEvidenceZip(Buffer.alloc(262145),hash(Buffer.alloc(262145))));
+});
+test('CV08 exact source and freshness enforced',async()=>{
+ const {projectEngineArtifact}=await import('../shared/plugin-intelligence-readback.mjs');
+ const now=1800000000000,sourceSha='a'.repeat(40),release={schema:'CAPITAL_AI_ENGINE_RELEASE_EVIDENCE@1',sourceSha,observedAt:new Date(now).toISOString(),automaticInstall:false,automaticActivation:false,autoMerge:false,additionalBudgetEur:0,candidates:[]};
+ assert.equal(projectEngineArtifact({release},sourceSha,now).state,'ARTIFACT_OBSERVED');
+ assert.equal(projectEngineArtifact({release},'b'.repeat(40),now).state,'NOT_PROVEN');
+ assert.equal(projectEngineArtifact({release},sourceSha,now+86400001).state,'NOT_PROVEN');
+ assert.equal(projectEngineArtifact({release},sourceSha,now-1).state,'NOT_PROVEN');
+});
+test('CV09 foreign owner cannot trigger artifact reader',async()=>{
+ let calls=0;const h=harness({identity:null,readPluginEvidence:async()=>{calls++;return null;}});
+ assert.equal((await h.request('GET','/api/profile/analytics-hub/plugin-intelligence')).status,404);assert.equal(calls,0);
+});
+test('CV10 artifact projection cannot grant installation or authority',async()=>{
+ const {projectEngineArtifact}=await import('../shared/plugin-intelligence-readback.mjs');const now=1800000000000,sourceSha='a'.repeat(40),release={schema:'CAPITAL_AI_ENGINE_RELEASE_EVIDENCE@1',sourceSha,observedAt:new Date(now).toISOString(),automaticInstall:true,automaticActivation:false,autoMerge:false,additionalBudgetEur:0,candidates:[]};
+ const out=projectEngineArtifact({release},sourceSha,now);assert.equal(out.state,'NOT_PROVEN');assert.equal(out.installationAllowed,false);assert.equal(out.authorityGranted,false);
 });

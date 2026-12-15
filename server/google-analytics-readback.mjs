@@ -1,4 +1,4 @@
-import { projectPluginIntelligence } from '../shared/plugin-intelligence-readback.mjs';
+import { projectPluginIntelligence, readPluginEvidenceArtifact } from '../shared/plugin-intelligence-readback.mjs';
 import { normalizeGa4DimensionCell } from './google-analytics-mcp.mjs';
 // CAPITAL_AI_GOOGLE_ANALYTICS_RENDER_READBACK@1
 // Owner-only, read-only, cached GA4 evidence projected through the official Analytics MCP.
@@ -362,6 +362,7 @@ export function createGoogleAnalyticsReadback({
   auth,
   client = createGoogleAnalyticsMcpClient({ env }),
   now = Date.now,
+  readPluginEvidence = readPluginEvidenceArtifact,
 } = {}) {
   const owner = configuredOwner(env);
   const caches = new Map();
@@ -442,10 +443,12 @@ export function createGoogleAnalyticsReadback({
       // Only a configured owner reaches this branch. Existing GA4 cache is reused.
       let analytics = null;
       try { analytics = await load(); } catch { /* Missing evidence stays unknown. */ }
+      let engineEvidence = null;
+      try { engineEvidence = await readPluginEvidence({sourceSha:env.RENDER_GIT_COMMIT,token:env.GITHUB_TOKEN,now}); } catch { /* No evidence on failure. */ }
       if (!await authorized(req, res)) { json(res, 404, { error: 'not_found' }); return true; }
       json(res, 200, projectPluginIntelligence({
         runtimeIdentity: {sourceSha: env.RENDER_GIT_COMMIT, evidence:'RENDER_DEPLOYMENT_ENVIRONMENT'},
-        analytics, now: now(),
+        analytics, engineEvidence, now: now(),
       }));
       return true;
     }
