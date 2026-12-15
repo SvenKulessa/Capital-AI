@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { dependencyEvidence, catalogDigest } from '../shared/plugin-update-manager.mjs';
 // Read-only update discovery. Registry/GitHub metadata is not a verified binary or a release approval.
 const NPM = 'https://registry.npmjs.org/';
 const GH = 'https://api.github.com/repos/';
@@ -204,4 +206,55 @@ export function assessGrowthRadarFreshness(report, now=Date.now()) {
   const valid=report?.schema==='CAPITAL_AI_GROWTH_TOOL_RADAR@1'&&report.metadataOnly===true&&report.automaticInstall===false&&report.publicPublishAllowed===false&&Number.isFinite(ageMs)&&ageMs>=0;
   const coverage=topics.map(topic=>({topic,observed:valid&&rows.filter(r=>r?.topic===topic).length===1&&rows.some(r=>r.topic===topic&&r.status==='METADATA_OBSERVED')}));
   return {state:!valid?'NOT_PROVEN':ageMs>maxAgeMs?'STALE':coverage.every(r=>r.observed)?'METADATA_CURRENT':'PARTIAL',ageMs:valid?ageMs:null,maxAgeMs,coverage,releaseCurrency:'NOT_PROVEN',autoInstall:false,autoMerge:false};
+}
+
+const liveEngines=['GIE','VIE','SPE'];
+const validSha=x=>typeof x==='string'&&SHA.test(x)&&!/^0+$/.test(x);
+const stableTag=x=>typeof x==='string'&&/^v?\d+\.\d+\.\d+$/.test(x);
+const digest=x=>createHash('sha256').update(x).digest('hex');
+// Bounded public metadata only; no download, install, tool call or host authorization.
+export async function discoverEngineReleaseEvidence({radar,watch,sourceSha,fetchImpl=fetch,now=Date.now}={}){
+ const timestamp=now(),observedAt=new Date(timestamp).toISOString();
+ if(!validSha(sourceSha)||watch?.schema!=='CAPITAL_AI_DAILY_DEPENDENCY_EVIDENCE@1'||watch.sourceSha!==sourceSha||radar?.schema!=='CAPITAL_AI_GROWTH_TOOL_RADAR@1'||radar.metadataOnly!==true||radar.automaticInstall!==false||!Array.isArray(radar.candidates)||radar.candidates.length>120||!Number.isFinite(Date.parse(radar.observedAt))||Date.parse(radar.observedAt)>timestamp||timestamp-Date.parse(radar.observedAt)>86400000)throw Error('INVALID_E08_INPUT');
+ const selected=new Map();
+ for(const engine of liveEngines){
+  const row=radar.candidates.find(c=>Array.isArray(c?.engines)&&c.engines.includes(engine)&&c.commercialCandidate===true&&typeof c.repository==='string'&&GH_REPO.test(c.repository)&&c.repository.split('/').every(x=>x!=='.'&&x!=='..'));
+  if(row){const key=row.repository.toLowerCase();if(!selected.has(key))selected.set(key,{repository:row.repository,engines:[]});selected.get(key).engines.push(engine);}
+ }
+ const candidates=await mapBounded([...selected.values()],1,async row=>{
+  const base=GH+row.repository+'/';
+  const empty={...row,observedAt,version:null,exactRevision:null,declaredLicense:null,artifactDigest:null,licenseBlobSha:null,licenseDigest:null,releaseState:'NOT_PROVEN',candidateCveState:'NOT_PROVEN'};
+  let value=empty;
+  try{
+   const release=await boundedJson(fetchImpl,base+'releases/latest',100000);
+   if(release.draft!==false||release.prerelease!==false||!stableTag(release.tag_name))throw Error('NO_STABLE_RELEASE');
+   const revision=await actionCommitSha(fetchImpl,row.repository,release.tag_name);
+   value={...empty,version:release.tag_name,exactRevision:revision,releaseState:'RELEASE_COMMIT_OBSERVED'};
+   const license=await boundedJson(fetchImpl,base+'license?ref='+revision,160000);
+   if(!validSha(license.sha)||license.encoding!=='base64'||typeof license.content!=='string'||license.content.length>150000)throw Error('LICENSE_UNAVAILABLE');
+   const encoded=license.content.replace(/\s/g,'');
+   if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw Error('LICENSE_INVALID');
+   const bytes=Buffer.from(encoded,'base64');
+   const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+   if(blob!==license.sha)throw Error('LICENSE_BLOB_MISMATCH');
+   value={...value,licenseBlobSha:blob,licenseDigest:digest(bytes),declaredLicense:typeof license.license?.spdx_id==='string'&&/^[A-Za-z0-9.+-]{1,40}$/.test(license.license.spdx_id)?license.license.spdx_id:null};
+  }catch{/* preserve partial observations; no implicit approval */}
+  return {...value,...dependencyEvidence({candidate:value,watch,sourceSha,now:timestamp})};
+ });
+ return {schema:'CAPITAL_AI_ENGINE_RELEASE_EVIDENCE@1',sourceSha,observedAt,coverage:liveEngines.map(engine=>({engine,selected:[...selected.values()].some(x=>x.engines.includes(engine))})),repositoryAudit:watch.npmAudit==='success'?'PASS_REPOSITORY_ONLY':watch.npmAudit==='failure'?'FAIL_REPOSITORY_ONLY':'NOT_PROVEN',candidates,automaticInstall:false,automaticActivation:false,autoMerge:false,additionalBudgetEur:0};
+}
+// Fixed existing public endpoint. A server observation is not a ChatGPT host observation.
+export async function readPublicMcpCatalog({fetchImpl=fetch,now=Date.now}={}){
+ const empty={product:'cai-act',observedAt:new Date(now()).toISOString(),kind:'REMOTE_SERVER',sourceSha:null,clientCatalogVerified:false,execution:'NOT_EXECUTED',state:'NOT_PROVEN',tools:[]};
+ try{
+  const response=await fetchImpl('https://capital-ai.online/api/cai-act/public/mcp',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}}),signal:AbortSignal.timeout(6500)});
+  if(!response.ok||!response.body?.getReader)return empty;
+  const reader=response.body.getReader(),chunks=[];let size=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>90000){await reader.cancel();return empty;}chunks.push(value);}
+  const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  if(body.jsonrpc!=='2.0'||body.id!==1||body.error||body.result?.nextCursor||!Array.isArray(body.result?.tools)||body.result.tools.length>100)return empty;
+  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+  const tools=body.result.tools.map(t=>{if(!t?.inputSchema||t.inputSchema.type!=='object')throw Error('INVALID_SCHEMA');return {name:t.name,schemaSha256:digest(JSON.stringify(canonical(t.inputSchema))) };});
+  return {...empty,state:'SERVER_CATALOG_OBSERVED',tools,catalogSha256:catalogDigest(tools)};
+ }catch{return empty;}
 }

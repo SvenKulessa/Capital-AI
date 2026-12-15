@@ -127,3 +127,27 @@ test('engine discovery covers all four domains without granting activation',asyn
 test('radar evidence is bounded, pinned and cannot grant installation',async()=>{const {projectRadarEvidence,verifyRadarEvidence}=await import('../packages/eif-product/cai-act-radar-evidence.mjs');const report={schema:'CAPITAL_AI_GROWTH_TOOL_RADAR@1',metadataOnly:true,automaticInstall:false,publicPublishAllowed:false,observedAt:'2026-12-15T00:00:00Z',candidates:[{repository:'demo/tool',engines:['GIE','VIE'],state:'REVIEW_REQUIRED',installAllowed:false,activationAllowed:false,commercialRights:'NOT_PROVEN'}]};const e=projectRadarEvidence(report,sha);assert.deepEqual(verifyRadarEvidence(e,sha,e.sha256),e);assert.throws(()=>verifyRadarEvidence({...e,activationAllowed:true},sha,e.sha256));assert.throws(()=>verifyRadarEvidence(e,digest,e.sha256));assert.throws(()=>projectRadarEvidence({...report,candidates:[{...report.candidates[0],installAllowed:true}]},sha));});
 
 test('Growth freshness requires all configured topics, rejects future and duplicate evidence, never claims latest release',async()=>{const {assessGrowthRadarFreshness,ENGINE_DISCOVERY_TOPICS}=await import('./tool-update-discovery.mjs');const now=Date.parse('2026-12-15T12:00:00Z');const report={schema:'CAPITAL_AI_GROWTH_TOOL_RADAR@1',metadataOnly:true,automaticInstall:false,publicPublishAllowed:false,observedAt:new Date(now).toISOString(),topics:ENGINE_DISCOVERY_TOPICS.GIE.map(topic=>({topic,status:'METADATA_OBSERVED'}))};const result=assessGrowthRadarFreshness(report,now);assert.equal(result.state,'METADATA_CURRENT');assert.equal(result.releaseCurrency,'NOT_PROVEN');assert.equal(assessGrowthRadarFreshness(report,now+86400001).state,'STALE');assert.equal(assessGrowthRadarFreshness(report,now-1).state,'NOT_PROVEN');assert.equal(assessGrowthRadarFreshness({...report,topics:report.topics.slice(1)},now).state,'PARTIAL');assert.equal(assessGrowthRadarFreshness({...report,topics:[...report.topics,report.topics[0]]},now).state,'PARTIAL');});
+
+test('E08 uses same-source daily watch, pinned release and license without granting CVE or artifact approval',async()=>{
+ const {discoverEngineReleaseEvidence}=await import('./tool-update-discovery.mjs');
+ const {createHash}=await import('node:crypto');
+ const now=()=>Date.parse('2026-12-15T12:00:00Z'), observedAt=new Date(now()).toISOString();
+ const radar={schema:'CAPITAL_AI_GROWTH_TOOL_RADAR@1',metadataOnly:true,automaticInstall:false,observedAt,candidates:[{repository:'demo/tool',engines:['GIE','VIE','SPE'],commercialCandidate:true}]};
+ const watch={schema:'CAPITAL_AI_DAILY_DEPENDENCY_EVIDENCE@1',sourceSha:sha,npmAudit:'success',lockedInstall:'success',policyTests:'success',npmOutdated:'success'};
+ const bytes=Buffer.from('fixture license'),blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ const fetchImpl=async(url,options)=>{assert.equal(options.redirect,'error');const path=new URL(url).pathname;assert.equal(new URL(url).origin,'https://api.github.com');let value;
+ if(path.endsWith('/releases/latest'))value={tag_name:'v1.2.3',draft:false,prerelease:false};
+ else if(path.includes('/git/ref/tags/'))value={object:{type:'commit',sha:digest}};
+ else if(path.endsWith('/commits/'+digest))value={sha:digest};
+ else if(path.endsWith('/license')){assert.equal(new URL(url).searchParams.get('ref'),digest);value={sha:blob,encoding:'base64',content:bytes.toString('base64'),license:{spdx_id:'MIT'}};}
+ else throw Error('unexpected');return new Response(JSON.stringify(value));};
+ const out=await discoverEngineReleaseEvidence({radar,watch,sourceSha:sha,now,fetchImpl});
+ assert.equal(out.candidates.length,1);assert.deepEqual(out.candidates[0].engines,['GIE','VIE','SPE']);assert.equal(out.candidates[0].exactRevision,digest);assert.equal(out.candidates[0].licenseBlobSha,blob);assert.equal(out.candidates[0].candidateCveState,'NOT_PROVEN');assert.equal(out.candidates[0].artifactDigest,null);assert.equal(out.candidates[0].installAllowed,false);assert.equal(out.candidates[0].state,'NOT_PROVEN');
+ await assert.rejects(discoverEngineReleaseEvidence({radar,watch,sourceSha:digest,now,fetchImpl}),/INVALID_E08_INPUT/);
+});
+test('E08 fixed MCP reader hashes schemas but never claims client or deployment proof',async()=>{
+ const {readPublicMcpCatalog}=await import('./tool-update-discovery.mjs');
+ const fetchImpl=async(url,options)=>{assert.equal(url,'https://capital-ai.online/api/cai-act/public/mcp');assert.equal(options.redirect,'error');assert.equal(JSON.parse(options.body).method,'tools/list');return new Response(JSON.stringify({jsonrpc:'2.0',id:1,result:{tools:[{name:'read',inputSchema:{type:'object',properties:{}}}]}}));};
+ const out=await readPublicMcpCatalog({fetchImpl});assert.equal(out.state,'SERVER_CATALOG_OBSERVED');assert.equal(out.sourceSha,null);assert.equal(out.clientCatalogVerified,false);assert.equal(out.tools[0].schemaSha256.length,64);
+ assert.equal((await readPublicMcpCatalog({fetchImpl:async()=>new Response('{}',{status:404})})).state,'NOT_PROVEN');
+});

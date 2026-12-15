@@ -131,6 +131,11 @@ jobs:
           node --input-type=module -e 'import {discoverGrowthTools} from "./server/tool-update-discovery.mjs"; console.log(JSON.stringify(await discoverGrowthTools()))' > security-reports/growth-tool-radar.json
           jq -r '["### Growth tool radar", ("Commercial-license candidates (metadata only): " + ([.candidates[] | select(.commercialCandidate)] | length | tostring)), "No installation, output-rights grant or activation"] | .[]' security-reports/growth-tool-radar.json >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Correlate engine release and remote MCP evidence
+        if: always()
+        run: |
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {discoverEngineReleaseEvidence,readPublicMcpCatalog} from "./server/tool-update-discovery.mjs"; const read=p=>JSON.parse(readFileSync("security-reports/"+p,"utf8")); const release=await discoverEngineReleaseEvidence({radar:read("growth-tool-radar.json"),watch:read("daily-dependency-summary.json"),sourceSha:process.env.GITHUB_SHA}); console.log(JSON.stringify({release,remote:await readPublicMcpCatalog()}))' > security-reports/plugin-live-discovery.json
+
       - name: Upload daily evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
