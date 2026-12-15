@@ -140,6 +140,12 @@ jobs:
             scripts/platform/acode-shared-delivery.test.mjs \
             scripts/platform/drive-artifact-router.test.mjs \
             scripts/platform/drive-artifact-delivery.test.mjs \
+            scripts/platform/elf-needed.test.mjs \
+            scripts/platform/ghcr-render-cutover-plan.test.mjs \
+            scripts/platform/runtime-font-provenance.test.mjs \
+            scripts/platform/runtime-license-coverage.test.mjs \
+            scripts/platform/runtime-native-linkage.test.mjs \
+            scripts/platform/runtime-unrar-files.test.mjs \
             scripts/skill-routing.test.mjs \
             scripts/docker-context.test.mjs \
             scripts/docker-build-cache-policy.test.mjs \
