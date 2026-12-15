@@ -30,3 +30,19 @@ export function analyticsHubFreshness(snapshot: AnalyticsSnapshot | null, now: n
   const age = now - Date.parse(snapshot.observedAt);
   return !Number.isFinite(age) || age < 0 ? 'NOT_PROVEN' : age >= ANALYTICS_REFRESH_MS ? 'STALE' : 'CURRENT';
 }
+
+export type PluginIntelligenceRow = {product:string;sourceSha:string|null;sourceEvidence:string;state:string};
+export function projectPluginRows(value:unknown): PluginIntelligenceRow[] | null {
+  if (!value || typeof value !== 'object') return null;
+  const v=value as Record<string,unknown>;
+  if(v.schema!=='CAI_PLUGIN_INTELLIGENCE_OWNER@1'||v.private!==true||v.readOnly!==true||v.authorityGranted!==false||!Array.isArray(v.rows)||v.rows.length!==3)return null;
+  const products=['cai-act','capital-intelligence-mcp','cai-orchester'];
+  const result:PluginIntelligenceRow[]=[];
+  for(const row of v.rows){
+    if(!row||!products.includes(row.product)||result.some(r=>r.product===row.product)||row.state!=='RELEASE_NOT_PROVEN'||row.clientCatalog!=='NOT_PROVEN'||row.automaticHostRefresh!==false)return null;
+    if(row.sourceSha!==null&&(row.product!=='capital-intelligence-mcp'||typeof row.sourceSha!=='string'||!/^[a-f0-9]{40}$/.test(row.sourceSha)||row.sourceEvidence!=='RENDER_ENVIRONMENT_CLAIM_ONLY'))return null;
+    if(row.sourceSha===null&&row.sourceEvidence!=='NOT_PROVEN')return null;
+    result.push({product:row.product,sourceSha:row.sourceSha,sourceEvidence:row.sourceEvidence,state:row.state});
+  }
+  return result;
+}

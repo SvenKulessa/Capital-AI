@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { analyticsHubFreshness, projectAnalyticsHub, type AnalyticsSnapshot, type AnalyticsEvent } from './analyticsHubModel';
+import { analyticsHubFreshness, projectAnalyticsHub, projectPluginRows, type PluginIntelligenceRow, type AnalyticsSnapshot, type AnalyticsEvent } from './analyticsHubModel';
 
 function EventBars({ title, rows }: { title: string; rows: AnalyticsEvent[] }) {
   const max = Math.max(1, ...rows.map(row => row.eventCount));
@@ -17,6 +17,7 @@ function EventBars({ title, rows }: { title: string; rows: AnalyticsEvent[] }) {
 }
 export function AnalyticsHubPanel({ userId }: { userId: string }) {
   const [snapshot, setSnapshot] = useState<AnalyticsSnapshot | null>(null);
+  const [plugins, setPlugins] = useState<PluginIntelligenceRow[] | null>(null);
   const [status, setStatus] = useState('Analytics werden geladen …');
   const [revision, setRevision] = useState(0);
   const [now, setNow] = useState(Date.now);
@@ -27,7 +28,7 @@ export function AnalyticsHubPanel({ userId }: { userId: string }) {
     const invalidate = () => {
       version++;
       request?.abort();
-      setSnapshot(null);
+      setSnapshot(null); setPlugins(null);
       setNow(Date.now());
     };
     const load = async () => {
@@ -53,9 +54,17 @@ export function AnalyticsHubPanel({ userId }: { userId: string }) {
         if (!active()) return;
         await session();
         if (!result) throw Error('EVIDENCE');
-        if (active()) { setSnapshot(result); setNow(Date.now()); setStatus('Provider-Readback bestätigt'); }
+        let pluginRows: PluginIntelligenceRow[] | null = null;
+        try {
+          const pluginResponse = await fetch('/api/profile/analytics-hub/plugin-intelligence',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+          if (pluginResponse.status === 404 || pluginResponse.status === 401 || pluginResponse.status === 403) throw Error('PLUGIN_ACCESS');
+          if (pluginResponse.ok) pluginRows = projectPluginRows(await pluginResponse.json());
+        } catch { /* No plugin evidence is displayed on failure. */ }
+        if (!active()) return;
+        await session();
+        if (active()) { setSnapshot(result); setPlugins(pluginRows); setNow(Date.now()); setStatus('Provider-Readback bestätigt'); }
       } catch {
-        if (active()) { setSnapshot(null); setStatus('Keine autorisierte oder verifizierte Analytics-Evidence verfügbar.'); }
+        if (active()) { setSnapshot(null); setPlugins(null); setStatus('Keine autorisierte oder verifizierte Analytics-Evidence verfügbar.'); }
       }
     };
     const onFocus = () => { void load(); };
@@ -76,9 +85,17 @@ export function AnalyticsHubPanel({ userId }: { userId: string }) {
   return <section className="min-w-0 space-y-4 rounded-2xl border border-slate-700 bg-brand-canvas p-4" aria-labelledby="analytics-hub-title">
     <h2 id="analytics-hub-title" className="text-xl font-bold text-white">Analytics HUB</h2>
     <p className="text-sm text-slate-300">Privater GA4-Readback · Aktualitätsziel 4 Stunden. Abruf beim Öffnen, erneuten Fokus oder manuell; kein Hintergrund-Scheduler.</p>
-    <button type="button" className="min-h-11 rounded-lg border border-amber-400/50 px-3 text-amber-200" onClick={()=>{setSnapshot(null);setRevision(v=>v+1);}}>Daten aktualisieren</button>
+    <button type="button" className="min-h-11 rounded-lg border border-amber-400/50 px-3 text-amber-200" onClick={()=>{setSnapshot(null); setPlugins(null);setRevision(v=>v+1);}}>Daten aktualisieren</button>
     <p role="status" className="text-sm text-slate-300">{status}</p>
     <p className="text-sm text-slate-300">Aktualität: {analyticsHubFreshness(snapshot,now)}</p>
+    <section className="rounded-xl border border-slate-700 p-3" aria-label="Plugin Intelligence">
+      <h3 className="font-semibold">Plugin Intelligence</h3>
+      <p className="text-sm text-slate-300">Server-Readback, keine Host-Aktualisierung oder Freigabe.</p>
+      {!plugins && <p>Plugin-Evidence: NOT_PROVEN</p>}
+      {plugins && <ul className="space-y-2">{plugins.map(row=><li key={row.product} className="break-all text-sm">
+        <strong>{row.product}</strong> · {row.state}<br/>{row.sourceSha ?? 'NOT_PROVEN'} · {row.sourceEvidence}
+      </li>)}</ul>}
+    </section>
     {snapshot && <><p className="text-sm text-slate-300">Beobachtet: <time dateTime={snapshot.observedAt}>{new Date(snapshot.observedAt).toLocaleString('de-DE')}</time></p>
       <div className="grid min-w-0 gap-4 lg:grid-cols-2"><EventBars title="Realtime" rows={snapshot.realtime}/><EventBars title="Letzte 7 Tage" rows={snapshot.sevenDay}/></div></>}
   </section>;

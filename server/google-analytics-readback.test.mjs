@@ -521,3 +521,32 @@ test('GA4 compatibility: empty unrelated X dimensions do not suppress a valid co
     assert.equal((await harness({client:growthClient([],raw)}).request('GET',xCampaignRoute)).status,503);
   }
 });
+
+test('plugin intelligence denies foreign owner, role and query before provider calls', async()=>{
+  const route='/api/profile/analytics-hub/plugin-intelligence', calls=[];
+  for(const options of [{identity:null},{identity:{userId:'other',email:'owner@example.test',emailVerified:true}},{role:false}]){
+    assert.equal((await harness({...options,client:fakeClient(calls)}).request('GET',route)).status,404);
+  }
+  const h=harness({client:fakeClient(calls)});
+  assert.equal((await h.request('POST',route)).status,405);
+  assert.equal((await h.request('GET',route+'?sourceSha=forged')).status,400);
+  assert.equal(calls.length,0);
+});
+test('plugin intelligence reuses GA4 cache and never promotes runtime SHA to host proof',async()=>{
+  const calls=[], sha='a'.repeat(40), route='/api/profile/analytics-hub/plugin-intelligence';
+  const h=harness({vars:{...env,RENDER_GIT_COMMIT:sha},client:fakeClient(calls)});
+  await h.request();
+  const result=await h.request('GET',route);
+  assert.equal(result.status,200);assert.equal(calls.length,4);
+  assert.equal(result.body.authorityGranted,false);assert.equal(result.body.analytics.state,'CURRENT');
+  assert.equal(result.body.rows.length,3);
+  assert.equal(result.body.rows[1].sourceSha,sha);
+  assert.ok(result.body.rows.every(row=>row.state==='RELEASE_NOT_PROVEN'&&row.clientCatalog==='NOT_PROVEN'&&row.automaticHostRefresh===false));
+  assert.equal(result.body.rows[0].sourceSha,null);assert.equal(result.body.rows[2].sourceSha,null);
+});
+test('plugin intelligence rejects malformed SHA and missing provider evidence',async()=>{
+  const h=harness({vars:{...env,RENDER_GIT_COMMIT:'forged',GOOGLE_ANALYTICS_PROPERTY_NUMBER:''}});
+  const r=await h.request('GET','/api/profile/analytics-hub/plugin-intelligence');
+  assert.equal(r.status,200);assert.equal(r.body.analytics.state,'NOT_PROVEN');
+  assert.ok(r.body.rows.every(row=>row.sourceSha===null&&row.authorityGranted!==true));
+});

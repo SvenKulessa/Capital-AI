@@ -1,3 +1,4 @@
+import { projectPluginIntelligence } from '../shared/plugin-intelligence-readback.mjs';
 import { normalizeGa4DimensionCell } from './google-analytics-mcp.mjs';
 // CAPITAL_AI_GOOGLE_ANALYTICS_RENDER_READBACK@1
 // Owner-only, read-only, cached GA4 evidence projected through the official Analytics MCP.
@@ -414,10 +415,11 @@ export function createGoogleAnalyticsReadback({
   }
 
   async function handle(req, res, url, json) {
+    const pluginIntelligence = url.pathname === '/api/profile/analytics-hub/plugin-intelligence';
     const diagnostic = url.pathname === '/api/profile/google-analytics-config-diagnostic';
     const growth = url.pathname === GROWTH_PATH;
     const campaign = url.pathname === '/api/profile/growth-intelligence/x-campaign-readback';
-    if (url.pathname !== PATH && !diagnostic && !growth && !campaign) return false;
+    if (url.pathname !== PATH && !diagnostic && !growth && !campaign && !pluginIntelligence) return false;
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Vary', 'Cookie');
@@ -433,6 +435,18 @@ export function createGoogleAnalyticsReadback({
     }
     if (url.search) {
       json(res, 400, { error: 'unexpected_query' });
+      return true;
+    }
+
+    if (pluginIntelligence) {
+      // Only a configured owner reaches this branch. Existing GA4 cache is reused.
+      let analytics = null;
+      try { analytics = await load(); } catch { /* Missing evidence stays unknown. */ }
+      if (!await authorized(req, res)) { json(res, 404, { error: 'not_found' }); return true; }
+      json(res, 200, projectPluginIntelligence({
+        runtimeIdentity: {sourceSha: env.RENDER_GIT_COMMIT, evidence:'RENDER_DEPLOYMENT_ENVIRONMENT'},
+        analytics, now: now(),
+      }));
       return true;
     }
 
