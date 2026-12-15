@@ -128,13 +128,13 @@ const BASE_VOCABULARY_TERMS: Omit<VocabularyTerm, 'thesaurus'>[] = [
     level: 'Fortgeschritten',
     shortDefinition: 'Gleichzeitiger Kauf und Verkauf desselben Vermögenswerts an unterschiedlichen Handelsplätzen zur risikofreien Ausnutzung von Kursdifferenzen.',
     detailedExplanation:
-      'Da Märkte dezentral organisiert sind, können Kurse an Börse A (z.B. Binance) kurzfristig von Börse B (z.B. Kraken) abweichen. Arbitrage-Bots kaufen auf der günstigeren Börse und verkaufen zeitgleich auf der teureren. Dadurch schließen sich Preisspannen innerhalb von Millisekunden wieder.',
+      'Da Märkte dezentral organisiert sind, können Kurse an Börse A (z.B. Binance) kurzfristig von Börse B (eine andere Börse) abweichen. Arbitrage-Bots kaufen auf der günstigeren Börse und verkaufen zeitgleich auf der teureren. Dadurch schließen sich Preisspannen innerhalb von Millisekunden wieder.',
     formulaOrRule: 'Brutto-Arbitrage = Verkaufspreis (Börse B) - Kaufpreis (Börse A) > Transaktions- & Transfergebühren',
     practicalExample:
       'Bitcoin notiert auf Börse A bei 64.980 $ und auf Börse B bei 65.040 $. Ein Quant-Algorithmus schöpft den Spread von 60 $ pro BTC vor Gebühren ab.',
     relatedAssets: ['BTC/USD', 'ETH/USD', 'EUR/USD'],
     keyTakeaway: 'Arbitrageure sorgen für globale Markteffizienz und gleichen Preisunterschiede zwischen weltweiten Börsenplätzen aus.',
-    searchTags: ['arbitrage', 'spread', 'börsen', 'kraken', 'binance', 'preisunterschied'],
+    searchTags: ['arbitrage', 'spread', 'börsen', 'binance', 'preisunterschied'],
   },
   
 

@@ -45,8 +45,8 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
     contentSha256: '1e1bf5c0605fe96780c18867a9f52a18b0954faaed0907265300d63aed395702',
   }),
   'src/data/providerLicenseReview.ts': Object.freeze({
-    sourceBlobSha: '5b1d346a35828dde27c48e1da2233cbf4aad8a1a',
-    contentSha256: 'c8b2e380c5a5a67c39d305bd29c0517d3939139e44961af65fb7892aecb69977',
+    sourceBlobSha: 'daefb301406025b1d20a09a7f99d7c5c537968ec',
+    contentSha256: '9907290eef637650c2e617ccf8098da14a72687c96c3c7ad35c8b3db7f3ba693',
   }),
   'OPEN_SOURCE_LICENSES.md': Object.freeze({
     sourceBlobSha: '461983f9755327709e4d098040846b55866fc543',
@@ -56,7 +56,7 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
     sourceBlobSha: '18e7cf7f74f55febed15d25d98ca9aa577ec32ed', contentSha256: '28903a32624326f053f27ad1ffa5e57a3a31d162a4e3f8a5858b92058fabf9c4',
   }),
   'src/privacy/privacyPolicy.ts': Object.freeze({
-    sourceBlobSha: 'ed273835f08851d951a56df6eaffe802224a4930', contentSha256: '35e801b29b8837c10e29496b60fef7cc067df28885c44f04f357b134805ab8db',
+    sourceBlobSha: '30a819fbbb96fa9238dbfb89cd887d55f6d8a4f5', contentSha256: '6f21804d7ed288274116de38956e7281169cc9e2e3c2d1267fe1ebfbf787ff05',
   }),
   'src/content/legalDocumentVersions.ts': Object.freeze({
     sourceBlobSha: '669160803b36811afaeb625b083de38738de3787',
@@ -72,10 +72,10 @@ const SEO_SOURCE_SET_DIGESTS = Object.freeze({
   'shared/architecture-governance-vocabulary.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/features/learning/LearningPortalPage.tsx': 'df8434d504c960d6a46be60d60162604766d19ea554a35970bdc2d1b4b5b16f9',
   'src/components/LegalAndFaqPages.tsx|src/content/publicLegalContent.ts': '339c3c983fb035fd532643f9aa0b8c28d79b138dda780fe7c0ba4ee2a60f277d',
   'shared/license-metadata.mjs|src/components/LicenseInformationPages.tsx': 'b3d4044f7173bf04767a6a56b7b0b22774aacb93bee08ef9b71ae1c4769a3b05',
-  'shared/license-metadata.mjs|src/data/providerLicenseReview.ts': '98d2b1c966c071230d8b5554f132c198bf95c7df07e5b559fa82e2aa53f1c768',
+  'shared/license-metadata.mjs|src/data/providerLicenseReview.ts': '2e375a74392a03b232bb08fe83cee27f418375c7df10c65bb01e4d7d6ac8195e',
   'OPEN_SOURCE_LICENSES.md|shared/license-metadata.mjs': 'db2cb5f53bcfb48b0fdd17adbeeefc2e69c38da81c11e4eac5ce736aa7654031',
   'shared/legal-identity.mjs|src/components/LegalAndFaqPages.tsx': '49ab4f0097ba2d64e475a7423645946522f8d7300a01753001a5cb3f7d199e83',
-  'src/components/LegalAndFaqPages.tsx|src/privacy/privacyPolicy.ts': '5184ed68bfbc0bc496eb1dbcc2892dbd3aa9f3c4245ba0e6261631e339b500b7',
+  'src/components/LegalAndFaqPages.tsx|src/privacy/privacyPolicy.ts': 'e67cb2705a2b5f33c8fd65b514b5ce075a71e95ede4ce1cb991a71a0d27ebc47',
   'src/components/LegalAndFaqPages.tsx|src/content/legalDocumentVersions.ts': '8fd7210d1bc9135ae5336b6ad2d937476397ef7b02496a4a5fdd3e597247c118',
   'shared/architecture-governance-vocabulary.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs': 'df0acc7a0d37a28c85898aefa65827eddd6b6c51119ac9d9b7d058335684e237',
 });
