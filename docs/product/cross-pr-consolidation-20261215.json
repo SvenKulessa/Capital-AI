@@ -362,5 +362,20 @@
   "publicationAllowed": false,
   "providerActivation": false,
   "mergeAdmission": false,
-  "sourceClosureAllowed": false
+  "sourceClosureAllowed": false,
+  "productIdentity": {
+    "legacyTechnicalId": "smartclip",
+    "displayName": "TerminalCopy",
+    "sourcePr": 916,
+    "branding": {
+      "status": "OWNER_SUPPLIED_ASSET_PENDING_BINARY_COMMIT",
+      "plannedPath": "public/branding/products/terminalcopy.png",
+      "sha256": "1976c1c81d66497b90b17c603f31a9286f71b509a8ee8b5b7a307e5c017c28d9",
+      "bytes": 100016,
+      "width": 1536,
+      "height": 1536
+    },
+    "preserveTechnicalIds": true,
+    "publicationAllowed": false
+  }
 }

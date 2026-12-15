@@ -292,7 +292,7 @@ const extras = [
   },
   {
     "id": "smartclip",
-    "name": "SmartClip",
+    "name": "TerminalCopy",
     "sourceStatus": "SEPARATE_PRIVATE_COMMERCE_CANDIDATE",
     "profile": "mobile"
   },
