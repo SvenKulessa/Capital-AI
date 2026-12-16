@@ -162,6 +162,7 @@ COPY scripts/growth/adaptive-product-lifecycle.mjs scripts/growth/adaptive-produ
 COPY docs/product/MONETIZABLE-PRODUCT-REGISTRY.md ./docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
 COPY docs/product/vie-audio-registry.json ./docs/product/vie-audio-registry.json
 COPY docs/product/milestone-news-archive-1275.json ./docs/product/milestone-news-archive-1275.json
+COPY docs/product/cai-act-news-editorial-archive-1275.json ./docs/product/cai-act-news-editorial-archive-1275.json
 # Offline branded-context drafts and tests (alongside canonical Growth image drafts).
 COPY scripts/growth/brand-kit-graph-drafts.mjs scripts/growth/brand-kit-graph-drafts.test.mjs ./scripts/growth/
 COPY scripts/growth/social-trend-projection.mjs scripts/growth/social-trend-projection.test.mjs ./scripts/growth/

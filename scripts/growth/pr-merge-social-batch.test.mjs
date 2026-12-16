@@ -7,7 +7,7 @@ import {
   BRAND_ASSET,BRAND_SHA256,
 } from './pr-merge-social-batch.mjs';
 
-const source=JSON.parse(readFileSync('src/data/controlCenterNews.json','utf8'));
+const source=JSON.parse(readFileSync('docs/product/cai-act-news-editorial-archive-1275.json','utf8'));
 const sha=source.sourceSha,last=source.lastBatchPr;
 const opts={expectedLast:last,mergedSha:sha,env:{}};
 
