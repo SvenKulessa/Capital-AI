@@ -8,7 +8,7 @@ on:
       operation:
         description: Read Cloud APIs or upload an approved OAuth demo
         type: choice
-        options: [readback, billing-readback, billing-discovery, upload-youtube-demo, healthz]
+        options: [readback, billing-readback, billing-discovery, upload-youtube-demo, healthz, verify-youtube-demo]
         default: readback
       request_id:
         description: Opaque UUID for healthz only (no personal data)
@@ -195,3 +195,49 @@ jobs:
           path: youtube-upload-receipt.enc
           if-no-files-found: ignore
           retention-days: 90
+  youtube-verification-recovery:
+    # Recovery never invokes the uploader, creates claims, or writes media artifacts.
+    if: github.repository == 'SvenKulessa/Capital-AI' && github.repository_id == '1293009324' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.operation == 'verify-youtube-demo' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: youtube-verification
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RECOVERY_OPERATION: ${{ inputs.operation }}
+      RECOVERY_BUCKET: ${{ vars.YOUTUBE_DEMO_BUCKET }}
+      RECOVERY_GENERATION: '1794546552721401'
+      RECOVERY_COST_RECEIPT: ${{ vars.YOUTUBE_RECOVERY_COST_RECEIPT }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.19.0'
+      - name: Verify isolated recovery contract with synthetic fixtures
+        run: node --test scripts/platform/youtube-verification-recovery.test.mjs
+      - name: Require scoped fresh cost admission and bound media secrets before federation
+        env:
+          YOUTUBE_DEMO_MEDIA_KEY: ${{ secrets.YOUTUBE_DEMO_MEDIA_KEY }}
+          YOUTUBE_DEMO_SHA256: ${{ secrets.YOUTUBE_DEMO_SHA256 }}
+        run: node scripts/platform/youtube-verification-recovery.mjs --admission-only
+      - id: storage_auth
+        name: Federate to existing dedicated storage reader without IAM changes
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          project_id: aifinancial-500208
+          workload_identity_provider: projects/542877602707/locations/global/workloadIdentityPools/capital-ai-github-admin/providers/capital-ai-github-admin
+          service_account: capital-ai-youtube-demo@aifinancial-500208.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/devstorage.read_only
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Authenticate exact historical envelope and emit sanitized receipt only
+        env:
+          DEMO_STORAGE_ACCESS_TOKEN: ${{ steps.storage_auth.outputs.access_token }}
+          YOUTUBE_DEMO_MEDIA_KEY: ${{ secrets.YOUTUBE_DEMO_MEDIA_KEY }}
+          YOUTUBE_DEMO_SHA256: ${{ secrets.YOUTUBE_DEMO_SHA256 }}
+        run: node scripts/platform/youtube-verification-recovery.mjs
