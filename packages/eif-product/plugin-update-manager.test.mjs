@@ -1,3 +1,4 @@
+import './cai-act-private-workbench.test.mjs'; // Run with the existing CAI-ACT Docker security suite.
 import test from 'node:test';import assert from 'node:assert/strict';import {reconcile,planRollback,engineProducts,catalogDigest,remoteEvidence,dependencyEvidence} from './plugin-update-manager.mjs';
 const release={product:'cai-act',sourceSha:'a'.repeat(40),artifactSha256:'b'.repeat(64),tools:['cai_act_list_workflows','cai_act_plan_integration'],ciSourceSha:'a'.repeat(40),ciPassed:true,admitted:true};
 const deployment={sourceSha:release.sourceSha,state:'live',providerVerified:true};const host={...release,clientCatalogVerified:true};const run=(o={})=>reconcile({release,deployment,host,...o});
