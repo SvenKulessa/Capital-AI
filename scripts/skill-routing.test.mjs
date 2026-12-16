@@ -293,6 +293,12 @@ test('explicit resume routes to existing domain loop, RAG and checkpoint without
     assert.equal(route.durableCheckpoints, app.solo2DomainLoop.durableCheckpoints);
     assert.equal(route.status, 'CONTEXT_REVALIDATION_REQUIRED');
     assert.equal(route.executionStarted, false);
+    assert.deepEqual(route.nextDecision, {
+      mode: 'INTERACTIVE_SWE',
+      steps: ['READ_CURRENT_GOVERNANCE', 'READ_GITHUB_PR_AND_CI', 'REUSE_VERIFIED_EVIDENCE'],
+      historicalWorkerRequired: false,
+      workerActivationAllowed: false,
+    });
     assert.equal(route.permissionExpansion, false);
     assert.equal(route.runtimeActivation, 'NOT_PROVEN');
   }
@@ -345,6 +351,10 @@ test('lifecycle routing maps canonical terms and seven phases without granting e
  assert.equal(plan.lifecycleRoute.permissionExpansion,false);
  assert.equal(plan.lifecycleRoute.commercialActivation,false);
  assert.equal(selectSkillPlan('Ein unklares Problem',{domain:'PLATFORM'}).lifecycleRoute,undefined);
+ for (const task of ['Implementiere den CI-Fix', 'Entwickle den Build-Adapter']) {
+   assert.equal(selectSkillPlan(task, {domain:'PLATFORM'}).lifecycleRoute, undefined);
+ }
+ assert.equal(selectSkillPlan('Entwickle ein neues Produkt', {domain:'PRODUCT'}).lifecycleRoute.phase, 'P1');
 });
 
 
@@ -710,4 +720,132 @@ test('E09D2 skill plan exposes advisory research without widening resume',()=>{
   assert.equal(resumed.phases.length,14);
   assert.equal(resumed.executionStarted,false);
   assert.equal(resumed.permissionExpansion,false);
+});
+
+
+test('commercial opportunity observations route through existing skills across domains', () => {
+  const cases = [
+    ['MARKET', 'Marktchance Zahlungsbereitschaft JTBD', ['revenue-engineering','market-advisory','product-advisory']],
+    ['TRUST', 'PocketDefend Zero Budget GTM erste Testkunden', ['growth-advisory','revenue-engineering','sales-enterprise']],
+    ['PRODUCT', 'Feedback Loop Onboarding Sequenz Aha Moment', ['customer-success']],
+    ['GROWTH', 'Vertical Slice modulares Schnittstellen Design Observability Schema', ['platform-engineering','integration-engineering']],
+    ['PLATFORM', 'Thin Slice MVP Stage Gate RICE Priorisierung North Star Metric', ['product-advisory','analytics-intelligence']]
+  ];
+  for (const [domain, task, expected] of cases) {
+    const plan = selectSkillPlan(task, {domain, registry});
+    assert.equal(plan.primaryDomain, domain);
+    for (const skill of expected) assert.ok(plan.skills.includes(skill), domain + ': ' + skill);
+    assert.equal(plan.scope, 'ADVISORY_SKILL_PLAN_NO_EXECUTION_OR_AUTHORIZATION');
+    assert.equal(new Set(plan.skills).size, plan.skills.length);
+  }
+  const ordinary = selectSkillPlan('Behebe einen Tippfehler im README', {domain:'TRUST',registry});
+  assert.ok(!ordinary.skills.includes('revenue-engineering'));
+  assert.ok(!ordinary.skills.includes('sales-enterprise'));
+  const app = readJson('../.agents/app.prompt.json');
+  assert.match(app.prompt, /CAPITAL_AI_COMMERCIAL_OPPORTUNITY@1/);
+  assert.equal(app.authority.permissionExpansion, false);
+  assert.equal(app.solo2DomainLoop.claims.createsNewScheduler, false);
+});
+
+test('standalone technical smoke tests do not activate commercial skill routing', () => {
+  for (const task of [
+    'Führe einen Smoke-Test für /healthz nach dem Docker-Build aus.',
+    'Kein Smoke Test vorgesehen.'
+  ]) {
+    const plan = selectSkillPlan(task, {domain: 'PLATFORM', registry});
+    assert.equal(plan.primaryDomain, 'PLATFORM');
+    assert.ok(!plan.skills.includes('growth-advisory'), task);
+    assert.ok(!plan.skills.includes('market-advisory'), task);
+  }
+  const commercial = selectSkillPlan('Marktchance, Zahlungsbereitschaft und Zero Budget GTM prüfen.', {
+    domain: 'PLATFORM', registry
+  });
+  for (const skill of ['growth-advisory', 'market-advisory', 'revenue-engineering']) {
+    assert.ok(commercial.skills.includes(skill), skill);
+  }
+  assert.equal(commercial.scope, 'ADVISORY_SKILL_PLAN_NO_EXECUTION_OR_AUTHORIZATION');
+});
+
+test('repository routing uses canonical folders and separates development from merge authority', () => {
+  for (const domain of ['PLATFORM','TRUST','PRODUCT','GROWTH','MARKET']) {
+    const {repositoryRoute: route} = selectSkillPlan('Repository-Evidence prüfen', {domain});
+    assert.equal(route.authority, 'AGENTS.md');
+    assert.equal(route.domainProfile, `CAPITAL-AI-${domain}/domain.prompt.json`);
+    assert.equal(route.projectBrief, `CAPITAL-AI-${domain}/PROJECT.md`);
+    assert.equal(route.branchPattern, `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`);
+    assert.equal(route.pullRequestPrefix, `[CAPITAL-AI-${domain}]`);
+    assert.equal(route.developmentDomain, domain);
+    assert.equal(route.developmentWorkstream, undefined);
+    assert.equal(route.mergeWorkstream, 'ANY_AUTHORIZED_OWNER_ACCOUNT_CHAT');
+    assert.equal(route.developmentConcurrency, 'DUAL_REPOSITORY_WRITER');
+    assert.equal(route.maxConcurrentWriters, 2);
+    assert.equal(route.sharedTargets, 'EXCLUSIVE_CONFLICT_SCOPE_AND_VERIFY_HEAD');
+    assert.equal(route.permissionExpansion, false);
+  }
+  const bad = readJson('../.agents/skills/registry.json');
+  bad.promptContracts.domains.TRUST = 'CAPITAL-AI-MARKET/domain.prompt.json';
+  assert.throws(() => selectSkillPlan('TRUST prüfen', {domain:'TRUST', registry:bad}), /invalid repository development route/);
+});
+
+// EDDY evidence-only route and offline ACK correlation (synthetic fixtures).
+import { evaluateEddyAcknowledgement } from './a2a-workstream-policy.mjs';
+function eddyAckCases(check) {
+  const x = {repository:'SvenKulessa/Capital-AI',from:'A',to:'E',senderSession:'a'.repeat(32),recipientSession:'b'.repeat(32),tenantDigest:'c'.repeat(64),taskId:'d'.repeat(32),traceId:'e'.repeat(32),payloadDigest:'f'.repeat(64),protocolVersion:'1.0',operation:'EVIDENCE_READ'};
+  const host = {...x,expiresAtMs:2000,revoked:false,replayState:'UNSEEN',taskOwnerSession:x.senderSession};
+  const delivery = {...host,replayState:'DELIVERED',contextId:'1'.repeat(32),messageId:'2'.repeat(32),deliveredAtMs:800};
+  const ack = {...x,from:'E',to:'A',senderSession:x.recipientSession,recipientSession:x.senderSession,operation:'EVIDENCE_ACK',contextId:delivery.contextId,messageId:delivery.messageId,ackId:'3'.repeat(32),issuedAtMs:900,channel:'A2A'};
+  const bound = {...ack,expiresAtMs:1900,revoked:false,replayState:'UNSEEN'};
+  const e = (m=x,d=delivery,a=ack,b=bound,n=1000)=>evaluateEddyAcknowledgement(m,d,a,b,n);
+  const noEffects = r=>!r.authorityGranted&&!r.dispatchAllowed&&!r.transportVerified&&!r.persistentReplayVerified&&!r.ackVerified;
+  check('E01 A-D evidence-only inbound to E never grants dispatch',()=>['A','B','C','D'].every(from=>{const m={...x,from};const v=evaluateWorkstreamHandoff(m,{...host,...m},1000);return v.status==='POLICY_MATCH_ONLY'&&noEffects(v);}));
+  check('E02 E task, cancel, merge and outgoing handoff denied',()=>['TASK_OFFER','TASK_CANCEL','MERGE','EVIDENCE_ACK'].every(operation=>{const m={...x,operation};return evaluateWorkstreamHandoff(m,{...host,...m},1000).status==='DENIED';})&&evaluateWorkstreamHandoff({...x,from:'E',to:'A'},{...host,from:'E',to:'A'},1000).status==='DENIED');
+  check('E03 matching ACK is offline policy only, never authenticated receipt',()=>e().status==='ACK_POLICY_MATCH_ONLY'&&e().reason==='HOST_AUTHENTICATION_NOT_PROVEN'&&noEffects(e()));
+  check('E04 original delivery must be separately bound',()=>e(x,null).reason==='DELIVERY_BINDING_REQUIRED'&&e(x,{...delivery,replayState:'UNSEEN'}).reason==='REPLAY_OR_UNKNOWN');
+  check('E05 independent ACK binding required',()=>e(x,delivery,ack,null).reason==='ACK_BINDING_REQUIRED');
+  check('E06 manual channel and task completion cannot masquerade as ACK',()=>['MANUAL','GITHUB','CHAT_COPY'].every(channel=>e(x,delivery,{...ack,channel},{...bound,channel}).reason==='ACK_CHANNEL_OR_OPERATION')&&e(x,delivery,{...ack,operation:'TASK_COMPLETE'},{...bound,operation:'TASK_COMPLETE'}).reason==='ACK_CHANNEL_OR_OPERATION');
+  check('E07 reverse role and session binding cannot be substituted even with matching ACK host record',()=>['from','to','senderSession','recipientSession'].every(k=>{const value=k==='from'?'B':k==='to'?'C':'9'.repeat(32);return e(x,delivery,{...ack,[k]:value},{...bound,[k]:value}).reason==='ACK_BINDING_MISMATCH';}));
+  check('E08 tenant task trace payload context message version and repository are bound to original',()=>['tenantDigest','taskId','traceId','payloadDigest','contextId','messageId','protocolVersion','repository'].every(k=>{const value=k==='repository'?'other/repo':k==='protocolVersion'?'2.0':'9'.repeat(ack[k].length);return e(x,delivery,{...ack,[k]:value},{...bound,[k]:value}).reason==='ACK_BINDING_MISMATCH';}));
+  check('E09 ACK ID and time independently matched',()=>e(x,delivery,{...ack,ackId:'9'.repeat(32)}).reason==='ACK_BINDING_MISMATCH'&&e(x,delivery,{...ack,issuedAtMs:901}).reason==='ACK_BINDING_MISMATCH');
+  check('E10 ACK malformed or reused message identity denied',()=>['0'.repeat(32),delivery.messageId,'invalid'].every(ackId=>e(x,delivery,{...ack,ackId},{...bound,ackId}).reason==='ACK_IDENTITY_SHAPE'));
+  check('E11 expired, revoked or excessive ACK lifetime denied',()=>[{expiresAtMs:1000},{expiresAtMs:2001},{revoked:true}].every(p=>e(x,delivery,ack,{...bound,...p}).reason==='ACK_EXPIRED_OR_REVOKED'));
+  check('E12 ACK not before delivery or in future',()=>[799,1001,-1,900.5].every(issuedAtMs=>e(x,delivery,{...ack,issuedAtMs},{...bound,issuedAtMs}).reason==='ACK_EXPIRED_OR_REVOKED'));
+  check('E13 replay and unknown ACK state fail closed',()=>['SEEN','UNKNOWN',null].every(replayState=>e(x,delivery,ack,{...bound,replayState}).reason==='ACK_REPLAY_OR_UNKNOWN'));
+  check('E14 raw prompt and caller authentication claims rejected',()=>e(x,delivery,{...ack,rawPrompt:'fixture'}).reason==='ACK_BINDING_REQUIRED'&&e(x,delivery,ack,{...bound,authenticated:true}).reason==='ACK_BINDING_REQUIRED');
+  check('E15 accessors and hidden fields are not accepted as records',()=>{let reads=0;const a={...ack};Object.defineProperty(a,'ackId',{enumerable:true,get(){reads++;return ack.ackId;}});return e(x,delivery,a).reason==='ACK_BINDING_REQUIRED'&&reads===0&&e(x,delivery,Object.assign({...ack},{[Symbol('extra')]:true})).reason==='ACK_BINDING_REQUIRED';});
+  check('E16 foreign or revoked original and non-EDDY delivery denied',()=>e({...x,repository:'other/repo'},{...delivery,repository:'other/repo'}).reason==='ROUTE'&&e(x,{...delivery,revoked:true}).reason==='EXPIRED_OR_REVOKED'&&e({...x,to:'B'}).reason==='EDDY_EVIDENCE_ONLY');
+}
+eddyAckCases((name,fn)=>test(name,()=>assert.equal(fn(),true)));
+
+// A2A workstream trust-boundary policy (offline, no real sessions).
+import { evaluateWorkstreamHandoff } from './a2a-workstream-policy.mjs';
+function a2aPolicyCases(check) {
+  const x = {repository:'SvenKulessa/Capital-AI',from:'A',to:'B',senderSession:'a'.repeat(32),recipientSession:'b'.repeat(32),tenantDigest:'c'.repeat(64),taskId:'d'.repeat(32),traceId:'e'.repeat(32),payloadDigest:'f'.repeat(64),protocolVersion:'1.0',operation:'TASK_OFFER'};
+  const host = {...x,expiresAtMs:2000,revoked:false,replayState:'UNSEEN',taskOwnerSession:x.senderSession};
+  const e = (m=x,b=host,t=1000)=>evaluateWorkstreamHandoff(m,b,t);
+  check('B01 valid policy match is never dispatch authority',()=>{const r=e();return r.status==='POLICY_MATCH_ONLY'&&!r.authorityGranted&&!r.dispatchAllowed&&!r.transportVerified&&!r.persistentReplayVerified;});
+  check('B02 all four workstreams can offer within distinct bound sessions',()=>['A','B','C','D'].every(from=>['A','B','C','D'].filter(to=>to!==from).every(to=>{const m={...x,from,to};return e(m,{...host,...m}).status==='POLICY_MATCH_ONLY';})));
+  check('B03 missing host binding rejected',()=>e(x,null).reason==='HOST_BINDING_REQUIRED');
+  check('B04 tenant, role, session, task, trace and payload spoof rejected',()=>['tenantDigest','senderSession','recipientSession','taskId','traceId','payloadDigest','to'].every(k=>{const v=k==='to'?'C':'9'.repeat(x[k].length);return e({...x,[k]:v}).reason==='BINDING_MISMATCH';}));
+  check('B05 incompatible negotiated version rejected',()=>e({...x,protocolVersion:'2.0'}).reason==='BINDING_MISMATCH');
+  check('B06 merge/deploy/publish/secret operations denied',()=>['MERGE','DEPLOY','PUBLISH','SECRET_READ'].every(operation=>{const m={...x,operation};return e(m,{...host,...m}).reason==='VERSION_OR_OPERATION';}));
+  check('B07 Sunny and unknown role cannot route',()=>['Sunny','E','OWNER'].every(from=>{const m={...x,from};return e(m,{...host,...m}).reason==='ROUTE';}));
+  check('B08 expired, revoked or excessive validity denied',()=>[ {...host,expiresAtMs:1000},{...host,revoked:true},{...host,expiresAtMs:301001}].every(b=>e(x,b).reason==='EXPIRED_OR_REVOKED'));
+  check('B09 replay or unavailable state fails closed',()=>['SEEN','UNKNOWN',null].every(replayState=>e(x,{...host,replayState}).reason==='REPLAY_OR_UNKNOWN'));
+  check('B10 cancellation only by bound task owner, still no dispatch',()=>{const m={...x,operation:'TASK_CANCEL'},b={...host,...m};return e(m,b).status==='POLICY_MATCH_ONLY'&&e(m,{...b,taskOwnerSession:x.recipientSession}).reason==='TASK_OWNERSHIP';});
+  check('B11 unknown raw fields and malformed tokens rejected',()=>e({...x,rawPrompt:'fixture'}).reason==='MESSAGE_SHAPE'&&e({...x,taskId:'0'.repeat(32)}).reason==='IDENTITY_SHAPE');
+  check('B12 same role, session or foreign repository rejected',()=>e({...x,to:'A'}).reason==='ROUTE'&&e({...x,recipientSession:x.senderSession}).reason==='IDENTITY_SHAPE'&&e({...x,repository:'other/repo'}).reason==='ROUTE');
+}
+a2aPolicyCases((name,fn)=>test(name,()=>assert.equal(fn(),true)));
+
+
+test('Analytics HUB selects existing specialists across domains without authority or fixed roles',()=>{
+ for(const domain of ['PLATFORM','TRUST','PRODUCT','MARKET','GROWTH']){
+  const plan=selectSkillPlan('Analytics HUB: Evidence prüfen',{domain});
+  assert.equal(plan.repositoryRoute.developmentDomain,domain);
+  assert.deepEqual(plan.analyticsRoute,{target:'ANALYTICS_HUB',scope:'ADVISORY_ONLY',permissionExpansion:false,executionStarted:false,transportAllowed:false});
+  for(const skill of ['analytics-intelligence','data-engineering','quant-research'])assert.ok(plan.skills.includes(skill));
+ }
+ assert.deepEqual(selectSkillPlan('WORKSTREAM E EDDY: Evidence prüfen',{domain:'MARKET'}).analyticsRoute,selectSkillPlan('Analytics HUB: Evidence prüfen',{domain:'MARKET'}).analyticsRoute);
+ assert.equal(selectSkillPlan('Historical EDDY receipt',{domain:'MARKET'}).analyticsRoute,undefined);
+ assert.equal(selectSkillPlan('ANALYTICS HUBX',{domain:'MARKET'}).analyticsRoute,undefined);
 });

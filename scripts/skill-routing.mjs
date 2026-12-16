@@ -15,7 +15,7 @@ const resumeProfile = Object.freeze({"schema":"CAPITAL_AI_ADAPTIVE_CHAT_RESUME@1
 
 // Only an explicit leading chat command selects this non-executing route.
 // A caller must recover trusted chat context and revalidate authority before
-// handing any task to the existing LangGraph or RAG adapters.
+// consulting historical adapters or starting authorized interactive work.
 function selectResumeRoute(task, { domain, app } = {}) {
   if (typeof task !== 'string' || task.length > 8192) {
     throw new TypeError('task must be a string of at most 8192 characters');
@@ -46,6 +46,12 @@ function selectResumeRoute(task, { domain, app } = {}) {
     primaryDomain: domain ?? null,
     status: 'CONTEXT_REVALIDATION_REQUIRED',
     contextRequired: true,
+    nextDecision: {
+      mode: 'INTERACTIVE_SWE',
+      steps: ['READ_CURRENT_GOVERNANCE', 'READ_GITHUB_PR_AND_CI', 'REUSE_VERIFIED_EVIDENCE'],
+      historicalWorkerRequired: false,
+      workerActivationAllowed: false,
+    },
     orchestrator: loop.orchestrator,
     offlineResearch: loop.offlineResearch,
     durableCheckpoints: loop.durableCheckpoints,
@@ -115,15 +121,57 @@ function selectLifecycleRoute(task, {domain} = {}) {
       const n=normalizeSkillText(v);return n.length>=3&&n!=='sql'&&n!=='raci'&&padded.includes(' '+n+' ');
     });
   });
-  const change=/\b(?:implementiere|entwickle|neue idee|neues produkt|monetarisierung|monetarisieren|product lifecycle|produktlebenszyklus|revenue assurance)\b/.test(padded);
+  const change=/\b(?:neue idee|neues produkt|monetarisierung|monetarisieren|product lifecycle|produktlebenszyklus|revenue assurance)\b/.test(padded);
   if(!change&&!matched.length)return null;
   return {schema:contract.schema,status:'ASSESSMENT_REQUIRED',phase:'P1',domain:domain??null,phaseIds,termIds:matched.map(t=>t.vocabularyId),phaseHints:phaseIds.filter(p=>matched.some(t=>t.phases.includes(p))),skill:'revenue-engineering',executionStarted:false,permissionExpansion:false,commercialActivation:false};
+}
+
+const projectDomains = Object.freeze(['PLATFORM','TRUST','PRODUCT','MARKET','GROWTH']);
+
+function projectRepositoryRoute(domain, registry, app) {
+  const execution = app.projectExecution;
+  const domainRoot = `CAPITAL-AI-${domain}`;
+  const domainProfile = `${domainRoot}/domain.prompt.json`;
+  if (!projectDomains.includes(domain) ||
+      registry.promptContracts?.domains?.[domain] !== domainProfile ||
+      app.domainPrompts?.[domain] !== domainProfile ||
+      execution?.authority !== 'AGENTS.md' ||
+      execution?.repository !== 'SvenKulessa/Capital-AI' ||
+      execution?.runtimeAuthorizationRequired !== true ||
+      execution?.developmentConcurrency !== 'DUAL_REPOSITORY_WRITER' ||
+      execution?.serializedWritesPerRepository !== false ||
+      execution?.maxConcurrentWriters !== 2 ||
+      execution?.maxConcurrentMerges !== 1 ||
+      execution?.writerCoordinationRequired !== true ||
+      execution?.oneWriterPerSharedTarget !== true) {
+    throw new TypeError('invalid repository development route');
+  }
+  return {
+    authority: 'AGENTS.md',
+    domainRoot,
+    projectBrief: `${domainRoot}/PROJECT.md`,
+    domainProfile,
+    skillRegistry: '.agents/skills/registry.json',
+    branchPattern: `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`,
+    pullRequestPrefix: `[CAPITAL-AI-${domain}]`,
+    developmentDomain: domain,
+    mergeWorkstream: 'ANY_AUTHORIZED_OWNER_ACCOUNT_CHAT',
+    developmentConcurrency: execution.developmentConcurrency,
+    sharedTargets: 'EXCLUSIVE_CONFLICT_SCOPE_AND_VERIFY_HEAD',
+    maxConcurrentWriters: execution.maxConcurrentWriters,
+    scope: 'ADVISORY_ONLY',
+    permissionExpansion: false,
+  };
 }
 
 // Advisory plan only: no agent spawning, tool calls or permission changes.
 function selectSkillPlan(task, { domain, relatedDomains = [], registry = defaultRegistry, asOf } = {}) {
   const specialists = selectSpecialists(task, { domain, registry });
   const app = readApplicationProfile();
+  const analyticsRequested = /^\s*(?:ANALYTICS[ _]HUB|WORKSTREAM E EDDY)(?=\s|:|$)/i.test(task);
+  const hub = app.analyticsHub;
+  const analyticsSkills = analyticsRequested ? ['analytics-intelligence','data-engineering','quant-research'] : [];
+  if (analyticsRequested && (hub?.schema !== 'CAPITAL_AI_ANALYTICS_HUB_ROUTING@1' || hub.authority !== 'AGENTS.md' || hub.repository !== 'SvenKulessa/Capital-AI' || hub.kind !== 'NON_AUTHORIZING_CONTEXT' || hub.primaryRouting !== 'DOMAIN_PROJECT' || hub.identity !== 'SINGLE_OWNER' || hub.internalTenantAuthority !== 'RETIRED' || hub.permissionExpansion !== false || hub.telemetry !== false || hub.langGraph !== false || hub.scheduler !== false || hub.runtimeActivation !== 'NOT_PROVEN' || JSON.stringify(hub.specialists) !== JSON.stringify(analyticsSkills) || analyticsSkills.some(skill=>!registry.domains.MARKET?.ownedSkills?.includes(skill)))) throw new TypeError('invalid Analytics HUB advisory route');
   const commandRoute = parseChatCommand(task, app.chatCommandRouting);
   const resumeRoute = selectResumeRoute(task, { domain, app });
   const lifecycleRoute = selectLifecycleRoute(task, { domain });
@@ -157,7 +205,7 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
   const primary = registry.domains[domain];
   const skills = [...new Set([primary.engineering, primary.advisory,
     ...advisoryDomains.slice(1).map(id => registry.domains[id].advisory),
-    ...extra.map(x => x.skill), ...specialists.skills, primary.presentation])];
+    ...extra.map(x => x.skill), ...specialists.skills, ...analyticsSkills, primary.presentation])];
   const sourceReviews = registry.skillSourceInventory
     ? skillSourceAudit(registry, asOf).skills.filter(skill => skills.includes(skill.id))
     : undefined;
@@ -171,6 +219,8 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
     status: commandRoute?.status === 'REVIEW_REQUIRED' ? 'REVIEW_REQUIRED'
       : extra.length || specialists.skills.length || advisoryDomains.length > 1 ? 'MATCHED' : 'REVIEW_REQUIRED',
     advisoryDomains,
+    repositoryRoute: projectRepositoryRoute(domain, registry, app),
+    ...(analyticsRequested ? {analyticsRoute:{target:'ANALYTICS_HUB',scope:'ADVISORY_ONLY',permissionExpansion:false,executionStarted:false,transportAllowed:false}} : {}),
     advisoryTracks: advisoryDomains.flatMap(id => topology.filter(profile => profile.id === id)),
     agent: primary.chatAgent,
     skills,

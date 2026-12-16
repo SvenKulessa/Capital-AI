@@ -24,12 +24,21 @@ on:
       - 'scripts/qa/ecosystem-roadmap-browser.mjs'
       - 'scripts/qa/chat-followup-browser.mjs'
       - 'src/components/ChatNextStepActions.tsx'
+      - 'src/features/pricing/BlueprintGeneratorPreview.tsx'
+      - 'src/features/pricing/BlueprintPreviewSurface.tsx'
+      - 'src/features/pricing/cai-act-widget.css'
+      - 'packages/eif-product/cai-act-*.mjs'
+      - 'src/features/pricing/BlueprintOfferPage.tsx'
+      - 'packages/eif-product/enterpriseBlueprint.ts'
       - 'src/contracts/chatNextStepPrompts.ts'
       - 'scripts/qa/screener-blueprint-reset-browser.mjs'
       - 'server/learning-simulator.mjs'
       - 'server/auth.test.mjs'
       - 'shared/hub-routes.mjs'
       - 'scripts/product-accessibility-browser.mjs'
+      - 'scripts/qa/analytics-hub-browser.mjs'
+      - 'src/features/account/AnalyticsHubPanel.tsx'
+      - 'src/features/account/analyticsHubModel.ts'
       - 'scripts/qa/vocabulary-session-browser.mjs'
       - 'src/features/account/PrivateDashboardPage.tsx'
       - 'src/features/account/privateNoteCardModel.ts'
@@ -66,6 +75,14 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
+      - name: CAI-ACT reproducible private candidate packaging and MCP build
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1216 && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          python3 scripts/qa/cai-act-package-repro.py
+          node --import tsx --test packages/eif-product/cai-act-build.test.mjs
+          node --test packages/eif-product/plugin-update-manager.test.mjs packages/eif-product/analytics-freshness.test.mjs
+          node --import tsx --test src/features/account/analyticsHubModel.test.ts
       - name: Universe Media CADS and asset identity regression
         run: |
           node --import tsx --test \
@@ -131,6 +148,14 @@ jobs:
           CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
           test -n "$CHROME_BIN"
           CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/vocabulary-session-browser.mjs
+      - name: Analytics HUB owner session and freshness browser QA 320/390/1440
+        env:
+          CAPITAL_AI_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
+          test -n "$CHROME_BIN"
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/analytics-hub-browser.mjs
       - name: Universe Content Studio mobile and desktop visual QA
         run: |
           set -euo pipefail
@@ -175,17 +200,21 @@ jobs:
           test -n "$CHROME_BIN"
           CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/ecosystem-roadmap-browser.mjs | tee ecosystem-roadmap-browser-result.json
       - name: Chat-Folgeprompts 320/390/1440, Clipboard und Fallback
+        env:
+          CAPITAL_AI_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
           test -n "$CHROME_BIN"
-          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/chat-followup-browser.mjs
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/chat-followup-browser.mjs http://127.0.0.1:17871
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
         if: always()
         with:
           name: financial-learning-browser-qa
           path: |
             artifacts/simulator-browser/*.png
+            artifacts/analytics-hub-browser/result.json
+            artifacts/analytics-hub-browser/*.png
             artifacts/vocabulary-browser/result.json
             artifacts/vocabulary-browser/*.png
             artifacts/chat-followup-browser/*.png

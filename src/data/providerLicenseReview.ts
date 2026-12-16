@@ -5,12 +5,6 @@ export type LicenseRoute = (typeof LICENSE_ROUTES)[number];
 export { licenseMetadata } from '../../shared/license-metadata.mjs';
 export const providerLicenseReviews = [
   {
-    id: 'kraken', name: 'Kraken', status: 'OFFEN',
-    rightsContext: 'Öffentliche Schnittstellen sind dokumentiert. Kommerzielle Anzeige und Weitergabe benötigen eine passende Vertragsgrundlage.',
-    limits: 'Die EEA-Bedingungen erfassen auch Preisdaten. Nutzung außerhalb genehmigter Zwecke braucht vorherige Erlaubnis. Öffentlicher API-Zugriff ist keine pauschale Weitergabefreigabe.',
-    sources: [{ label: 'EEA-Bedingungen, Abschnitt 11', url: 'https://www.kraken.com/legal/eea-terms' }, { label: 'API-Dokumentation', url: 'https://docs.kraken.com/' }],
-  },
-  {
     id: 'binance', name: 'Binance Vision · historische Datasets', status: 'BEDINGT',
     rightsContext: 'Die Vision Dataset Terms v1.0 nennen nichtkommerzielle akademische Forschung, offene Bildungsprojekte und bestimmte historische Backtests unter CC BY-NC-SA 4.0.',
     limits: 'Kommerzielle Verwendung benötigt eine separate schriftliche Lizenz. Weitergegebene abgeleitete Werke brauchen Attribution und dieselben Lizenzbedingungen. Keine automatische Übertragung auf Live-REST/WebSocket-Feeds; Sponsoring und Veröffentlichung sind gesondert zu prüfen.',

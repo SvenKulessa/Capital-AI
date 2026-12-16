@@ -7,6 +7,7 @@ export const GROWTH_VISUAL_RECIPES = {
   'CAP-GROW-005': ['Quelle','Annahmen','Grenzen'],
   'CAP-GROW-006': ['Evidence','Einordnung','Grenzen'],
   'CAP-GROW-007': ['Signal','Risk-Veto','Kontext'],
+  'CAP-GROW-008': ['Intelligence','Auftrag','LangGraph','RAG','Prüfung'],
 } as const;
 export function growthVisualScene(id: string) {
   if(!Object.hasOwn(GROWTH_VISUAL_RECIPES,id)) return undefined;

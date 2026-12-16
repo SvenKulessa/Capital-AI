@@ -1,0 +1,439 @@
+{
+  "schema": "PRODUCT_CROSS_PR_CONSOLIDATION@1",
+  "targetPr": 1301,
+  "baseHead": "a23ed23bdb1c5c709d4a67e7590948e3b1bbf86b",
+  "sourcePrs": [
+    {
+      "pr": 1032,
+      "head": "9df53352c20ce42b9a0eb7ff5225d77b095b0732",
+      "files": [
+        {
+          "path": "docs/branding/UNIVERSE-BRAND-OS-20261128.md",
+          "sourceBlob": "4102b03ad813aa65cb5514cb8ea9607011cc99f5",
+          "previousTargetBlob": null,
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "packages/eif-product/directives.mjs",
+          "sourceBlob": "31117c8f4973a59b538065d6adb12522e286cd8a",
+          "previousTargetBlob": "9b0d4ded798cd73d80fd70c9fdf2c3ce233775a2",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "packages/eif-product/index.test.mjs",
+          "sourceBlob": "799dd3897049333398bf36eb5c62844d2fae557b",
+          "previousTargetBlob": "070824a3524e8b383fbc3b5ac4d585ade32a16c8",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/domain-skills.test.mjs",
+          "sourceBlob": "24ae005f74d9cb04cd14ffbbabbf3a90a964aa18",
+          "previousTargetBlob": "b1c045fb900849e1a773403d567fd99b3861f800",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/growth/growth-intelligence-drafts.mjs",
+          "sourceBlob": "79c159e3ed050ecc931c7ed104098118b81cb267",
+          "previousTargetBlob": "8a75c4d15ea27123ec4ec0c317aca334899788c2",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/growth/growth-intelligence-drafts.test.mjs",
+          "sourceBlob": "8ff07ebc3d47b147efe15139738dfcea8723fe44",
+          "previousTargetBlob": "e0862b1539a9a9ed712443cd92b661698deacd29",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/export-branding-drive-pack.mjs",
+          "sourceBlob": "8dfb1566f4c5b8a45d6441361cf824633f26f55f",
+          "previousTargetBlob": "0a22ef22d8920c51d9a88d8fdade509bb20449c5",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/product-accessibility-browser.mjs",
+          "sourceBlob": "e75fbfcbfb24a2d64754eb02f9ec0f1bb23f2b3d",
+          "previousTargetBlob": "1edd1cbebed318c12d4077161febdf830ab6d292",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "scripts/qa/universe-content-studio-browser.mjs",
+          "sourceBlob": "a6d69988819395d022065f7f8e6ffaad6cf7b9ac",
+          "previousTargetBlob": "bc93abeb1d6dfe4d7c563f21c4bf4ed33d7566ad",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "shared/hub-branding.mjs",
+          "sourceBlob": "1d689270ddb2dc0d7c893b488511e2c11ea525d2",
+          "previousTargetBlob": "7561e6f024a538d175a6e2fd3b4f2eb0d7666cc7",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "src/features/account/SkillRoutingPanel.tsx",
+          "sourceBlob": "7e74b676f00a3dd8b439113493f174b382064f92",
+          "previousTargetBlob": "b65d6b3488873e3ac500791ed87a50e344b098a1",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "src/features/pricing/BlueprintOfferPage.tsx",
+          "sourceBlob": "e6de467f7532e0ab90d2f944d2301cd8f0b82b56",
+          "previousTargetBlob": "26dae87dd67b933ac71993968ebe4bdac8654be1",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "src/features/studio/ContentStudioPanel.tsx",
+          "sourceBlob": "90fc624b745b3e41f2f5d9269412a979dd600a07",
+          "previousTargetBlob": "ec191982688f000191c3d8130e232e3dca267c1b",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "src/platform/SocialMediaEngine/Editing/MediaStudioTemplates.ts",
+          "sourceBlob": "af12ca3bb1a9c2def6058e42721cffc546424dd4",
+          "previousTargetBlob": "805c7b79af1c183f694fe63ee1a17dc1a325937a",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "src/platform/SocialMediaEngine/__tests__/socialCore.test.ts",
+          "sourceBlob": "f05d3ae3083f50d16249ed482aac13f68d75e328",
+          "previousTargetBlob": "3603386f7e1d8458bcbd7a225aaee738aa5937e9",
+          "state": "INTEGRATED_CANDIDATE"
+        }
+      ]
+    },
+    {
+      "pr": 913,
+      "head": "57b4297929a1eaac631d47f8cd416ce75c43ba71",
+      "state": "PARTIAL_OFFLINE_AND_HISTORICAL_EVIDENCE_ONLY",
+      "files": [
+        {
+          "path": ".github/workflows/build-security.yml",
+          "sourceBlob": "cd05452c61757d88c8d33e22ae5b3ff5683a43f3",
+          "state": "PARTIAL_TEST_WIRING_ONLY"
+        },
+        {
+          "path": ".github/workflows/trust-os-source-mirror.yml",
+          "sourceBlob": "8db39f12ad0d8efd9297cf6243206360dbf9dda8",
+          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+        },
+        {
+          "path": "docs/platform/GHCR-RENDER-CUTOVER-PREFLIGHT-20261122.md",
+          "sourceBlob": "8ca42fccac94dadbab9fa3643b6a02b86c8dd7e7",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "8ca42fccac94dadbab9fa3643b6a02b86c8dd7e7",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/platform/GHCR-RENDER-MAIN-RECONCILIATION-20261123.md",
+          "sourceBlob": "49adaba6c457ba3577c15e020da97360ff9b5639",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "49adaba6c457ba3577c15e020da97360ff9b5639",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/platform/GHCR-RENDER-PRIVATE-COPYLEFT-DELIVERY-DRAFT-20261122.md",
+          "sourceBlob": "46ae91693681ba59ab9ed7aa9390f3c9bb9dba55",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "46ae91693681ba59ab9ed7aa9390f3c9bb9dba55",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/platform/OS-NOTICE-BYTE-REVIEW-FA706-20261122.md",
+          "sourceBlob": "5fe0635aed66975b036c5315bb3a9b53e04549c2",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "5fe0635aed66975b036c5315bb3a9b53e04549c2",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/platform/OS-SOURCE-LICENSE-AUDIT-FA706-20261122.md",
+          "sourceBlob": "6891433b4c1f39af9d0011885dc7e016d306ca85",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "6891433b4c1f39af9d0011885dc7e016d306ca85",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/platform/RUNTIME-LICENSE-COVERAGE-FA706-20261122.md",
+          "sourceBlob": "ab6443c53c1fe331e87277f2ae4c0316c4777eef",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "ab6443c53c1fe331e87277f2ae4c0316c4777eef",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/platform/RUNTIME-NATIVE-LINKAGE-PREFLIGHT-FA706-20261122.md",
+          "sourceBlob": "60cbec7e8a4740dc48d741cf6ad1ec0f05e20de2",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "60cbec7e8a4740dc48d741cf6ad1ec0f05e20de2",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/platform/UNRAR-OPTIONAL-LOADER-FA706-20261122.md",
+          "sourceBlob": "9abfeec5f3ec95dfa86b9c37ccae5311bb0198c4",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "9abfeec5f3ec95dfa86b9c37ccae5311bb0198c4",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/security/evidence/license-rights-review.json",
+          "sourceBlob": "a746b8064bafa02ea800a3583e8100d7ae6a53ea",
+          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+        },
+        {
+          "path": "docs/security/evidence/os-aports-recipe-lock-808442e9-20261207.json",
+          "sourceBlob": "83fb8a6a9780906137b344c0a52e93d5e994f227",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "83fb8a6a9780906137b344c0a52e93d5e994f227",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/security/evidence/os-aports-recipe-lock-fa706af9-20261122.json",
+          "sourceBlob": "35667b0f36ac2595b1200ea435b4bedaf2107de3",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "authority": "NONE",
+          "targetBlob": "35667b0f36ac2595b1200ea435b4bedaf2107de3"
+        },
+        {
+          "path": "public/downloads/CAPITAL-AI_Market-Screener-Hub_Open-Source-PRESENTATION-LICENSE_2026-10-04.txt",
+          "sourceBlob": "dde2a72d5e56b7ae071f3e983acffe7b5f641fc5",
+          "state": "DEFERRED_HOLD_OR_RECONCILIATION"
+        },
+        {
+          "path": "scripts/assert-ghcr-publication-rights.test.mjs",
+          "sourceBlob": "d305d48de2b21145c3f40aad8e3e5096ecf164a9",
+          "state": "PARTIAL_REGRESSION_RECONCILIATION",
+          "previousTargetBlob": "26070eb0f08c6be3a4e718e7a4ab45941956cf4f",
+          "remaining": "Provider and hero provenance regressions require current ledger reconciliation"
+        },
+        {
+          "path": "scripts/collect_os_source_mirror.sh",
+          "sourceBlob": "f87d572f383296eb54c3735120d20ae7bbbc2a8b",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Hardened candidate; native CI pending"
+        },
+        {
+          "path": "scripts/fetch-os-distfiles.mjs",
+          "sourceBlob": "56089e23a3f99010a6984c99ddc97b111014834a",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Hardened candidate; native CI pending"
+        },
+        {
+          "path": "scripts/fetch-os-distfiles.test.mjs",
+          "sourceBlob": "7487bde67df89f734f176509739c1282bd3488a2",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Hardened candidate; native CI pending"
+        },
+        {
+          "path": "scripts/platform/elf-needed.mjs",
+          "sourceBlob": "1713393b19ad0994cf3975f91ebcde84f1125c5e",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/elf-needed.test.mjs",
+          "sourceBlob": "ef5378c8be3a4197ea6ae9e5e6ff2037b5f2a8b4",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/ghcr-render-cutover-plan.mjs",
+          "sourceBlob": "1c45dbb85476fda2068261a4ac4403c15053d856",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/ghcr-render-cutover-plan.test.mjs",
+          "sourceBlob": "608cd7de1146f1e8eaeb6e676235bcd71799c2df",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/runtime-font-provenance.mjs",
+          "sourceBlob": "e8753196fbcb8fb5640517b2c5dc8f8daaed2046",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/runtime-font-provenance.test.mjs",
+          "sourceBlob": "4e859d0eaacb920d710502762bb5209a3aee901a",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/runtime-license-coverage.mjs",
+          "sourceBlob": "43acb0641b8d071ecf5805ea4899b053e3d901d1",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/runtime-license-coverage.test.mjs",
+          "sourceBlob": "a2da2e14e070572a0abea9e5e05d30c0001b7d36",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/runtime-native-linkage.mjs",
+          "sourceBlob": "4d8563fe18aecde314d57be75b6118d4b175b730",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/runtime-native-linkage.test.mjs",
+          "sourceBlob": "10d4cf6dbb28158689655e378220508baf43dbef",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/runtime-unrar-files.mjs",
+          "sourceBlob": "04d43774a209d38e586e1ac389aa9c37e34d50c4",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/platform/runtime-unrar-files.test.mjs",
+          "sourceBlob": "1b10404fbdd7aec58f4b1684c5eb24c08e13493a",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE"
+        },
+        {
+          "path": "scripts/verify-os-source-mirror.test.mjs",
+          "sourceBlob": "723fef15974dcec6265b564c99b589713dc8a849",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "targetBlob": "723fef15974dcec6265b564c99b589713dc8a849"
+        },
+        {
+          "path": "src/components/AssetLogo.tsx",
+          "sourceBlob": "98e951e56e3d93bc07abf44c7dbf4991c2c8fe12",
+          "state": "INTEGRATED_CANDIDATE",
+          "targetBlob": "98e951e56e3d93bc07abf44c7dbf4991c2c8fe12",
+          "previousTargetBlob": "84ebd443622aa0f91ed1c908614ef437d9132b5d"
+        },
+        {
+          "path": "src/data/externalComponentInventory.ts",
+          "sourceBlob": "eeec0bfdc4cf07945615aad8771a357df3276255",
+          "state": "INTEGRATED_SELECTIVE_CANDIDATE",
+          "previousTargetBlob": "4965a383f5fe52321bf861d67bd177623e982c3e"
+        }
+      ]
+    },
+    {
+      "pr": 916,
+      "head": "f3ac4a30996a97b1cd6ae885140c0fb714154613",
+      "state": "PARTIAL_ISOLATED_SANDBOX_AND_HISTORICAL_EVIDENCE_NO_ROUTE",
+      "files": [
+        {
+          "path": ".dockerignore",
+          "sourceBlob": "999752b04a7d399e83150dcf01e5340ab9914822",
+          "state": "INTEGRATED_SELECTIVE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Build/test only; no runtime COPY or route activation; native CI pending"
+        },
+        {
+          "path": ".github/workflows/build-security.yml",
+          "sourceBlob": "4943888882d1af1c1094ae87280602a965efa6b4",
+          "state": "PARTIAL_TEST_WIRING_ONLY",
+          "reconciliation": "PR1301-only isolated PostgreSQL concurrency test; no route or provider activation"
+        },
+        {
+          "path": "Dockerfile",
+          "sourceBlob": "955624ab46f5be9a7971f3e8218821820981ea76",
+          "state": "INTEGRATED_SELECTIVE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Build/test only; no runtime COPY or route activation; native CI pending"
+        },
+        {
+          "path": "docs/growth/smartclip-homepage-content-draft-20261122.md",
+          "sourceBlob": "b2a0070331819a613dfb994197aedc850b80b5d1",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "b2a0070331819a613dfb994197aedc850b80b5d1",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/platform/smartclip-sandbox-sql-candidate-20261122.sql",
+          "sourceBlob": "36a2c51fc16e24df3b04ee992d5fc77dcc146d4a",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Isolated PostgreSQL fixture only; null reversal and live checkout denial; native CI pending"
+        },
+        {
+          "path": "docs/trust/2026-11-22_TRUST_CHATGPT_SMARTCLIP_ACODE_STRIPE_PREFLIGHT_v1.md",
+          "sourceBlob": "8ff11e55472ad6d66a7579487114fefa55f7856f",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "8ff11e55472ad6d66a7579487114fefa55f7856f",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/trust/2026-11-22_TRUST_CHATGPT_SMARTCLIP_P0_SQL_READBACK_v1.md",
+          "sourceBlob": "2961906f79c6ff3368e93c1cbd57faec15fe03e8",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "2961906f79c6ff3368e93c1cbd57faec15fe03e8",
+          "authority": "NONE"
+        },
+        {
+          "path": "docs/trust/2026-11-24_TRUST_SMARTCLIP_OFFLINE_IMAGE_INTAKE_v1.md",
+          "sourceBlob": "8e28be16be31a3ce342e0e2dd7c757439c5b1038",
+          "state": "INTEGRATED_HISTORICAL_EVIDENCE_ONLY",
+          "targetBlob": "8e28be16be31a3ce342e0e2dd7c757439c5b1038",
+          "authority": "NONE"
+        },
+        {
+          "path": "package.json",
+          "sourceBlob": "1b282d5ff236babae714dca8d3978b941056f729",
+          "state": "INTEGRATED_SELECTIVE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Build/test only; no runtime COPY or route activation; native CI pending"
+        },
+        {
+          "path": "scripts/trust/smartclip-postgres-concurrency.sh",
+          "sourceBlob": "350bcff7cf24fcb5a19304b14646003c79b91def",
+          "state": "INTEGRATED_OFFLINE_CANDIDATE",
+          "authority": "NONE",
+          "reconciliation": "Isolated PostgreSQL fixture only; null reversal and live checkout denial; native CI pending"
+        },
+        {
+          "path": "server/index.mjs",
+          "sourceBlob": "b60f0c8e1fe55d7d03dac499b9cca71d273089d0",
+          "state": "DEFERRED_ROUTE_ACTIVATION_HOLD",
+          "reconciliation": "Historical handler import, construction and routing intentionally excluded; no public route activation",
+          "authority": "NONE"
+        },
+        {
+          "path": "server/smartclip-client-pairing.mjs",
+          "sourceBlob": "837719b17dca7128e965c56793e766fa6acee767",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "server/smartclip-image-local.mjs",
+          "sourceBlob": "8d9118c9fbaf92eaa3bf0124b3dd15895cca1dc5",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "server/smartclip-image-local.test.mjs",
+          "sourceBlob": "8226f2390c61f328d71e384de424ab00de4b0ec9",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "server/smartclip-sandbox-commerce.mjs",
+          "sourceBlob": "5c7a3ac03086ed9e689c23745c7b0fdcf04bc212",
+          "state": "INTEGRATED_CANDIDATE"
+        },
+        {
+          "path": "server/smartclip-sandbox-commerce.test.mjs",
+          "sourceBlob": "034b5cf789e10b642b82b35b35d5dfd1a64c1141",
+          "state": "INTEGRATED_CANDIDATE"
+        }
+      ]
+    }
+  ],
+  "publicationAllowed": false,
+  "providerActivation": false,
+  "mergeAdmission": false,
+  "sourceClosureAllowed": false,
+  "productIdentity": {
+    "legacyTechnicalId": "smartclip",
+    "displayName": "TerminalCopy",
+    "sourcePr": 916,
+    "branding": {
+      "status": "GITHUB_BYTES_SHA256_VERIFIED_DRAFT_ONLY",
+      "plannedPath": "public/branding/products/terminalcopy.webp",
+      "sha256": "1976c1c81d66497b90b17c603f31a9286f71b509a8ee8b5b7a307e5c017c28d9",
+      "bytes": 100016,
+      "width": 1536,
+      "height": 1536,
+      "mime": "image/webp",
+      "gitBlob": "b54417afff571026df7f2a890c0b947d7c099d33",
+      "assetRef": "/branding/products/terminalcopy.webp",
+      "publicationAllowed": false
+    },
+    "preserveTechnicalIds": true,
+    "publicationAllowed": false
+  }
+}

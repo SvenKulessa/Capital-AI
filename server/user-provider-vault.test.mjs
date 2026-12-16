@@ -57,137 +57,31 @@ test('Kraken Futures signing binds payload, nonce and endpoint path', () => {
   assert.equal(krakenFuturesSignature(endpoint,'',nonce,secret),expected);
 });
 
-test('Spot read-only key remains supported and stores a versioned Vault payload', async () => {
-  let storedPayload;
-  const fetchImpl=async (input, options={})=>{
-    const url=new URL(String(input));
-    if(url.origin==='https://project.supabase.co'){
-      if(url.pathname.endsWith('/capital_ai_get_user_provider_secret')) return Response.json(null);
-      if(url.pathname.endsWith('/capital_ai_upsert_user_provider_secret')){
-        const body=JSON.parse(String(options.body)); storedPayload=JSON.parse(body._secret_payload);
-        assert.equal(body._permissions.fundsQuery,true);
-        assert.equal(body._permissions.trading,false);
-        assert.equal(body._permissions.executionEnabled,false);
-        return Response.json({provider:'kraken',status:'PENDING'});
-      }
-      if(url.pathname.endsWith('/capital_ai_mark_user_provider_status')) return new Response(null,{status:204});
-    }
-    if(url.origin==='https://api.kraken.com' && url.pathname==='/0/private/GetApiKeyInfo'){
-      return Response.json({error:[],result:{permissions:['query-funds','create-ws-token']}});
-    }
-    if(url.origin==='https://api.kraken.com' && url.pathname==='/0/private/Balance'){
-      return Response.json({error:[],result:{XXBT:'0.125',ZEUR:'42.00'}});
-    }
-    throw new Error('Unexpected upstream '+url.href);
-  };
-  const vault=createUserProviderVault({env,fetchImpl,auth});
-  const {status,payload}=await invoke(vault,'PUT',{apiKey:'readonly-api-key',apiSecret:secret,credentialFamily:'spot'});
-  assert.equal(status,200);
-  assert.equal(payload.capabilities.fundsQuery,true);
-  assert.equal(payload.executionEnabled,false);
-  assert.equal(storedPayload.version,2);
-  assert.equal(storedPayload.spot.apiKey,'readonly-api-key');
-  assert.equal(storedPayload.futures,null);
-  assert.doesNotMatch(JSON.stringify(payload),/readonly-api-key|aGVsbG8/);
+test('DEC03/04: retired Spot and Futures enrollment and balance deny before any provider or Vault I/O', async () => {
+  let calls = 0;
+  const vault = createUserProviderVault({ env, auth, fetchImpl: async () => { calls++; throw Error('unexpected I/O'); } });
+  for (const credentialFamily of ['spot', 'futures']) {
+    const result = await invoke(vault, 'PUT', { credentialFamily, apiKey: 'fixture-key', apiSecret: secret, allowTrading: true });
+    assert.equal(result.status, 410);
+    assert.equal(result.payload.error, 'kraken_permanently_disabled');
+  }
+  assert.equal((await invoke(vault, 'GET', null, '/api/profile/provider-connections/kraken/balance')).status, 410);
+  assert.equal(calls, 0);
 });
 
-test('Spot order permissions are accepted only with explicit trading opt-in', async () => {
-  let storedPermissions;
-  const fetchImpl=async (input,options={})=>{
-    const url=new URL(String(input));
-    if(url.origin==='https://project.supabase.co'){
-      if(url.pathname.endsWith('/capital_ai_get_user_provider_secret')) return Response.json(null);
-      if(url.pathname.endsWith('/capital_ai_upsert_user_provider_secret')){
-        storedPermissions=JSON.parse(String(options.body))._permissions;
-        return Response.json({provider:'kraken',status:'PENDING'});
-      }
-      if(url.pathname.endsWith('/capital_ai_mark_user_provider_status')) return new Response(null,{status:204});
-    }
-    if(url.pathname==='/0/private/GetApiKeyInfo'){
-      return Response.json({error:[],result:{permissions:['modify-trades','close-trades']}});
-    }
-    throw new Error('Unexpected upstream '+url.href);
-  };
-  const vault=createUserProviderVault({env,fetchImpl,auth});
-  const rejected=await invoke(vault,'PUT',{apiKey:'trading-spot-key',apiSecret:secret,credentialFamily:'spot'});
-  assert.equal(rejected.status,422);
-  assert.equal(rejected.payload.error,'kraken_spot_trading_requires_opt_in');
-
-  const accepted=await invoke(vault,'PUT',{apiKey:'trading-spot-key',apiSecret:secret,credentialFamily:'spot',allowTrading:true});
-  assert.equal(accepted.status,200);
-  assert.equal(storedPermissions.spotOrderCreate,true);
-  assert.equal(storedPermissions.spotOrderCancel,true);
-  assert.deepEqual(storedPermissions.orderTypes,['market','limit']);
-  assert.equal(storedPermissions.executionEnabled,false);
-});
-
-test('Funding and withdrawal permissions remain forbidden even when trading is opted in', async () => {
-  let vaultWrites=0;
-  const vault=createUserProviderVault({
-    env,auth,
-    fetchImpl:async (input)=>{
-      const url=new URL(String(input));
-      if(url.origin==='https://project.supabase.co' && url.pathname.endsWith('/capital_ai_get_user_provider_secret')) return Response.json(null);
-      if(url.origin==='https://api.kraken.com') return Response.json({error:[],result:{permissions:['modify-trades','withdraw-funds']}});
-      vaultWrites+=1; throw new Error('Vault must not be written');
-    },
-  });
-  const result=await invoke(vault,'PUT',{apiKey:'unsafe-spot-key',apiSecret:secret,credentialFamily:'spot',allowTrading:true});
-  assert.equal(result.status,422);
-  assert.equal(result.payload.error,'kraken_funding_or_withdrawal_permissions_forbidden');
-  assert.deepEqual(result.payload.forbiddenPermissions,['withdraw-funds']);
-  assert.equal(vaultWrites,0);
-});
-
-test('Futures/Perps FULL_ACCESS can be stored with explicit opt-in while transfer rights remain forbidden', async () => {
-  let stored;
-  const existing={version:2,spot:{apiKey:'existing-spot-key',apiSecret:secret},futures:null};
-  const fetchImpl=async (input,options={})=>{
-    const url=new URL(String(input));
-    if(url.origin==='https://project.supabase.co'){
-      if(url.pathname.endsWith('/capital_ai_get_user_provider_secret')){
-        return Response.json({secretPayload:JSON.stringify(existing),permissions:{spot:{configured:true,fundsQuery:false,websocketToken:false,trading:false,orderCreate:false,orderCancel:false}}});
-      }
-      if(url.pathname.endsWith('/capital_ai_upsert_user_provider_secret')){
-        const body=JSON.parse(String(options.body)); stored={secret:JSON.parse(body._secret_payload),permissions:body._permissions};
-        return Response.json({provider:'kraken',status:'PENDING'});
-      }
-      if(url.pathname.endsWith('/capital_ai_mark_user_provider_status')) return new Response(null,{status:204});
-    }
-    if(url.origin==='https://futures.kraken.com'){
-      assert.equal(options.method,'GET');
-      assert.ok(options.headers.APIKey);
-      assert.ok(options.headers.Authent);
-      return Response.json({apiKey:{permissions:{general:'FULL_ACCESS',transfer:'NO_ACCESS'}}});
-    }
-    throw new Error('Unexpected upstream '+url.href);
-  };
-  const vault=createUserProviderVault({env,fetchImpl,auth});
-  const result=await invoke(vault,'PUT',{apiKey:'futures-perps-key',apiSecret:secret,credentialFamily:'futures',allowTrading:true});
-  assert.equal(result.status,200);
-  assert.equal(stored.secret.spot.apiKey,'existing-spot-key');
-  assert.equal(stored.secret.futures.apiKey,'futures-perps-key');
-  assert.equal(stored.permissions.futuresTrading,true);
-  assert.equal(stored.permissions.perpetuals,true);
-  assert.equal(stored.permissions.withdrawals,false);
-  assert.equal(result.payload.executionEnabled,false);
-});
-
-test('Futures transfer permission is rejected before Vault write', async () => {
-  let writes=0;
-  const vault=createUserProviderVault({
-    env,auth,
-    fetchImpl:async (input)=>{
-      const url=new URL(String(input));
-      if(url.origin==='https://project.supabase.co' && url.pathname.endsWith('/capital_ai_get_user_provider_secret')) return Response.json(null);
-      if(url.origin==='https://futures.kraken.com') return Response.json({permissions:{general:'FULL_ACCESS',transfer:'FULL_ACCESS'}});
-      writes+=1; throw new Error('Vault must not be written');
-    },
-  });
-  const result=await invoke(vault,'PUT',{apiKey:'futures-transfer-key',apiSecret:secret,credentialFamily:'futures',allowTrading:true});
-  assert.equal(result.status,422);
-  assert.equal(result.payload.error,'kraken_futures_transfer_permission_forbidden');
-  assert.equal(writes,0);
+test('DEC11: authenticated same-origin historical Kraken deletion remains available', async () => {
+  let calls = 0;
+  const vault = createUserProviderVault({ env, auth, fetchImpl: async (url, init) => {
+    calls++;
+    assert.match(String(url), /capital_ai_delete_user_provider_secret$/);
+    assert.deepEqual(JSON.parse(init.body), { _user_id: '11111111-1111-1111-1111-111111111111', _provider: 'kraken' });
+    return new Response('null', { status: 200 });
+  } });
+  assert.equal((await invoke(vault, 'DELETE')).status, 200);
+  assert.equal(calls, 1);
+  const denied = createUserProviderVault({ env, auth: { ...auth, sameOrigin: () => false }, fetchImpl: async () => { calls++; throw Error('unexpected'); } });
+  assert.equal((await invoke(denied, 'DELETE')).status, 403);
+  assert.equal(calls, 1);
 });
 
 test('BYOK routes fail closed before provider or Vault I/O without verified session', async () => {
@@ -336,81 +230,14 @@ test('Private provider executor resolves Binance credential only inside Vault au
 });
 
 
-test('Kraken read-only executor signs and forwards admitted query parameters', async () => {
-  const secretPayload = JSON.stringify({
-    version: 2,
-    spot: { apiKey: 'kraken-query-key', apiSecret: secret },
-    futures: null,
-  });
-  let openOrdersBody = '';
-  const fetchImpl = async (input, options = {}) => {
-    const url = new URL(String(input));
-    if (url.origin === 'https://project.supabase.co' && url.pathname.endsWith('/capital_ai_get_user_provider_secret')) {
-      return Response.json({ secretPayload, permissions: { executionEnabled: false } });
-    }
-    if (url.origin === 'https://api.kraken.com' && url.pathname === '/0/private/GetApiKeyInfo') {
-      return Response.json({ error: [], result: { permissions: ['query-open-trades'] } });
-    }
-    if (url.origin === 'https://api.kraken.com' && url.pathname === '/0/private/OpenOrders') {
-      openOrdersBody = String(options.body || '');
-      assert.ok(options.headers['API-Sign']);
-      return Response.json({ error: [], result: { open: {} } });
-    }
-    throw new Error('Unexpected upstream ' + url.href);
-  };
-  const vault = createUserProviderVault({ env, fetchImpl, auth });
-  const result = await vault.executePrivateQuery(
-    '11111111-1111-1111-1111-111111111111',
-    'kraken',
-    'orders.open',
-    { trades: true, userref: 42 },
-  );
-  const form = new URLSearchParams(openOrdersBody);
-  assert.equal(form.get('trades'), 'true');
-  assert.equal(form.get('userref'), '42');
-  assert.match(form.get('nonce') || '', /^\d+$/);
-  assert.deepEqual(result, { open: {} });
-});
-
-test('Kraken key-info query strips API key material before provider result leaves Vault authority', async () => {
-  const secretPayload = JSON.stringify({
-    version: 2,
-    spot: { apiKey: 'kraken-query-key', apiSecret: secret },
-    futures: null,
-  });
-  const fetchImpl = async (input) => {
-    const url = new URL(String(input));
-    if (url.origin === 'https://project.supabase.co' && url.pathname.endsWith('/capital_ai_get_user_provider_secret')) {
-      return Response.json({ secretPayload, permissions: { executionEnabled: false } });
-    }
-    if (url.origin === 'https://api.kraken.com' && url.pathname === '/0/private/GetApiKeyInfo') {
-      return Response.json({
-        error: [],
-        result: {
-          apiKeyName: 'read-only',
-          apiKey: 'must-not-leave-vault',
-          nonce: '123',
-          permissions: ['query-funds'],
-          validUntil: '0',
-          queryFrom: '0',
-          queryTo: '0',
-          createdTime: '1700000000',
-        },
-      });
-    }
-    throw new Error('Unexpected upstream ' + url.href);
-  };
-  const vault = createUserProviderVault({ env, fetchImpl, auth });
-  const result = await vault.executePrivateQuery(
-    '11111111-1111-1111-1111-111111111111',
-    'kraken',
-    'account.key_info',
-    {},
-  );
-  assert.equal(result.info.apiKeyName, 'read-only');
-  assert.equal(Object.hasOwn(result.info, 'apiKey'), false);
-  assert.equal(Object.hasOwn(result.info, 'nonce'), false);
-  assert.doesNotMatch(JSON.stringify(result), /must-not-leave-vault|kraken-query-key/);
+test('DEC03: Kraken private executor and trading credential resolver deny before Vault or provider I/O', async () => {
+  let calls = 0;
+  const vault = createUserProviderVault({ env, auth, fetchImpl: async () => { calls++; throw Error('unexpected I/O'); } });
+  for (const operation of ['spot.balance', 'futures.accounts', 'spot.key_info']) {
+    await assert.rejects(vault.executePrivateQuery('11111111-1111-1111-1111-111111111111', 'kraken', operation), { code: 'KRAKEN_PERMANENTLY_DISABLED' });
+  }
+  await assert.rejects(vault.readKrakenSpotTradingCredential('11111111-1111-1111-1111-111111111111'), { code: 'KRAKEN_PERMANENTLY_DISABLED' });
+  assert.equal(calls, 0);
 });
 
 test('Binance safety gate rejects each transfer-capable permission independently', async (t) => {

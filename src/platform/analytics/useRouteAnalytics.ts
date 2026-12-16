@@ -26,9 +26,9 @@ type StaticRouteMetadata = {
 };
 
 const DEFAULT_METADATA: StaticRouteMetadata = {
-  title: 'Capital-AI | Learning Hub, Blueprints & Screener-Scoring',
+  title: 'CAPITAL-AI | FinTech- & KI-Fachsprache einfach erklärt',
   description:
-    'Finanzwissen im Learning Hub lernen, Blueprints für Datenkonzepte erkunden und Screener-Scoring verstehen: mit nachvollziehbaren Methoden und Demo-Beispielen.',
+    'Finanzmärkte und KI verstehen statt raten: 507 Fachbegriffe, kostenlose Lernschritte, Masterclass, Karteikasten und Arbeitsheft. Keine Anlageberatung.',
   canonicalPath: '/',
 };
 

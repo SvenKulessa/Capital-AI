@@ -1,0 +1,19 @@
+{
+  "schema": "CAPITAL_AI_RUSTI_V2_PUBLICATION_REVIEW@1",
+  "product": "capital-ai-rusti-v2",
+  "repository": "SvenKulessa/Capital-AI",
+  "registry": "ghcr.io/svenkulessa/capital-ai-rusti-v2",
+  "status": "REVIEW_OPEN",
+  "redistributionApproved": false,
+  "deployEligible": false,
+  "legalApproval": null,
+  "packageAccessApproval": null,
+  "costApproval": null,
+  "reviewedInputs": null,
+  "remainingGates": [
+    "RUST_CRATE_AND_NATIVE_RUNTIME_LICENSE_CLOSURE",
+    "COMPLETE_NOTICE_AND_SOURCE_DELIVERY",
+    "EXISTING_PRIVATE_PACKAGE_ACCESS",
+    "OWNER_COST_ADMISSION"
+  ]
+}

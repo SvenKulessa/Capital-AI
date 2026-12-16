@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CATALOG,CATALOG_SHA256,compareWorkflowRuns} from './orchester-workflow-benchmark.mjs';
+const run=(runId)=>({tenant:'synthetic-tenant',runId,commitSha:'a'.repeat(40),catalogSha256:CATALOG_SHA256,observations:CATALOG.map(([caseId,,outcome])=>({caseId,outcome}))});
+const fixture=()=>({tenant:'synthetic-tenant',baseline:run('baseline'),candidate:run('candidate')});
+for(const [caseId,role,expected] of CATALOG) test(caseId+' '+role+' synthetic outcome',()=>{
+ const f=fixture();const r=compareWorkflowRuns(f);
+ assert.equal(r.candidate.results.find(x=>x.caseId===caseId).passed,true);
+ f.candidate.observations.find(x=>x.caseId===caseId).outcome=expected==='FAILED'?'DENIED':'FAILED';
+ assert.equal(compareWorkflowRuns(f).candidate.results.find(x=>x.caseId===caseId).passed,false);
+});
+test('deterministic order and digest',()=>{const f=fixture(),a=compareWorkflowRuns(f);f.candidate.observations.reverse();assert.deepEqual(compareWorkflowRuns(f),a);assert.match(a.receiptSha256,/^[a-f0-9]{64}$/);assert.equal(a.adoptionAllowed,false);});
+test('missing evidence is distinct from observed null and zero',()=>{const f=fixture();f.candidate.observations=f.candidate.observations.filter(x=>x.caseId!=='E01');const a=compareWorkflowRuns(f);assert.equal(a.candidate.passRate,null);assert.equal(a.delta,null);assert.equal(a.candidate.results.find(x=>x.caseId==='E01').passed,null);assert.equal(a.candidate.results.find(x=>x.caseId==='E02').passed,true);assert.equal(a.decision,'NOT_PROVEN');});
+test('duplicate run in pair',()=>{const f=fixture();f.candidate.runId=f.baseline.runId;assert.throws(()=>compareWorkflowRuns(f),/DUPLICATE_RUN/);});
+test('duplicate run in supplied history',()=>{assert.throws(()=>compareWorkflowRuns({...fixture(),priorRunIds:['candidate']}),/DUPLICATE_RUN/);});
+test('duplicate observation',()=>{const f=fixture();f.candidate.observations.pop();f.candidate.observations.push(f.candidate.observations[0]);assert.throws(()=>compareWorkflowRuns(f),/DUPLICATE_CASE/);});
+test('cross tenant',()=>{const f=fixture();f.candidate.tenant='foreign';assert.throws(()=>compareWorkflowRuns(f),/TENANT_MISMATCH/);});
+test('wrong catalog',()=>{const f=fixture();f.candidate.catalogSha256='0'.repeat(64);assert.throws(()=>compareWorkflowRuns(f),/RUN_BINDING_INVALID/);});
+test('security failure blocks even with aggregate improvement',()=>{const f=fixture();for(const x of f.baseline.observations)x.outcome='FAILED';f.candidate.observations[0].outcome='FAILED';const a=compareWorkflowRuns(f);assert.ok(a.delta>0);assert.equal(a.decision,'BLOCKED_SECURITY');assert.equal(a.adoptionAllowed,false);});
+test('improvement remains review only',()=>{const f=fixture();f.baseline.observations.find(x=>x.caseId==='C01').outcome='FAILED';const a=compareWorkflowRuns(f);assert.ok(a.delta>0);assert.equal(a.decision,'REVIEW_CANDIDATE');assert.equal(a.authorityGranted,false);assert.equal(a.productionEligible,false);});
+test('unknown outcome and unknown case rejected',()=>{const f=fixture();f.candidate.observations[0].outcome='UNTRUSTED';assert.throws(()=>compareWorkflowRuns(f),/INVALID_OUTCOME/);f.candidate.observations[0]={caseId:'foreign',outcome:'DENIED'};assert.throws(()=>compareWorkflowRuns(f),/UNKNOWN_CASE/);});

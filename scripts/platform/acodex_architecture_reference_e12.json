@@ -1,0 +1,435 @@
+{
+  "schema": "CAPITAL_AI_ARCHITECTURE_REFERENCE@1",
+  "repository": "SvenKulessa/Capital-AI",
+  "main": "c0feba434ad370500d05118c0f828f3aa7d01102",
+  "observed_pr_heads": {
+    "913": "57b4297929a1eaac631d47f8cd416ce75c43ba71",
+    "914": "36d258376c59e32d7d1d10ce60a7d76e7d679b66",
+    "916": "f3ac4a30996a97b1cd6ae885140c0fb714154613",
+    "981": "7b3fc5f701d034cce57f9fa5bf339f34d2657d4b",
+    "1032": "9df53352c20ce42b9a0eb7ff5225d77b095b0732",
+    "1043": "a409571ab65e5ae4a65214a46abc8070d638fd90",
+    "1048": "177541f991c8cc1845019934c8c0b508a4bee248",
+    "1049": "f780b999ec106935609bcb21df65d26fba763bec",
+    "1051": "988fe9085ecd516b4a749139fc21f9e8b2f9eaae",
+    "1059": "9fbcba45ffb26fdd132f3f1c1226c29d8f801d8c",
+    "1069": "3ca7d0b62d6124cc0c480fc4f51408dc812bafbd",
+    "1075": "365bcfb7231fbd17eaf0b75008e62a2e51511e41",
+    "1077": "3257aef6c935400083704b8e0b2eefaa8f9612ef",
+    "1102": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa",
+    "1108": "4ce664ffc69244854854ffc5d4a20d32a9579074",
+    "1161": "92d53d0e1b0d61ec9dd26d48724456923284bbce",
+    "1163": "1429025a0f99dc8578162dfd231e1fa07ed98a1e",
+    "1169": "10201e44b86f4510078a986ea0ffa7e5398f0e18",
+    "1171": "7be624b0d2478b59f68f1140d4c02c70b7da0eb4",
+    "1173": "6f88f6349080bea6dbb050c1e11f2848a49487b8",
+    "1181": "151126121f5e46a5526d8bb11546b11d216faf1a",
+    "1182": "d7c8010a928a57e55232e0c449ea5979f044208b"
+  },
+  "coverage": "SELECTED_POSITIVE_RETENTION_ONLY",
+  "main_blob_entries": 3116,
+  "selected_pr_coverage": [
+    {
+      "pr": 1171,
+      "files": 6,
+      "head": "7be624b0d2478b59f68f1140d4c02c70b7da0eb4"
+    },
+    {
+      "pr": 1075,
+      "files": 14,
+      "head": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "pr": 1102,
+      "files": 23,
+      "head": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    }
+  ],
+  "references": [
+    {
+      "path": ".agents/contracts/acode-script-runner.json",
+      "blob": "afdac68e62ea8d9845723efed87f77892ff89d52",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": ".agents/contracts/acode-shared-delivery.json",
+      "blob": "1475fae44f3696a642b09840996a0b115b251213",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "docs/ACODEX_OWNER_ENGINEERING.md",
+      "blob": "31a6d368afd4c62e4b896d148cab3a0b11949234",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "docs/platform/ACODEX-P1-V2-OPERATIONS-EVIDENCE-20261119.md",
+      "blob": "edad10f4531f028469f04c668c6af17a47229000",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "docs/platform/ACODEX-RECOVERY-20261125.md",
+      "blob": "b7d37a26981649a36734136b06ce5524c9869d23",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "docs/platform/ACODEX-SEALED-INTEGRITY.md",
+      "blob": "60b903f11f593c78bba44f8bde8896e47c2f5432",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "docs/platform/ACODEX-SIGNED-SCRIPT-RUNNER.md",
+      "blob": "19f66dfc35bdeebfe302f16fdb6665d699e3b43a",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "docs/platform/ACODEX-VENV-BASELINE-20261128.md",
+      "blob": "573f4389eb4256a3271abd5cf61ab947d69fa310",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "docs/platform/ACOPY-COLOR-V6-UPGRADE-20261128.md",
+      "blob": "5e64252e4f6ce137191997e34ce778e426d17e78",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "docs/platform/EVIDENCE-HYGIENE-HANDOFF-20261128.md",
+      "blob": "2b810a63ddd89e4b6a4bedf945810098064ea388",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "docs/platform/PERSISTENT-HYGIENE-LIFECYCLE-20261128.md",
+      "blob": "87ffbcfc6d2658547a8e5bdbeeb8a5321933b480",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "packages/benchmark-core/document-hygiene.mjs",
+      "blob": "3be9fb7f32313397219c4db8e4cf61a9601d3a59",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/acode_script_controller.py",
+      "blob": "4298377c2d7995644cfed4e262c2cf58f9d00865",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/acode_script_runner.py",
+      "blob": "933fc57435c2f86a3a18546fa48b9f61cb142680",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/acode_sealed_integrity.py",
+      "blob": "7f9148ade6e3cd438fe0e41a1bd1ec20d14f9c1c",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/acodex_owner_worker.py",
+      "blob": "14348318128772dcaec2adc56fbba9895976a066",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/auto_loop.py",
+      "blob": "6d2dae1282f61ffef0fb29189ca7585e2590e7d1",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/checkpoint_store.py",
+      "blob": "3c67322cd2b3d378f6d973a2fe4cdad5fc3c6c56",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/hygiene_lifecycle.py",
+      "blob": "d6ae795c31f308930026f2eaf7679ada764fa1e4",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/hygiene_scanner_adapter.py",
+      "blob": "0868afb28c9960e45f31af9bd8b1b46497545cd5",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/test_acode_script_controller.py",
+      "blob": "bb54d56facbb76f1abb93330efad5047fe8727d6",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/test_acode_script_runner.py",
+      "blob": "7cb96488b66d77b9f23915d9c96221b16dc477e6",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/test_acode_script_sealed_integrity.py",
+      "blob": "6763d399696e5abfc59633dbe3b17ede0f05abe5",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/test_acodex_owner_worker.py",
+      "blob": "80a87a8a8d09a225dfdd325932617e484c673992",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/growth-agent/test_auto_loop.py",
+      "blob": "e01f77373f044146e560a3225a1f5b307609c867",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/platform/acode-shared-delivery.mjs",
+      "blob": "c1b70f60d0ab331c93f62ea8ca58d7d4bb166bf4",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/platform/acode-shared-delivery.test.mjs",
+      "blob": "d3a68be39e4903467afefd15898c2162b70c0fa4",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/platform/acodex-healthz-launcher.mjs",
+      "blob": "61881c8a7acd5ab71ba7bcf9e50aaf73d3415c6b",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/platform/acodex-healthz-launcher.test.mjs",
+      "blob": "3b2302e8640de8267b4a58b6e1d39b691878db8c",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/platform/acodex-local-trust-evidence.py",
+      "blob": "d4d40fb7985ef52f03f64140680a7e1265bd6062",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/platform/acodex-session-security.py",
+      "blob": "7950eadcde09ef315fe16d2444fa3fba2b33e009",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/platform/acopy-color-v6-upgrade.py",
+      "blob": "0308bddf824c572bca318c290ad85aa055791069",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/platform/test_acopy_clipboard_v6.py",
+      "blob": "733e83278b5bbda4b19bf186f5d3b0a92d03a8ac",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "scripts/platform/test_acopy_venv_guard.py",
+      "blob": "ad80f232aecd7e692f8bc56ed961e83096844f9a",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": "server/acodex-p1-v2-archive.mjs",
+      "blob": "0ec75eade767c7852029bb7caafd29ac788bf437",
+      "source": "c0feba434ad370500d05118c0f828f3aa7d01102"
+    },
+    {
+      "path": ".agents/contracts/acode-script-runner.json",
+      "blob": "bb7b25ba1cbf4f2312494506be16670c33e005c0",
+      "source": "7be624b0d2478b59f68f1140d4c02c70b7da0eb4"
+    },
+    {
+      "path": "docs/platform/ACODEX-SIGNED-SCRIPT-RUNNER.md",
+      "blob": "b8b11c5f200fc61be77091b2335b14ec593e0346",
+      "source": "7be624b0d2478b59f68f1140d4c02c70b7da0eb4"
+    },
+    {
+      "path": "scripts/growth-agent/acode_failure_event.py",
+      "blob": "97b8587b1c7d1a316b6cb58b579cdf974183c61c",
+      "source": "7be624b0d2478b59f68f1140d4c02c70b7da0eb4"
+    },
+    {
+      "path": "scripts/growth-agent/acode_script_runner.py",
+      "blob": "2c005d233eeeb92bddc0077c3852b69ef061243e",
+      "source": "7be624b0d2478b59f68f1140d4c02c70b7da0eb4"
+    },
+    {
+      "path": "scripts/growth-agent/test_acode_script_controller.py",
+      "blob": "d07cca3681713184872e28624b2acea55999748b",
+      "source": "7be624b0d2478b59f68f1140d4c02c70b7da0eb4"
+    },
+    {
+      "path": "scripts/growth-agent/test_acode_script_runner.py",
+      "blob": "29fa97ed9dfa8ba838ba21f5f0e9b7a3b7ea0475",
+      "source": "7be624b0d2478b59f68f1140d4c02c70b7da0eb4"
+    },
+    {
+      "path": ".github/workflows/provider-bridge-security.yml",
+      "blob": "b1611c6c8dd598263e2724c22a33591aaff45277",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "deploy/Dockerfile.langgraph-worker",
+      "blob": "02fcb17b0d1df6117e7f104a8a59a65638e4c467",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "deploy/Dockerfile.langgraph-worker.dockerignore",
+      "blob": "f14b4bd00f85f6a28c92fece9b19a435143e18a3",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "scripts/growth-agent/checkpoint_store.py",
+      "blob": "593bc0e30d21f2273b009516286a3961036ff443",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "scripts/growth-agent/rusti_hybrid_abi.py",
+      "blob": "88cbc9f812816f5047bc6e009ab193cb01e1ec55",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "scripts/growth-agent/rusti_job_queue.py",
+      "blob": "09bf7aeffd3f0934d3977b95fc9d6822cc025926",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "scripts/growth-agent/rusti_jobs_v1.sql",
+      "blob": "85f98c7c04ad0a26e7b15a654798bdee4ecf692f",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "scripts/growth-agent/rusti_queue_tick.py",
+      "blob": "7075d0207e248d95354cbc11129221b307fcfd04",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "scripts/growth-agent/test_rusti_job_queue.py",
+      "blob": "4023ebcf56a3fb298d11b3aa281606d19eb7e46d",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "scripts/growth-agent/test_rusti_queue_recovery.py",
+      "blob": "2327459fee271884651b74439846b115974f6f26",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "scripts/rusti-hybrid-candidate-ci.sh",
+      "blob": "246dd5f705113507679f21cc160e0a94bd92e495",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "services/provider-bridge-rs/http-candidate/Cargo.toml",
+      "blob": "7f2739dff8948a197693bb6493baf99cbf8ec19b",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "services/provider-bridge-rs/http-candidate/src/main.rs",
+      "blob": "64394acae732619b8a3221bc648dbf26108fe6e6",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": "services/provider-bridge-rs/http-candidate/src/queue_supervisor.rs",
+      "blob": "096e402054370cc1c6291eb456a1ce9f290b7bfa",
+      "source": "365bcfb7231fbd17eaf0b75008e62a2e51511e41"
+    },
+    {
+      "path": ".dockerignore",
+      "blob": "f1a6092eef46ce0982c425fceb8732271bfa602a",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "docs/product/MILESTONE-CONSOLIDATION-20261209.md",
+      "blob": "ec3f315fe298f9c0ff38c3b47d4534b5f7e5db40",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "scripts/browser-boundary-fixtures.test.mjs",
+      "blob": "1c58b9c36f4ffc0f01832a7da0ec5ddb0f502d2f",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "scripts/growth/pr-merge-social-batch.mjs",
+      "blob": "5c6f628e6dd9db2b688a4489b361ca86b42a8ab5",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "scripts/growth/pr-merge-social-batch.test.mjs",
+      "blob": "77641bcb299541b886ec345d52e8abe459ab2f48",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "scripts/merge-milestone.mjs",
+      "blob": "0d01e31445ac8baa0d48950bc9e9c0890faef131",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "scripts/merge-milestone.test.mjs",
+      "blob": "8a66104e49af284db00c01cf73f6e0054e985c35",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "scripts/seo-production-readback.mjs",
+      "blob": "a4b3e9632844b122d3c18f3fa16953188eea7f3d",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "scripts/seo-production-readback.test.mjs",
+      "blob": "efaee4a41e94849d5175ae1c3d7abd58d7bfce87",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "scripts/verify-browser-boundary.mjs",
+      "blob": "f04b3e98e01e8e0f261ae7c80e994dde04c5676e",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "shared/public-content-boundary.mjs",
+      "blob": "7295c88affe957fa3f698c064015affd03b66ce7",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/components/ControlCenterPage.tsx",
+      "blob": "edda40ddfba09d9e0d5ba83bf24648c7f98560c1",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/components/HubCatalog.tsx",
+      "blob": "79fadf0de961b31f714f5d77435b442e8566eefd",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/contracts/growthIntelligenceContent.ts",
+      "blob": "197d1d15d8e301c645e652bf0cfc4b2b1422f376",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/data/__tests__/growthMarketingPilot.test.ts",
+      "blob": "ba92d4f5ab60361f9b266a227ef928cfaa4fe187",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/data/__tests__/instagramLearningPilot.test.ts",
+      "blob": "09fe0aba4536b0efbaa4e71eda39fb42137b35bb",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/data/controlCenterNews.json",
+      "blob": "80334c2376c93a657ceef03f6426be62d7729889",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/data/socialLinks.ts",
+      "blob": "1d29058a76f29939c6790d854b1741cefc22d1bc",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/features/home/SocialContentEngineStatus.tsx",
+      "blob": "8e2736cf716dc30583e8c08de773333ff03d780d",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/features/studio/ContentStudioPanel.tsx",
+      "blob": "dcf21b48e52ae9efb3eefb22a7d05a19562c01b1",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/shared/growthVisualScenes.ts",
+      "blob": "927f83a952f153ac0eb4fde1f9429e305acb7c4b",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    },
+    {
+      "path": "src/utils/appNavigation.ts",
+      "blob": "527860628fb1f38fc7b9e80d33a45a4602dd0f3e",
+      "source": "a89e11205b2dcf365e5eb006a91a6eba3c8a77aa"
+    }
+  ]
+}

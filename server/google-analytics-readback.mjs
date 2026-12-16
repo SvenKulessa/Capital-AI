@@ -1,3 +1,7 @@
+import {readCaiActUpdateStatus} from './tool-update-discovery.mjs';
+import {customerAnalytics} from '../shared/cai-act-profile-host-receipt.mjs';
+import { projectPluginIntelligence, readPluginEvidenceArtifact } from '../shared/plugin-intelligence-readback.mjs';
+import { normalizeGa4DimensionCell } from './google-analytics-mcp.mjs';
 // CAPITAL_AI_GOOGLE_ANALYTICS_RENDER_READBACK@1
 // Owner-only, read-only, cached GA4 evidence projected through the official Analytics MCP.
 import { createGoogleAnalyticsMcpClient, GA4_MCP_ALLOWED_TOOLS } from './google-analytics-mcp.mjs';
@@ -29,6 +33,7 @@ const OWNER_SAFE_GA4_FAILURES = new Set([
   'GA4_REQUIRED_TOOL_MISSING',
   'GA4_READBACK_TIMEOUT',
   'GA4_INVALID_EVENT_COUNT',
+  'GA4_INVALID_DIMENSION',
   'GA4_GROWTH_INVALID_REPORT',
   'GA4_READBACK_BUSY',
   'GA4_MCP_WRITE_FAILED',
@@ -129,7 +134,9 @@ function readCell(container, camel, snake) {
 
 function eventCounts(payload) {
   return findRows(payload).slice(0, 25).map(row => {
-    const eventName = String(readCell(row, 'dimensionValues', 'dimension_values') || '').slice(0, 120);
+    const dimensions = row?.dimensionValues ?? row?.dimension_values;
+    if (!Array.isArray(dimensions) || dimensions.length !== 1) throw new Error('GA4_INVALID_DIMENSION');
+    const eventName = normalizeGa4DimensionCell(dimensions[0])?.slice(0, 120) ?? null;
     const rawCount = String(readCell(row, 'metricValues', 'metric_values') ?? '');
     const parsed = /^\d+$/.test(rawCount) ? Number(rawCount) : NaN;
     if (!Number.isSafeInteger(parsed) || parsed < 0) throw new Error('GA4_INVALID_EVENT_COUNT');
@@ -331,8 +338,12 @@ export async function buildXCampaignGa4Readback({client, propertyNumber, now=Dat
   let matched=null;
   for(const row of rows){
     const values=row.dimensionValues??row.dimension_values;
-    if(!Array.isArray(values)||values.length!==4||values.some(v=>typeof v?.value!=='string'||v.value==='(other)'))throw Error('GA4_GROWTH_INVALID_REPORT');
-    if(!values.every((v,i)=>v.value===X_CAMPAIGN[i]))continue;
+    if(!Array.isArray(values)||values.length!==4)throw Error('GA4_GROWTH_INVALID_REPORT');
+    let normalized;
+    try { normalized=values.map(normalizeGa4DimensionCell); }
+    catch { throw Error('GA4_GROWTH_INVALID_REPORT'); }
+    if(normalized.includes('(other)'))throw Error('GA4_GROWTH_INVALID_REPORT');
+    if(!normalized.every((v,i)=>v===X_CAMPAIGN[i]))continue;
     if(matched!==null)throw Error('GA4_GROWTH_INVALID_REPORT');
     const cells=row.metricValues??row.metric_values;
     const count=v=>{const s=String(v??'');const n=/^\d+$/.test(s)?Number(s):NaN;if(!Number.isSafeInteger(n)||n<0)throw Error('GA4_GROWTH_INVALID_REPORT');return n;};
@@ -353,6 +364,10 @@ export function createGoogleAnalyticsReadback({
   auth,
   client = createGoogleAnalyticsMcpClient({ env }),
   now = Date.now,
+  readPluginEvidence = readPluginEvidenceArtifact,
+  readCaiActUpdates = readCaiActUpdateStatus,
+  // Only trusted server composition may provide these; never request parameters.
+  customerReceiptAdapters = undefined,
 } = {}) {
   const owner = configuredOwner(env);
   const caches = new Map();
@@ -406,14 +421,21 @@ export function createGoogleAnalyticsReadback({
   }
 
   async function handle(req, res, url, json) {
+    const customer = url.pathname === '/api/profile/analytics-hub/customer';
+    const pluginIntelligence = url.pathname === '/api/profile/analytics-hub/plugin-intelligence';
     const diagnostic = url.pathname === '/api/profile/google-analytics-config-diagnostic';
     const growth = url.pathname === GROWTH_PATH;
     const campaign = url.pathname === '/api/profile/growth-intelligence/x-campaign-readback';
-    if (url.pathname !== PATH && !diagnostic && !growth && !campaign) return false;
+    if (url.pathname !== PATH && !diagnostic && !growth && !campaign && !pluginIntelligence && !customer) return false;
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Vary', 'Cookie');
 
+    if(customer){
+      if(req.method!=='GET'||url.search){json(res,404,{error:'not_found'});return true;}
+      const result=await customerAnalytics(auth,req,res,{...customerReceiptAdapters,now});
+      json(res,result?200:404,result??{error:'not_found'});return true;
+    }
     if (!await authorized(req, res)) {
       json(res, 404, { error: 'not_found' });
       return true;
@@ -425,6 +447,23 @@ export function createGoogleAnalyticsReadback({
     }
     if (url.search) {
       json(res, 400, { error: 'unexpected_query' });
+      return true;
+    }
+
+    if (pluginIntelligence) {
+      // Only a configured owner reaches this branch. Existing GA4 cache is reused.
+      let analytics = null;
+      try { analytics = await load(); } catch { /* Missing evidence stays unknown. */ }
+      let engineEvidence = null;
+      try { engineEvidence = await readPluginEvidence({sourceSha:env.RENDER_GIT_COMMIT,token:env.GITHUB_TOKEN,now}); } catch { /* No evidence on failure. */ }
+      if (!await authorized(req, res)) { json(res, 404, { error: 'not_found' }); return true; }
+      let caiActUpdate=null;
+      try { caiActUpdate=await readCaiActUpdates({now}); } catch { /* No fabricated update evidence. */ }
+      if (!await authorized(req,res)) { json(res,404,{error:'not_found'}); return true; }
+      json(res, 200, {...projectPluginIntelligence({
+        runtimeIdentity: {sourceSha: env.RENDER_GIT_COMMIT, evidence:'RENDER_DEPLOYMENT_ENVIRONMENT'},
+        analytics, engineEvidence, now: now(),
+      }),caiActUpdate});
       return true;
     }
 
