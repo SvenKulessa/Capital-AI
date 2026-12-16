@@ -136,6 +136,28 @@ test('hosted workbench is discoverable only with a fresh owner OAuth grant and e
   for(const modern of [false,true]){
     const discovery=modern?await send(yes,'server/discover',{},true):await send(yes,'initialize');
     assert.deepEqual(discovery.result.capabilities.resources,{});
+    // Verify the actual HTTP JSON-RPC envelope, not just the HTML payload.
+    for(const [method,params] of [['tools/list',{}],['resources/list',{}],
+      ['resources/templates/list',{}],['resources/read',{uri:catalog.uri}]]){
+      const response=await send(yes,method,params,modern);
+      assert.equal(response.status,200);
+      assert.ok(response.result);
+      if(modern){
+        assert.equal(response.result.resultType,'complete');
+        assert.equal(response.result.ttlMs,0);
+        assert.equal(response.result.cacheScope,'private');
+      }else{
+        assert.equal(Object.hasOwn(response.result,'ttlMs'),false);
+        assert.equal(Object.hasOwn(response.result,'cacheScope'),false);
+      }
+    }
+    if(modern){
+      assert.equal(discovery.result.ttlMs,0);
+      assert.equal(discovery.result.cacheScope,'private');
+      const denied=await send(no,'resources/read',{uri:catalog.uri},true);
+      assert.ok(denied.error);
+      assert.equal(Object.hasOwn(denied,'result'),false);
+    }
     const tool=(await send(yes,'tools/list',{},modern)).result.tools.find(x=>x.name===catalog.name);
     assert.deepEqual(tool.securitySchemes,[{type:'oauth2',scopes:['openid']}]);
     assert.deepEqual(tool._meta.securitySchemes,tool.securitySchemes);

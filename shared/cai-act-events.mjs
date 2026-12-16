@@ -224,8 +224,10 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth, privateW
       else return fail(400,-32602,'Tool not available');
       result ??= {content:[{type:'text',text:JSON.stringify(value)}],isError:false};
     } else return fail(404,-32601,'Method not found');
+    // MCP 2026-07-28 CacheableResult: owner-specific responses must never be shared.
+    const cacheable = ['server/discover','tools/list','resources/list','resources/templates/list','resources/read'].includes(msg.method);
     return respond(200,{jsonrpc:'2.0',id,result:{
-      resultType:'complete',...result,
+      resultType:'complete',...result,...(cacheable ? {ttlMs:0,cacheScope:'private'} : {}),
       _meta:{'io.modelcontextprotocol/serverInfo':{name:'capital-intelligence-mcp',version:'1.0.0'}}
     }});
   }
