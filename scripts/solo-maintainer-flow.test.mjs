@@ -308,3 +308,11 @@ test('domain-first candidate retires fixed chat routing without granting authori
   assert.equal(global.execution.langgraph, 'OFF');
   assert.equal(global.merge.bypass, false);
 });
+
+
+test('Sunny domain candidate remains advisory and does not relax existing automation controls',()=>{
+  const sunny=JSON.parse(read('.agents/sunny.prompt.json'));
+  assert.deepEqual(sunny.domainProjectCandidate,{status:'ROOT_ALIGNMENT_PENDING',project:'DOMAIN_PROJECTS',mode:'OPTIONAL_ADVISORY',productDomain:'PRODUCT',qualityDomain:'TRUST',analyticsTarget:'ANALYTICS_HUB',legacyProjectBinding:'HISTORICAL_ONLY_AFTER_ROOT_ALIGNMENT',permissionExpansion:false,automationActivation:false});
+  assert.equal(sunny.delegation.runtimeAuthorization,'NOT_PROVEN');
+  assert.equal(sunny.admission.automation.independentSunnyHostBindingRequired,true);
+});
