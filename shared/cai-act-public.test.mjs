@@ -27,6 +27,9 @@ test('public CAI-ACT package and both protocols expose only two planning tools',
   const manifest=JSON.parse(readFileSync(new URL('./cai-act-public-plugin/plugin.json',import.meta.url)));
   const mcp=JSON.parse(readFileSync(new URL('./cai-act-public-plugin/mcp.json',import.meta.url)));
   assert.equal(manifest.name,'cai-act');
+  assert.equal(manifest.interface.displayName,'ACTION INTELLIGENCE CENTER');
+  assert.equal(manifest.interface.composerIcon,'./assets/icon.png');
+  assert.equal(manifest.interface.logo,'./assets/logo.png');
   assert.equal(mcp.mcpServers['cai-act'].extensions['com.openai'].auth.type,'none');
   assert.equal(new URL(mcp.mcpServers['cai-act'].url).pathname,publicMcpPath);
   assert.equal(manifest.extensions['com.openai'].review.test_cases.positive.length,5);

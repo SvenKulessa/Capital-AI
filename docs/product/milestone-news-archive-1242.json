@@ -1,0 +1,224 @@
+{
+  "schema": "CAPITAL_AI_CONTROL_CENTER_NEWS@1",
+  "state": "DRAFT_NOT_PUBLISHED",
+  "lastBatchPr": 1242,
+  "mergeCount": 940,
+  "fromPr": 1184,
+  "sourceSha": "a782450c9168f7ed7108636c5d960d447c673069",
+  "generatedAt": "2026-12-13T19:43:16.673Z",
+  "title": "Action Intelligence Center: Wissen, Workflows und überprüfbare Entscheidungen",
+  "article": "# Action Intelligence Center: Wissen, Workflows und überprüfbare Entscheidungen\n\n> **Entwurf – nicht veröffentlicht.** Schematische Erklärung, keine Zusage produktiver Verfügbarkeit.\n\nEin Intelligence Center verbindet Aufgabenübersicht, Priorisierung und nachvollziehbare Ergebnisse. Ein Action Center kann daraus konkrete Arbeitsaufträge ableiten; eine Empfehlung allein erteilt keine Berechtigung.\n\nLangGraph modelliert Arbeitsabläufe als Zustände, Knoten und Übergänge. Checkpoints können eine kontrollierte Wiederaufnahme unterstützen. Die Wiederaufnahme ersetzt keine aktuelle Autorisierungsprüfung.\n\nRetrieval-Augmented Generation (RAG) ergänzt Antworten durch abgerufene Quellen. Quellenqualität, Aktualität und Kontextgrenzen müssen geprüft werden; abgerufener Text ist keine Handlungsanweisung.\n\nEin Beispiel: Aufgabe verstehen, geeignete Quellen auswählen, Ergebnis prüfen und erst nach gültiger Freigabe handeln. Technische Testergebnisse, Produktverfügbarkeit und kommerzielle Reife bleiben getrennt.\n\n## Vom Lernpfad zum verantwortlichen Arbeitsablauf\n\nLernpfade und Begriffskarten können technische Zusammenhänge verständlich machen. Eine Entscheidungsübersicht hilft, Aufgaben und Abhängigkeiten zu ordnen; freiwillige, zweckgebundene Messungen können später zur Bewertung dienen. Messwerte benötigen einen nachvollziehbaren Ursprung, eine klare Bezugsgröße und Schutz vor Doppelzählung. Fehlende Messungen sind keine Nullwerte.\n\n## Von der Idee zum überprüfbaren Blueprint\n\nEin Blueprint beschreibt Ziele, Schnittstellen und Prüfkriterien. Ein abgegrenzter Arbeitsauftrag verbindet diese Beschreibung mit überprüfbaren Ergebnissen. Sichere Übergaben benötigen eine authentifizierte Identität und eine eindeutige Rückmeldung. Wiederholte Anfragen dürfen nicht zu doppelten Wirkungen führen. Entwicklungsrechte und Freigabe zur Veröffentlichung oder Ausführung bleiben getrennt.\n\nAuch Wartung gehört zum Produktlebenszyklus: Abhängigkeiten prüfen, veraltete Komponenten kontrolliert ablösen, Änderungen auf einer überprüfbaren Basis testen und bei Bedarf zurücknehmen. Eine erfolgreich geprüfte Änderung ist noch keine Freigabe für Betrieb, Vertrieb oder Datenverarbeitung. Lernangebote, wirtschaftliche Hypothesen und tatsächliche Kundenergebnisse werden getrennt bewertet.\n\nFachquellen: https://docs.langchain.com/oss/javascript/langgraph/thinking-in-langgraph und https://docs.langchain.com/oss/python/learn\n\nRedaktion, Medienrechte und Veröffentlichungsfreigabe stehen aus.\n",
+  "sourcePrs": [
+    {
+      "number": 1184,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1184"
+    },
+    {
+      "number": 1195,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1195"
+    },
+    {
+      "number": 1194,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1194"
+    },
+    {
+      "number": 1163,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1163"
+    },
+    {
+      "number": 1199,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1199"
+    },
+    {
+      "number": 1200,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1200"
+    },
+    {
+      "number": 1207,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1207"
+    },
+    {
+      "number": 1202,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1202"
+    },
+    {
+      "number": 1198,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1198"
+    },
+    {
+      "number": 1201,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1201"
+    },
+    {
+      "number": 1210,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1210"
+    },
+    {
+      "number": 1211,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1211"
+    },
+    {
+      "number": 1212,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1212"
+    },
+    {
+      "number": 1208,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1208"
+    },
+    {
+      "number": 1217,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1217"
+    },
+    {
+      "number": 1218,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1218"
+    },
+    {
+      "number": 1230,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1230"
+    },
+    {
+      "number": 1229,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1229"
+    },
+    {
+      "number": 1240,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1240"
+    },
+    {
+      "number": 1242,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1242"
+    }
+  ],
+  "contentEnginePlan": {
+    "contractVersion": "CAPITAL_AI_CONTENT_ENGINE@1",
+    "campaign": {
+      "campaignId": "capital-ai-repository-pr-1242",
+      "productId": "capital-ai-web",
+      "sourceSha": "a782450c9168f7ed7108636c5d960d447c673069",
+      "canonicalUrl": "https://capital-ai.online/",
+      "locale": "de-DE",
+      "objective": "Belegte Zusammenfassung der letzten 20 gemergten PRs als Blogentwurf.",
+      "audience": [
+        "CAPITAL-AI Nutzer",
+        "Technische Interessierte"
+      ],
+      "channels": [
+        "WEBSITE",
+        "LINKEDIN"
+      ],
+      "outputs": [
+        "TEXT"
+      ],
+      "sourceUrls": [
+        "https://github.com/SvenKulessa/Capital-AI/pull/1184",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1195",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1194",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1163",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1199",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1200",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1207",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1202",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1198",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1201",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1210",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1211"
+      ]
+    },
+    "vocabularyContext": {
+      "catalogCount": 507,
+      "terms": []
+    },
+    "modules": [
+      {
+        "module": "COPY",
+        "capability": "CONTENT_DRAFTING",
+        "state": "READY_FOR_DRAFT",
+        "productionEligible": false,
+        "reason": "Architecture A: standard APIs/OSS are preferred before generative provider spend"
+      },
+      {
+        "module": "URL_CONTEXT",
+        "capability": "URL_CONTEXT",
+        "state": "RESTRICTED",
+        "productionEligible": false,
+        "reason": "only use explicitly supplied or policy-admitted URLs"
+      },
+      {
+        "module": "PUBLISHER",
+        "capability": null,
+        "state": "INTEGRATION_PENDING",
+        "productionEligible": false,
+        "reason": "Social Media Engine publisher adapter is intentionally separate until the migration/cutover is complete."
+      }
+    ],
+    "visualIdentity": {
+      "id": "CAPITAL_AI_UNIVERSE@1",
+      "palette": [
+        "cyan",
+        "violet",
+        "gold",
+        "pink",
+        "rose",
+        "blue",
+        "green"
+      ],
+      "artDirection": "ORIGINAL_COSMIC_FINTECH",
+      "motifs": [
+        "orbital-rings",
+        "constellation-network",
+        "luminous-data-grid",
+        "spectral-hud"
+      ],
+      "visualRule": "ALL_SEVEN_COLORS_PER_VISUAL",
+      "accessibility": "COLOR_IS_DECORATIVE",
+      "franchiseAssets": "NOT_PERMITTED",
+      "publication": "DRAFT_ONLY"
+    },
+    "cadsQuality": {
+      "schemaVersion": "CAPITAL_AI_CADS_GROWTH_QUALITY@1",
+      "benchmarkEvidenceSchema": "CAPITAL_AI_BENCHMARK_EVIDENCE@1",
+      "profile": "CONTENT_ENGINE_DRAFT",
+      "technicalStatus": "PASS",
+      "checks": [
+        {
+          "code": "CONTENT_SOURCE_COMMIT",
+          "status": "PASS"
+        },
+        {
+          "code": "CONTENT_CAMPAIGN_IDENTITY",
+          "status": "PASS"
+        },
+        {
+          "code": "CONTENT_CANONICAL_HTTPS",
+          "status": "PASS"
+        },
+        {
+          "code": "CONTENT_AUDIENCE_DEFINED",
+          "status": "PASS"
+        },
+        {
+          "code": "CONTENT_CHANNELS_DEFINED",
+          "status": "PASS"
+        }
+      ],
+      "editorialReview": "REVIEW_REQUIRED",
+      "actualAssetBytes": "NOT_PROVEN",
+      "providerRights": "NOT_PROVEN",
+      "productionApproval": false,
+      "securityApproval": false,
+      "licenseApproval": false,
+      "publicationApproval": false,
+      "customerPurchaseApproval": false
+    },
+    "publication": {
+      "adapter": "SOCIAL_MEDIA_ENGINE",
+      "state": "INTEGRATION_PENDING",
+      "publicPublishAllowed": false
+    }
+  },
+  "socialMediaEngine": {
+    "state": "INTEGRATION_PENDING",
+    "published": false
+  }
+}
