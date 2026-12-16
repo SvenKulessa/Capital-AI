@@ -16,3 +16,6 @@ Same public endpoint, same two planning tool names and argument schemas. Content
 
 ## Owner-approved permanent product branding 1.0
 2026-12-16: owner approved both original CAI-ACT emblem and simplified globe symbol. Use product-specific PNGs in plugin packaging, not global favicon assets. Primary logo 512 px, symbol 256 px optimized to fit the 10 KB icon budget. Full resolution masters and license/provenance notes are archived in the owner Drive packs. The product mark does not replace CAPITAL-AI global branding. No trademark registration or third-party rights clearance asserted. Host refresh remains separate. No publication/activation inferred from branding approval.
+
+## R04
+Move approved brand bytes into existing shared plugin package to avoid unadmitted public artifacts. Native HTML details controls, embedded digest-verified images, no script/network. Profile tab explains authenticated Analytics Hub boundary; no personal data on public resource. Update manager shows server version and unknown host, does not refresh. Host rendering and browser acceptance remain separate.

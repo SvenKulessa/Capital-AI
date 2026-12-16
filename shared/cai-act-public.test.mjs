@@ -105,3 +105,5 @@ test('FR01 release UI and stable tool schemas with no host authority',async t=>{
   assert.equal((await request('resources/read',{uri:'ui://foreign'},modern)).status,400);
  }
 });
+
+test('R04 branded native controls and no private data',async t=>{const {request}=await fixture(t);const list=(await request('tools/list')).body.result.tools;const html=(await request('resources/read',{uri:list[0]._meta.ui.resourceUri})).body.result.contents[0].text;for(const label of ['Overview','Update Manager','Evidence','Persönliches Profil'])assert.ok(html.includes('<summary>'+label+'</summary>'));const {createHash}=await import('node:crypto');const images=[...html.matchAll(/src="data:image[/]png;base64,([A-Za-z0-9+/=]+)"/g)];assert.equal(images.length,2);assert.deepEqual(images.map(x=>createHash('sha256').update(Buffer.from(x[1],'base64')).digest('hex')),['804b71578e43d0b36d988d87a9d183ecde93496460211e158416c7ba7bc27f4b','dd62bf75c21644e894561a65e366f5890e72158bd023f909c6d068c721e7e322']);assert.doesNotMatch(html,/<script|<iframe|https?:[/][/]/i);});

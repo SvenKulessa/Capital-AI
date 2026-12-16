@@ -685,6 +685,7 @@
 !shared/cai-act-profile-host-receipt.mjs
 !shared/cai-act-profile-host-receipt.test.mjs
 
-!public/branding/products/cai-act-icon.png
-!public/branding/products/cai-act-logo.png
-!public/branding/products/cai-act-branding.json
+
+!shared/cai-act-public-plugin/cai-act-icon.png
+!shared/cai-act-public-plugin/cai-act-logo.png
+!shared/cai-act-public-plugin/cai-act-branding.json
