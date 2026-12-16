@@ -20,7 +20,9 @@ export function projectPluginIntelligence({runtimeIdentity, analytics, engineEvi
     clientCatalog: 'NOT_PROVEN', artifact: 'NOT_PROVEN', hostRefresh: 'NOT_PROVEN'
   }));
   return Object.freeze({schema:'CAI_PLUGIN_INTELLIGENCE_OWNER@1',private:true,readOnly:true,authorityGranted:false,
-    rows, engineEvidence:engineEvidence??unknown(), analytics:{state:!analyticsVerified?'NOT_PROVEN':now-observed>=14400000?'STALE':'CURRENT',
+    rows, engineEvidence:engineEvidence??unknown(),
+    // No trusted host receipt reader is registered. Never infer update history from Render or discovery.
+    updateHistory:Object.freeze({schema:'CAI_ACT_UPDATE_HISTORY@1',state:'NOT_PROVEN',rows:Object.freeze([]),authorityGranted:false,readOnly:true}), analytics:{state:!analyticsVerified?'NOT_PROVEN':now-observed>=14400000?'STALE':'CURRENT',
     observedAt:analyticsVerified?analytics.observedAt:null}, periodicRefreshActive:false});
 }
 

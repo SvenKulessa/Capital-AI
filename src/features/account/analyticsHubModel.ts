@@ -63,3 +63,20 @@ export function projectEngineEvidence(value:unknown,now:number):EngineEvidence|n
  }
  return {observedAt:e.observedAt,sourceSha:e.sourceSha,remoteCatalog:e.remoteCatalog==='SERVER_OBSERVED_ONLY'?'SERVER_OBSERVED_ONLY':'NOT_PROVEN',candidates:rows};
 }
+
+
+export type UpdateHistoryRow={receiptId:string;sourceSha:string;artifactDigest:string;version:string;observedAt:number;state:'OBSERVED'|'NOT_PROVEN'|'BLOCKED'};
+export type UpdateHistory={state:'NOT_PROVEN'|'READ_ONLY';rows:UpdateHistoryRow[]};
+export function projectUpdateHistory(value:unknown,now:number):UpdateHistory|null {
+ if(!projectPluginRows(value)||!Number.isSafeInteger(now))return null;
+ const h=(value as {updateHistory?:unknown}).updateHistory;
+ if(!h||typeof h!=='object')return null;
+ const v=h as Record<string,unknown>;
+ if(v.schema!=='CAI_ACT_UPDATE_HISTORY@1'||v.authorityGranted!==false||v.readOnly!==true||(v.state!=='NOT_PROVEN'&&v.state!=='READ_ONLY')||!Array.isArray(v.rows)||v.rows.length>100||(v.state==='NOT_PROVEN'&&v.rows.length!==0))return null;
+ const rows:UpdateHistoryRow[]=[];const seen=new Set<string>();
+ for(const x of v.rows){
+  if(!x||typeof x.receiptId!=='string'||!(/^[a-zA-Z0-9_-]{1,128}$/).test(x.receiptId)||seen.has(x.receiptId)||typeof x.sourceSha!=='string'||!(/^[a-f0-9]{40}$/).test(x.sourceSha)||typeof x.artifactDigest!=='string'||!(/^[a-f0-9]{64}$/).test(x.artifactDigest)||typeof x.version!=='string'||!(/^\d+\.\d+\.\d+$/).test(x.version)||!Number.isSafeInteger(x.observedAt)||x.observedAt<0||x.observedAt>now||!['OBSERVED','NOT_PROVEN','BLOCKED'].includes(x.state))return null;
+  seen.add(x.receiptId);rows.push({receiptId:x.receiptId,sourceSha:x.sourceSha,artifactDigest:x.artifactDigest,version:x.version,observedAt:x.observedAt,state:x.state});
+ }
+ return {state:v.state,rows};
+}

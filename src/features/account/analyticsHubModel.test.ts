@@ -16,3 +16,19 @@ test('plugin rows reject client authority and cross-product source claims',async
   assert.equal(projectPluginRows({...value,authorityGranted:true}),null);
   assert.equal(projectPluginRows({...value,rows:[{...rows[0],sourceSha:'a'.repeat(40),sourceEvidence:'RENDER_ENVIRONMENT_CLAIM_ONLY'},...rows.slice(1)]}),null);
 });
+
+test('update history rejects authority, forged unknown rows, duplicate receipts and future dates',async()=>{
+ const {projectUpdateHistory}=await import('./analyticsHubModel.ts');
+ const rows=['cai-act','capital-intelligence-mcp','cai-orchester','growth','vie','spe'].map(product=>({product,sourceSha:null,sourceEvidence:'NOT_PROVEN',state:'RELEASE_NOT_PROVEN',clientCatalog:'NOT_PROVEN',automaticHostRefresh:false}));
+ const row={receiptId:'r1',sourceSha:'a'.repeat(40),artifactDigest:'b'.repeat(64),version:'1.0.1',observedAt:now,state:'OBSERVED',secret:'excluded'};
+ const h={schema:'CAI_ACT_UPDATE_HISTORY@1',state:'NOT_PROVEN',rows:[],authorityGranted:false,readOnly:true};
+ const value={schema:'CAI_PLUGIN_INTELLIGENCE_OWNER@1',private:true,readOnly:true,authorityGranted:false,rows,updateHistory:h};
+ assert.deepEqual(projectUpdateHistory(value,now),{state:'NOT_PROVEN',rows:[]});
+ assert.equal(projectUpdateHistory({...value,updateHistory:{...h,rows:[row]}},now),null);
+ assert.equal(projectUpdateHistory({...value,updateHistory:{...h,authorityGranted:true}},now),null);
+ const read={...h,state:'READ_ONLY',rows:[row]};
+ assert.equal(projectUpdateHistory({...value,updateHistory:read},now)?.rows.length,1);
+ assert.equal(Object.hasOwn(projectUpdateHistory({...value,updateHistory:read},now)!.rows[0],'secret'),false);
+ assert.equal(projectUpdateHistory({...value,updateHistory:{...read,rows:[row,row]}},now),null);
+ assert.equal(projectUpdateHistory({...value,updateHistory:{...read,rows:[{...row,observedAt:now+1}]}},now),null);
+});

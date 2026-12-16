@@ -17,3 +17,6 @@ Source PR1216 head 293e1b31cf61d8340e9045a412cb6a6aa5829390; squash/main 45a438e
 | P2 | Verify preservation/supersession of PR1256 and PR1276, owner acceptance before any closure | OPEN |
 
 Sources: docs/product/CAI-ACT-PLUGIN-UPDATE-LIFECYCLE.md, CAI-PRODUCT-BOUNDARIES-E18.md, MILESTONE-CONSOLIDATION-20261215-PR1216.md, E02/E03 and R06–R10 evidence. No new authority, scope, telemetry, scheduler, infrastructure, provider activation, publication, reinstall or spend. PR1219 remains protected. Domain root alignment belongs to TRUST, not implicitly transferred as PRODUCT authority. This backlog is a versioned work queue, not evidence of completed integrations.
+
+## E02
+Baseline UP01–UP12 native PASS, Docker job 153299233708. Render remains on 37a18776 at observed readback. Owner endpoint now exposes explicit NOT_PROVEN update history; browser projects and clears it under existing session guards. No trusted host receipt reader or persistence available; no fabricated rows. Actual host refresh remains OPEN.
