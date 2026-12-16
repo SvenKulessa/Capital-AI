@@ -681,3 +681,11 @@
 !docs/product/milestone-news-archive-1275.json
 !docs/product/cai-act-news-editorial-archive-1275.json
 !scripts/analytics/workstream-e/prompt.contract.json
+
+!shared/cai-act-profile-host-receipt.mjs
+!shared/cai-act-profile-host-receipt.test.mjs
+
+
+!shared/cai-act-public-plugin/cai-act-icon.png
+!shared/cai-act-public-plugin/cai-act-logo.png
+!shared/cai-act-public-plugin/cai-act-branding.json

@@ -331,3 +331,6 @@ test('root domain-first alignment retires active chat roles while preserving pro
  assert.equal(sunny.eifIntegration.independentReviewer,'TRUST');
  assert.equal(sunny.activation,'NOT_PROVEN');
 });
+
+import '../packages/eif-product/cai-act-inplace-update.test.mjs';
+import '../shared/cai-act-profile-host-receipt.test.mjs';

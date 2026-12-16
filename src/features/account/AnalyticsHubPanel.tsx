@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { analyticsHubFreshness, projectAnalyticsHub, projectPluginRows, projectEngineEvidence, type EngineEvidence, type PluginIntelligenceRow, type AnalyticsSnapshot, type AnalyticsEvent } from './analyticsHubModel';
+import { projectCaiActUpdateStatus, type CaiActUpdateStatus, analyticsHubFreshness, projectAnalyticsHub, projectPluginRows, projectEngineEvidence, projectUpdateHistory, type UpdateHistory, type EngineEvidence, type PluginIntelligenceRow, type AnalyticsSnapshot, type AnalyticsEvent } from './analyticsHubModel';
 
 function EventBars({ title, rows }: { title: string; rows: AnalyticsEvent[] }) {
   const max = Math.max(1, ...rows.map(row => row.eventCount));
@@ -19,6 +19,8 @@ export function AnalyticsHubPanel({ userId }: { userId: string }) {
   const [snapshot, setSnapshot] = useState<AnalyticsSnapshot | null>(null);
   const [plugins, setPlugins] = useState<PluginIntelligenceRow[] | null>(null);
   const [engineEvidence,setEngineEvidence]=useState<EngineEvidence|null>(null);
+  const [updateStatus,setUpdateStatus]=useState<CaiActUpdateStatus|null>(null);
+  const [history,setHistory]=useState<UpdateHistory|null>(null);
   const [status, setStatus] = useState('Analytics werden geladen …');
   const [revision, setRevision] = useState(0);
   const [now, setNow] = useState(Date.now);
@@ -29,7 +31,7 @@ export function AnalyticsHubPanel({ userId }: { userId: string }) {
     const invalidate = () => {
       version++;
       request?.abort();
-      setSnapshot(null); setPlugins(null); setEngineEvidence(null);
+      setSnapshot(null); setPlugins(null); setEngineEvidence(null); setHistory(null); setUpdateStatus(null);
       setNow(Date.now());
     };
     const load = async () => {
@@ -50,23 +52,24 @@ export function AnalyticsHubPanel({ userId }: { userId: string }) {
         await session();
         if (!active()) return;
         const response = await fetch('/api/profile/google-analytics-readback',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
-        if (!response.ok) throw Error('READBACK');
-        const result = projectAnalyticsHub(await response.json(), Date.now());
+        const result = response.ok ? projectAnalyticsHub(await response.json(), Date.now()) : null;
         if (!active()) return;
         await session();
-        if (!result) throw Error('EVIDENCE');
+        // Plugin readback remains independent of GA4 availability.
         let pluginRows: PluginIntelligenceRow[] | null = null;
         let evidence:EngineEvidence|null=null;
+        let updates:UpdateHistory|null=null;
+        let update:CaiActUpdateStatus|null=null;
         try {
           const pluginResponse = await fetch('/api/profile/analytics-hub/plugin-intelligence',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
           if (pluginResponse.status === 404 || pluginResponse.status === 401 || pluginResponse.status === 403) throw Error('PLUGIN_ACCESS');
-          if (pluginResponse.ok) {const body=await pluginResponse.json();pluginRows=projectPluginRows(body);evidence=projectEngineEvidence(body,Date.now());}
+          if (pluginResponse.ok) {const body=await pluginResponse.json();pluginRows=projectPluginRows(body);evidence=projectEngineEvidence(body,Date.now());updates=projectUpdateHistory(body,Date.now());update=projectCaiActUpdateStatus(body,Date.now());}
         } catch { /* No plugin evidence is displayed on failure. */ }
         if (!active()) return;
         await session();
-        if (active()) { setSnapshot(result); setPlugins(pluginRows); setEngineEvidence(evidence); setNow(Date.now()); setStatus('Provider-Readback bestätigt'); }
+        if (active()) { setSnapshot(result); setPlugins(pluginRows); setEngineEvidence(evidence); setHistory(updates); setUpdateStatus(update); setNow(Date.now()); setStatus(result?'Provider-Readback bestätigt':'GA4-Evidence nicht verfügbar; Plugin-Readback separat.'); }
       } catch {
-        if (active()) { setSnapshot(null); setPlugins(null); setEngineEvidence(null); setStatus('Keine autorisierte oder verifizierte Analytics-Evidence verfügbar.'); }
+        if (active()) { setSnapshot(null); setPlugins(null); setEngineEvidence(null); setHistory(null); setUpdateStatus(null); setStatus('Keine autorisierte oder verifizierte Analytics-Evidence verfügbar.'); }
       }
     };
     const onFocus = () => { void load(); };
@@ -87,7 +90,7 @@ export function AnalyticsHubPanel({ userId }: { userId: string }) {
   return <section className="min-w-0 space-y-4 rounded-2xl border border-slate-700 bg-brand-canvas p-4" aria-labelledby="analytics-hub-title">
     <h2 id="analytics-hub-title" className="text-xl font-bold text-white">Analytics HUB</h2>
     <p className="text-sm text-slate-300">Privater GA4-Readback · Aktualitätsziel 4 Stunden. Abruf beim Öffnen, erneuten Fokus oder manuell; kein Hintergrund-Scheduler.</p>
-    <button type="button" className="min-h-11 rounded-lg border border-amber-400/50 px-3 text-amber-200" onClick={()=>{setSnapshot(null); setPlugins(null); setEngineEvidence(null);setRevision(v=>v+1);}}>Daten aktualisieren</button>
+    <button type="button" className="min-h-11 rounded-lg border border-amber-400/50 px-3 text-amber-200" onClick={()=>{setSnapshot(null); setPlugins(null); setEngineEvidence(null); setHistory(null); setUpdateStatus(null);setRevision(v=>v+1);}}>Daten aktualisieren</button>
     <p role="status" className="text-sm text-slate-300">{status}</p>
     <p className="text-sm text-slate-300">Aktualität: {analyticsHubFreshness(snapshot,now)}</p>
     <section className="rounded-xl border border-slate-700 p-3" aria-label="Plugin Intelligence">
@@ -97,6 +100,14 @@ export function AnalyticsHubPanel({ userId }: { userId: string }) {
       {plugins && <ul className="space-y-2">{plugins.map(row=><li key={row.product} className="break-all text-sm">
         <strong>{row.product}</strong> · {row.state}<br/>{row.sourceSha ?? 'NOT_PROVEN'} · {row.sourceEvidence}
       </li>)}</ul>}
+      <section className="mt-3 rounded-xl border border-slate-700 p-3 break-all" aria-label="CAI-ACT Update Manager">
+        <h4 className="font-semibold">CAI-ACT Update Manager</h4>
+        {updateStatus&&now-Date.parse(updateStatus.observedAt)<=86400000?<><p>Serverversion: {updateStatus.serverVersion??'NOT_PROVEN'} · Release: {updateStatus.releaseVersion??'NOT_PROVEN'}</p><p>Versionsvergleich: {updateStatus.versionState}</p><p>Release SHA: {updateStatus.releaseSourceSha??'NOT_PROVEN'}</p><p>UI: {updateStatus.uiIntegrity} · {updateStatus.uiSha256??'NOT_PROVEN'}</p><p>ZIP: {updateStatus.artifactIntegrity} · {updateStatus.artifactSha256??'NOT_PROVEN'}</p><p>Katalog SHA256: {updateStatus.catalogSha256??'NOT_PROVEN'}</p><p>Security: {updateStatus.securityState} · {updateStatus.securityState==='ADVISORIES_FOUND'||updateStatus.artifactIntegrity==='DIGEST_MISMATCH'||updateStatus.uiIntegrity==='DIGEST_MISMATCH'?'SECURITY HOLD':'Keine Installationsfreigabe'}</p><p>Host: {updateStatus.hostState} · Admission: {updateStatus.reconciliation}</p><p>Beobachtet: {new Date(updateStatus.observedAt).toLocaleString('de-DE')}</p></>:<p>Update-Evidence: NOT_PROVEN oder STALE</p>}
+        <p>Server- und Host-Evidence getrennt. Keine automatische Aktualisierung.</p>
+      </section>
+      <h4 className="mt-3 font-semibold">Action Intelligence Center · Update-Historie</h4>
+      <p className="text-sm">Bestehende Verbindung · keine Neuinstallation. Host-Übernahme nur mit verifiziertem Readback.</p>
+      {history?.state==='READ_ONLY' && history.rows.length>0 ? <ul className="space-y-2">{history.rows.map(row=><li key={row.receiptId} className="break-all text-sm">{row.version} · {row.state}<br/>{row.sourceSha}<br/><time dateTime={new Date(row.observedAt).toISOString()}>{new Date(row.observedAt).toLocaleString('de-DE')}</time></li>)}</ul>:<p className="text-sm">Update-Historie: NOT_PROVEN · keine verifizierten Host-Receipts verfügbar.</p>}
       <h4 className="mt-3 font-semibold">Engine Release Evidence</h4>
       {engineEvidence && now-Date.parse(engineEvidence.observedAt)<=86400000 ? <><p className="break-all text-sm">Quelle: {engineEvidence.sourceSha} · {new Date(engineEvidence.observedAt).toLocaleString('de-DE')} · CAI-ACT MCP: {engineEvidence.remoteCatalog}</p><ul className="space-y-2">{engineEvidence.candidates.map(c=><li key={c.repository} className="break-all text-sm"><strong>{c.engines.join(' / ')} · {c.repository}</strong><br/>Release: {c.version ?? 'NOT_PROVEN'} · {c.releaseSha ?? 'NOT_PROVEN'}<br/>Lizenz: {c.license ?? 'NOT_PROVEN'} · OSV: {c.cveState} {c.cveIds.join(', ')}<br/>{c.securityBlocked?'Security HOLD · ':''}Keine Installationsfreigabe.</li>)}</ul></>:<p className="text-sm">Engine-Evidence: NOT_PROVEN oder STALE</p>}
     </section>

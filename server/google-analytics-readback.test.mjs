@@ -81,12 +81,14 @@ function harness({
   client = fakeClient(),
   now = () => 1_800_000_000_000,
   readPluginEvidence,
+  readCaiActUpdates=async()=>null,
 } = {}) {
   const readback = createGoogleAnalyticsReadback({
     env: vars,
     client,
     now,
     readPluginEvidence,
+    readCaiActUpdates,
     auth: {
       verify: async () => identity,
       authorizeIamRole: async () => role,
@@ -613,3 +615,5 @@ test('CV11 provider HTTP full chain and credential isolation',async()=>{
   const bad=await scenario(change);assert.equal(bad.out.state,'NOT_PROVEN');assert.equal(bad.calls.length,count);assert.equal(bad.out.authorityGranted,false);
  }
 });
+
+test('R05 owner update readback is authorized and never invoked for foreign profile',async()=>{let calls=0;const readCaiActUpdates=async()=>{calls++;return {schema:'CAI_ACT_UPDATE_STATUS@1',hostState:'NOT_PROVEN'};};const route='/api/profile/analytics-hub/plugin-intelligence';assert.equal((await harness({identity:null,readCaiActUpdates}).request('GET',route)).status,404);assert.equal(calls,0);const out=await harness({readCaiActUpdates}).request('GET',route);assert.equal(out.status,200);assert.equal(out.body.caiActUpdate.hostState,'NOT_PROVEN');assert.equal(calls,1);});

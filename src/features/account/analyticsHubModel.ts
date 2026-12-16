@@ -63,3 +63,44 @@ export function projectEngineEvidence(value:unknown,now:number):EngineEvidence|n
  }
  return {observedAt:e.observedAt,sourceSha:e.sourceSha,remoteCatalog:e.remoteCatalog==='SERVER_OBSERVED_ONLY'?'SERVER_OBSERVED_ONLY':'NOT_PROVEN',candidates:rows};
 }
+
+
+export type UpdateHistoryRow={receiptId:string;sourceSha:string;artifactDigest:string;version:string;observedAt:number;state:'OBSERVED'|'NOT_PROVEN'|'BLOCKED'};
+export type UpdateHistory={state:'NOT_PROVEN'|'READ_ONLY';rows:UpdateHistoryRow[]};
+export function projectUpdateHistory(value:unknown,now:number):UpdateHistory|null {
+ if(!projectPluginRows(value))return null;
+ return projectHistoryEnvelope((value as {updateHistory?:unknown}).updateHistory,now);
+}
+function projectHistoryEnvelope(h:unknown,now:number):UpdateHistory|null {
+ if(!Number.isSafeInteger(now))return null;
+ if(!h||typeof h!=='object')return null;
+ const v=h as Record<string,unknown>;
+ if(v.schema!=='CAI_ACT_UPDATE_HISTORY@1'||v.authorityGranted!==false||v.readOnly!==true||(v.state!=='NOT_PROVEN'&&v.state!=='READ_ONLY')||!Array.isArray(v.rows)||v.rows.length>100||(v.state==='NOT_PROVEN'&&v.rows.length!==0))return null;
+ const rows:UpdateHistoryRow[]=[];const seen=new Set<string>();
+ for(const x of v.rows){
+  if(!x||typeof x.receiptId!=='string'||!(/^[a-zA-Z0-9_-]{1,128}$/).test(x.receiptId)||seen.has(x.receiptId)||typeof x.sourceSha!=='string'||!(/^[a-f0-9]{40}$/).test(x.sourceSha)||typeof x.artifactDigest!=='string'||!(/^[a-f0-9]{64}$/).test(x.artifactDigest)||typeof x.version!=='string'||!(/^\d+\.\d+\.\d+$/).test(x.version)||!Number.isSafeInteger(x.observedAt)||x.observedAt<0||x.observedAt>now||!['OBSERVED','NOT_PROVEN','BLOCKED'].includes(x.state))return null;
+  seen.add(x.receiptId);rows.push({receiptId:x.receiptId,sourceSha:x.sourceSha,artifactDigest:x.artifactDigest,version:x.version,observedAt:x.observedAt,state:x.state});
+ }
+ return {state:v.state,rows};
+}
+
+export function projectCustomerUpdateHistory(value:unknown,userId:string,now:number):{productEntitlement:'VERIFIED'|'NOT_PROVEN';history:UpdateHistory}|null {
+ if(!value||typeof value!=='object')return null;
+ const v=value as Record<string,unknown>;
+ if(v.schema!=='CAI_ACT_CUSTOMER_ANALYTICS@1'||v.profileId!==userId||v.private!==true||v.readOnly!==true||v.authorityGranted!==false||(v.productEntitlement!=='VERIFIED'&&v.productEntitlement!=='NOT_PROVEN'))return null;
+ const history=projectHistoryEnvelope(v.updateHistory,now);
+ if(!history||(v.productEntitlement==='NOT_PROVEN'&&(history.state!=='NOT_PROVEN'||history.rows.length!==0)))return null;
+ return {productEntitlement:v.productEntitlement,history};
+}
+
+export type CaiActUpdateStatus={observedAt:string;serverVersion:string|null;releaseVersion:string|null;releaseSourceSha:string|null;versionState:string;catalogSha256:string|null;uiSha256:string|null;uiIntegrity:string;artifactSha256:string|null;artifactIntegrity:string;securityState:string;hostState:string;reconciliation:string};
+export function projectCaiActUpdateStatus(value:unknown,now:number):CaiActUpdateStatus|null {
+ if(!projectPluginRows(value))return null;
+ const x=(value as {caiActUpdate?:any}).caiActUpdate;
+ if(!x||x.schema!=='CAI_ACT_UPDATE_STATUS@1'||x.readOnly!==true||x.authorityGranted!==false||x.automaticHostRefresh!==false||x.additionalBudgetEur!==0||x.execution!=='NOT_EXECUTED'||x.hostState!=='NOT_PROVEN'||x.reconciliation!=='RELEASE_NOT_PROVEN'||typeof x.observedAt!=='string'||!Number.isFinite(now)||!Number.isFinite(Date.parse(x.observedAt))||Date.parse(x.observedAt)>now||now-Date.parse(x.observedAt)>86400000)return null;
+ const valid=(v:unknown,r:RegExp)=>v===null||(typeof v==='string'&&r.test(v));
+ if(!valid(x.serverVersion,/^\d{1,8}\.\d{1,8}\.\d{1,8}$/)||!valid(x.releaseVersion,/^\d{1,8}\.\d{1,8}\.\d{1,8}$/)||!valid(x.releaseSourceSha,/^[a-f0-9]{40}$/)||!['NOT_PROVEN','UPDATE_CANDIDATE','SAME_VERSION','SERVER_NEWER'].includes(x.versionState)||!['NOT_PROVEN','SERVER_BYTES_MATCH','DIGEST_MISMATCH'].includes(x.uiIntegrity)||!['NOT_PROVEN','DECLARED_NOT_BYTES_VERIFIED','ZIP_BYTES_MATCH','DIGEST_MISMATCH'].includes(x.artifactIntegrity)||!['NOT_PROVEN','ADVISORIES_FOUND','NO_MATCHES_REPORTED'].includes(x.securityState))return null;
+ for(const k of ['catalogSha256','uiSha256','artifactSha256'])if(!valid(x[k],/^[a-f0-9]{64}$/))return null;
+ if((x.uiIntegrity!=='NOT_PROVEN'&&!x.uiSha256)||(x.artifactIntegrity!=='NOT_PROVEN'&&!x.artifactSha256)||(x.versionState!=='NOT_PROVEN'&&(!x.serverVersion||!x.releaseVersion||!x.releaseSourceSha)))return null;
+ return {observedAt:x.observedAt,serverVersion:x.serverVersion,releaseVersion:x.releaseVersion,releaseSourceSha:x.releaseSourceSha,versionState:x.versionState,catalogSha256:x.catalogSha256,uiSha256:x.uiSha256,uiIntegrity:x.uiIntegrity,artifactSha256:x.artifactSha256,artifactIntegrity:x.artifactIntegrity,securityState:x.securityState,hostState:x.hostState,reconciliation:x.reconciliation};
+}
