@@ -447,15 +447,20 @@ try {
   for (const viewport of [{width:320,height:800,mobile:true},{width:390,height:844,mobile:true},{width:768,height:1024,mobile:true},{width:1440,height:900,mobile:false}]) {
     for (const path of (productionHome?['/']:['/', '/learning', '/learning?tab=glossar', '/learning/simulator', '/login', '/blog/datenkonzept-blueprint', '/blog/screener-scoring-lernen'])) await checkPage(path,viewport);
     if(productionHome)continue;
-    // Same actual Chromium/CDP session: all ten original tab artworks, not a static CSS assertion.
-    for (const tab of ['glossar','flashcards','guides','patterns','videos','quiz','quizzes','news','kontakt','simulator']) {
+    await navigate('/social/news');
+    const centralNews = await evaluate("!!document.getElementById('news-hub-title') && !!document.getElementById('public-learning-articles') && !!document.getElementById('analytics-news-archive')");
+    if (!centralNews) failures.push('Central News Hub content missing at ' + viewport.width);
+    await navigate('/learning');
+    if (await evaluate("!!document.querySelector('.hub-navigation a[data-page=news]')")) failures.push('Retired Learning news register visible at ' + viewport.width);
+    // Same actual Chromium/CDP session: all nine remaining original tab artworks, not a static CSS assertion.
+    for (const tab of ['glossar','flashcards','guides','patterns','videos','quiz','quizzes','kontakt','simulator']) {
       const path = '/learning?tab=' + tab;
       await navigate(path);
       const scene = await evaluate("(() => { const tab = " + JSON.stringify(tab) + "; const host = document.querySelector('[data-learning-universe-tab=\"' + tab + '\"]'); const svg = host?.querySelector('svg.lhu-tab-art'); const button = host?.querySelector('.lhu-tab-overview-link'); const rect = host?.getBoundingClientRect(); return { exists: !!host, heading: !!host?.querySelector('h2#lhu-tab-scene-title'), vector: !!svg && svg.querySelectorAll('path').length > 0, orbits: svg?.querySelectorAll('ellipse').length || 0, iconAlt: host?.querySelector('[role=\"img\"]')?.getAttribute('aria-label') || '', back: !!button, tabLinks: document.querySelectorAll('.hub-navigation[data-hub=\"learning\"] a[href]').length, visible: !!rect && rect.width > 0 && rect.height > 0, overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth) }; })()");
       pages.push({path,viewport:viewport.width,universeTab:scene});
       if (!scene.exists || !scene.heading || !scene.vector || scene.orbits !== 2
         || !scene.iconAlt.startsWith('Originalillustration:') || !scene.back || !scene.visible
-        || scene.tabLinks < 10 || scene.overflow > 2) {
+        || scene.tabLinks < 9 || scene.overflow > 2) {
         failures.push(path + ': original artwork/nav/overflow regression at ' + viewport.width + ': ' + JSON.stringify(scene));
       }
       if (process.env.CAPITAL_AI_BROWSER_EVIDENCE_DIR && [390,1440].includes(viewport.width)) {
