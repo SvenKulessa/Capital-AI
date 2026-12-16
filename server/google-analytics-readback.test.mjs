@@ -80,11 +80,15 @@ function harness({
   vars = env,
   client = fakeClient(),
   now = () => 1_800_000_000_000,
+  readPluginEvidence,
+  readCaiActUpdates=async()=>null,
 } = {}) {
   const readback = createGoogleAnalyticsReadback({
     env: vars,
     client,
     now,
+    readPluginEvidence,
+    readCaiActUpdates,
     auth: {
       verify: async () => identity,
       authorizeIamRole: async () => role,
@@ -483,3 +487,133 @@ test('X campaign GA4 readback rejects partial, duplicate, thresholded and malfor
   const r=await harness({client:growthClient([],{...base,rowCount:1,rows:[base.rows[1]]})}).request('GET',xCampaignRoute);
   assert.equal(r.status,200);assert.equal(r.body.status,'NOT_PROVEN_NO_ROWS');assert.equal(r.body.metrics,null);
 });
+
+// Compatibility regressions; independent IDs (original EDDY mapping not recovered).
+test('GA4 compatibility: missing event dimensions are equivalent; real zero preserved', async () => {
+  for (const value of ['(not set)', '', null]) {
+    const client = fakeClient();
+    const original = client.callTool;
+    client.callTool = async (tool, args) => tool === 'run_report' || tool === 'run_realtime_report'
+      ? { rows: [
+        {dimensionValues:[{value}],metricValues:[{value:'9'}]},
+        {dimensionValues:[{value:'page_view'}],metricValues:[{value:'0'}]},
+        {dimensionValues:[{value:'(other)'}],metricValues:[{value:'1'}]},
+      ] } : original(tool,args);
+    const out = await buildGoogleAnalyticsReadback({client,propertyNumber:'123456789'});
+    assert.deepEqual(out.sevenDay.events,[{eventName:'page_view',eventCount:0},{eventName:'(other)',eventCount:1}]);
+    assert.equal(out.eventEvidence.sevenDayPageView,false);
+  }
+});
+test('GA4 compatibility: omitted dimension fails closed and absent metric is never zero', async () => {
+  for (const [dimension,metric,reason] of [[{}, {value:'1'}, /GA4_INVALID_DIMENSION/],[{value:''},{},/GA4_INVALID_EVENT_COUNT/]]) {
+    const client=fakeClient(), original=client.callTool;
+    client.callTool=async(tool,args)=>tool==='run_realtime_report'
+      ? {rows:[{dimensionValues:[dimension],metricValues:[metric]}]} : original(tool,args);
+    await assert.rejects(buildGoogleAnalyticsReadback({client,propertyNumber:'123456789'}),reason);
+  }
+});
+test('GA4 compatibility: empty unrelated X dimensions do not suppress a valid cohort', async () => {
+  for(const value of ['(not set)','',null]){
+    const raw=xReport();
+    raw.rows[1].dimensionValues[0]={value};
+    const r=await harness({client:growthClient([],raw)}).request('GET',xCampaignRoute);
+    assert.equal(r.status,200);
+    assert.deepEqual(r.body.metrics,{sessions:10,engagedSessions:3});
+  }
+  for(const cell of [{},{value:'(other)'}]){
+    const raw=xReport();raw.rows[1].dimensionValues[0]=cell;
+    assert.equal((await harness({client:growthClient([],raw)}).request('GET',xCampaignRoute)).status,503);
+  }
+});
+
+test('plugin intelligence denies foreign owner, role and query before provider calls', async()=>{
+  const route='/api/profile/analytics-hub/plugin-intelligence', calls=[];
+  for(const options of [{identity:null},{identity:{userId:'other',email:'owner@example.test',emailVerified:true}},{role:false}]){
+    assert.equal((await harness({...options,client:fakeClient(calls)}).request('GET',route)).status,404);
+  }
+  const h=harness({client:fakeClient(calls)});
+  assert.equal((await h.request('POST',route)).status,405);
+  assert.equal((await h.request('GET',route+'?sourceSha=forged')).status,400);
+  assert.equal(calls.length,0);
+});
+test('plugin intelligence reuses GA4 cache and never promotes runtime SHA to host proof',async()=>{
+  const calls=[], sha='a'.repeat(40), route='/api/profile/analytics-hub/plugin-intelligence';
+  const h=harness({vars:{...env,RENDER_GIT_COMMIT:sha},client:fakeClient(calls)});
+  await h.request();
+  const result=await h.request('GET',route);
+  assert.equal(result.status,200);assert.equal(calls.length,4);
+  assert.equal(result.body.authorityGranted,false);assert.equal(result.body.analytics.state,'CURRENT');
+  assert.equal(result.body.rows.length,6);
+  assert.equal(result.body.rows[1].sourceSha,sha);
+  assert.ok(result.body.rows.every(row=>row.state==='RELEASE_NOT_PROVEN'&&row.clientCatalog==='NOT_PROVEN'&&row.automaticHostRefresh===false));
+  assert.equal(result.body.rows[0].sourceSha,null);assert.equal(result.body.rows[2].sourceSha,null);
+});
+test('plugin intelligence rejects malformed SHA and missing provider evidence',async()=>{
+  const h=harness({vars:{...env,RENDER_GIT_COMMIT:'forged',GOOGLE_ANALYTICS_PROPERTY_NUMBER:''}});
+  const r=await h.request('GET','/api/profile/analytics-hub/plugin-intelligence');
+  assert.equal(r.status,200);assert.equal(r.body.analytics.state,'NOT_PROVEN');
+  assert.ok(r.body.rows.every(row=>row.sourceSha===null&&row.authorityGranted!==true));
+});
+
+// Python stdlib zipfile-generated fixtures: stored, deflate, streaming data descriptor.
+const realZipFixtures=[
+'UEsDBBQAAAAAAABgj13+zV+7BwEAAAcBAAAaAAAAcGx1Z2luLWxpdmUtZGlzY292ZXJ5Lmpzb257InJlbGVhc2UiOnsic2NoZW1hIjoiQ0FQSVRBTF9BSV9FTkdJTkVfUkVMRUFTRV9FVklERU5DRUAxIiwic291cmNlU2hhIjoiYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsIm9ic2VydmVkQXQiOiIyMDI3LTAxLTE1VDA4OjAwOjAwWiIsImF1dG9tYXRpY0luc3RhbGwiOmZhbHNlLCJhdXRvbWF0aWNBY3RpdmF0aW9uIjpmYWxzZSwiYXV0b01lcmdlIjpmYWxzZSwiYWRkaXRpb25hbEJ1ZGdldEV1ciI6MCwiY2FuZGlkYXRlcyI6W119fVBLAQIUAxQAAAAAAABgj13+zV+7BwEAAAcBAAAaAAAAAAAAAAAAAACAAQAAAABwbHVnaW4tbGl2ZS1kaXNjb3ZlcnkuanNvblBLBQYAAAAAAQABAEgAAAA/AQAAAAA=',
+'UEsDBBQAAAAIAABgj13+zV+7rgAAAAcBAAAaAAAAcGx1Z2luLWxpdmUtZGlzY292ZXJ5Lmpzb26Ni8EKwjAQRP9lzwqpIEpORl0kUIuoeFCkrMmqhdhCkvZS/HfjSb05zGGYmdeDZ8cUGGQPwdz5QSBhoTZ6r/JS6RKLlS6w3GKOaoclHvQSiwXOMhhAaFpveHd/I/SnEtZcAvuOrYqJG4nRZCiyYTbei6kUIvmYPtTG5kGxMroOkZwDeSUX+GtQJlZdCk39s63Z3/jTWFu9L+Tmrb1xxNaDFAMwVNvKUuQA8nR+Pl9QSwECFAMUAAAACAAAYI9d/s1fu64AAAAHAQAAGgAAAAAAAAAAAAAAgAEAAAAAcGx1Z2luLWxpdmUtZGlzY292ZXJ5Lmpzb25QSwUGAAAAAAEAAQBIAAAA5gAAAAAA',
+'UEsDBBQACAAIAABgj10AAAAAAAAAAAAAAAAaAAAAcGx1Z2luLWxpdmUtZGlzY292ZXJ5Lmpzb26Ni8EKwjAQRP9lzwqpIEpORl0kUIuoeFCkrMmqhdhCkvZS/HfjSb05zGGYmdeDZ8cUGGQPwdz5QSBhoTZ6r/JS6RKLlS6w3GKOaoclHvQSiwXOMhhAaFpveHd/I/SnEtZcAvuOrYqJG4nRZCiyYTbei6kUIvmYPtTG5kGxMroOkZwDeSUX+GtQJlZdCk39s63Z3/jTWFu9L+Tmrb1xxNaDFAMwVNvKUuQA8nR+Pl9QSwcI/s1fu64AAAAHAQAAUEsBAhQDFAAIAAgAAGCPXf7NX7uuAAAABwEAABoAAAAAAAAAAAAAAIABAAAAAHBsdWdpbi1saXZlLWRpc2NvdmVyeS5qc29uUEsFBgAAAAABAAEASAAAAPYAAAAAAA=='
+].map(x=>Buffer.from(x,'base64'));
+test('CV07 real ZIP digest, CRC, single entry and bounds',async()=>{
+ const {decodePluginEvidenceZip}=await import('../shared/plugin-intelligence-readback.mjs');
+ const {createHash}=await import('node:crypto');const hash=b=>'sha256:'+createHash('sha256').update(b).digest('hex');
+ for(const zip of realZipFixtures)assert.equal(decodePluginEvidenceZip(zip,hash(zip)).release.sourceSha,'a'.repeat(40));
+ const zip=realZipFixtures[0];assert.throws(()=>decodePluginEvidenceZip(zip,'sha256:'+'0'.repeat(64)));
+ const bad=Buffer.from(zip);bad[60]^=1;assert.throws(()=>decodePluginEvidenceZip(bad,hash(bad)));
+ const multi=Buffer.from(zip);multi.writeUInt16LE(2,multi.length-12);assert.throws(()=>decodePluginEvidenceZip(multi,hash(multi)));
+ const descriptor=Buffer.from(realZipFixtures[2]);descriptor[234]^=1;assert.throws(()=>decodePluginEvidenceZip(descriptor,hash(descriptor)));
+ assert.throws(()=>decodePluginEvidenceZip(Buffer.alloc(262145),hash(Buffer.alloc(262145))));
+});
+test('CV08 exact source and freshness enforced',async()=>{
+ const {projectEngineArtifact}=await import('../shared/plugin-intelligence-readback.mjs');
+ const now=1800000000000,sourceSha='a'.repeat(40),release={schema:'CAPITAL_AI_ENGINE_RELEASE_EVIDENCE@1',sourceSha,observedAt:new Date(now).toISOString(),automaticInstall:false,automaticActivation:false,autoMerge:false,additionalBudgetEur:0,candidates:[]};
+ assert.equal(projectEngineArtifact({release},sourceSha,now).state,'ARTIFACT_OBSERVED');
+ assert.equal(projectEngineArtifact({release},'b'.repeat(40),now).state,'NOT_PROVEN');
+ assert.equal(projectEngineArtifact({release},sourceSha,now+86400001).state,'NOT_PROVEN');
+ assert.equal(projectEngineArtifact({release},sourceSha,now-1).state,'NOT_PROVEN');
+});
+test('CV09 foreign owner cannot trigger artifact reader',async()=>{
+ let calls=0;const h=harness({identity:null,readPluginEvidence:async()=>{calls++;return null;}});
+ assert.equal((await h.request('GET','/api/profile/analytics-hub/plugin-intelligence')).status,404);assert.equal(calls,0);
+});
+test('CV10 artifact projection cannot grant installation or authority',async()=>{
+ const {projectEngineArtifact}=await import('../shared/plugin-intelligence-readback.mjs');const now=1800000000000,sourceSha='a'.repeat(40),release={schema:'CAPITAL_AI_ENGINE_RELEASE_EVIDENCE@1',sourceSha,observedAt:new Date(now).toISOString(),automaticInstall:true,automaticActivation:false,autoMerge:false,additionalBudgetEur:0,candidates:[]};
+ const out=projectEngineArtifact({release},sourceSha,now);assert.equal(out.state,'NOT_PROVEN');assert.equal(out.installationAllowed,false);assert.equal(out.authorityGranted,false);
+});
+
+test('CV11 provider HTTP full chain and credential isolation',async()=>{
+ const {readPluginEvidenceArtifact}=await import('../shared/plugin-intelligence-readback.mjs');const {createHash}=await import('node:crypto');
+ const zip=realZipFixtures[2],now=1800000000000,sourceSha='a'.repeat(40),stamp=new Date(now).toISOString(),repoId=1293009324;
+ const run={id:123,head_sha:sourceSha,head_branch:'main',repository:{id:repoId},head_repository:{id:repoId},path:'.github/workflows/daily-dependency-security-watch.yml',event:'schedule',status:'completed',conclusion:'success',updated_at:stamp};
+ const artifact={id:456,name:'plugin-live-discovery-123',expired:false,size_in_bytes:zip.length,digest:'sha256:'+createHash('sha256').update(zip).digest('hex'),created_at:stamp,workflow_run:{id:123,head_sha:sourceSha,repository_id:repoId,head_repository_id:repoId,head_branch:'main'}};
+ const target='https://fixture.blob.core.windows.net/path?signature=fixture';
+ async function scenario(change={}){
+  const calls=[];const out=await readPluginEvidenceArtifact({sourceSha,token:'fixture-token',now:()=>now,fetchImpl:async(url,opts)=>{
+   calls.push({url,opts});const n=calls.length;
+   if(n===1)return new Response(JSON.stringify({workflow_runs:[{...run,...change.run}]}),{status:change.status||200});
+   if(n===2)return new Response(JSON.stringify({total_count:1,artifacts:[{...artifact,...change.artifact}]}));
+   if(n===3)return new Response(null,{status:302,headers:{location:change.target||target}});
+   if(n===4)return new Response(change.zip||zip);
+   throw Error('unexpected request');
+  }});return {out,calls};
+ }
+ const ok=await scenario();assert.equal(ok.out.state,'ARTIFACT_OBSERVED');assert.equal(ok.calls.length,4);
+ assert.equal(ok.calls[0].url,'https://api.github.com/repos/SvenKulessa/Capital-AI/actions/workflows/daily-dependency-security-watch.yml/runs?branch=main&head_sha='+sourceSha+'&status=completed&per_page=5');
+ assert.equal(ok.calls[1].url,'https://api.github.com/repos/SvenKulessa/Capital-AI/actions/runs/123/artifacts?name=plugin-live-discovery-123&per_page=10');
+ assert.equal(ok.calls[2].url,'https://api.github.com/repos/SvenKulessa/Capital-AI/actions/artifacts/456/zip');
+ assert.equal(ok.calls[3].url,target);assert.equal(ok.calls[2].opts.redirect,'manual');assert.equal(ok.calls[3].opts.redirect,'error');
+ for(const c of ok.calls.slice(0,3))assert.equal(c.opts.headers.Authorization,'Bearer fixture-token');
+ assert.equal(ok.calls[3].opts.headers,undefined);assert.equal(JSON.stringify(ok.out).includes('fixture-token'),false);
+ for(const [change,count] of [[{status:403},1],[{run:{head_sha:'b'.repeat(40)}},1],[{run:{updated_at:new Date(now-86400001).toISOString()}},1],[{artifact:{expired:true}},2],[{artifact:{workflow_run:null}},2],[{target:'https://evil.example/zip'},3],[{target:'https://fixture.blob.core.windows.net.evil.example/zip'},3],[{artifact:{digest:'sha256:'+'0'.repeat(64)}},4],[{zip:Buffer.alloc(262145)},4]]){
+  const bad=await scenario(change);assert.equal(bad.out.state,'NOT_PROVEN');assert.equal(bad.calls.length,count);assert.equal(bad.out.authorityGranted,false);
+ }
+});
+
+test('R05 owner update readback is authorized and never invoked for foreign profile',async()=>{let calls=0;const readCaiActUpdates=async()=>{calls++;return {schema:'CAI_ACT_UPDATE_STATUS@1',hostState:'NOT_PROVEN'};};const route='/api/profile/analytics-hub/plugin-intelligence';assert.equal((await harness({identity:null,readCaiActUpdates}).request('GET',route)).status,404);assert.equal(calls,0);const out=await harness({readCaiActUpdates}).request('GET',route);assert.equal(out.status,200);assert.equal(out.body.caiActUpdate.hostState,'NOT_PROVEN');assert.equal(calls,1);});

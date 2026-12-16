@@ -2,15 +2,18 @@ import test from 'node:test';
 import '../shared/cai-act-public.test.mjs';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, scryptSync } from 'node:crypto';
 import { createServer } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createEventsEndpoint, eventsSchema, publicAddress } from '../shared/cai-act-events.mjs';
+import { createEventsEndpoint, eventsSchema, publicAddress } from '../packages/benchmark-core/candidates/cai-act-events-historical.mjs';
 
 const hash = (v) => createHash('sha256').update(v).digest('hex');
 const random = () => randomBytes(32).toString('hex');
+const legacyPin = (token, key, role) => scryptSync(token,
+  Buffer.concat([Buffer.from('CAI-ACT/LEGACY-BEARER/v1/' + role + '\0'), Buffer.from(key, 'hex')]),
+  32, { N: 16384, r: 8, p: 5, maxmem: 32 * 1024 * 1024 }).toString('hex');
 const ids = { taskId: 'CAI-ACT-TEST-01', contextId: 'CAI-ORCH-20261213-7F42A1' };
 const input = 'git:' + '1'.repeat(40),
   output = 'git:' + '2'.repeat(40);
@@ -27,13 +30,14 @@ async function listen(t, server) {
 async function fixture(t, setup = true) {
   const tokens = { A: random(), B: random() };
   const secrets = { A: randomBytes(32), B: randomBytes(32) };
+  const sealKey = random();
   const env = {
     CAI_ACT_ENABLED: 'true',
-    CAI_ACT_A_SHA256: hash(tokens.A),
-    CAI_ACT_B_SHA256: hash(tokens.B),
+    CAI_ACT_A_SCRYPT_HEX: legacyPin(tokens.A, sealKey, 'A'),
+    CAI_ACT_B_SCRYPT_HEX: legacyPin(tokens.B, sealKey, 'B'),
     CAI_ACT_EXPIRES_MS: String(Date.now() + 86400000),
     CAI_ACT_TENANT_SHA256: random(),
-    CAI_ACT_SEAL_KEY_HEX: random(),
+    CAI_ACT_SEAL_KEY_HEX: sealKey,
     CAI_ACT_CALLBACK_HOST: 'callbacks.example.org',
   };
   const dir = mkdtempSync(join(tmpdir(), 'events-'));
@@ -47,6 +51,7 @@ async function fixture(t, setup = true) {
   let clock = Date.now();
   const state = {
     env,
+    tokens,
     db,
     events: [],
     advance: (ms) => {
@@ -280,6 +285,15 @@ scenario('T16 role substitution denied', async (f) => {
   rejected(await f.call('A', 'claim', claim));
   rejected(await f.call('B', 'offer', offer));
 });
+scenario('legacy offer rejects foreign project context before task creation or delivery', async (f) => {
+  await f.both();
+  rejected(await f.call('A', 'offer', { ...offer, contextId: 'OTHER-PROJECT-01' }));
+  assert.equal(f.db.prepare('SELECT count(*) n FROM cai_task').get().n, 0);
+  assert.equal(f.events.length, 0);
+  assert.ok((await f.call('A', 'offer', offer)).result);
+  assert.equal(f.db.prepare('SELECT count(*) n FROM cai_task').get().n, 1);
+  assert.equal(f.events.length, 1);
+});
 scenario('T17 ACK bound to context, task and original digest', async (f) => {
   await f.offer();
   await f.call('B', 'claim', claim);
@@ -364,7 +378,7 @@ scenario('retry is bounded and keeps one event identity', async (f) => {
 scenario('B cannot retrieve A status and changed role credentials invalidate claims', async (f) => {
   await f.offer();
   rejected(await f.call('B', 'status', ids));
-  f.env.CAI_ACT_A_SHA256 = random();
+  f.env.CAI_ACT_A_SCRYPT_HEX = random();
   rejected(await f.call('B', 'claim', claim));
 });
 
@@ -435,4 +449,48 @@ test('real BFF serves only pinned OAuth bootstrap metadata and blocks MCP action
   assert.equal(meta.status, 200);
   assert.equal((await meta.json()).resource, resource);
   assert.equal((await fetch(url, { method: 'POST' })).status, 401);
+});
+
+scenario('ALERT46 SEC01 valid pins retain role-specific discovery', async f => {
+  assert.deepEqual((await f.rpc('A','tools/list')).result.tools.map(x=>x.name), ['offer','status']);
+  assert.deepEqual((await f.rpc('B','tools/list')).result.tools.map(x=>x.name), ['claim','ack']);
+});
+scenario('ALERT46 SEC02 old SHA256 pins alone fail closed', async f => {
+  delete f.env.CAI_ACT_A_SCRYPT_HEX;
+  delete f.env.CAI_ACT_B_SCRYPT_HEX;
+  f.env.CAI_ACT_A_SHA256 = hash(f.tokens.A);
+  f.env.CAI_ACT_B_SHA256 = hash(f.tokens.B);
+  assert.equal((await f.rpc('A','ping')).status,401);
+  assert.equal((await f.rpc('B','ping')).status,401);
+});
+scenario('ALERT46 SEC03 unknown bearer and verifier replay denied', async f => {
+  assert.equal((await f.rpc('X','ping')).status,401);
+  assert.equal((await f.rpc('A','ping',{}, {authorization:'Bearer '+f.env.CAI_ACT_A_SCRYPT_HEX})).status,401);
+});
+scenario('ALERT46 SEC04 swapped role pins fail closed', async f => {
+  [f.env.CAI_ACT_A_SCRYPT_HEX,f.env.CAI_ACT_B_SCRYPT_HEX] =
+    [f.env.CAI_ACT_B_SCRYPT_HEX,f.env.CAI_ACT_A_SCRYPT_HEX];
+  assert.equal((await f.rpc('A','ping')).status,401);
+});
+scenario('ALERT46 SEC05 duplicate and malformed pins denied', async f => {
+  f.env.CAI_ACT_B_SCRYPT_HEX=f.env.CAI_ACT_A_SCRYPT_HEX;
+  assert.equal((await f.rpc('A','ping')).status,401);
+  f.env.CAI_ACT_B_SCRYPT_HEX='invalid';
+  assert.equal((await f.rpc('A','ping')).status,401);
+});
+scenario('ALERT46 SEC06 key rotation invalidates old pins', async f => {
+  f.env.CAI_ACT_SEAL_KEY_HEX=random();
+  assert.equal((await f.rpc('A','ping')).status,401);
+});
+scenario('ALERT46 SEC07 expired and disabled bindings deny access', async f => {
+  f.env.CAI_ACT_EXPIRES_MS='1';
+  assert.equal((await f.rpc('A','ping')).status,401);
+  f.env.CAI_ACT_ENABLED='false';
+  assert.equal((await f.rpc('A','ping')).status,404);
+});
+scenario('ALERT46 SEC08 rotation invalidates previous task and evidence digests stay compatible', async f => {
+  await f.offer();
+  f.env.CAI_ACT_A_SCRYPT_HEX=legacyPin(random(),f.env.CAI_ACT_SEAL_KEY_HEX,'A');
+  rejected(await f.call('B','claim',claim));
+  assert.equal(offer.digest,hash(input));
 });

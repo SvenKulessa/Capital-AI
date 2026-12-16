@@ -5,6 +5,7 @@ on:
       - .github/workflows/growth-i18n-browser-readback.yml
       - scripts/growth-i18n-production-readback.mjs
       - scripts/learning-commerce-browser-readback.mjs
+      - scripts/learning-commerce-health.mjs
       - src/features/auth/LoginPage.tsx
       - src/features/account/AccountPageShell.tsx
   push:
@@ -13,6 +14,7 @@ on:
       - .github/workflows/growth-i18n-browser-readback.yml
       - scripts/growth-i18n-production-readback.mjs
       - scripts/learning-commerce-browser-readback.mjs
+      - scripts/learning-commerce-health.mjs
       - src/features/auth/LoginPage.tsx
       - src/features/account/AccountPageShell.tsx
   workflow_dispatch:

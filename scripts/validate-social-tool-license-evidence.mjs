@@ -35,8 +35,9 @@ export function validateSocialToolLicenseEvidence(raw) {
   if (!ids.has('d3-scale') || !ids.has('pillow') || !ids.has('ffmpeg')) {
     fail('required point-4 baseline item missing');
   }
+  if (raw.policy?.audioHoldRevocation?.decision !== 'AUDIO_HOLD_REVOCATION' || raw.policy.audioHoldRevocation.productionActivation !== false) fail('audio development decision missing or activation attempted');
   for (const removed of ['qwen3-tts-code','qwen3-tts-weights','chatterbox-code','chatterbox-multilingual-v3-weights','openai-whisper-code']) {
-    if (ids.has(removed)) fail(`removed Social audio runtime reintroduced: ${removed}`);
+    if (ids.has(removed)) fail(`unadmitted historical audio runtime reintroduced: ${removed}`);
   }
   const pillow = raw.items.find(item => item.id === 'pillow');
   if (pillow?.upstream?.targetArtifactSha256 !== '236ff70b9312fb68943c703aa842ca6a758abfa45ac187a5e7c1452e96ef72b5') {

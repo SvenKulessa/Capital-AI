@@ -1,0 +1,370 @@
+{
+  "schema": "CAPITAL_AI_OS_RECIPE_LOCK@1",
+  "sourceSha": "808442e9846ee0fec5f03c904776a07d1651905d",
+  "testedMergeSha": "808442e9846ee0fec5f03c904776a07d1651905d",
+  "localImageConfigDigest": "sha256:c29eea44da4947ea4c297655d3933bec21acdbdf0d69b58a7f6333cf04c944b6",
+  "installedApkDbSha256": "sha256:58dec6fe689464e00801c25ad06e5422be38bea00bbd642372e1868f44c8478b",
+  "publishedOCIManifestDigest": null,
+  "status": {
+    "redistributionApproved": false
+  },
+  "binaryPackageCount": 51,
+  "sourceRecipeCount": 35,
+  "recipes": [
+    {
+      "sourcePackage": "alpine-base",
+      "aportsCommit": "105b835acd9971b9770fb61f5a1ddcc133c180dc",
+      "apkbuildGitBlob": "0f4cb99560e69e1c60c568a84a4368ac6af362ca",
+      "path": "main/alpine-base/APKBUILD",
+      "version": "3.24.4-r0",
+      "declaredSha512Entries": 0,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "alpine-baselayout",
+      "aportsCommit": "60a7585bbab2fa0f762504eb617dbca90216e31f",
+      "apkbuildGitBlob": "d79c198a0a923f2781242b9553afaecd65d95afc",
+      "path": "main/alpine-baselayout/APKBUILD",
+      "version": "3.7.2-r1",
+      "declaredSha512Entries": 14,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "alpine-keys",
+      "aportsCommit": "b9f23becced4d7b3ccc0fa0f28530243ccd314a0",
+      "apkbuildGitBlob": "ce73c58e12d1687ca50e27c962c159aaf99e6180",
+      "path": "main/alpine-keys/APKBUILD",
+      "version": "2.6-r0",
+      "declaredSha512Entries": 18,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "apk-tools",
+      "aportsCommit": "13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
+      "apkbuildGitBlob": "72465aaf6f71888d9ce866e1906e1b46838a044c",
+      "path": "main/apk-tools/APKBUILD",
+      "version": "3.0.9-r0",
+      "declaredSha512Entries": 2,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "brotli",
+      "aportsCommit": "8313352127992a9d82e2c2024494f6c38a4dffb4",
+      "apkbuildGitBlob": "fc05f72e7cee892a5696413b25aae0604622e5bc",
+      "path": "main/brotli/APKBUILD",
+      "version": "1.2.1-r0",
+      "declaredSha512Entries": 3,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "busybox",
+      "aportsCommit": "b52cea3aa8201f39769a614bd1a3d422eafc8a1c",
+      "apkbuildGitBlob": "0f698ef26e439fe6b3802f8c81e5e1730f281485",
+      "path": "main/busybox/APKBUILD",
+      "version": "1.37.0-r32",
+      "declaredSha512Entries": 76,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "bzip2",
+      "aportsCommit": "33283848034c9885d984c8e8697c645c57324938",
+      "apkbuildGitBlob": "6e5ba04a7413a8b300d0c40d3528496181c219b6",
+      "path": "main/bzip2/APKBUILD",
+      "version": "1.0.8-r6",
+      "declaredSha512Entries": 7,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "c-ares",
+      "aportsCommit": "50f178d7a4c30ea44b54b7d4731ab58558c38b14",
+      "apkbuildGitBlob": "f3effc25ea65407d517e69bcf6fd835722691425",
+      "path": "main/c-ares/APKBUILD",
+      "version": "1.34.9-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "ca-certificates",
+      "aportsCommit": "e78f5987166c6ffbe23f6472e2e8f040298fe2da",
+      "apkbuildGitBlob": "c76805bafbc2a5867c1fe67aa0437573022a36fd",
+      "path": "main/ca-certificates/APKBUILD",
+      "version": "20261020-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "clamav",
+      "aportsCommit": "b1b3bfe3756fbac5029deaba411987817c059d89",
+      "apkbuildGitBlob": "59e297594fd1a6aae27f9db9dafd4068ab891588",
+      "path": "community/clamav/APKBUILD",
+      "version": "1.4.7-r0",
+      "declaredSha512Entries": 9,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "curl",
+      "aportsCommit": "c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce",
+      "apkbuildGitBlob": "925998a08d860b6b8e85d568776c5a6ced0754ae",
+      "path": "main/curl/APKBUILD",
+      "version": "8.23.0-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "expat",
+      "aportsCommit": "e3335f476c69ffe92817447e265ce2f18323e4ae",
+      "apkbuildGitBlob": "26e072120af3cc5bade88ce27ff73d9d07bd0511",
+      "path": "main/expat/APKBUILD",
+      "version": "2.11.0-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "gcc",
+      "aportsCommit": "423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
+      "apkbuildGitBlob": "56963453e7d741a190e1c3f249810f1e13959835",
+      "path": "main/gcc/APKBUILD",
+      "version": "15.2.0-r5",
+      "declaredSha512Entries": 45,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "gdbm",
+      "aportsCommit": "1ea03990396db618edfcc8a9a0bc6b72662bac8f",
+      "apkbuildGitBlob": "8715fab39c216b658ff5f11f38acdeb6b4304ff3",
+      "path": "main/gdbm/APKBUILD",
+      "version": "1.26-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "json-c",
+      "aportsCommit": "8e0faa63c91abd41feb359ce5fe4299a88a57ef1",
+      "apkbuildGitBlob": "9958ea80087ce29d74b416cb55e239334a285f7c",
+      "path": "main/json-c/APKBUILD",
+      "version": "0.18-r1",
+      "declaredSha512Entries": 2,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "libffi",
+      "aportsCommit": "984e08e9a209a4782964e2d926a3b76cf3b11908",
+      "apkbuildGitBlob": "749e8d74dcb9eb3410226d90ac679331770341de",
+      "path": "main/libffi/APKBUILD",
+      "version": "3.8.2-r0",
+      "declaredSha512Entries": 5,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "libidn2",
+      "aportsCommit": "8240e09aa2fdd8f9979b2016be082273965aff0c",
+      "apkbuildGitBlob": "f83f454aa58d2c05fefb0b55f6fe65d5a6765b45",
+      "path": "main/libidn2/APKBUILD",
+      "version": "2.3.8-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "libmspack",
+      "aportsCommit": "33283848034c9885d984c8e8697c645c57324938",
+      "apkbuildGitBlob": "615ac8e198ade642f07fc5e27fa2a386e9f5d606",
+      "path": "community/libmspack/APKBUILD",
+      "version": "0.11_alpha-r1",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "libpsl",
+      "aportsCommit": "6bd45b53fb316dc01bda59f5feaf1e127eb64f22",
+      "apkbuildGitBlob": "6102c2ba86d7ed7182873631307be5f8501f90ae",
+      "path": "main/libpsl/APKBUILD",
+      "version": "0.21.5-r3",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "libunistring",
+      "aportsCommit": "30d9f19340385b2cd16eaf1cc6a9a8b30c4afe1c",
+      "apkbuildGitBlob": "007ad0c05a8c9c7f118f7d4b0dd3797adc5ab452",
+      "path": "main/libunistring/APKBUILD",
+      "version": "1.4.2-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "libxml2",
+      "aportsCommit": "ec25eb188b4f924b346a39bbb40c15c5d384459f",
+      "apkbuildGitBlob": "c9cb5e6f15b46521ac45c78996eedca9761aba96",
+      "path": "main/libxml2/APKBUILD",
+      "version": "2.13.9-r5",
+      "declaredSha512Entries": 20,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "mpdecimal",
+      "aportsCommit": "c0519b85456e9b838e3142e1d233aab0b433b476",
+      "apkbuildGitBlob": "b6ccc73cf45463586ec9e1cd63352f50886de1fc",
+      "path": "main/mpdecimal/APKBUILD",
+      "version": "4.0.1-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "musl",
+      "aportsCommit": "8f79d39391b46d6dbf1800fb68b8212a21d5ee2e",
+      "apkbuildGitBlob": "b729315a72d9060cc69ba9bddec53c0691c05158",
+      "path": "main/musl/APKBUILD",
+      "version": "1.2.6-r3",
+      "declaredSha512Entries": 12,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "ncurses",
+      "aportsCommit": "2cee8a7328d061418336ad327b512d96bcd7bc5e",
+      "apkbuildGitBlob": "53b403e3af9628225c186eb39f70f5c251c89172",
+      "path": "main/ncurses/APKBUILD",
+      "version": "6.6_p20260516-r0",
+      "declaredSha512Entries": 2,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "nghttp2",
+      "aportsCommit": "d5a34efc88bbe8d18737fda28125071c4aef8517",
+      "apkbuildGitBlob": "7c5cb5f56e4500d8602e6e1fb85510ca214038a9",
+      "path": "main/nghttp2/APKBUILD",
+      "version": "1.70.0-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "openssl",
+      "aportsCommit": "cfb6d6707229d0229667025f983ba271d3c02bec",
+      "apkbuildGitBlob": "34b6806b052385b22590647d437002197fe45baf",
+      "path": "main/openssl/APKBUILD",
+      "version": "3.5.10-r0",
+      "declaredSha512Entries": 2,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "pax-utils",
+      "aportsCommit": "c61801eeacb3ffcd9c2025b09e402153bb93fb39",
+      "apkbuildGitBlob": "5834ca11b5e341ffd4940624e7be1e9e6822ace7",
+      "path": "main/pax-utils/APKBUILD",
+      "version": "1.3.9-r1",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "pcre2",
+      "aportsCommit": "3d497cbb3217749c4fb85f90f3b6f7908b0c1f95",
+      "apkbuildGitBlob": "a6fc029f2fe909470eebfa97a1efe9969b0d4f84",
+      "path": "main/pcre2/APKBUILD",
+      "version": "10.49-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "python3",
+      "aportsCommit": "179ee5469b64879728d220ccf91e5cc618fb4bd4",
+      "apkbuildGitBlob": "0a8035bf0d09b0e10f0ec0461e566539d5a4899a",
+      "path": "main/python3/APKBUILD",
+      "version": "3.14.10-r2",
+      "declaredSha512Entries": 4,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "python3-extra",
+      "aportsCommit": "dc9b0d47c468fee1b0a5af6952afc71525fef748",
+      "apkbuildGitBlob": "3103909b029d2a834121672190fdd811b33b9f1d",
+      "path": "main/python3-extra/APKBUILD",
+      "version": "3.14.10-r3",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "readline",
+      "aportsCommit": "a854c03acdac188901fb012f7acbee70a36e8041",
+      "apkbuildGitBlob": "4e3e8299678264484b5650e7fd2fc18d0f83e2de",
+      "path": "main/readline/APKBUILD",
+      "version": "8.3.3-r1",
+      "declaredSha512Entries": 6,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "sqlite",
+      "aportsCommit": "a9c3ba8b9129ec0f294d0a9bf538c2f1632bb016",
+      "apkbuildGitBlob": "715a0c42b11a70c0e9be931482daae8f6debb310",
+      "path": "main/sqlite/APKBUILD",
+      "version": "3.53.4-r0",
+      "declaredSha512Entries": 2,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "xz",
+      "aportsCommit": "0c088d609f9fe69eedd6b4c7f4b99cdad847c20a",
+      "apkbuildGitBlob": "b2d6af2e7b824108755dba06fc4ff1fa47211fa9",
+      "path": "main/xz/APKBUILD",
+      "version": "5.8.4-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "zlib",
+      "aportsCommit": "bdf501c870a92a05c097857401f69c48c4810384",
+      "apkbuildGitBlob": "0a564069962027b16ec48ec2efd4747623be2642",
+      "path": "main/zlib/APKBUILD",
+      "version": "1.4-r0",
+      "declaredSha512Entries": 1,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    },
+    {
+      "sourcePackage": "zstd",
+      "aportsCommit": "8875de0237da8c118a74218f07ab60adf722e419",
+      "apkbuildGitBlob": "cb44eab538e38ea1c42a46b0487c6dab7dce930d",
+      "path": "main/zstd/APKBUILD",
+      "version": "1.6.0-r1",
+      "declaredSha512Entries": 2,
+      "verifiedSourceBytes": false,
+      "copyrightNoticesReviewed": false
+    }
+  ],
+  "baseImage": "node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5",
+  "alpineRelease": "3.24.4",
+  "sourceWorkflowRun": 47752190883,
+  "sourceArtifactId": 16031081297,
+  "sourceArtifactZipSha256": "72e356ba1d810750f3c9231b26dc66f195e1c6727f79dcd97dd47f60596a5613"
+}

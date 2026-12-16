@@ -1,6 +1,6 @@
 import React from 'react';
 
-type Provider = 'kraken' | 'binance';
+type Provider = 'binance';
 type PrivateQuote = {
   provider: Provider;
   symbol: string;
@@ -12,7 +12,6 @@ type PrivateQuote = {
 };
 
 const PROVIDERS: ReadonlyArray<{ provider: Provider; symbol: string; label: string }> = [
-  { provider: 'kraken', symbol: 'BTCUSD', label: 'Bitcoin / USD' },
   { provider: 'binance', symbol: 'BTCUSDT', label: 'Bitcoin / USDT' },
 ];
 const QUERY_ENDPOINT = '/api/profile/provider-query';
@@ -145,7 +144,7 @@ export const PrivateByokSpotQuotes: React.FC = () => {
         <p role="status" className="mt-3 text-sm text-slate-400">Private Verbindungen werden geprüft …</p>
       ) : connected.length === 0 ? (
         <p role="status" className="mt-3 text-sm text-slate-400">
-          Keine verifizierte private Binance- oder Kraken-Verbindung verfügbar.
+          Keine verifizierte private Binance-Verbindung verfügbar.
           Melden Sie sich an und richten Sie Ihren persönlichen API-Key im Profil ein.
         </p>
       ) : (

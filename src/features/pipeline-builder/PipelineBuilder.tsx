@@ -396,18 +396,6 @@ export const INGESTION_PROVIDERS: IngestionProviderItem[] = [
     rightsStatus: 'PROVIDER_RIGHTS_REQUIRED',
   },
   {
-    id: 'kraken',
-    name: 'Kraken Financial Ingestion',
-    category: 'Externer Datenprovider · Krypto / EUR',
-    monthlyCostEur: 0.0,
-    protocols: 'REST + WebSocket',
-    typicalLatency: 'Venue- und Netzwerk-abhängig',
-    coverage: 'Krypto-/EUR-Marktdaten und Orderbuchdaten',
-    bafinStatus: 'Konfigurierbar · Production bleibt bis Rechte-Evidence fail-closed',
-    sourceType: 'external_data_provider',
-    rightsStatus: 'PROVIDER_RIGHTS_REQUIRED',
-  },
-  {
     id: 'alchemy',
     name: 'Alchemy Supernode RPC',
     category: 'Externer Datenprovider · On-Chain RPC',

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,sign} from 'node:crypto';
-import {resolveHostRoleBinding,roleBindingSigningBytes,orchesterRoleRoute,orchesterHandoffRoute} from '../shared/cai-act-role-binding.mjs';
+import {generateKeyPairSync,sign,createHash} from 'node:crypto';
+import {preflightMcp2HostReceiver} from '../packages/benchmark-core/orchester-receiver-preflight.mjs';
+import {resolveHostRoleBinding,roleBindingSigningBytes,orchesterRoleRoute,orchesterHandoffRoute,domainProjectRoute} from '../shared/cai-act-role-binding.mjs';
 
 const sha = (c,n=64) => c.repeat(n);
 const scope = {sourceSha:sha('a',40),tenantSha256:sha('b'),requestSha256:sha('c')};
@@ -228,4 +229,124 @@ test('F requires its own enrollment, key and current generation',async()=>{
   assert.equal(own.authorityGranted,false);
   assert.deepEqual(await full.run(c=>{const proof=full.proof(c,'F');full.state.manifest.roles.F.generation++;return proof}),deny);
   assert.deepEqual(await full.run(c=>({...full.proof(c,'F'),allowMerge:true})),deny);
+});
+// Synthetic provider and host only. The existing OAuth suite imports this
+// file; these tests do not attest a deployed adapter or actual chat identity.
+function receiverFixture() {
+  const f=fixture(allRoles);
+  const projectId='g-p-'+'0'.repeat(32);
+  const targets={};
+  for(const [i,role] of allRoles.entries()){
+    const n=String(i+1);
+    const id=role==='Sunny'?'0'.repeat(64)+'~'+'1'.repeat(32):
+      n.repeat(8)+'-'+n.repeat(4)+'-'+n.repeat(4)+'-'+n.repeat(4)+'-'+n.repeat(12);
+    const url=role==='Sunny'?'https://chatgpt.com/dots/'+id:
+      'https://chatgpt.com/g/'+projectId+'/c/'+id;
+    targets[role]={kind:role==='Sunny'?'DOT':'PROJECT_CONVERSATION',generation:1,
+      selected_private_url:url,selected_conversation_id:id,candidates:[{conversation_id:id,private_url:url}],
+      subscription_id:null,authenticated_transport_permission:'NOT_PROVEN',ack:'NOT_PROVEN'};
+    f.state.manifest.roles[role].generation=1;
+    f.state.manifest.roles[role].targetSha256=createHash('sha256').update(url).digest('hex');
+  }
+  const registry={schema:'ORCHESTER_TARGET_CHAT_REGISTRY@2',project:'ORCHESTER',
+    context_id:'CAI-ORCH-20261213-7F42A1',project_id:projectId,transport:'OFF',budget_eur:0,
+    targets,role_selection:Object.fromEntries(allRoles.map(r=>[r,'OWNER_SELECTED']))};
+  const snapshot={storageId:'synthetic-registry',version:7,bytes:Buffer.from(JSON.stringify(registry))};
+  const registryBinding={storageId:snapshot.storageId,version:snapshot.version,
+    sha256:createHash('sha256').update(snapshot.bytes).digest('hex')};
+  const request=(role='A',method='events/subscribe')=>Buffer.from(JSON.stringify({jsonrpc:'2.0',id:1,
+    method,params:method==='events/list'?{_meta:{}}:{_meta:{untrustedRole:'D'},
+      name:role==='A'?'cai.result':'cai.task',arguments:{repository:'SvenKulessa/Capital-AI'},
+      delivery:{mode:'webhook',url:'https://example.invalid/synthetic',secret:'synthetic-only'}}}));
+  const admission={authenticated:true,authorityGranted:false,transportAllowed:false,
+    verifiedIdentity:{sha256:f.state.oauth.connectionSha256,expiresAtMs:f.state.oauth.expiresAtMs}};
+  let reads=0;
+  const run=(overrides={})=>preflightMcp2HostReceiver({
+    sourceSha:scope.sourceSha,tenantSha256:scope.tenantSha256,requestBytes:request(),
+    admission,registryBinding,readRegistry:async()=>{reads++;return {...snapshot,bytes:Buffer.from(snapshot.bytes)}},
+    readTrustedState:async()=>structuredClone(f.state),proveRole:c=>f.proof(c),...overrides});
+  return {f,registry,snapshot,registryBinding,request,admission,run,reads:()=>reads};
+}
+const receiverDenied={status:'NOT_PROVEN',targetChatBinding:'NOT_PROVEN',
+  receiverAdmission:'NOT_PROVEN',authorityGranted:false,transportAllowed:false};
+test('MCP2 receiver preflight binds shared OAuth A/B to exact request and two canonical registry reads without authority',async()=>{
+  for(const role of ['A','B']){
+    const x=receiverFixture(),bytes=x.request(role);
+    const r=await x.run({requestBytes:bytes,proveRole:c=>{
+      assert.equal(c.requestSha256,createHash('sha256').update(bytes).digest('hex'));
+      return x.f.proof(c,role);
+    }});
+    assert.deepEqual(r,{status:'HOST_RECEIVER_PREFLIGHT_MATCH',role,generation:1,
+      sourceSha:scope.sourceSha,method:'events/subscribe',targetChatBinding:'NOT_PROVEN',
+      receiverAdmission:'NOT_PROVEN',authorityGranted:false,transportAllowed:false});
+    assert.equal(x.reads(),2);
+    assert.ok(Object.isFrozen(r));
+  }
+});
+test('MCP2 receiver preflight denies missing capabilities, mismatched OAuth or tenant before enrollment',async()=>{
+  const x=receiverFixture();
+  for(const overrides of [{readRegistry:null},{proveRole:null},{readTrustedState:null},
+    {admission:{...x.admission,verifiedIdentity:{...x.admission.verifiedIdentity,sha256:sha('e')}}},
+    {tenantSha256:sha('e')},{sourceSha:sha('e',40)},
+    {admission:{...x.admission,authorityGranted:true}}]){
+    assert.deepEqual(await x.run(overrides),receiverDenied);
+  }
+});
+test('MCP2 receiver preflight denies stale storage version, digest and target pin before signer',async()=>{
+  for(const change of [
+    x=>{x.snapshot.version++},
+    x=>{x.snapshot.bytes=Buffer.concat([x.snapshot.bytes,Buffer.from(' ')])},
+    x=>{x.f.state.manifest.roles.A.targetSha256=sha('e')},
+    x=>{x.f.state.manifest.roles.B.generation++}
+  ]){
+    const x=receiverFixture();change(x);let calls=0;
+    assert.deepEqual(await x.run({proveRole:()=>{calls++;return null}}),receiverDenied);
+    assert.equal(calls,0);
+  }
+});
+test('MCP2 receiver preflight denies CAS drift after valid proof',async()=>{
+  for(const change of [x=>{x.snapshot.version++},
+    x=>{x.snapshot.bytes=Buffer.concat([x.snapshot.bytes,Buffer.from(' ')])},
+    x=>{x.snapshot.storageId='other-registry'},
+    x=>{x.f.state.oauth.expiresAtMs=Date.now()-1}]){
+    const x=receiverFixture();
+    assert.deepEqual(await x.run({proveRole:c=>{const proof=x.f.proof(c);change(x);return proof}}),receiverDenied);
+  }
+});
+test('MCP2 receiver preflight denies role substitution, replay, later roles and task tools',async()=>{
+  const x=receiverFixture();let prior;
+  assert.equal((await x.run({proveRole:c=>{prior=x.f.proof(c);return prior}})).status,'HOST_RECEIVER_PREFLIGHT_MATCH');
+  assert.deepEqual(await x.run({proveRole:()=>prior}),receiverDenied);
+  assert.deepEqual(await x.run({proveRole:c=>x.f.proof(c,'A','B')}),receiverDenied);
+  assert.deepEqual(await x.run({requestBytes:x.request('B')}),receiverDenied);
+  assert.deepEqual(await x.run({requestBytes:x.request('A','events/list'),proveRole:c=>x.f.proof(c,'D')}),receiverDenied);
+  assert.deepEqual(await x.run({requestBytes:x.request('A','tools/call')}),receiverDenied);
+});
+test('MCP2 receiver preflight denies existing or ambiguous subscription even with matching registry digest',async()=>{
+  const x=receiverFixture();x.registry.targets.B.subscription_id='synthetic-existing';
+  x.snapshot.bytes=Buffer.from(JSON.stringify(x.registry));
+  x.registryBinding.sha256=createHash('sha256').update(x.snapshot.bytes).digest('hex');
+  let calls=0;
+  assert.deepEqual(await x.run({proveRole:()=>{calls++;return null}}),receiverDenied);
+  assert.equal(calls,0);
+});
+test('MCP2 receiver preflight never returns private request, storage or proof fields',async()=>{
+  const x=receiverFixture();
+  const r=await x.run();
+  assert.equal(r.status,'HOST_RECEIVER_PREFLIGHT_MATCH');
+  assert.doesNotMatch(JSON.stringify(r),/synthetic|signature|nonce|publicKey|targetSha|connectionSha|secret|private_url/);
+});
+
+
+test('domain project routing uses exact canonical domains without host enrollment or authority',()=>{
+  for(const domain of ['PLATFORM','TRUST','PRODUCT','MARKET','GROWTH']){
+    const r=domainProjectRoute(domain);
+    assert.deepEqual(r,{primaryDomain:domain,projectFolder:'CAPITAL-AI-'+domain,
+      domainProfile:'CAPITAL-AI-'+domain+'/domain.prompt.json',skillRegistry:'.agents/skills/registry.json',
+      engineeringSkill:domain.toLowerCase()+'-engineering',advisorySkill:domain.toLowerCase()+'-advisory',
+      analyticsTarget:'ANALYTICS_HUB',mode:'ADVISORY_ONLY',identityStatus:'NOT_PROVEN',
+      authorityGranted:false,permissionExpansion:false,transportAllowed:false,executionStarted:false});
+    assert.ok(Object.isFrozen(r));
+  }
+  for(const invalid of ['A','E','EDDY','Sunny','ANALYTICS_HUB','ORCHESTER','__proto__','constructor','trust','TRUST/../PRODUCT',null,{},['TRUST']])assert.equal(domainProjectRoute(invalid),null);
 });

@@ -216,7 +216,7 @@ export function buildGrowthIntelligenceContentDrafts(raw: unknown, contentIds?: 
       kind: 'TEXT' as const,
       sha256: createHash('sha256').update(draftText, 'utf8').digest('hex'),
       mimeType: 'text/plain',
-      evidenceRef: (source === 'MILESTONE' ? 'scripts/merge-milestone.mjs' : GROWTH_INTELLIGENCE_PLAN_PATH) + '#' + item.content_id,
+      evidenceRef: (source === 'MILESTONE' ? (item.source_insight_id === 'MILESTONE-CAI-ACT-20261215' ? 'docs/growth/news-hub-cai-act-20261215.md' : 'scripts/merge-milestone.mjs') : GROWTH_INTELLIGENCE_PLAN_PATH) + '#' + item.content_id,
       sourceSha,
     };
     const socialPackage = buildDraftContentSocialPackage({

@@ -144,7 +144,7 @@ test('canonical selection remains intact and cannot be relabelled as a milestone
   assert.throws(()=>buildGrowthIntelligenceContentDrafts(fixture,[id],'MILESTONE'),/GROWTH_MILESTONE_CONTENT_ID_INVALID/);
 });
 test('consolidated historical news record retains latest batch identity and safe editorial text',()=>{
-  const record=JSON.parse(readFileSync('src/data/controlCenterNews.json','utf8'));
+  const record=JSON.parse(readFileSync('docs/product/cai-act-news-editorial-archive-1275.json','utf8'));
   assert.ok(Number.isSafeInteger(record.lastBatchPr) && record.lastBatchPr > 0);
   assert.ok(record.mergeCount >= 940 && record.mergeCount % 20 === 0);
   assert.match(record.sourceSha,/^[0-9a-f]{40}$/);
@@ -154,4 +154,11 @@ test('consolidated historical news record retains latest batch identity and safe
   assert.equal(record.socialMediaEngine.published,false);
   assert.equal(record.contentEnginePlan.publication.publicPublishAllowed,false);
   assert.doesNotMatch(record.article,/github\.com|PR #|SvenKulessa/);
+});
+
+test('canonical projection preserves exact archived milestone identity',()=>{
+ const raw=JSON.parse(readFileSync('docs/product/milestone-news-archive-1275.json','utf8'));const active=JSON.parse(readFileSync('docs/product/cai-act-news-editorial-archive-1275.json','utf8'));
+ for(const key of ['sourceSha','lastBatchPr','mergeCount','fromPr','generatedAt','sourcePrs'])assert.deepEqual(active[key],raw[key]);
+ assert.equal(active.article,draftBlog());assert.doesNotMatch(JSON.stringify(active.contentEnginePlan.campaign),/github\.com|SvenKulessa/);
+ assert.equal(active.contentEnginePlan.cadsQuality.publicationApproval,false);
 });

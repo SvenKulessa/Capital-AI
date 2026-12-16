@@ -148,7 +148,9 @@ export function spotWireInventory() {
 // These explicit entrypoints are dormant unless MARKET_SPOT_INGESTION_ENABLED=true AND
 // source-specific commercial market-data rights are recorded in MARKET_SOURCE_POLICY.
 // No cron, background subscription, user BYOK key or client-side websocket is created here.
+function krakenRetired(provider) { return provider === 'kraken'; }
 function requireSpotPermission(provider,symbol,transport,env) {
+  if (krakenRetired(provider)) return {allowed:false,reason:'KRAKEN_PERMANENTLY_DISABLED'};
   return evaluateSpotIngestion({provider,symbol,transport,env});
 }
 function boundedResponseBytes(response) {
@@ -200,6 +202,7 @@ export async function fetchAdmittedSpotRest({
 export async function fetchPrivateUserSpotTrade({
   provider,symbol,fetchImpl=globalThis.fetch,now=Date.now,
 }={}) {
+  if (krakenRetired(provider)) throw new Error('KRAKEN_PERMANENTLY_DISABLED');
   const req=spotWireRequest({provider,symbol,transport:'rest'});
   if(typeof fetchImpl!=='function') throw new Error('SPOT_FETCH_UNAVAILABLE');
   const response=await fetchImpl(req.url,{
@@ -228,6 +231,7 @@ export async function fetchPrivateUserSpotTrade({
 export async function fetchPrivateUserSpotWsSnapshot({
   provider,symbol,SocketClass=globalThis.WebSocket,now=Date.now,
 }={}) {
+  if (krakenRetired(provider)) throw new Error('KRAKEN_PERMANENTLY_DISABLED');
   const request=spotWireRequest({provider,symbol,transport:'websocket'});
   if(typeof SocketClass!=='function') throw new Error('PRIVATE_SPOT_WS_UNAVAILABLE');
   return new Promise((resolve,reject)=>{
