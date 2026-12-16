@@ -58,7 +58,7 @@ export function AnalyticsNewsOverview() {
       <div><p className="text-xs font-semibold uppercase tracking-widest text-cyan-200">Marktnews verstehen · Rückblick</p>
         <h2 id="analytics-news-overview" className="mt-2 text-2xl font-bold text-white">Frühere Marktnews</h2>
         <p className="mt-2 text-sm text-slate-300">Bis zu drei verdrängte Homepage-News, danach im News-Archiv.</p></div>
-      <a href="/marketscreener/news-archiv" className="inline-flex min-h-11 items-center rounded-xl border border-cyan-300/40 px-4 text-sm text-cyan-100">News-Archiv öffnen</a>
+      <a href="/social/news#analytics-news-archive" className="inline-flex min-h-11 items-center rounded-xl border border-cyan-300/40 px-4 text-sm text-cyan-100">News-Archiv öffnen</a>
     </div>
     {items.length ? <div className="mt-5 grid gap-4 lg:grid-cols-3">{items.map(item => <NewsCard key={item.id} item={item} />)}</div>
       : <p role="status" className="mt-4 text-sm text-slate-300">Noch keine freigegebenen früheren Meldungen vorhanden.</p>}
@@ -74,7 +74,7 @@ export function AnalyticsNewsArchive() {
   const csv = newsBiCsv(items);
   return <section aria-labelledby="analytics-news-archive" className="rounded-3xl border border-cyan-300/25 bg-[#081726] p-4 sm:p-7">
     <p className="text-xs font-semibold uppercase tracking-widest text-cyan-200">Analytics Hub</p>
-    <h1 id="analytics-news-archive" className="mt-2 text-3xl font-bold text-white">News-Archiv</h1>
+    <h2 id="analytics-news-archive" className="mt-2 text-3xl font-bold text-white">News-Archiv</h2>
     <p className="mt-2 text-sm leading-6 text-slate-300">Kategorien und Veröffentlichungsdatum bilden die Ordnerstruktur.
       Marktreaktionen werden nur nach belegter Prüfung bewertet; Preisänderungen beweisen keine Nachrichtenursache.</p>
     <div className="mt-5 grid gap-3 sm:grid-cols-2">
