@@ -136,6 +136,28 @@ test('hosted workbench is discoverable only with a fresh owner OAuth grant and e
   for(const modern of [false,true]){
     const discovery=modern?await send(yes,'server/discover',{},true):await send(yes,'initialize');
     assert.deepEqual(discovery.result.capabilities.resources,{});
+    // Verify the actual HTTP JSON-RPC envelope, not just the HTML payload.
+    for(const [method,params] of [['tools/list',{}],['resources/list',{}],
+      ['resources/templates/list',{}],['resources/read',{uri:catalog.uri}]]){
+      const response=await send(yes,method,params,modern);
+      assert.equal(response.status,200);
+      assert.ok(response.result);
+      if(modern){
+        assert.equal(response.result.resultType,'complete');
+        assert.equal(response.result.ttlMs,0);
+        assert.equal(response.result.cacheScope,'private');
+      }else{
+        assert.equal(Object.hasOwn(response.result,'ttlMs'),false);
+        assert.equal(Object.hasOwn(response.result,'cacheScope'),false);
+      }
+    }
+    if(modern){
+      assert.equal(discovery.result.ttlMs,0);
+      assert.equal(discovery.result.cacheScope,'private');
+      const denied=await send(no,'resources/read',{uri:catalog.uri},true);
+      assert.ok(denied.error);
+      assert.equal(Object.hasOwn(denied,'result'),false);
+    }
     const tool=(await send(yes,'tools/list',{},modern)).result.tools.find(x=>x.name===catalog.name);
     assert.deepEqual(tool.securitySchemes,[{type:'oauth2',scopes:['openid']}]);
     assert.deepEqual(tool._meta.securitySchemes,tool.securitySchemes);
@@ -157,4 +179,33 @@ test('hosted workbench is discoverable only with a fresh owner OAuth grant and e
   }
   active=false;
   assert.equal((await send(yes,'resources/read',{uri:catalog.uri})).status,401);
+});
+
+test('embedded UI completes MCP Apps lifecycle without sending any form data or tool calls', async()=>{
+  const {hostLifecycle}=await import('./cai-act-private-workbench.assets.mjs');
+  const sent=[];
+  const parent={postMessage:(payload,target)=>sent.push(JSON.parse(JSON.stringify({payload,target})))};
+  let onMessage, observerStopped=false;
+  const window={parent,addEventListener:(type,fn)=>{assert.equal(type,'message');onMessage=fn;},
+    removeEventListener:(type,fn)=>{assert.equal(type,'message');assert.equal(fn,onMessage);}};
+  vm.runInNewContext(hostLifecycle,{window,document:{body:{getBoundingClientRect:()=>({height:411})}},
+    ResizeObserver:class {observe(){} disconnect(){observerStopped=true;}}});
+  assert.equal(sent[0].target,'*');
+  assert.equal(sent[0].payload.method,'ui/initialize');
+  assert.equal(sent[0].payload.params.protocolVersion,'2026-01-26');
+  const response={jsonrpc:'2.0',id:sent[0].payload.id,result:{
+    protocolVersion:'2026-01-26',hostInfo:{name:'fixture',version:'1'}}};
+  const origin='https://sandbox.example';
+  onMessage({source:{},origin,data:response});
+  assert.equal(sent.length,1);
+  onMessage({source:parent,origin,data:response});
+  assert.deepEqual(sent.slice(1).map(x=>[x.target,x.payload.method]),[
+    [origin,'ui/notifications/initialized'],[origin,'ui/notifications/size-changed']]);
+  assert.deepEqual(sent[2].payload.params,{height:411});
+  onMessage({source:parent,origin,data:{jsonrpc:'2.0',method:'ui/notifications/tool-result',params:{secret:'do-not-echo'}}});
+  assert.equal(sent.length,3);
+  onMessage({source:parent,origin,data:{jsonrpc:'2.0',id:2,method:'ui/resource-teardown'}});
+  assert.equal(observerStopped,true);
+  assert.deepEqual(sent.at(-1),{target:origin,payload:{jsonrpc:'2.0',id:2,result:{}}});
+  assert.match(buildPrivateWorkbench().html,/ui\/initialize/);
 });

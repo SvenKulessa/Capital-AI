@@ -182,7 +182,7 @@ Die fünf bestehenden Domains bleiben unverändert. Die autoritative Zuordnung u
 | Domain | Eigenständig verantwortete Skills |
 |---|---|
 | PRODUCT | `product-engineering`, `product-advisory`, `mobile-engineering`, `customer-success`, `accessibility-audit`, `accessibility-advisory`, `accessibility-engineering`, `visual-chat` |
-| MARKET | `market-engineering`, `market-advisory`, `quant-research`, `data-engineering`, `analytics-intelligence` |
+| MARKET | `market-engineering`, `market-advisory`, `quant-research`, `data-engineering`, `analytics-intelligence`, `kpi-to-roi-translator` |
 | PLATFORM | `platform-engineering`, `platform-advisory`, `ai-engineering`, `platform-observability`, `integration-engineering`, `skill-lifecycle` |
 | TRUST | `trust-engineering`, `trust-advisory`, `legal-compliance`, `incident-response`, `agent-evaluation` |
 | GROWTH | `growth-engineering`, `growth-advisory`, `sales-enterprise`, `seo-engineering`, `revenue-engineering` |

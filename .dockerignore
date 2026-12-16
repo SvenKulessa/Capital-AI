@@ -669,6 +669,13 @@
 !scripts/analytics/workstream-e/chat-receipt-mapping.mjs
 !scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs
 
+!server/kpi-to-roi-runtime.mjs
+!server/kpi-to-roi-host.mjs
+!server/kpi-to-roi-translator.mjs
+!server/unit-economics-source-adapters.mjs
+!server/unit-economics-reconciliation.mjs
+!server/unit-economics-readmodel.mjs
+
 !shared/cai-act-public.mjs
 !shared/cai-act-public.test.mjs
 !shared/cai-act-public-plugin/
