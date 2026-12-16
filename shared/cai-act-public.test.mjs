@@ -99,7 +99,7 @@ test('FR01 release UI and stable tool schemas with no host authority',async t=>{
   assert.equal(r.mimeType,'text/html;profile=mcp-app');
   const {createHash}=await import('node:crypto');
   assert.ok(uri.endsWith(createHash('sha256').update(r.text).digest('hex')+'.html'));
-  assert.match(r.text,/ACTION INTELLIGENCE CENTER/);assert.match(r.text,/NOT_PROVEN/);assert.doesNotMatch(r.text,/<script|<iframe|https?:\\/\\//i);
+  assert.match(r.text,/ACTION INTELLIGENCE CENTER/);assert.match(r.text,/NOT_PROVEN/);assert.doesNotMatch(r.text,/<script|<iframe|https?:[/][/]/i);
   const call=(await request('tools/call',{name:'cai_act_list_workflows'},modern)).body.result;
   assert.equal(call._meta.releaseIdentity.version,'0.2.0');assert.equal(call._meta.releaseIdentity.hostState,'NOT_PROVEN');
   assert.equal((await request('resources/read',{uri:'ui://foreign'},modern)).status,400);
