@@ -205,7 +205,8 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
       assert.match(response.headers.get('content-type'), mirror.endsWith('.txt') ? /^text\/plain/ : /^text\/markdown/);
       assert.equal(response.headers.get('link'), '<https://capital-ai.online/>; rel="canonical"');
       const text = await response.text();
-      assert.match(text, /Learning Hub, Blueprints & Screener-Scoring/);
+      assert.match(text, /^title: "CAPITAL-AI \| FinTech- & KI-Fachsprache einfach erklärt"$/m);
+      assert.match(text, /^# CAPITAL-AI: FinTech- & KI-Fachsprache einfach erklärt$/m);
       assert.match(text, /## Sitemap/);
       assert.match(text, /^description: .+/m);
       assert.match(text, /^last_updated: "2026-10-14"$/m);
