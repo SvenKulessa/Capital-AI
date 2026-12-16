@@ -140,6 +140,9 @@ export function GrowthOwnerControlCenter() {
       if(marketCatalog&&marketCatalog.sourceSha256!==p?.sourceSha256)throw Error('Marketplace source mismatch');
       const visual=data.visualIntelligence;
       if(visual!==undefined&&(visual.state!=='DRAFT_ONLY'||visual.actualMediaAssets!==0||visual.publicPublishAllowed!==false||visual.toolRadar!=='SCHEDULED_SOURCE_ONLY'||!Array.isArray(visual.sceneIds)||visual.sceneIds.length>100||new Set(visual.sceneIds).size!==visual.sceneIds.length||visual.sceneIds.some((id:unknown)=>typeof id!=='string'||!growthVisualScene(id))))throw Error('Invalid visual snapshot');
+      const review=data.policyReview;
+      const advisorIds=['POLICY_PRECEDENCE','SSR_INITIAL_TIME','OWNER_READBACK','QUALITY_SCOPE','EIF_REFERENCE','GRAPH_AUTHORITY'];
+      if(review!==undefined&&(review.schema!=='CAPITAL_AI_POLICY_CONFLICT_ADVISOR@1'||review.authority!=='ADVISORY_ONLY'||review.scope!=='BUILD_SOURCE_ONLY'||review.runtime!=='NOT_PROVEN'||review.permissionExpansion!==false||review.executionAllowed!==false||!digest(review.sourceDigest)||!Array.isArray(review.findings)||review.findings.length!==advisorIds.length||!advisorIds.every((id,i)=>review.findings[i]?.id===id&&['SOURCE_SIGNAL','POTENTIAL_CONFLICT','NOT_PROVEN'].includes(review.findings[i]?.status))))throw Error('Invalid policy advisor');
       const updates:GrowthRow[]=[
         {...makeRow('marketnews','Marktnews-Pipeline','MARKET','Live-Scheduler und Rechte-Evidence separat prüfen'),operation:'Build-Snapshot '+m.date,
           evidence:'Homepage '+m.homepage+' / Überblick '+m.overview+' / Archiv '+m.archive+'; Edition SHA-256 '+m.editionSha256+'; Index '+m.indexSha256},
@@ -149,6 +152,7 @@ export function GrowthOwnerControlCenter() {
           evidence:'SOLO2 Graph-Quellcode SHA-256 '+g.sourceSha256}
       ];
       if(p!==undefined)updates.push({...makeRow('product-channel-intelligence','Product-to-Market Intelligence','GROWTH','Unmapped products und autorisierte Research-Adapter prüfen'),operation:'DRAFT_ONLY · '+p.products+' Produktkandidaten',evidence:p.mapped+' mit Kanalprofil / '+p.researchQueue+' Recherche offen; Register SHA-256 '+p.sourceSha256+'; Live-Metriken NOT_PROVEN'});
+      if(review!==undefined)updates.push({...makeRow('policy-conflict-advisor','Policy Conflict Advisor','TRUST','Nur beratend; native Rulesets und CI separat prüfen'),operation:'ADVISORY_ONLY · keine Ausführungsautorität',evidence:review.findings.map((f:{id:string;status:string})=>f.id+': '+f.status).join(' / ')+'; SHA-256 '+review.sourceDigest});
       const byId=new Map(updates.map(x=>[x.id,x]));
       const next=rows.map(row=>{
         const update=byId.get(row.id);if(!update)return row;byId.delete(row.id);

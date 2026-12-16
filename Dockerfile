@@ -113,6 +113,7 @@ COPY server/nats-auth.mjs server/provider-query-state.mjs server/private-provide
 COPY server/render-owner-dashboard.mjs server/render-owner-dashboard.test.mjs ./server/
 COPY server/openai-provider.mjs server/openai-provider.test.mjs server/growth-owner-evidence-api.mjs server/growth-owner-evidence-archive.mjs server/growth-owner-evidence-archive.test.mjs server/growth-owner-engine-readback.mjs server/growth-owner-engine-readback.test.mjs server/growth-provider-read.mjs server/growth-gsc-readback.mjs ./server/
 COPY scripts/growth/owner-engine-snapshot.mjs ./scripts/growth/
+COPY scripts/github-analysis-policy.mjs ./scripts/github-analysis-policy.mjs
 COPY scripts/growth-agent/auto_loop.py ./scripts/growth-agent/auto_loop.py
 # Offline SWE-task metrics CLI exercised by the existing npm test suite.
 COPY scripts/swe-task-metrics.mjs ./scripts/swe-task-metrics.mjs
@@ -269,6 +270,7 @@ COPY docs/licenses/CAPITAL-AI-VOCABULARY-BADGE-CUSTOMER-LICENSE-1.0.md ./docs/li
 COPY docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md ./docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md
 COPY --from=build /app/scoring-capacity.json ./evidence/scoring-capacity.json
 COPY --from=build /app/growth-owner-engine-snapshot.json ./evidence/growth-owner-engine-snapshot.json
+COPY --from=build /app/packages/eif-product/policy-review.mjs ./packages/eif-product/policy-review.mjs
 COPY --from=runtime-benchmark /app/packages/benchmark-core ./packages/benchmark-core
 COPY --from=build /app/scripts/pr-queue.mjs /app/scripts/pr-shadow-admission.mjs ./scripts/
 COPY --from=build /app/contracts/private-provider-query-operations.json ./contracts/private-provider-query-operations.json
