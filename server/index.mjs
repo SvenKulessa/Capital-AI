@@ -6,6 +6,7 @@ import http from 'node:http';
 import { createEventsEndpoint } from '../shared/cai-act-events.mjs';
 import { createPublicCaiActEndpoint, publicMcpPath } from '../shared/cai-act-public.mjs';
 import { createOAuthAdmissionFromEnvironment } from './cai-act-oauth-admission.mjs';
+import { createPrivateWorkbenchCatalog } from '../packages/eif-product/cai-act-private-workbench.mjs';
 import { BLOG_ARTICLES, blogArticleForPath } from '../shared/blog-articles.mjs';
 import { readFile, stat, realpath } from 'node:fs/promises';
 import path from 'node:path';
@@ -523,7 +524,14 @@ export function createApp(root = defaultRoot, options = {}) {
   const marketEvidenceLimit = createLimiter(60);
   const runtimeEnv = options.env || process.env;
   const publicCaiAct = createPublicCaiActEndpoint(runtimeEnv);
+  let privateWorkbench;
+  if (runtimeEnv.CAI_ACT_PRIVATE_WORKBENCH_ENABLED === 'true') {
+    try {
+      privateWorkbench = createPrivateWorkbenchCatalog({ hosted: true });
+    } catch { /* Fail closed without disabling existing OAuth diagnostics. */ }
+  }
   const eventsEndpoint = createEventsEndpoint(runtimeEnv, {
+    privateWorkbench,
     admitOAuth: createOAuthAdmissionFromEnvironment(runtimeEnv, { fetchImpl: options.fetchImpl || fetch }),
   });
   const apiRateGate = options.apiRateGate || createApiRateGate();

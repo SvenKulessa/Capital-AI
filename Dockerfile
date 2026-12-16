@@ -272,7 +272,8 @@ COPY docs/licenses/CAPITAL-AI-VOCABULARY-BADGE-CUSTOMER-LICENSE-1.0.md ./docs/li
 COPY docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md ./docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md
 COPY --from=build /app/scoring-capacity.json ./evidence/scoring-capacity.json
 COPY --from=build /app/growth-owner-engine-snapshot.json ./evidence/growth-owner-engine-snapshot.json
-COPY --from=build /app/packages/eif-product/policy-review.mjs ./packages/eif-product/policy-review.mjs
+COPY --from=build /app/packages/eif-product/policy-review.mjs /app/packages/eif-product/cai-act-private-workbench.mjs /app/packages/eif-product/cai-act-private-workbench.assets.mjs /app/packages/eif-product/enterpriseBlueprint.ts /app/packages/eif-product/plugin-update-manager.mjs ./packages/eif-product/
+COPY --from=build /app/src/features/analysis/scorerMethodology.ts ./src/features/analysis/scorerMethodology.ts
 COPY --from=runtime-benchmark /app/packages/benchmark-core ./packages/benchmark-core
 COPY --from=build /app/scripts/pr-queue.mjs /app/scripts/pr-shadow-admission.mjs ./scripts/
 COPY --from=build /app/contracts/private-provider-query-operations.json ./contracts/private-provider-query-operations.json
