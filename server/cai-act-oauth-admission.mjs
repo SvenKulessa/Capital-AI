@@ -4,7 +4,6 @@ import { boundedJson } from './http-security.mjs';
 const issuer = 'https://ryzywoktpmyhwzxmstyu.supabase.co/auth/v1';
 const audience = 'https://capital-ai-uvsl.onrender.com/api/cai-act/mcp';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const internalIdentities = new WeakMap();
 const deny = () => Object.freeze({ authenticated:false, authorityGranted:false, transportAllowed:false });
 const scopes = s => typeof s === 'string' && s.length <= 2048 ? new Set(s.split(/ +/).filter(Boolean)) : new Set();
 function decode(s) {
@@ -66,7 +65,6 @@ export function createOAuthAdmission({enabled=false,clientId,requiredScopes=[],r
         sha256:createHash('sha256').update(JSON.stringify([issuer,clientId,claims.sub,claims.session_id])).digest('hex'),
         expiresAtMs:claims.exp*1000,
       })});
-      internalIdentities.set(admission, Object.freeze({userId:claims.sub, scope:Object.freeze([...granted]), required:Object.freeze([...requiredScopes]), expiresAtMs:claims.exp*1000}));
       return Object.freeze(admission);
     } catch { return deny(); }
   };
@@ -74,7 +72,7 @@ export function createOAuthAdmission({enabled=false,clientId,requiredScopes=[],r
 
 // Production readers have fixed destinations. Neither JWT headers nor MCP metadata
 // can select a key server, project, RPC, tenant or authority source.
-export function createOAuthAdmissionFromEnvironment(env, {fetchImpl=fetch, now=Date.now, personalAnalytics=false}={}) {
+export function createOAuthAdmissionFromEnvironment(env, {fetchImpl=fetch, now=Date.now}={}) {
   const project = 'https://ryzywoktpmyhwzxmstyu.supabase.co';
   const clients = String(env.CAPITAL_AI_OAUTH_ALLOWED_CLIENT_IDS || '').split(',').map(x=>x.trim()).filter(Boolean);
   const clientId = clients.length === 1 ? clients[0] : '';
@@ -100,11 +98,5 @@ export function createOAuthAdmissionFromEnvironment(env, {fetchImpl=fetch, now=D
     });
     return boundedJson(response, 8192);
   };
-  return createOAuthAdmission({enabled:configured && (!personalAnalytics || env.CAI_ACT_PERSONAL_ANALYTICS_ENABLED === 'true'),clientId,requiredScopes:personalAnalytics?['openid','analytics:read']:['openid'],readKey,readBinding,now});
-}
-
-// Server-only capability lookup; copied or serialized admissions have no identity.
-export function readPersonalAnalyticsIdentity(admission, now=Date.now()) {
-  const identity=internalIdentities.get(admission);
-  return identity && Number.isFinite(now) && identity.expiresAtMs>now && identity.scope.includes('analytics:read') && identity.required.includes('analytics:read') ? identity : null;
+  return createOAuthAdmission({enabled:configured,clientId,requiredScopes:['openid'],readKey,readBinding,now});
 }

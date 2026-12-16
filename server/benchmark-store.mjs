@@ -82,12 +82,11 @@ export function createBenchmarkStore({
       });
     },
 
-    async list(userId, limit, {strict=false}={}) {
+    async list(userId, limit) {
       const payload = await rpc(fetchImpl, config, 'capital_ai_list_benchmark_runs', {
         _user_id: userId,
         _limit: limit,
       });
-      if(strict && !Array.isArray(payload)) throw Error('BENCHMARK_LIST_UNAVAILABLE');
       return Array.isArray(payload) ? payload : [];
     },
 
