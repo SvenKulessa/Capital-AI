@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {validatePolicyReview} from '../packages/eif-product/policy-review.mjs';
 const PATH='/api/profile/growth-intelligence/engine-readback';
 const artifact=new URL('../evidence/growth-owner-engine-snapshot.json',import.meta.url);
 const sha=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
@@ -39,6 +40,7 @@ export function validateEngineSnapshot(v){
   const visual=v.visualIntelligence;
   if(visual!==undefined&&(visual?.state!=='DRAFT_ONLY'||visual.actualMediaAssets!==0||visual.publicPublishAllowed!==false||visual.toolRadar!=='SCHEDULED_SOURCE_ONLY'||!Array.isArray(visual.sceneIds)||visual.sceneIds.length>100||new Set(visual.sceneIds).size!==visual.sceneIds.length||visual.sceneIds.some(id=>typeof id!=='string'||!/^CAP-GROW-[0-9]{3}$/.test(id))))throw Error('INVALID_VISUAL_SNAPSHOT');
   return {schema:v.schema,scope:v.scope,private:true,readOnly:true,publicPublishAllowed:false,
+    ...(v.policyReview===undefined?{}:{policyReview:validatePolicyReview(v.policyReview)}),
     ...(marketplace===undefined?{}:{marketplace}),
     ...(visual===undefined?{}:{visualIntelligence:{state:'DRAFT_ONLY',sceneIds:visual.sceneIds,actualMediaAssets:0,publicPublishAllowed:false,toolRadar:'SCHEDULED_SOURCE_ONLY'}}),
     ...(p===undefined?{}:{productChannels:{state:p.state,products:p.products,mapped:p.mapped,researchQueue:p.researchQueue,sourceSha256:p.sourceSha256,liveMetrics:null}}),

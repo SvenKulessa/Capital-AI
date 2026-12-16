@@ -165,3 +165,52 @@ test('distribution metadata fails closed even with recomputed digest',async()=>{
 test('directory additions remain private, with human-only SaaSHub and one Microsoft entry',()=>{const actual=buildOwnerEngineSnapshot(),c=validateEngineSnapshot(actual).marketplace;assert.equal(c.rows.length,29);assert.equal(c.schema,'CAPITAL_AI_MARKETPLACE_CATALOG@2');assert.equal(c.rows.find(r=>r.id==='saasHub').distributionMode,'DISCOVERY_ONLY');assert.equal(c.rows.filter(r=>r.id==='microsoftMarketplace').length,1);assert.equal(c.rows.find(r=>r.id==='saasHub').automation,'HUMAN_ONLY_SUBMISSION_REQUIRED');assert.ok(c.rows.some(r=>r.id==='g2'));assert.ok(c.rows.some(r=>r.id==='capterra'));assert.equal(c.publicationAllowed,false);assert.equal(c.providerCalls,0);});
 
 test('human-only directory cannot be promoted by a recomputed digest',async()=>{const {createHash}=await import('node:crypto');const actual=buildOwnerEngineSnapshot(),source=actual.marketplace;const rows=source.rows.map(r=>r.id==='saasHub'?{...r,automation:'API_SUBMISSION_DOCUMENTED'}:r);const catalogSha256=createHash('sha256').update(JSON.stringify({sourceSha256:source.sourceSha256,rows})).digest('hex');assert.throws(()=>validateEngineSnapshot({...actual,marketplace:{...source,rows,catalogSha256}}));});
+
+import {buildPolicyReview,validatePolicyReview,POLICY_REVIEW_SOURCES,projectLivePolicyEvidence,simulateSelectiveOwners,collectLivePolicyEvidence,resumePolicyReadback} from '../packages/eif-product/policy-review.mjs';
+test('advisor is source-bound, advisory only and cannot activate graph or merge',()=>{
+ const sources=Object.fromEntries(Object.keys(POLICY_REVIEW_SOURCES).map(k=>[k,Buffer.from('fixture')]));
+ sources.graph=Buffer.from('LangGraph bleibt deaktiviert. Keine Selbstautorisierung');
+ const review=buildPolicyReview(sources);
+ assert.deepEqual(validatePolicyReview(review),review);
+ assert.equal(review.findings.find(f=>f.id==='GRAPH_AUTHORITY').status,'SOURCE_SIGNAL');
+ assert.equal(review.executionAllowed,false);
+ assert.throws(()=>validatePolicyReview({...review,executionAllowed:true}));
+ assert.throws(()=>validatePolicyReview({...review,sourceDigest:'0'.repeat(64)}));
+ assert.throws(()=>buildPolicyReview({...sources,graph:undefined}));
+ assert.equal(projectLivePolicyEvidence().status,'NOT_PROVEN');
+ assert.equal(simulateSelectiveOwners({paths:['AGENTS.md'],author:'owner'}).activationAllowed,false);
+ const actual=buildOwnerEngineSnapshot();
+ assert.throws(()=>validateEngineSnapshot({...actual,policyReview:{...actual.policyReview,permissionExpansion:true}}));
+});
+
+test('live policy projection never confuses security CodeQL with quality or drift with success',()=>{
+ const expected={pr:1049,head:'a'.repeat(40),main:'b'.repeat(40)},repo={full_name:'SvenKulessa/Capital-AI'};
+ const pr={number:1049,head:{sha:expected.head,repo},base:{sha:expected.main,ref:'main',repo}};
+ const main={object:{sha:expected.main}};
+ const ruleset={id:24259174,enforcement:'active',target:'branch',conditions:{ref_name:{include:['~DEFAULT_BRANCH'],exclude:[]}},rules:[{type:'code_quality',parameters:{severity:'warnings'}}]};
+ const q={id:1,head_sha:expected.head,name:'CodeQL - Code Quality / Analyze',status:'completed',conclusion:'success',app:{slug:'github-code-quality',owner:{login:'github'}}};
+ const input={expected,pr,main,ruleset,checks:[q],complete:true};
+ assert.equal(projectLivePolicyEvidence(input).quality,'NATIVE_CHECK_SUCCESS');
+ assert.equal(projectLivePolicyEvidence(input).qualityRuleEvaluation,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence({...input,checks:[{...q,name:'CodeQL'}]}).quality,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence({...input,checks:[{...q,app:{slug:'untrusted'}}]}).quality,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence({...input,checks:[q,q]}).quality,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence({...input,complete:false}).status,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence({...input,main:{object:{sha:'c'.repeat(40)}}}).status,'NOT_PROVEN');
+ assert.equal(projectLivePolicyEvidence(input).executionAllowed,false);
+});
+
+test('live policy transport is bounded GET-only and denied access stays unproven',async()=>{
+ let calls=0;
+ const result=await collectLivePolicyEvidence({expected:{pr:1049,head:'a'.repeat(40),main:'b'.repeat(40)},token:'fixture',fetchImpl:async(url,opts)=>{calls++;assert.ok(url.startsWith('https://api.github.com/repos/SvenKulessa/Capital-AI/'));assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');return {ok:false};}});
+ assert.equal(result.status,'NOT_PROVEN');assert.ok(calls<=3);
+});
+
+test('resume readback rejects drift and does not grant authority',async()=>{
+ const expected={pr:1049,head:'a'.repeat(40),main:'b'.repeat(40)};
+ const result={status:'SOURCE_CORRELATED',repository:'SvenKulessa/Capital-AI',...expected,rulesDigest:'c'.repeat(64),executionAllowed:false,authority:'ADVISORY_ONLY',quality:'NOT_PROVEN'};
+ assert.equal((await resumePolicyReadback(expected,async()=>result)).status,'SOURCE_CORRELATED');
+ assert.equal((await resumePolicyReadback(expected,async()=>({...result,head:'d'.repeat(40)}))).status,'NOT_PROVEN');
+ assert.equal((await resumePolicyReadback(expected,async()=>({...result,executionAllowed:true}))).status,'NOT_PROVEN');
+});
+
