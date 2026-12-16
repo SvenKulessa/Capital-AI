@@ -19,3 +19,6 @@ Same public endpoint, same two planning tool names and argument schemas. Content
 
 ## R04
 Move approved brand bytes into existing shared plugin package to avoid unadmitted public artifacts. Native HTML details controls, embedded digest-verified images, no script/network. Profile tab explains authenticated Analytics Hub boundary; no personal data on public resource. Update manager shows server version and unknown host, does not refresh. Host rendering and browser acceptance remain separate.
+
+## R05_R01
+Owner endpoint now performs bounded read-only CAI-ACT server and GitHub release discovery, computes UI byte SHA256, compares stable versions, and queries OSV for the resolved commit. Release naming convention cai-act-vX.Y.Z and asset cai-act-X.Y.Z.zip is a candidate convention, not existing publication. Declared asset hash is not verified package bytes. No trusted deployment/admission/host reader is registered; reconcile remains fail closed. No UI refresh, installation, or host authority inferred.

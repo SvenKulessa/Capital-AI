@@ -1,3 +1,4 @@
+import {readCaiActUpdateStatus} from './tool-update-discovery.mjs';
 import {customerAnalytics} from '../shared/cai-act-profile-host-receipt.mjs';
 import { projectPluginIntelligence, readPluginEvidenceArtifact } from '../shared/plugin-intelligence-readback.mjs';
 import { normalizeGa4DimensionCell } from './google-analytics-mcp.mjs';
@@ -364,6 +365,7 @@ export function createGoogleAnalyticsReadback({
   client = createGoogleAnalyticsMcpClient({ env }),
   now = Date.now,
   readPluginEvidence = readPluginEvidenceArtifact,
+  readCaiActUpdates = readCaiActUpdateStatus,
   // Only trusted server composition may provide these; never request parameters.
   customerReceiptAdapters = undefined,
 } = {}) {
@@ -455,10 +457,13 @@ export function createGoogleAnalyticsReadback({
       let engineEvidence = null;
       try { engineEvidence = await readPluginEvidence({sourceSha:env.RENDER_GIT_COMMIT,token:env.GITHUB_TOKEN,now}); } catch { /* No evidence on failure. */ }
       if (!await authorized(req, res)) { json(res, 404, { error: 'not_found' }); return true; }
-      json(res, 200, projectPluginIntelligence({
+      let caiActUpdate=null;
+      try { caiActUpdate=await readCaiActUpdates({now}); } catch { /* No fabricated update evidence. */ }
+      if (!await authorized(req,res)) { json(res,404,{error:'not_found'}); return true; }
+      json(res, 200, {...projectPluginIntelligence({
         runtimeIdentity: {sourceSha: env.RENDER_GIT_COMMIT, evidence:'RENDER_DEPLOYMENT_ENVIRONMENT'},
         analytics, engineEvidence, now: now(),
-      }));
+      }),caiActUpdate});
       return true;
     }
 

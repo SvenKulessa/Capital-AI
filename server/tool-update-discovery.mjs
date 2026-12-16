@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { dependencyEvidence, catalogDigest } from '../shared/plugin-update-manager.mjs';
+import { dependencyEvidence, catalogDigest, reconcile } from '../shared/plugin-update-manager.mjs';
 // Read-only update discovery. Registry/GitHub metadata is not a verified binary or a release approval.
 const NPM = 'https://registry.npmjs.org/';
 const GH = 'https://api.github.com/repos/';
@@ -291,4 +291,58 @@ export async function readPublicMcpCatalog({fetchImpl=fetch,now=Date.now}={}){
   const tools=body.result.tools.map(t=>{if(!t?.inputSchema||t.inputSchema.type!=='object')throw Error('INVALID_SCHEMA');return {name:t.name,schemaSha256:digest(JSON.stringify(canonical(t.inputSchema))) };});
   return {...empty,state:'SERVER_CATALOG_OBSERVED',tools,catalogSha256:catalogDigest(tools)};
  }catch{return empty;}
+}
+
+// Owner-triggered CAI-ACT discovery. GitHub release metadata is not admission.
+export async function readCaiActUpdateStatus({fetchImpl=fetch,now=Date.now}={}){
+ const base={schema:'CAI_ACT_UPDATE_STATUS@1',observedAt:new Date(now()).toISOString(),serverVersion:null,releaseVersion:null,releaseSourceSha:null,versionState:'NOT_PROVEN',catalogSha256:null,uiSha256:null,uiIntegrity:'NOT_PROVEN',artifactSha256:null,artifactIntegrity:'NOT_PROVEN',securityState:'NOT_PROVEN',hostState:'NOT_PROVEN',authorityGranted:false,readOnly:true,automaticHostRefresh:false,additionalBudgetEur:0};
+ const out={...base};
+ const remote=await readPublicMcpCatalog({fetchImpl,now});
+ if(remote.state==='SERVER_CATALOG_OBSERVED')out.catalogSha256=remote.catalogSha256;
+ // Same fixed endpoint; no caller URL or credentials. Bound the complete UI response.
+ const rpc=async(method,params,id)=>{
+  const response=await fetchImpl('https://capital-ai.online/api/cai-act/public/mcp',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({jsonrpc:'2.0',id,method,params}),signal:AbortSignal.timeout(6500)});
+  if(!response.ok||!response.body?.getReader)throw Error('MCP_UNAVAILABLE');
+  const reader=response.body.getReader(),chunks=[];let size=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>750000){await reader.cancel();throw Error('MCP_LIMIT');}chunks.push(value);}
+  const b=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(b.jsonrpc!=='2.0'||b.id!==id||b.error)throw Error('MCP_RESPONSE');return b.result;
+ };
+ try{
+  const v=await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'cai-act-owner-reader',version:'1.0.0'}},2);
+  if(stableTag(v?.serverInfo?.version)&&v.serverInfo.name==='cai-act-public')out.serverVersion=v.serverInfo.version.replace(/^v/,'');
+  const list=await rpc('resources/list',{},3);
+  const items=list?.resources;
+  if(!list?.nextCursor&&Array.isArray(items)&&items.length===1&&/^ui:\/\/cai-act\/control-center\/[a-f0-9]{64}\.html$/.test(items[0]?.uri||'')){
+   const uri=items[0].uri;
+   const reply=await rpc('resources/read',{uri},4);
+   const item=reply?.contents?.[0];
+   if(reply?.contents?.length===1&&item?.uri===uri&&item.mimeType==='text/html;profile=mcp-app'&&typeof item.text==='string'){
+    const actual=digest(item.text);out.uiSha256=actual;out.uiIntegrity=uri.endsWith(actual+'.html')?'SERVER_BYTES_MATCH':'DIGEST_MISMATCH';
+   }
+  }
+ }catch{/* partial observations only */}
+ try{
+  const releases=await boundedJson(fetchImpl,GH+'SvenKulessa/Capital-AI/releases?per_page=20',250000);
+  const rows=Array.isArray(releases)?releases.filter(x=>x?.draft===false&&x?.prerelease===false&&/^cai-act-v\d+\.\d+\.\d+$/.test(x.tag_name||'')):[];
+  rows.sort((a,b)=>{const x=a.tag_name.slice('cai-act-v'.length),y=b.tag_name.slice('cai-act-v'.length);return newerStableVersion(x,y)===true?1:newerStableVersion(y,x)===true?-1:0;});
+  const release=rows[0];
+  if(release){
+   const version=release.tag_name.slice('cai-act-v'.length);
+   const repo=GH+'SvenKulessa/Capital-AI/';
+   const ref=await boundedJson(fetchImpl,repo+'git/ref/tags/'+encodeURIComponent(release.tag_name));
+   let obj=ref?.object;
+   for(let i=0;i<2&&obj?.type==='tag';i++){if(!validSha(obj.sha))throw Error('TAG');obj=(await boundedJson(fetchImpl,repo+'git/tags/'+obj.sha)).object;}
+   if(obj?.type!=='commit'||!validSha(obj.sha)||(await boundedJson(fetchImpl,repo+'commits/'+obj.sha,100000))?.sha!==obj.sha)throw Error('COMMIT');
+   out.releaseVersion=version;out.releaseSourceSha=obj.sha;
+   const newer=newerStableVersion(out.serverVersion,version);
+   out.versionState=newer===true?'UPDATE_CANDIDATE':newer===false?(out.serverVersion===version?'SAME_VERSION':'SERVER_NEWER'):'NOT_PROVEN';
+   const assets=Array.isArray(release.assets)?release.assets.filter(x=>x?.name==='cai-act-'+version+'.zip'&&/^sha256:[a-f0-9]{64}$/.test(x.digest||'')):[];
+   if(assets.length===1){out.artifactSha256=assets[0].digest.slice(7);out.artifactIntegrity='DECLARED_NOT_BYTES_VERIFIED';}
+   const sec=await readCommitVulnerabilities({commit:obj.sha,fetchImpl,now});
+   out.securityState=sec.state;
+  }
+ }catch{/* release discovery is bounded and fail closed */}
+ // Metadata cannot grant release admission or substitute for independent host evidence.
+ const decision=reconcile({release:undefined,deployment:undefined,host:undefined});
+ return Object.freeze({...out,reconciliation:decision.state,execution:decision.execution});
 }
