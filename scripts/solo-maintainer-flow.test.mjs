@@ -316,3 +316,6 @@ test('Sunny domain candidate remains advisory and does not relax existing automa
   assert.equal(sunny.delegation.runtimeAuthorization,'NOT_PROVEN');
   assert.equal(sunny.admission.automation.independentSunnyHostBindingRequired,true);
 });
+
+// Existing native test entry: private update candidate regressions.
+import '../packages/eif-product/cai-act-inplace-update.test.mjs';
