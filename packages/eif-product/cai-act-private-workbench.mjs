@@ -9,7 +9,7 @@ import { template, clientSource, hostLifecycle } from './cai-act-private-workben
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
-const VERSION='0.2.0';
+const VERSION='0.2.1';
 const TOOL='cai_act_open_private_workbench';
 const INPUT_SCHEMA=Object.freeze({type:'object',properties:Object.freeze({}),additionalProperties:false});
 const MIME='text/html;profile=mcp-app';
@@ -50,9 +50,9 @@ export function buildPrivateWorkbench() {
   const code=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
     clientSource+'\n'+hostLifecycle).replace(/<\/script/gi,'<\\/script');
   const style=template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
-  if(!style||['__STYLE_HASH__','__HASH__','__ICON__','__JS__'].some(x=>template.split(x).length!==2))throw Error('WORKBENCH_TEMPLATE');
+  if(!style||['__STYLE_HASH__','__HASH__','__ICON__','__JS__','__VERSION__'].some(x=>template.split(x).length!==2))throw Error('WORKBENCH_TEMPLATE');
   const html=template.replace('__STYLE_HASH__',sum(style,'base64')).replace('__HASH__',sum(code,'base64'))
-    .replace('__ICON__',icon.toString('base64')).replace('__JS__',()=>code);
+    .replace('__VERSION__',VERSION).replace('__ICON__',icon.toString('base64')).replace('__JS__',()=>code);
   if(Buffer.byteLength(html)>150_000)throw Error('WORKBENCH_SIZE');
   const sha256=sum(html);
   return Object.freeze({html,sha256,update,uri:'ui://cai-act/private-workbench/'+sha256+'.html'});
@@ -73,7 +73,7 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   const readResource=()=>({contents:[{...resource(),text:html,_meta:{ui:{prefersBorder:true,
         csp:{connectDomains:[],resourceDomains:[],frameDomains:[],baseUriDomains:[]}}}}]});
   const callTool=()=>({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence und Update Manager. Nicht ausgeführt.'}],
-        structuredContent:{uiDigest:sha256,mode:hosted?'PRIVATE_OWNER_PLANNING_ONLY':'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
+        structuredContent:{resourceUri:uri,uiDigest:sha256,mode:hosted?'PRIVATE_OWNER_PLANNING_ONLY':'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
   return Object.freeze({name:TOOL,uri,tool,resource,readResource,callTool});
 }
 
