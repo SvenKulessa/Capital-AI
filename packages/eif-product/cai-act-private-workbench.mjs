@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
-import { template, clientSource } from './cai-act-private-workbench.assets.mjs';
+import { template, clientSource, hostLifecycle } from './cai-act-private-workbench.assets.mjs';
 
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
@@ -48,7 +48,7 @@ export function buildPrivateWorkbench() {
   const setup='const efdBlueprint='+JSON.stringify(blueprintProfiles())+';\n'+
     'const efdUpdate='+JSON.stringify(update)+';\n';
   const code=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
-    clientSource).replace(/<\/script/gi,'<\\/script');
+    clientSource+'\n'+hostLifecycle).replace(/<\/script/gi,'<\\/script');
   const style=template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
   if(!style||['__STYLE_HASH__','__HASH__','__ICON__','__JS__'].some(x=>template.split(x).length!==2))throw Error('WORKBENCH_TEMPLATE');
   const html=template.replace('__STYLE_HASH__',sum(style,'base64')).replace('__HASH__',sum(code,'base64'))

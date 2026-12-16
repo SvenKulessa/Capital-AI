@@ -6,6 +6,7 @@ import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createApp } from './index.mjs';
+import { getKpiRuntime } from './kpi-to-roi-runtime.mjs';
 
 function callbackRequestPath(value) {
   const url = new URL(value);
@@ -20,7 +21,7 @@ function sessionCookieHeader(response) {
     .join('; ');
 }
 
-async function harness(envOverrides = {}, simulatorStore = new Map()) {
+async function harness(envOverrides = {}, simulatorStore = new Map(), runtimeOptions = {}) {
   const env = {
     SUPABASE_URL: 'https://project.supabase.co',
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
@@ -217,6 +218,7 @@ async function harness(envOverrides = {}, simulatorStore = new Map()) {
     env,
     fetchImpl: upstream,
     audit: message => state.authAudit.push(String(message)),
+    ...runtimeOptions,
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -273,7 +275,7 @@ async function harness(envOverrides = {}, simulatorStore = new Map()) {
     await rm(root, { recursive: true, force: true });
   };
 
-  return { env, state, request, completeEmail, beginGoogle, completeGoogle, stop };
+  return { env, state, request, completeEmail, beginGoogle, completeGoogle, stop, server };
 }
 
 test('unconfigured Supabase auth fails closed without fake authentication', async () => {
@@ -1135,4 +1137,39 @@ test('private skill routing is read-only and uses the current IAM or Enterprise 
   } finally {
     await h.stop();
   }
+});
+
+test('KPI E18 createApp integration: default deny and no HTTP authority', async () => {
+ const h=await harness({STRIPE_SECRET_KEY:'rk_live_'+'a'.repeat(30)});
+ try {
+  const runtime=getKpiRuntime(h.server);
+  assert.ok(runtime);
+  assert.equal(runtime.status,'NOT_PROVEN');
+  const scope={product:'saas-pro-monthly',periodStart:'2026-11-01T00:00:00Z',periodEnd:'2026-12-01T00:00:00Z'};
+  await assert.rejects(runtime.report({req:{headers:{}},res:{}},scope),{message:'KPI_RUNTIME_UNAVAILABLE'});
+  const response=await h.request('/api/kpi-to-roi',{method:'POST',headers:{Origin:'https://capital.example','Content-Type':'application/json'},body:JSON.stringify({...scope,stripeEventIds:['evt_ABC123456']})});
+  assert.ok(response.status>=400);
+  assert.equal(h.state.tokenCalls,0);
+ }finally{await h.stop()}
+});
+test('KPI E18 createApp integration: real session auth before internal evidence selection', async () => {
+ let selections=0;
+ const h=await harness({STRIPE_SECRET_KEY:'rk_live_'+'a'.repeat(30)},new Map(),{kpiRuntimeAuthority:{enabled:true,selectEvidence:async x=>{selections++;return {...x,stripeEventIds:[],agentRunIds:[]}}}});
+ try{
+  h.state.subject='11111111-1111-4111-8111-111111111111';
+  const runtime=getKpiRuntime(h.server);
+  assert.equal(runtime.status,'INTERNAL_CANDIDATE');
+  const scope={product:'saas-pro-monthly',periodStart:'2026-11-01T00:00:00Z',periodEnd:'2026-12-01T00:00:00Z'};
+  const resHeaders=new Map();
+  const res={getHeader:k=>resHeaders.get(k),setHeader:(k,v)=>resHeaders.set(k,v)};
+  await assert.rejects(runtime.report({req:{headers:{}},res},scope));
+  assert.equal(selections,0);
+  const cookie=await h.completeEmail();
+  const req={headers:{cookie,host:'capital.example'},method:'GET',url:'/'};
+  const result=await runtime.report({req,res},scope);
+  assert.equal(selections,1);
+  assert.equal(result.crmStatus,'NOT_PROVEN');
+  assert.equal(result.roi,null);
+  assert.equal(result.productionEligible,false);
+ }finally{await h.stop()}
 });

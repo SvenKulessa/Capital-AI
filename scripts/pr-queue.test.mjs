@@ -70,3 +70,35 @@ test('RP05 drift after reservation consumes identity',async()=>{const store=fake
 test('RP06 provider permission denial is not replay',async()=>{const store=createGitHubReplayStore(async()=>({status:403}));assert.equal(await createShadowAdapter({replayStore:store})(admit(),async()=>({head,main})),'REPLAY_STORE_UNAVAILABLE')});
 test('RP07 mismatched existing ref target denied',async()=>{const store=createGitHubReplayStore(async(method,path)=>method==='POST'?{status:422}:{status:200,data:{ref:'refs/'+path.split('/git/ref/')[1],object:{sha:main,type:'commit'}}});assert.equal(await createShadowAdapter({replayStore:store})(admit(),async()=>({head,main})),'REPLAY_STORE_UNAVAILABLE')});
 test('RP08 reservation cannot grant merge authority',async()=>assert.equal(await createShadowAdapter({replayStore:fakeGitHub()})({...admit(),mergeAuthority:true},async()=>({head,main})),'HOLD'));
+
+import {createMergeLeaseAdapter} from './pr-shadow-admission.mjs';
+function v5Fixture(patch={}){
+  let lease=null, calls=0, reads=0, released=0, marked=false;
+  const seen=new Set();
+  const scope={repositoryId:1293009324,number:1,head,main,policySha256:'c'.repeat(64),requestId:'d'.repeat(64),operation:'SHA_BOUND_SQUASH'};
+  const provider={
+    async acquire(s){if(lease)return {state:'BUSY'};lease={...s,state:'ACQUIRED',token:'token'.repeat(8)};return lease},
+    async read(s){reads++;return {...s,pr:{...sp,number:s.number},clearance:{...opt.clearance,pr:s.number},rulesetVerified:true,activeAutoMerges:0,providerAtomicityVerified:true,exclusiveScopeVerified:true,technicalReviewVerified:true,allApplicableChecksPassed:true,codeQualityVerified:true,revisionFrozenUntilTerminal:true,revocationEnforcedUntilTerminal:true,...patch.snapshot,...(patch.driftAt===reads?{head:'e'.repeat(40)}:{})}},
+    async markIntent(s,t){if(t!==lease?.token)return 'DENIED';marked=true;return 'MARKED'},
+    async dispatchConditional(s,t){if(t!==lease?.token||!marked)return {state:'DENIED'};calls++;if(patch.timeout)throw Error('timeout');return {state:'APPLIED'}},
+    async readEffect(s){return {...s,state:s.operation==='NATIVE_AUTO_MERGE'?'AUTO_MERGE_ENABLED':'MERGED',providerRevisionGuardActive:true,mergeSha:'f'.repeat(40),mainContainsMerge:true,mergedHead:s.head,activeAutoMerges:0,...patch.effect}},
+    async releaseConditional(s,t,e){if(t!==lease?.token||marked&&e.state!=='MERGED')return 'DENIED';lease=null;marked=false;released++;return 'RELEASED'}
+  };
+  const authorityReader=async s=>({...s,authorized:true,revoked:false,expiresAtMs:Date.now()+30000,...patch.authority});
+  const replayStore={async reserve(id){if(seen.has(id))return 'REPLAY';seen.add(id);return 'RESERVED'}};
+  const run=createMergeLeaseAdapter({provider,authorityReader,replayStore});
+  return {scope,provider,authorityReader,replayStore,run,stats:()=>({calls,released,locked:!!lease})};
+}
+test('V5-01 singleton contention across independent adapters and PRs',async()=>{const f=v5Fixture({timeout:true});const other=createMergeLeaseAdapter(f);const out=await Promise.all([f.run(f.scope),other({...f.scope,number:2,requestId:'e'.repeat(64)})]);assert.ok(out.some(x=>x.state==='BUSY'));assert.equal(f.stats().calls,1);assert.equal(f.stats().locked,true)});
+test('V5-02 replay after verified release',async()=>{const f=v5Fixture();assert.equal((await f.run(f.scope)).state,'MERGED_VERIFIED');assert.equal((await f.run(f.scope)).state,'REPLAY');assert.equal(f.stats().calls,1)});
+test('V5-03 foreign lease binding',async()=>{const f=v5Fixture();f.provider.acquire=async s=>({...s,number:999,state:'ACQUIRED',token:'z'.repeat(32)});assert.equal((await f.run(f.scope)).state,'LEASE_UNCERTAIN');assert.equal(f.stats().calls,0)});
+test('V5-04 HEAD drift after acquisition',async()=>{const f=v5Fixture({driftAt:2});assert.equal((await f.run(f.scope)).state,'STALE_OR_REVOKED');assert.equal(f.stats().calls,0)});
+test('V5-05 Main drift',async()=>{const f=v5Fixture({snapshot:{main:'e'.repeat(40)}});assert.equal((await f.run(f.scope)).state,'ADMISSION_HOLD')});
+test('V5-06 revoked authority',async()=>{const f=v5Fixture({authority:{revoked:true}});assert.equal((await f.run(f.scope)).state,'ADMISSION_HOLD')});
+test('V5-07 native auto merge needs durable revision and revocation enforcement',async()=>{for(const key of ['revisionFrozenUntilTerminal','revocationEnforcedUntilTerminal','providerAtomicityVerified']){const f=v5Fixture({snapshot:{[key]:false}});assert.equal((await f.run({...f.scope,operation:'NATIVE_AUTO_MERGE'})).state,'ADMISSION_HOLD');assert.equal(f.stats().calls,0)}});
+test('V5-08 ambiguous dispatch retains lease',async()=>{const f=v5Fixture({timeout:true});assert.equal((await f.run(f.scope)).state,'LEASE_HELD_OR_UNCERTAIN');assert.deepEqual(f.stats(),{calls:1,released:0,locked:true})});
+test('V5-09 native auto merge retains lease until terminal effect',async()=>{const f=v5Fixture();assert.equal((await f.run({...f.scope,operation:'NATIVE_AUTO_MERGE'})).state,'AUTO_MERGE_ENABLED_LEASE_RETAINED');assert.equal(f.stats().locked,true)});
+test('V5-10 explicit HOLD cannot be cleared by lease',async()=>{const f=v5Fixture({snapshot:{pr:{...sp,hold:true}}});assert.equal((await f.run(f.scope)).state,'ADMISSION_HOLD')});
+test('V5-11 failed checks block',async()=>{const f=v5Fixture({snapshot:{allApplicableChecksPassed:false}});assert.equal((await f.run(f.scope)).state,'ADMISSION_HOLD')});
+test('V5-12 verified merge releases, mismatched effect retains',async()=>{const f=v5Fixture();assert.equal((await f.run(f.scope)).state,'MERGED_VERIFIED');assert.equal(f.stats().released,1);const g=v5Fixture({effect:{mergedHead:main}});assert.equal((await g.run(g.scope)).state,'EFFECT_NOT_PROVEN');assert.equal(g.stats().locked,true)});
+test('V5-13 no host cannot grant authority',async()=>{assert.equal((await createMergeLeaseAdapter()(v5Fixture().scope)).state,'HOST_UNAVAILABLE')});
