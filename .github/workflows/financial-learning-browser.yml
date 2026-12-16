@@ -32,6 +32,7 @@ on:
       - 'packages/eif-product/enterpriseBlueprint.ts'
       - 'src/contracts/chatNextStepPrompts.ts'
       - 'scripts/qa/screener-blueprint-reset-browser.mjs'
+      - 'scripts/qa/cai-act-private-workbench-browser.mjs'
       - 'server/learning-simulator.mjs'
       - 'server/auth.test.mjs'
       - 'shared/hub-routes.mjs'
@@ -90,6 +91,13 @@ jobs:
             scripts/media/screener-blueprint-badges.test.mjs \
             scripts/cads-growth-quality.test.mjs
 
+      - name: CAI-ACT private Workbench native unit and mobile Chromium QA
+        run: |
+          set -euo pipefail
+          node --import tsx --test packages/eif-product/cai-act-private-workbench.test.mjs
+          CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
+          test -n "$CHROME_BIN"
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node --import tsx scripts/qa/cai-act-private-workbench-browser.mjs | tee cai-act-workbench-browser-result.jsonl
       - name: Start isolated BFF without external services
         env:
           PORT: '17871'
@@ -224,6 +232,7 @@ jobs:
             artifacts/scorer-browser/result.json
             artifacts-browser-result.json
             screener-reset-browser-result.json
+            cai-act-workbench-browser-result.jsonl
             ecosystem-roadmap-browser-result.json
             artifacts/globe-browser/*.png
             artifacts/globe-browser/result.json
