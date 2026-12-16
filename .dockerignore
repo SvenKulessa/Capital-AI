@@ -680,3 +680,7 @@
 # Exact historical news fixture for source-authority regressions.
 !docs/product/milestone-news-archive-1275.json
 !docs/product/cai-act-news-editorial-archive-1275.json
+!scripts/analytics/workstream-e/prompt.contract.json
+
+!shared/cai-act-profile-host-receipt.mjs
+!shared/cai-act-profile-host-receipt.test.mjs
