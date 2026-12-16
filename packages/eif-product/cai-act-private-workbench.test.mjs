@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
+import {z} from 'zod';
 import {catalogDigest} from './plugin-update-manager.mjs';
 import {buildPrivateWorkbench,createPrivateWorkbenchHandler} from './cai-act-private-workbench.mjs';
 
@@ -163,6 +164,7 @@ test('hosted workbench is discoverable only with a fresh owner OAuth grant and e
     assert.deepEqual(tool._meta.securitySchemes,tool.securitySchemes);
     const call=await send(yes,'tools/call',{name:catalog.name},modern);
     assert.equal(call.result.structuredContent.resourceUri,catalog.uri);
+    assert.equal(z.fromJSONSchema(tool.outputSchema).safeParse(call.result.structuredContent).success,true);
     assert.equal(call.result.structuredContent.execution,'NOT_EXECUTED');
     assert.equal(call.result.structuredContent.mode,'PRIVATE_OWNER_PLANNING_ONLY');
     assert.equal(call.result.structuredContent.update.reconciliation.state,'RELEASE_NOT_PROVEN');
@@ -240,4 +242,17 @@ test('visible release marker and resource identity agree across catalog and call
  assert.equal(call.uiDigest,createHash('sha256').update(resource.text).digest('hex'));
  assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.2\.1/);
  assert.equal(call.update.reconciliation.automaticHostRefresh,false);
+});
+
+test('closed output schema validates local and hosted projections and rejects unsafe drift',()=>{
+ const h=ready();
+ const tool=request(h,'tools/list').result.tools[0];
+ const call=request(h,'tools/call',{name:tool.name}).result.structuredContent;
+ const validator=z.fromJSONSchema(tool.outputSchema);
+ assert.equal(validator.safeParse(call).success,true);
+ for(const patch of [{execution:'EXECUTED'},{liveScores:true},{resourceUri:'https://example.invalid'},{uiDigest:'bad'},{extra:true},{update:{...call.update,reconciliation:{...call.update.reconciliation,automaticHostRefresh:true}}}]){
+   assert.equal(validator.safeParse({...call,...patch}).success,false);
+ }
+ assert.equal(validator.safeParse({...call,resourceUri:undefined}).success,false);
+ assert.equal(call.resourceUri,'ui://cai-act/private-workbench/'+call.uiDigest+'.html');
 });
