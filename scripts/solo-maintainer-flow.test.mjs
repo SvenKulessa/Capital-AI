@@ -287,7 +287,7 @@ test('repository-wide dual writer is role independent with exclusive conflict sc
 test('domain-first candidate retires fixed chat routing without granting authority', () => {
   const global = JSON.parse(read('.agents/global-chat-governance.json'));
   const d = global.domainProjectArchitecture;
-  assert.equal(d.status, 'ROOT_ALIGNMENT_PENDING');
+  assert.equal(d.status, 'ROOT_ALIGNED');
   assert.deepEqual(d.domains, ['PLATFORM','TRUST','PRODUCT','MARKET','GROWTH']);
   assert.equal(d.identity.chatgptAccounts, 1);
   assert.equal(d.identity.tenantAuthority, 'RETIRED');
@@ -312,7 +312,22 @@ test('domain-first candidate retires fixed chat routing without granting authori
 
 test('Sunny domain candidate remains advisory and does not relax existing automation controls',()=>{
   const sunny=JSON.parse(read('.agents/sunny.prompt.json'));
-  assert.deepEqual(sunny.domainProjectCandidate,{status:'ROOT_ALIGNMENT_PENDING',project:'DOMAIN_PROJECTS',mode:'OPTIONAL_ADVISORY',productDomain:'PRODUCT',qualityDomain:'TRUST',analyticsTarget:'ANALYTICS_HUB',legacyProjectBinding:'HISTORICAL_ONLY_AFTER_ROOT_ALIGNMENT',permissionExpansion:false,automationActivation:false});
+  assert.deepEqual(sunny.domainProjectCandidate,{status:'ROOT_ALIGNED',project:'DOMAIN_PROJECTS',mode:'OPTIONAL_ADVISORY',productDomain:'PRODUCT',qualityDomain:'TRUST',analyticsTarget:'ANALYTICS_HUB',legacyProjectBinding:'HISTORICAL_ONLY',permissionExpansion:false,automationActivation:false});
   assert.equal(sunny.delegation.runtimeAuthorization,'NOT_PROVEN');
   assert.equal(sunny.admission.automation.independentSunnyHostBindingRequired,true);
+});
+
+
+test('root domain-first alignment retires active chat roles while preserving product isolation',()=>{
+ assert.match(policy,/CAPITAL_AI_DOMAIN_PROJECT_ARCHITECTURE@1/);
+ assert.match(policy,/Analytics HUB ist der verbindliche neue Name/);
+ assert.doesNotMatch(policy,/MASTER_CHAT koordiniert|MASTER_CHAT führt|Routing im gemeinsamen ChatGPT-Projekt ORCHESTER/);
+ assert.match(policy,/Produktbezogene Tenant-\/Kunden-\/M365-Isolation und RLS bleiben verbindlich/);
+ assert.match(policy,/MAX_CONCURRENT_WRITERS=2/);
+ assert.match(policy,/MAX_CONCURRENT_MERGES=1/);
+ const sunny=JSON.parse(read('.agents/sunny.prompt.json'));
+ assert.equal(sunny.project,'DOMAIN_PROJECTS');
+ assert.equal(sunny.eifIntegration.productOwner,'PRODUCT');
+ assert.equal(sunny.eifIntegration.independentReviewer,'TRUST');
+ assert.equal(sunny.activation,'NOT_PROVEN');
 });
