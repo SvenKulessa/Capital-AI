@@ -368,9 +368,9 @@
     ]
   },
   "domainProjectArchitecture": {
-    "schema": "CAPITAL_AI_DOMAIN_PROJECT_ARCHITECTURE@1-CANDIDATE",
+    "schema": "CAPITAL_AI_DOMAIN_PROJECT_ARCHITECTURE@1",
     "type": "NON_AUTHORIZING_CONTEXT",
-    "status": "ROOT_ALIGNMENT_PENDING",
+    "status": "ROOT_ALIGNED",
     "primaryRouting": "DOMAIN_PROJECT",
     "identity": {
       "mode": "SINGLE_OWNER",
@@ -400,7 +400,7 @@
       "autotransport": false,
       "historicalEvidencePreserved": true
     },
-    "sunny": "OPTIONAL_ADVISORY; EXISTING_ROOT_AUTOMATION_RULE_UNCHANGED_PENDING_ROOT_ALIGNMENT",
+    "sunny": "OPTIONAL_ADVISORY; EXISTING_ROOT_AUTOMATION_RULE_UNCHANGED",
     "permissionExpansion": false,
     "executionAuthority": false,
     "newInfrastructure": false,

@@ -805,3 +805,18 @@ test('News Hub reuses the canonical Social news route and existing Universe bran
   assert.ok(!page.includes('news-release-pr-'));
   assert.ok(!page.includes('HOME_PUBLIC_DISPLAY_REVIEWS'));
 });
+
+
+test('central news hub retires duplicate news and whale registers while preserving old links', () => {
+  assert.equal(resolveNavigationTarget('/marketscreener?tab=newsArchive'), '/social/news#analytics-news-archive');
+  assert.equal(resolveNavigationTarget('/marketscreener/news-archiv'), '/social/news#analytics-news-archive');
+  assert.equal(resolveNavigationTarget('/learning?tab=news#lesson'), '/social/news#lesson');
+  assert.equal(resolveNavigationTarget('/learning/lernimpulse'), '/social/news#public-learning-articles');
+  assert.equal(resolveNavigationTarget('/marketscreener?tab=whales'), '/marketscreener/uebersicht');
+  assert.equal(resolveNavigationTarget('/marketscreener/whale-radar'), '/marketscreener/uebersicht');
+  const catalog=readFileSync(new URL('../src/components/HubCatalog.tsx',import.meta.url),'utf8');
+  assert.doesNotMatch(catalog,/\{\s*id:\s*'(newsArchive|whales|news)'/);
+  const social=readFileSync(new URL('../src/features/social/SocialHubPage.tsx',import.meta.url),'utf8');
+  assert.ok(social.includes('<AnalyticsNewsArchive />'));
+  assert.ok(social.includes('<LearningArticles />'));
+});
