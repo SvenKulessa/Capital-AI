@@ -209,3 +209,21 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
   assert.deepEqual(sent.at(-1),{target:origin,payload:{jsonrpc:'2.0',id:2,result:{}}});
   assert.match(buildPrivateWorkbench().html,/ui\/initialize/);
 });
+
+
+test('Universe 7 native resource keeps four primary modules and local scorer',()=>{
+ const {html,update}=buildPrivateWorkbench();
+ assert.equal(update.version,'0.2.0');
+ assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['prompt','blueprint','actions','updates']);
+ assert.match(html,/body::before\{[^}]*opacity:\.4/);
+ assert.match(html,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(html,/prefers-reduced-motion:reduce/);
+ assert.match(html,/LOKALE PLANUNG · KEINE AUSFÜHRUNG/);
+ assert.match(html,/id="score" class="card" hidden/);
+ const js=html.split('<script>')[1].split('</script>')[0];
+ const nodes=new Map();
+ const buttons=['prompt','blueprint','actions','updates'].map(tab=>({dataset:{tab},setAttribute(k,v){this[k]=v;}}));
+ const node=()=>({append(){},setAttribute(){},replaceChildren(){},addEventListener(){}});
+ vm.runInNewContext(js,{document:{querySelectorAll:()=>buttons,getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},createElement:node}},{timeout:1000});
+ for(const button of buttons){button.onclick();for(const id of ['prompt','blueprint','actions','updates','score'])assert.equal(nodes.get(id).hidden,id==='score'?button.dataset.tab!=='actions':id!==button.dataset.tab);assert.equal(button['aria-pressed'],'true');}
+});
