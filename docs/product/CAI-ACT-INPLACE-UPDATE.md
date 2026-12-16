@@ -13,3 +13,6 @@ Live Stripe search by Action Intelligence and CAI-ACT names returned no products
 
 ## Final release candidate 0.2.0
 Same public endpoint, same two planning tool names and argument schemas. Content-addressed static MCP UI resource, no script/network/customer data. Server release metadata distinguishes host NOT_PROVEN from server version. Existing host must support MCP resources and refresh; no actual refresh or production admission claimed. Owner/customer commerce remains separate. FR01 covers resource integrity and both protocol paths.
+
+## Owner-approved permanent product branding 1.0
+2026-12-16: owner approved both original CAI-ACT emblem and simplified globe symbol. Use product-specific PNGs in plugin packaging, not global favicon assets. Primary logo 512 px, symbol 256 px optimized to fit the 10 KB icon budget. Full resolution masters and license/provenance notes are archived in the owner Drive packs. The product mark does not replace CAPITAL-AI global branding. No trademark registration or third-party rights clearance asserted. Host refresh remains separate. No publication/activation inferred from branding approval.
