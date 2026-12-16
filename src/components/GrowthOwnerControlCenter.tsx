@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { OpenAiProviderStatus } from './OpenAiProviderStatus';
 import { InteractiveArticleScene } from '../features/home/InteractiveArticleScene';
 import { growthVisualScene } from '../shared/growthVisualScenes';
-import { archiveLifecycleWorkspace, appendSnapshot, applyOwnerEdit, addMissingPublicSurfaceRows, publicSurfaceResearchTask, billingRecoveryResearchTask, domains, exportWorkspace, importWorkspace, initialRows, makeRow, projectGa4, projectXCampaignGa4, projectGsc, projectGraphHandoff, statuses, parseMarketplaceCatalog, marketplaceDraftRow, type MarketplaceCatalog, type GrowthRow } from './growthOwnerWorkspaceModel';
+import { archiveLifecycleWorkspace, appendSnapshot, applyOwnerEdit, addMissingPublicSurfaceRows, publicSurfaceResearchTask, billingRecoveryResearchTask, domains, exportWorkspace, importWorkspace, initialRows, makeRow, projectGa4, projectXCampaignGa4, projectGsc, projectGraphHandoff, statuses, parseMarketplaceCatalog, marketplaceDraftRow, type MarketplaceCatalog, type GrowthRow, parsePolicyReport, policyDecisionRow, policyDecisionOptions, type PolicyReport, type PolicyFindingId } from './growthOwnerWorkspaceModel';
 
 const control = 'min-h-11 w-full rounded-lg border border-white/20 bg-slate-900 px-3 py-2 text-sm text-white';
 const button = 'min-h-11 rounded-lg border border-indigo-400/40 px-3 py-2 text-sm font-semibold text-indigo-100 disabled:opacity-50';
@@ -19,6 +19,8 @@ type View = 'matrix' | 'edit' | 'compare' | 'handoff';
 
 export function GrowthOwnerControlCenter() {
   const [history, setHistory] = useState(() => appendSnapshot([], initialRows(), new Date().toISOString()));
+  const [policyReport,setPolicyReport]=useState<PolicyReport|null>(null);
+  const [policySelected,setPolicySelected]=useState<Partial<Record<PolicyFindingId,string>>>({});
   const [marketplace,setMarketplace]=useState<MarketplaceCatalog|null>(null);
   const [marketMode,setMarketMode]=useState('ALL');
   const [marketChannel,setMarketChannel]=useState('');
@@ -101,7 +103,7 @@ export function GrowthOwnerControlCenter() {
         const raw=await response.text();
         if(await digestText(raw)!==id)throw new Error('Archive digest mismatch');
         const imported=importWorkspace(raw);
-        setHistory(imported); setBaseline(imported[0].version); setDraft(null); setView('matrix');
+        setHistory(imported); setBaseline(imported[0].version); setDraft(null); setPolicyReport(null); setPolicySelected({}); setView('matrix');
         setMessage('Historie geladen; frühere VERIFIED-Angaben müssen erneut zurückgelesen werden.');
       } else {
         if(write){const receipt=await response.json();if(receipt.archived!==true||receipt.authority!=='DOCUMENTATION_ONLY'||receipt.id!==expected||!Number.isSafeInteger(receipt.version)||receipt.version<1)throw new Error('Invalid write receipt');writeConfirmed=true;}
@@ -122,7 +124,7 @@ export function GrowthOwnerControlCenter() {
   }
   async function readEngines() {
     if (pending) return;
-    setPending(true);setMessage('');
+    setPending(true);setMessage('');setPolicyReport(null);setPolicySelected({});
     try {
       const response=await fetch('/api/profile/growth-intelligence/engine-readback',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000)});
       if(!response.ok)throw new Error('Engine readback unavailable');
@@ -140,9 +142,7 @@ export function GrowthOwnerControlCenter() {
       if(marketCatalog&&marketCatalog.sourceSha256!==p?.sourceSha256)throw Error('Marketplace source mismatch');
       const visual=data.visualIntelligence;
       if(visual!==undefined&&(visual.state!=='DRAFT_ONLY'||visual.actualMediaAssets!==0||visual.publicPublishAllowed!==false||visual.toolRadar!=='SCHEDULED_SOURCE_ONLY'||!Array.isArray(visual.sceneIds)||visual.sceneIds.length>100||new Set(visual.sceneIds).size!==visual.sceneIds.length||visual.sceneIds.some((id:unknown)=>typeof id!=='string'||!growthVisualScene(id))))throw Error('Invalid visual snapshot');
-      const review=data.policyReview;
-      const advisorIds=['POLICY_PRECEDENCE','SSR_INITIAL_TIME','OWNER_READBACK','QUALITY_SCOPE','EIF_REFERENCE','GRAPH_AUTHORITY'];
-      if(review!==undefined&&(review.schema!=='CAPITAL_AI_POLICY_CONFLICT_ADVISOR@1'||review.authority!=='ADVISORY_ONLY'||review.scope!=='BUILD_SOURCE_ONLY'||review.runtime!=='NOT_PROVEN'||review.permissionExpansion!==false||review.executionAllowed!==false||!digest(review.sourceDigest)||!Array.isArray(review.findings)||review.findings.length!==advisorIds.length||!advisorIds.every((id,i)=>review.findings[i]?.id===id&&['SOURCE_SIGNAL','POTENTIAL_CONFLICT','NOT_PROVEN'].includes(review.findings[i]?.status))))throw Error('Invalid policy advisor');
+      const review=data.policyReview===undefined?undefined:parsePolicyReport(data.policyReview);
       const updates:GrowthRow[]=[
         {...makeRow('marketnews','Marktnews-Pipeline','MARKET','Live-Scheduler und Rechte-Evidence separat prüfen'),operation:'Build-Snapshot '+m.date,
           evidence:'Homepage '+m.homepage+' / Überblick '+m.overview+' / Archiv '+m.archive+'; Edition SHA-256 '+m.editionSha256+'; Index '+m.indexSha256},
@@ -160,7 +160,7 @@ export function GrowthOwnerControlCenter() {
       });
       for(const row of byId.values())next.push(row);
       const nextHistory=appendSnapshot(history,next,new Date().toISOString());
-      setHistory(nextHistory);setView('handoff');
+      setHistory(nextHistory);setView('handoff');setPolicyReport(review??null);
       setMarketplace(marketCatalog);setMarketMode('ALL');setMarketChannel(marketCatalog?.rows[0]?.id??'');setMarketProduct(marketCatalog?.rows[0]?.products[0]??'');
       setSceneIds(visual?.sceneIds??[]);setSelectedScene(visual?.sceneIds?.[0]??'');
       setMessage('Build-Artefakte gelesen. Keine laufende Engine, Live-Publikation oder Graph-Ausführung nachgewiesen.');
@@ -204,7 +204,7 @@ export function GrowthOwnerControlCenter() {
     try {
       if (file.size > 5_000_000) throw new Error('Import too large');
       const imported = importWorkspace(await file.text());
-      setHistory(imported); setBaseline(imported[0].version); setDraft(null); setView('matrix');
+      setHistory(imported); setBaseline(imported[0].version); setDraft(null); setPolicyReport(null); setPolicySelected({}); setView('matrix');
       setMessage('Import übernommen. Importierte VERIFIED-Angaben sind NOT_PROVEN bis zum neuen Readback.');
     } catch { setMessage('Import abgelehnt: Schema, Größe oder Inhalt ungültig.'); }
     finally { setPending(false); if (fileInput.current) fileInput.current.value = ''; }
@@ -218,6 +218,18 @@ export function GrowthOwnerControlCenter() {
       <p className="mt-2 text-xs text-slate-400">Arbeitsstand in der aktuellen Sitzung; JSON-Export und freigegebenes verschlüsseltes Owner-Archiv zur Wiederverwendung. Bis zu 30 Versionen (4 MB Historie). Keine Tokens, Kundendaten oder Secrets eingeben. Dokumentierte Freigaben erteilen keine Berechtigungen.</p>
     </header>
     <OpenAiProviderStatus />
+    <section aria-label="Policy Conflict Advisor" className="space-y-3 rounded-xl border border-indigo-400/40 p-3">
+      <h3 className="font-bold">Policy Conflict Advisor</h3>
+      <p className="text-sm">Nur lokaler Entscheidungsentwurf. Keine Freigabe, kein automatisches Archivieren.</p>
+      {!policyReport?<p className="text-sm">Aktuelle Quellen über Engine-Readback laden.</p>:<>
+        <p className="break-all text-xs">Source SHA-256: {policyReport.sourceDigest}</p>
+        {policyReport.findings.map(f=><div key={f.id} className="space-y-1">
+          <label className="flex min-h-11 items-center gap-2"><input type="checkbox" disabled={pending} checked={Object.hasOwn(policySelected,f.id)} onChange={e=>{const checked=e.target.checked;setPolicySelected(previous=>{const next={...previous};if(checked)next[f.id]=policyDecisionOptions[f.id][0];else delete next[f.id];return next;});}}/>{f.id} · {f.status}</label>
+          {Object.hasOwn(policySelected,f.id)&&<label className="block text-sm">Option für {f.id}<select className={control} disabled={pending} value={policySelected[f.id]} onChange={e=>{const option=e.target.value;setPolicySelected(previous=>({...previous,[f.id]:option}));}}>{policyDecisionOptions[f.id].map(option=><option key={option}>{option}</option>)}</select></label>}
+        </div>)}
+        <button type="button" className={button} disabled={pending||!Object.keys(policySelected).length} onClick={()=>{try{save(policyDecisionRow(policyReport,policySelected));setMessage('Entscheidungsentwurf lokal versioniert. JSON-Export oder bestehendes Owner-Archiv separat verwenden.');}catch{setMessage('Policy-Entwurf ungültig oder Integrationslimit erreicht.');}}}>Entscheidungsentwurf lokal übernehmen</button>
+      </>}
+    </section>
     <section aria-label="Marketplace-Vertrieb" className="space-y-3 rounded-xl border border-amber-300/40 p-3">
       <h3 className="font-bold text-amber-200">Marketplace-Vertrieb</h3>
       <p className="text-sm text-slate-300">Privater Katalog · nur Entwürfe. Konten, Rechte, Kosten und Freigaben sind separat nachzuweisen.</p>
