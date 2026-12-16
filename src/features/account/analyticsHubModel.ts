@@ -92,3 +92,15 @@ export function projectCustomerUpdateHistory(value:unknown,userId:string,now:num
  if(!history||(v.productEntitlement==='NOT_PROVEN'&&(history.state!=='NOT_PROVEN'||history.rows.length!==0)))return null;
  return {productEntitlement:v.productEntitlement,history};
 }
+
+export type CaiActUpdateStatus={observedAt:string;serverVersion:string|null;releaseVersion:string|null;releaseSourceSha:string|null;versionState:string;catalogSha256:string|null;uiSha256:string|null;uiIntegrity:string;artifactSha256:string|null;artifactIntegrity:string;securityState:string;hostState:string;reconciliation:string};
+export function projectCaiActUpdateStatus(value:unknown,now:number):CaiActUpdateStatus|null {
+ if(!projectPluginRows(value))return null;
+ const x=(value as {caiActUpdate?:any}).caiActUpdate;
+ if(!x||x.schema!=='CAI_ACT_UPDATE_STATUS@1'||x.readOnly!==true||x.authorityGranted!==false||x.automaticHostRefresh!==false||x.additionalBudgetEur!==0||x.execution!=='NOT_EXECUTED'||x.hostState!=='NOT_PROVEN'||x.reconciliation!=='RELEASE_NOT_PROVEN'||typeof x.observedAt!=='string'||!Number.isFinite(now)||!Number.isFinite(Date.parse(x.observedAt))||Date.parse(x.observedAt)>now||now-Date.parse(x.observedAt)>86400000)return null;
+ const valid=(v:unknown,r:RegExp)=>v===null||(typeof v==='string'&&r.test(v));
+ if(!valid(x.serverVersion,/^\d{1,8}\.\d{1,8}\.\d{1,8}$/)||!valid(x.releaseVersion,/^\d{1,8}\.\d{1,8}\.\d{1,8}$/)||!valid(x.releaseSourceSha,/^[a-f0-9]{40}$/)||!['NOT_PROVEN','UPDATE_CANDIDATE','SAME_VERSION','SERVER_NEWER'].includes(x.versionState)||!['NOT_PROVEN','SERVER_BYTES_MATCH','DIGEST_MISMATCH'].includes(x.uiIntegrity)||!['NOT_PROVEN','DECLARED_NOT_BYTES_VERIFIED','ZIP_BYTES_MATCH','DIGEST_MISMATCH'].includes(x.artifactIntegrity)||!['NOT_PROVEN','ADVISORIES_FOUND','NO_MATCHES_REPORTED'].includes(x.securityState))return null;
+ for(const k of ['catalogSha256','uiSha256','artifactSha256'])if(!valid(x[k],/^[a-f0-9]{64}$/))return null;
+ if((x.uiIntegrity!=='NOT_PROVEN'&&!x.uiSha256)||(x.artifactIntegrity!=='NOT_PROVEN'&&!x.artifactSha256)||(x.versionState!=='NOT_PROVEN'&&(!x.serverVersion||!x.releaseVersion||!x.releaseSourceSha)))return null;
+ return {observedAt:x.observedAt,serverVersion:x.serverVersion,releaseVersion:x.releaseVersion,releaseSourceSha:x.releaseSourceSha,versionState:x.versionState,catalogSha256:x.catalogSha256,uiSha256:x.uiSha256,uiIntegrity:x.uiIntegrity,artifactSha256:x.artifactSha256,artifactIntegrity:x.artifactIntegrity,securityState:x.securityState,hostState:x.hostState,reconciliation:x.reconciliation};
+}

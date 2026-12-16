@@ -337,7 +337,25 @@ export async function readCaiActUpdateStatus({fetchImpl=fetch,now=Date.now}={}){
    const newer=newerStableVersion(out.serverVersion,version);
    out.versionState=newer===true?'UPDATE_CANDIDATE':newer===false?(out.serverVersion===version?'SAME_VERSION':'SERVER_NEWER'):'NOT_PROVEN';
    const assets=Array.isArray(release.assets)?release.assets.filter(x=>x?.name==='cai-act-'+version+'.zip'&&/^sha256:[a-f0-9]{64}$/.test(x.digest||'')):[];
-   if(assets.length===1){out.artifactSha256=assets[0].digest.slice(7);out.artifactIntegrity='DECLARED_NOT_BYTES_VERIFIED';}
+   if(assets.length===1){
+    const asset=assets[0];out.artifactSha256=asset.digest.slice(7);out.artifactIntegrity='DECLARED_NOT_BYTES_VERIFIED';
+    try{
+     if(!Number.isSafeInteger(asset.size)||asset.size<22||asset.size>2000000)throw Error('ASSET_SIZE');
+     const url='https://github.com/SvenKulessa/Capital-AI/releases/download/'+encodeURIComponent(release.tag_name)+'/'+encodeURIComponent(asset.name);
+     const signal=AbortSignal.timeout(8000);
+     let response=await fetchImpl(url,{method:'GET',redirect:'manual',signal});
+     if(response.status===302){
+      const target=new URL(response.headers.get('location'));
+      if(target.protocol!=='https:'||target.hostname!=='release-assets.githubusercontent.com'||target.username||target.password||target.port)throw Error('ASSET_REDIRECT');
+      response=await fetchImpl(target.href,{method:'GET',redirect:'error',signal});
+     }
+     if(!response.ok||!response.body?.getReader)throw Error('ASSET_UNAVAILABLE');
+     const reader=response.body.getReader(),chunks=[];let total=0;
+     for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>asset.size){await reader.cancel();throw Error('ASSET_LIMIT');}chunks.push(value);}
+     const bytes=Buffer.concat(chunks);
+     out.artifactIntegrity=bytes.length===asset.size&&bytes.subarray(0,4).equals(Buffer.from('504b0304','hex'))&&digest(bytes)===out.artifactSha256?'ZIP_BYTES_MATCH':'DIGEST_MISMATCH';
+    }catch{/* No package approval from missing bytes. */}
+   }
    const sec=await readCommitVulnerabilities({commit:obj.sha,fetchImpl,now});
    out.securityState=sec.state;
   }

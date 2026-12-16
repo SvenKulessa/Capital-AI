@@ -22,3 +22,6 @@ Move approved brand bytes into existing shared plugin package to avoid unadmitte
 
 ## R05_R01
 Owner endpoint now performs bounded read-only CAI-ACT server and GitHub release discovery, computes UI byte SHA256, compares stable versions, and queries OSV for the resolved commit. Release naming convention cai-act-vX.Y.Z and asset cai-act-X.Y.Z.zip is a candidate convention, not existing publication. Declared asset hash is not verified package bytes. No trusted deployment/admission/host reader is registered; reconcile remains fail closed. No UI refresh, installation, or host authority inferred.
+
+## R05_R02
+Owner Analytics Hub consumes validated CAI_ACT_UPDATE_STATUS@1 independently of GA4 response availability; clears with existing lifecycle. Fixed GitHub release URL, one constrained redirect, bounded ZIP bytes and SHA256 comparison; ZIP header/hash match is not full package structure or release admission. Live GitHub release list empty at implementation. No authorized admission/deployment or host provider exists; reconcile remains fail closed. Public MCP UI remains unauthenticated and is not supplied owner data. No activation.

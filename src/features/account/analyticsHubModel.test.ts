@@ -46,3 +46,11 @@ test('CH01 customer projects only own licensed receipts',async()=>{
  assert.equal(projectCustomerUpdateHistory({...v,updateHistory:{...h,rows:[{...row,observedAt:now+1}]}},'buyer',now),null);
  assert.equal(projectCustomerUpdateHistory({...v,productEntitlement:'NOT_PROVEN',updateHistory:{...h,state:'NOT_PROVEN',rows:[]}},'buyer',now)?.history.state,'NOT_PROVEN');
 });
+
+test('R05_R02 owner update projection rejects authority, stale and foreign envelope',async()=>{
+ const {projectCaiActUpdateStatus}=await import('./analyticsHubModel.ts');
+ const rows=['cai-act','capital-intelligence-mcp','cai-orchester','growth','vie','spe'].map(product=>({product,sourceSha:null,sourceEvidence:'NOT_PROVEN',state:'RELEASE_NOT_PROVEN',clientCatalog:'NOT_PROVEN',automaticHostRefresh:false}));
+ const x={schema:'CAI_ACT_UPDATE_STATUS@1',observedAt:new Date(now).toISOString(),readOnly:true,authorityGranted:false,automaticHostRefresh:false,additionalBudgetEur:0,execution:'NOT_EXECUTED',hostState:'NOT_PROVEN',reconciliation:'RELEASE_NOT_PROVEN',serverVersion:'0.2.0',releaseVersion:null,releaseSourceSha:null,versionState:'NOT_PROVEN',catalogSha256:null,uiSha256:null,uiIntegrity:'NOT_PROVEN',artifactSha256:null,artifactIntegrity:'NOT_PROVEN',securityState:'NOT_PROVEN'};
+ const v={schema:'CAI_PLUGIN_INTELLIGENCE_OWNER@1',private:true,readOnly:true,authorityGranted:false,rows,caiActUpdate:x};
+ assert.equal(projectCaiActUpdateStatus(v,now)?.serverVersion,'0.2.0');assert.equal(projectCaiActUpdateStatus(v,now+86400001),null);assert.equal(projectCaiActUpdateStatus({...v,caiActUpdate:{...x,hostState:'CURRENT'}},now),null);assert.equal(projectCaiActUpdateStatus({...v,private:false},now),null);
+});

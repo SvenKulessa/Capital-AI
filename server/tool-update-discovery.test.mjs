@@ -186,3 +186,21 @@ test('CV06 network and malformed responses fail closed',async()=>{
 
 test('R05 release discovery fails closed when provider offline',async()=>{const {readCaiActUpdateStatus}=await import('./tool-update-discovery.mjs');const x=await readCaiActUpdateStatus({fetchImpl:async()=>{throw Error('offline');}});assert.equal(x.hostState,'NOT_PROVEN');assert.equal(x.reconciliation,'RELEASE_NOT_PROVEN');assert.equal(x.authorityGranted,false);});
 test('R05 server UI bytes and release metadata never establish host authority',async()=>{const {readCaiActUpdateStatus}=await import('./tool-update-discovery.mjs');const {createHash}=await import('node:crypto');const html='<html>test</html>',d=createHash('sha256').update(html).digest('hex'),uri='ui://cai-act/control-center/'+d+'.html';const f=async(url,o)=>{if(url.includes('/releases?'))return new Response('[]');const q=JSON.parse(o.body);const result=q.method==='tools/list'?{tools:[{name:'cai_act_list_workflows',inputSchema:{type:'object'}}]}:q.method==='initialize'?{serverInfo:{name:'cai-act-public',version:'0.2.0'}}:q.method==='resources/list'?{resources:[{uri}]}:{contents:[{uri,mimeType:'text/html;profile=mcp-app',text:html}]};return new Response(JSON.stringify({jsonrpc:'2.0',id:q.id,result}));};const x=await readCaiActUpdateStatus({fetchImpl:f});assert.equal(x.serverVersion,'0.2.0');assert.equal(x.uiIntegrity,'SERVER_BYTES_MATCH');assert.equal(x.uiSha256,d);assert.equal(x.releaseVersion,null);assert.equal(x.hostState,'NOT_PROVEN');assert.equal(x.automaticHostRefresh,false);});
+
+test('R05_R02 bounded release ZIP bytes checked without admission',async()=>{
+ const {readCaiActUpdateStatus}=await import('./tool-update-discovery.mjs');
+ const {createHash}=await import('node:crypto');
+ const zip=Buffer.concat([Buffer.from('504b0304','hex'),Buffer.alloc(32)]);
+ const sha256=createHash('sha256').update(zip).digest('hex'),commit='b'.repeat(40);
+ for(const mismatch of [false,true]){
+ const fetchImpl=async(url,options)=>{
+ if(url.includes('/releases?'))return new Response(JSON.stringify([{draft:false,prerelease:false,tag_name:'cai-act-v0.3.0',assets:[{name:'cai-act-0.3.0.zip',size:zip.length,digest:'sha256:'+sha256}]}]));
+ if(url.includes('/git/ref/tags/'))return new Response(JSON.stringify({object:{type:'commit',sha:commit}}));
+ if(url.includes('/commits/'))return new Response(JSON.stringify({sha:commit}));
+ if(url.includes('/releases/download/'))return new Response(mismatch?Buffer.alloc(zip.length):zip);
+ if(url.includes('api.osv.dev'))return new Response('{}');
+ throw Error('offline');
+ };
+ const x=await readCaiActUpdateStatus({fetchImpl});assert.equal(x.artifactIntegrity,mismatch?'DIGEST_MISMATCH':'ZIP_BYTES_MATCH');assert.equal(x.hostState,'NOT_PROVEN');assert.equal(x.reconciliation,'RELEASE_NOT_PROVEN');
+ }
+});
