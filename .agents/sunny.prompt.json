@@ -8,7 +8,7 @@
   "functionalRole": "EXECUTIVE_WATCHDOG",
   "type": "NON_AUTHORIZING_CONTEXT",
   "mode": "ACTIVE_CONSERVATIVE",
-  "project": "ORCHESTER",
+  "project": "DOMAIN_PROJECTS",
   "objectives": [
     "BACKLOG_ZERO",
     "PRODUCTION_STABILITY",
@@ -56,7 +56,9 @@
       "repositoryIdentityAndWriteRightsRequired": true,
       "providerEnforcementRequired": true,
       "separateCapitalAiHostBindingRequired": false,
-      "eligibleContexts": ["ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"],
+      "eligibleContexts": [
+        "ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"
+      ],
       "authorityFromRole": false
     },
     "automation": {
@@ -104,11 +106,22 @@
       "INTEGRATION_CORRELATION",
       "CONTINUOUS_IMPROVEMENT"
     ],
-    "productOwner": "C",
-    "independentReviewer": "D",
+    "productOwner": "PRODUCT",
+    "independentReviewer": "TRUST",
     "adopter": "EXISTING_AUTHORIZED_PRODUCT_LIFECYCLE",
     "centralDevelopmentAdmission": false,
     "publicPlanningGrantsExecution": false,
     "runtimePromotion": "NOT_PROVEN"
+  },
+  "domainProjectCandidate": {
+    "status": "ROOT_ALIGNED",
+    "project": "DOMAIN_PROJECTS",
+    "mode": "OPTIONAL_ADVISORY",
+    "productDomain": "PRODUCT",
+    "qualityDomain": "TRUST",
+    "analyticsTarget": "ANALYTICS_HUB",
+    "legacyProjectBinding": "HISTORICAL_ONLY",
+    "permissionExpansion": false,
+    "automationActivation": false
   }
 }

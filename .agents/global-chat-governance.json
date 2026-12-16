@@ -27,15 +27,6 @@
     ],
     "unknown": "NOT_PROVEN"
   },
-  "roles": {
-    "A": "TRUST_ORCHESTRATOR",
-    "B": "PLATFORM_ROUTER",
-    "C": "PRODUCT",
-    "D": "PR_STEWARD_INDEPENDENT_QUALITY",
-    "E": "EDDY_ANALYTICS",
-    "F": "GROWTH",
-    "Sunny": "EXECUTIVE_WATCHDOG"
-  },
   "merge": {
     "agent": "TECHNICALLY_AUTHORIZED_OWNER_ACCOUNT_CHAT_AGENT",
     "exclusiveAgentAuthority": false,
@@ -72,7 +63,9 @@
       "repositoryIdentityAndWriteRightsRequired": true,
       "providerEnforcementRequired": true,
       "separateCapitalAiHostBindingRequired": false,
-      "eligibleContexts": ["ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"],
+      "eligibleContexts": [
+        "ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"
+      ],
       "authorityFromRole": false
     },
     "automation": {
@@ -124,7 +117,7 @@
   },
   "preserve": [
     "EXISTING_LEARNING_3_5_7",
-    "EXISTING_AUTHORIZED_EDDY_STORAGE",
+    "EXISTING_AUTHORIZED_ANALYTICS_HUB_STORAGE_WITH_LEGACY_READ_COMPATIBILITY",
     "DRIVE_ROUTING",
     "PR_PROTECTIONS",
     "TENANT_ISOLATION",
@@ -154,13 +147,13 @@
       "ECONOMICS"
     ],
     "responsibility": {
-      "A": "GOVERNANCE_AND_SECURITY",
-      "B": "ROUTING_AND_TRANSPORT",
-      "C": "EIF_PRODUCT_AND_PLUGIN_INTEGRATION",
-      "D": "INDEPENDENT_QUALITY",
-      "E": "EVIDENCE_AND_ANALYTICS",
-      "F": "GROWTH_AND_COMMERCIAL",
-      "Sunny": "CAPABILITY_DISCOVERY_INTEGRATION_CORRELATION_AND_CONTINUOUS_IMPROVEMENT"
+      "TRUST": "GOVERNANCE_SECURITY_AND_QUALITY",
+      "PLATFORM": "INFRASTRUCTURE_AND_ROUTING",
+      "PRODUCT": "EIF_PRODUCT_AND_PLUGIN_INTEGRATION",
+      "MARKET": "MARKET_AND_COMMERCIAL_ANALYSIS",
+      "GROWTH": "GROWTH_AND_COMMERCIAL",
+      "ANALYTICS_HUB": "EVIDENCE_AND_ANALYTICS",
+      "Sunny": "OPTIONAL_ADVISORY"
     },
     "plugins": [
       {
@@ -205,6 +198,84 @@
           }
         ]
       },
+      {
+        "id": "CAPITAL_INTELLIGENCE_MCP",
+        "name": "CAPITAL INTELLIGENCE MCP",
+        "lane": "OAUTH_DIAGNOSTICS_ONLY",
+        "scope": "CONNECTION_AND_CONVERSATION_READBACK",
+        "authentication": "OAUTH_CONNECTION_NOT_OPERATION_AUTHORITY",
+        "version": "NOT_PROVEN",
+        "runtimeStatus": "NO_PRIVILEGED_EXECUTION_PROVEN",
+        "risk": "IDENTITY_OR_SCOPE_MISATTRIBUTION",
+        "evidence": "RUNTIME_REPORTED_SOURCE_SHA_NOT_CHAT_BINDING",
+        "tools": [
+          {
+            "id": "cai_act_connection_status",
+            "input": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          },
+          {
+            "id": "cai_act_conversation_probe",
+            "input": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          }
+        ],
+        "readbackSchema": "CAI_ACT_RUNTIME_READBACK@1"
+      }
+    ],
+    "executionBoundary": {
+      "policy": "LIVE_ROOT_AGENTS_MD",
+      "capabilityCatalogGrantsAuthority": false,
+      "publicPrivilegedTools": false,
+      "requireFreshTenantBoundAuthority": true,
+      "activate": false,
+      "allowAdditionalBudgetEur": 0
+    },
+    "evidencePolicy": {
+      "separate": [
+        "CODE",
+        "CI",
+        "MERGE",
+        "DEPLOYMENT",
+        "RUNTIME",
+        "COMMERCIAL"
+      ],
+      "capture": [
+        "TOOL_ID",
+        "SCHEMA",
+        "SOURCE_SHA_WHEN_EXPOSED",
+        "VERSION",
+        "AUTHENTICATION",
+        "SCOPE",
+        "EFFECT",
+        "RISK",
+        "READBACK"
+      ],
+      "historicalSnapshotIsLive": false,
+      "requireAuthenticatedAck": true,
+      "redactSecretsRawPromptsAndPrivateUrls": true
+    },
+    "legacyResponsibility": {
+      "status": "HISTORICAL_COMPATIBILITY_ONLY",
+      "mapping": {
+        "A": "GOVERNANCE_AND_SECURITY",
+        "B": "ROUTING_AND_TRANSPORT",
+        "C": "EIF_PRODUCT_AND_PLUGIN_INTEGRATION",
+        "D": "INDEPENDENT_QUALITY",
+        "E": "EVIDENCE_AND_ANALYTICS",
+        "F": "GROWTH_AND_COMMERCIAL",
+        "Sunny": "CAPABILITY_DISCOVERY_INTEGRATION_CORRELATION_AND_CONTINUOUS_IMPROVEMENT"
+      }
+    },
+    "retiredPlugins": [
       {
         "id": "CAI_ORCHESTER",
         "name": "CAI · Orchester",
@@ -290,72 +361,70 @@
             },
             "effect": "READ_ONLY"
           }
-        ]
-      },
-      {
-        "id": "CAPITAL_INTELLIGENCE_MCP",
-        "name": "CAPITAL INTELLIGENCE MCP",
-        "lane": "OAUTH_DIAGNOSTICS_ONLY",
-        "scope": "CONNECTION_AND_CONVERSATION_READBACK",
-        "authentication": "OAUTH_CONNECTION_NOT_OPERATION_AUTHORITY",
-        "version": "NOT_PROVEN",
-        "runtimeStatus": "NO_PRIVILEGED_EXECUTION_PROVEN",
-        "risk": "IDENTITY_OR_SCOPE_MISATTRIBUTION",
-        "evidence": "RUNTIME_REPORTED_SOURCE_SHA_NOT_CHAT_BINDING",
-        "tools": [
-          {
-            "id": "cai_act_connection_status",
-            "input": {
-              "type": "object",
-              "properties": {},
-              "additionalProperties": false
-            },
-            "effect": "READ_ONLY"
-          },
-          {
-            "id": "cai_act_conversation_probe",
-            "input": {
-              "type": "object",
-              "properties": {},
-              "additionalProperties": false
-            },
-            "effect": "READ_ONLY"
-          }
         ],
-        "readbackSchema": "CAI_ACT_RUNTIME_READBACK@1"
+        "status": "HISTORICAL_REFERENCE_ONLY",
+        "executionAllowed": false
       }
-    ],
-    "executionBoundary": {
-      "policy": "LIVE_ROOT_AGENTS_MD",
-      "capabilityCatalogGrantsAuthority": false,
-      "publicPrivilegedTools": false,
-      "requireFreshTenantBoundAuthority": true,
-      "activate": false,
-      "allowAdditionalBudgetEur": 0
+    ]
+  },
+  "domainProjectArchitecture": {
+    "schema": "CAPITAL_AI_DOMAIN_PROJECT_ARCHITECTURE@1",
+    "type": "NON_AUTHORIZING_CONTEXT",
+    "status": "ROOT_ALIGNED",
+    "primaryRouting": "DOMAIN_PROJECT",
+    "identity": {
+      "mode": "SINGLE_OWNER",
+      "chatgptAccounts": 1,
+      "subscription": "PLUS",
+      "source": "OWNER_DECLARATION",
+      "tenantAuthority": "RETIRED"
     },
-    "evidencePolicy": {
-      "separate": [
-        "CODE",
-        "CI",
-        "MERGE",
-        "DEPLOYMENT",
-        "RUNTIME",
-        "COMMERCIAL"
-      ],
-      "capture": [
-        "TOOL_ID",
-        "SCHEMA",
-        "SOURCE_SHA_WHEN_EXPOSED",
-        "VERSION",
-        "AUTHENTICATION",
-        "SCOPE",
-        "EFFECT",
-        "RISK",
-        "READBACK"
-      ],
-      "historicalSnapshotIsLive": false,
-      "requireAuthenticatedAck": true,
-      "redactSecretsRawPromptsAndPrivateUrls": true
+    "domains": [
+      "PLATFORM",
+      "TRUST",
+      "PRODUCT",
+      "MARKET",
+      "GROWTH"
+    ],
+    "analytics": {
+      "target": "ANALYTICS_HUB",
+      "storage": "EXISTING_AUTHORIZED_STORAGE",
+      "legacyReadCompatibility": true,
+      "telemetry": "OPT_IN_ONLY"
+    },
+    "legacyOrchester": {
+      "status": "RETIRED_FOR_NEW_DEVELOPMENT",
+      "fixedChatRolesRequired": false,
+      "chatUrlBindingRequired": false,
+      "tenantEnrollment": false,
+      "autotransport": false,
+      "historicalEvidencePreserved": true
+    },
+    "sunny": "OPTIONAL_ADVISORY; EXISTING_ROOT_AUTOMATION_RULE_UNCHANGED",
+    "permissionExpansion": false,
+    "executionAuthority": false,
+    "newInfrastructure": false,
+    "additionalBudgetEur": 0
+  },
+  "legacyRoles": {
+    "status": "HISTORICAL_COMPATIBILITY_ONLY",
+    "mapping": {
+      "A": "TRUST_ORCHESTRATOR",
+      "B": "PLATFORM_ROUTER",
+      "C": "PRODUCT",
+      "D": "PR_STEWARD_INDEPENDENT_QUALITY",
+      "E": "EDDY_ANALYTICS",
+      "F": "GROWTH",
+      "Sunny": "EXECUTIVE_WATCHDOG"
     }
+  },
+  "roles": {
+    "PLATFORM": "PLATFORM_ENGINEERING",
+    "TRUST": "TRUST_ENGINEERING_AND_PR_STEWARDSHIP",
+    "PRODUCT": "PRODUCT_ENGINEERING",
+    "MARKET": "MARKET_INTELLIGENCE",
+    "GROWTH": "GROWTH_ENGINEERING",
+    "ANALYTICS_HUB": "CROSS_DOMAIN_EVIDENCE",
+    "Sunny": "OPTIONAL_EXECUTIVE_ADVISORY"
   }
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign,createHash} from 'node:crypto';
 import {preflightMcp2HostReceiver} from '../packages/benchmark-core/orchester-receiver-preflight.mjs';
-import {resolveHostRoleBinding,roleBindingSigningBytes,orchesterRoleRoute,orchesterHandoffRoute} from '../shared/cai-act-role-binding.mjs';
+import {resolveHostRoleBinding,roleBindingSigningBytes,orchesterRoleRoute,orchesterHandoffRoute,domainProjectRoute} from '../shared/cai-act-role-binding.mjs';
 
 const sha = (c,n=64) => c.repeat(n);
 const scope = {sourceSha:sha('a',40),tenantSha256:sha('b'),requestSha256:sha('c')};
@@ -335,4 +335,18 @@ test('MCP2 receiver preflight never returns private request, storage or proof fi
   const r=await x.run();
   assert.equal(r.status,'HOST_RECEIVER_PREFLIGHT_MATCH');
   assert.doesNotMatch(JSON.stringify(r),/synthetic|signature|nonce|publicKey|targetSha|connectionSha|secret|private_url/);
+});
+
+
+test('domain project routing uses exact canonical domains without host enrollment or authority',()=>{
+  for(const domain of ['PLATFORM','TRUST','PRODUCT','MARKET','GROWTH']){
+    const r=domainProjectRoute(domain);
+    assert.deepEqual(r,{primaryDomain:domain,projectFolder:'CAPITAL-AI-'+domain,
+      domainProfile:'CAPITAL-AI-'+domain+'/domain.prompt.json',skillRegistry:'.agents/skills/registry.json',
+      engineeringSkill:domain.toLowerCase()+'-engineering',advisorySkill:domain.toLowerCase()+'-advisory',
+      analyticsTarget:'ANALYTICS_HUB',mode:'ADVISORY_ONLY',identityStatus:'NOT_PROVEN',
+      authorityGranted:false,permissionExpansion:false,transportAllowed:false,executionStarted:false});
+    assert.ok(Object.isFrozen(r));
+  }
+  for(const invalid of ['A','E','EDDY','Sunny','ANALYTICS_HUB','ORCHESTER','__proto__','constructor','trust','TRUST/../PRODUCT',null,{},['TRUST']])assert.equal(domainProjectRoute(invalid),null);
 });

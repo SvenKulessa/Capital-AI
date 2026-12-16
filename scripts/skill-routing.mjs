@@ -126,13 +126,13 @@ function selectLifecycleRoute(task, {domain} = {}) {
   return {schema:contract.schema,status:'ASSESSMENT_REQUIRED',phase:'P1',domain:domain??null,phaseIds,termIds:matched.map(t=>t.vocabularyId),phaseHints:phaseIds.filter(p=>matched.some(t=>t.phases.includes(p))),skill:'revenue-engineering',executionStarted:false,permissionExpansion:false,commercialActivation:false};
 }
 
-const developmentWorkstreams = Object.freeze({ PLATFORM: 'A', TRUST: 'B', PRODUCT: 'C', GROWTH: 'C', MARKET: 'C' });
+const projectDomains = Object.freeze(['PLATFORM','TRUST','PRODUCT','MARKET','GROWTH']);
 
 function projectRepositoryRoute(domain, registry, app) {
   const execution = app.projectExecution;
   const domainRoot = `CAPITAL-AI-${domain}`;
   const domainProfile = `${domainRoot}/domain.prompt.json`;
-  if (!Object.hasOwn(developmentWorkstreams, domain) ||
+  if (!projectDomains.includes(domain) ||
       registry.promptContracts?.domains?.[domain] !== domainProfile ||
       app.domainPrompts?.[domain] !== domainProfile ||
       execution?.authority !== 'AGENTS.md' ||
@@ -154,7 +154,7 @@ function projectRepositoryRoute(domain, registry, app) {
     skillRegistry: '.agents/skills/registry.json',
     branchPattern: `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`,
     pullRequestPrefix: `[CAPITAL-AI-${domain}]`,
-    developmentWorkstream: developmentWorkstreams[domain],
+    developmentDomain: domain,
     mergeWorkstream: 'ANY_AUTHORIZED_OWNER_ACCOUNT_CHAT',
     developmentConcurrency: execution.developmentConcurrency,
     sharedTargets: 'EXCLUSIVE_CONFLICT_SCOPE_AND_VERIFY_HEAD',
@@ -168,6 +168,10 @@ function projectRepositoryRoute(domain, registry, app) {
 function selectSkillPlan(task, { domain, relatedDomains = [], registry = defaultRegistry, asOf } = {}) {
   const specialists = selectSpecialists(task, { domain, registry });
   const app = readApplicationProfile();
+  const analyticsRequested = /^\s*(?:ANALYTICS[ _]HUB|WORKSTREAM E EDDY)(?=\s|:|$)/i.test(task);
+  const hub = app.analyticsHub;
+  const analyticsSkills = analyticsRequested ? ['analytics-intelligence','data-engineering','quant-research'] : [];
+  if (analyticsRequested && (hub?.schema !== 'CAPITAL_AI_ANALYTICS_HUB_ROUTING@1' || hub.authority !== 'AGENTS.md' || hub.repository !== 'SvenKulessa/Capital-AI' || hub.kind !== 'NON_AUTHORIZING_CONTEXT' || hub.primaryRouting !== 'DOMAIN_PROJECT' || hub.identity !== 'SINGLE_OWNER' || hub.internalTenantAuthority !== 'RETIRED' || hub.permissionExpansion !== false || hub.telemetry !== false || hub.langGraph !== false || hub.scheduler !== false || hub.runtimeActivation !== 'NOT_PROVEN' || JSON.stringify(hub.specialists) !== JSON.stringify(analyticsSkills) || analyticsSkills.some(skill=>!registry.domains.MARKET?.ownedSkills?.includes(skill)))) throw new TypeError('invalid Analytics HUB advisory route');
   const commandRoute = parseChatCommand(task, app.chatCommandRouting);
   const resumeRoute = selectResumeRoute(task, { domain, app });
   const lifecycleRoute = selectLifecycleRoute(task, { domain });
@@ -201,7 +205,7 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
   const primary = registry.domains[domain];
   const skills = [...new Set([primary.engineering, primary.advisory,
     ...advisoryDomains.slice(1).map(id => registry.domains[id].advisory),
-    ...extra.map(x => x.skill), ...specialists.skills, primary.presentation])];
+    ...extra.map(x => x.skill), ...specialists.skills, ...analyticsSkills, primary.presentation])];
   const sourceReviews = registry.skillSourceInventory
     ? skillSourceAudit(registry, asOf).skills.filter(skill => skills.includes(skill.id))
     : undefined;
@@ -216,6 +220,7 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
       : extra.length || specialists.skills.length || advisoryDomains.length > 1 ? 'MATCHED' : 'REVIEW_REQUIRED',
     advisoryDomains,
     repositoryRoute: projectRepositoryRoute(domain, registry, app),
+    ...(analyticsRequested ? {analyticsRoute:{target:'ANALYTICS_HUB',scope:'ADVISORY_ONLY',permissionExpansion:false,executionStarted:false,transportAllowed:false}} : {}),
     advisoryTracks: advisoryDomains.flatMap(id => topology.filter(profile => profile.id === id)),
     agent: primary.chatAgent,
     skills,

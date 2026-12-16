@@ -1,4 +1,4 @@
-// Production CAI-ACT connection-only endpoint. Retired agent enrollment and transport cannot be enabled by environment flags.
+// Production CAI-ACT OAuth connection and opt-in owner-only read-only UI. Retired agent enrollment and transport cannot be enabled by environment flags.
 import { scrypt } from 'node:crypto';
 const oauthResource = 'https://capital-ai-uvsl.onrender.com/api/cai-act/mcp';
 const oauthMetadataPath = '/.well-known/oauth-protected-resource/api/cai-act/mcp';
@@ -41,7 +41,7 @@ function decodeMcpName(value) {
   try { return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes); } catch { return null; }
 }
 
-export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
+export function createEventsEndpoint(env, { now = Date.now, admitOAuth, privateWorkbench } = {}) {
   let pendingObservationDigests = 0;
   const prefix = 'CAI_ACT_';
   const config = (name) => env[prefix + name];
@@ -109,7 +109,11 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
       receipt: 'DIAGNOSTIC_ONLY_NOT_CHAT_BINDING'
     };
   }
-  function oauthToolCatalog() {
+  const workbenchFor = admission => config('PRIVATE_WORKBENCH_ENABLED') === 'true' &&
+    admission?.privateWorkbenchAllowed === true && admission?.verifiedIdentity?.expiresAtMs > now()
+    ? privateWorkbench : undefined;
+  const capabilitiesFor = workbench => workbench ? {tools:{},resources:{}} : {tools:{}};
+  function oauthToolCatalog(workbench) {
     const tools = [{ name: 'cai_act_connection_status',
       description: 'Read verified OAuth connection state and allowlisted runtime flags, source SHA and server tool names. Does not grant roles, execute actions, send prompts or acknowledge delivery.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -120,13 +124,14 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
       inputSchema:{type:'object',properties:{},additionalProperties:false},
       annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
     });
+    if (workbench) tools.push(workbench.tool());
     return tools;
   }
   const oauthStatus = () => ({ authenticated: true, authorityGranted: false, transportAllowed: false,
     targetChatBinding: 'NOT_PROVEN', receipt: 'CONNECTION_CHECK_ONLY' });
   // Only authenticated status calls receive this fixed, non-authorizing projection.
   // Never serialize the environment, request metadata, tokens or enrollment pins.
-  function oauthRuntimeStatus(modern = false) {
+  function oauthRuntimeStatus(modern = false, workbench) {
     const flagNames = ['OAUTH_BOOTSTRAP_ENABLED','OAUTH_ADMISSION_ENABLED',
       'OAUTH_MCP2_DISCOVERY_ENABLED','OAUTH_MCP2_ENROLLMENT_ENABLED','OAUTH_CONVERSATION_PROBE_ENABLED',
       'OAUTH_BINDING_ENABLED','ENABLED'];
@@ -153,7 +158,7 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
         agentTenantAuthority:'RETIRED',
         orchesterAutotransport:'RETIRED'
       },
-      offeredTools:oauthToolCatalog().map(tool => tool.name),
+      offeredTools:oauthToolCatalog(workbench).map(tool => tool.name),
       catalogScope:'SERVER_CURRENT_PROTOCOL_ONLY',
       clientCatalogVerified:false
     }};
@@ -193,24 +198,31 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
         return fail(400,-32020,'Header mismatch');
       }
     }
+    const workbench = workbenchFor(admission);
     let result;
-    if (['server/discover','ping','tools/list'].includes(msg.method)) {
+    if (['server/discover','ping','tools/list','resources/list','resources/templates/list'].includes(msg.method)) {
       if (!exact(p,['_meta'])) return fail(400,-32602,'Invalid params');
       if (msg.method === 'server/discover') {
-        result = {supportedVersions:[modernVersion],capabilities:{tools:{}}};
+        result = {supportedVersions:[modernVersion],capabilities:capabilitiesFor(workbench)};
       }
-      else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog()};
-      else result = {};
+      else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog(workbench)};
+      else if (msg.method === 'ping') result = {};
+      else if (!workbench) return fail(404,-32601,'Method not found');
+      else result = msg.method === 'resources/list' ? {resources:[workbench.resource()]} : {resourceTemplates:[]};
+    } else if (msg.method === 'resources/read' && workbench) {
+      if (!exact(p,['_meta','uri']) || p.uri !== workbench.uri) return fail(400,-32602,'Unknown resource');
+      result = workbench.readResource();
     } else if (msg.method === 'tools/call') {
       if (!Object.keys(p).every(k=>['_meta','name','arguments'].includes(k)) ||
           (Object.hasOwn(p,'arguments') && !exact(p.arguments,[]))) {
         return fail(400,-32602,'Invalid params');
       }
       let value;
-      if (p.name === 'cai_act_connection_status') value = oauthRuntimeStatus(true);
+      if (workbench && p.name === workbench.name) result = workbench.callTool();
+      else if (p.name === 'cai_act_connection_status') value = oauthRuntimeStatus(true,workbench);
       else if (p.name === 'cai_act_conversation_probe' && conversationProbe()) value = await observeConversation(p,admission);
       else return fail(400,-32602,'Tool not available');
-      result = {content:[{type:'text',text:JSON.stringify(value)}],isError:false};
+      result ??= {content:[{type:'text',text:JSON.stringify(value)}],isError:false};
     } else return fail(404,-32601,'Method not found');
     return respond(200,{jsonrpc:'2.0',id,result:{
       resultType:'complete',...result,
@@ -256,13 +268,25 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
         if (msg.method === 'notifications/initialized' && msg.id === undefined) return respond(202);
         check(typeof msg.id === 'string' || Number.isSafeInteger(msg.id));
         id = msg.id;
+        const workbench = workbenchFor(admission);
         let result;
         if (msg.method === 'initialize') {
           const version = msg.params?.protocolVersion;
           result = { protocolVersion: ['2025-03-26','2025-06-18','2025-11-25'].includes(version) ? version : '2025-03-26',
-            serverInfo: { name: 'capital-intelligence-mcp', version: '1.0.0' }, capabilities: { tools: {} } };
+            serverInfo: { name: 'capital-intelligence-mcp', version: '1.0.0' }, capabilities: capabilitiesFor(workbench) };
         } else if (msg.method === 'ping') result = {};
-        else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog()};
+        else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog(workbench)};
+        else if (workbench && ['resources/list','resources/templates/list'].includes(msg.method) &&
+          Object.keys(msg.params ?? {}).every(k=>k==='_meta')) {
+          result = msg.method === 'resources/list' ? {resources:[workbench.resource()]} : {resourceTemplates:[]};
+        } else if (workbench && msg.method === 'resources/read' && msg.params?.uri === workbench.uri &&
+          Object.keys(msg.params).every(k=>k==='uri'||k==='_meta')) {
+          result = workbench.readResource();
+        } else if (workbench && msg.method === 'tools/call' && msg.params?.name === workbench.name &&
+          Object.keys(msg.params).every(k=>['name','arguments','_meta'].includes(k)) &&
+          (!Object.hasOwn(msg.params,'arguments') || exact(msg.params.arguments,[]))) {
+          result = workbench.callTool();
+        }
         if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_conversation_probe' && conversationProbe() &&
             record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
           result = {content:[{type:'text',text:JSON.stringify(await observeConversation(msg.params, admission))}],isError:false};
@@ -270,7 +294,7 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth } = {}) {
         else if (result !== undefined) { /* initialize or discovery result */ }
         else if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_connection_status' &&
           record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {
-          result = { content: [{ type: 'text', text: JSON.stringify(oauthRuntimeStatus()) }], isError: false };
+          result = { content: [{ type: 'text', text: JSON.stringify(oauthRuntimeStatus(false,workbench)) }], isError: false };
         } else return respond(200, { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not available in OAuth connection mode' } });
         return respond(200, { jsonrpc: '2.0', id, result });
       } catch {

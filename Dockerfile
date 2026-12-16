@@ -72,7 +72,7 @@ COPY contracts ./contracts
 COPY packages/benchmark-core ./packages/benchmark-core
 COPY scripts/pr-queue.mjs scripts/pr-shadow-admission.mjs ./scripts/
 # Build-only offline Workstream E tests; no receipt data or runtime transport.
-COPY scripts/analytics/workstream-e/handoff.mjs scripts/analytics/workstream-e/handoff.test.mjs scripts/analytics/workstream-e/receipt-normalization.mjs scripts/analytics/workstream-e/chat-receipt-mapping.mjs scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs ./scripts/analytics/workstream-e/
+COPY scripts/analytics/workstream-e/prompt.contract.json scripts/analytics/workstream-e/handoff.mjs scripts/analytics/workstream-e/handoff.test.mjs scripts/analytics/workstream-e/receipt-normalization.mjs scripts/analytics/workstream-e/chat-receipt-mapping.mjs scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs ./scripts/analytics/workstream-e/
 COPY packages/eif-product ./packages/eif-product
 COPY scripts/analytics/workstream-e/golden-vectors.json scripts/analytics/workstream-e/golden-vectors.test.mjs ./scripts/analytics/workstream-e/
 COPY apps/cads-github-app/marketplace-plans.production.json apps/cads-github-app/github-app-registration.production.example.json ./apps/cads-github-app/
@@ -161,6 +161,8 @@ COPY scripts/growth/product-channel-intelligence.mjs scripts/growth/product-chan
 COPY scripts/growth/adaptive-product-lifecycle.mjs scripts/growth/adaptive-product-lifecycle.test.mjs ./scripts/growth/
 COPY docs/product/MONETIZABLE-PRODUCT-REGISTRY.md ./docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
 COPY docs/product/vie-audio-registry.json ./docs/product/vie-audio-registry.json
+COPY docs/product/milestone-news-archive-1275.json ./docs/product/milestone-news-archive-1275.json
+COPY docs/product/cai-act-news-editorial-archive-1275.json ./docs/product/cai-act-news-editorial-archive-1275.json
 # Offline branded-context drafts and tests (alongside canonical Growth image drafts).
 COPY scripts/growth/brand-kit-graph-drafts.mjs scripts/growth/brand-kit-graph-drafts.test.mjs ./scripts/growth/
 COPY scripts/growth/social-trend-projection.mjs scripts/growth/social-trend-projection.test.mjs ./scripts/growth/
@@ -212,7 +214,7 @@ COPY scripts/independent-review-manifest.mjs scripts/independent-review-manifest
 COPY scripts/picomatch-runtime-isolation.test.mjs ./scripts/
 COPY scripts/social-hub-navigation.test.mjs ./scripts/
 RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mjs server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs \
-    && node --test src/components/buddyFrontendPrompt.test.mjs scripts/daily-dependency-watch.test.mjs scripts/static-legal-routes.test.mjs server/google-analytics-readback.test.mjs server/evidence-dashboard-readback.test.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs server/repository-tool-catalog.test.mjs server/tool-update-discovery.test.mjs server/tool-catalog-assessment.test.mjs \
+    && node --test src/components/buddyFrontendPrompt.test.mjs scripts/daily-dependency-watch.test.mjs scripts/static-legal-routes.test.mjs server/google-analytics-readback.test.mjs server/evidence-dashboard-readback.test.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs server/repository-tool-catalog.test.mjs server/tool-update-discovery.test.mjs packages/eif-product/plugin-update-manager.test.mjs server/tool-catalog-assessment.test.mjs \
     && node --test scripts/mail-templates.test.mjs server/mta-sts.test.mjs server/well-known.test.mjs server/auth-security.test.mjs server/account-avatar.test.mjs scripts/supabase-auth-config.test.mjs scripts/seo-content-manifest.test.mjs scripts/seo-source-provenance-drift.test.mjs \
     && node --test scripts/seo-production-readback.test.mjs \
     && node --test scripts/locale-policy.test.mjs server/locale-html.test.mjs \
@@ -270,7 +272,8 @@ COPY docs/licenses/CAPITAL-AI-VOCABULARY-BADGE-CUSTOMER-LICENSE-1.0.md ./docs/li
 COPY docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md ./docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md
 COPY --from=build /app/scoring-capacity.json ./evidence/scoring-capacity.json
 COPY --from=build /app/growth-owner-engine-snapshot.json ./evidence/growth-owner-engine-snapshot.json
-COPY --from=build /app/packages/eif-product/policy-review.mjs ./packages/eif-product/policy-review.mjs
+COPY --from=build /app/packages/eif-product/policy-review.mjs /app/packages/eif-product/cai-act-private-workbench.mjs /app/packages/eif-product/cai-act-private-workbench.assets.mjs /app/packages/eif-product/enterpriseBlueprint.ts /app/packages/eif-product/plugin-update-manager.mjs ./packages/eif-product/
+COPY --from=build /app/src/features/analysis/scorerMethodology.ts ./src/features/analysis/scorerMethodology.ts
 COPY --from=runtime-benchmark /app/packages/benchmark-core ./packages/benchmark-core
 COPY --from=build /app/scripts/pr-queue.mjs /app/scripts/pr-shadow-admission.mjs ./scripts/
 COPY --from=build /app/contracts/private-provider-query-operations.json ./contracts/private-provider-query-operations.json

@@ -11,7 +11,6 @@ import { DataUnavailable } from './DataUnavailable';
 import { LicenseEnginePanel } from './LicenseEnginePanel';
 import { ComponentInventoryDashboard } from './ComponentInventoryDashboard';
 import { RepositoryToolCatalogDashboard } from './RepositoryToolCatalogDashboard';
-import { ControlCenterNewsPanel } from './ControlCenterNewsPanel';
 import { ObservabilityDashboard } from './ObservabilityDashboard';
 import { MAIN_HUBS_CONFIG } from './HubCatalog';
 import { APP_NAVIGATION_EVENT, CONTROL_CENTER_SECTION_IDS, navigateAppLocation, readHubTab } from '../utils/appNavigation';
@@ -125,7 +124,6 @@ export const ControlCenterPage: React.FC<ControlCenterPageProps> = ({
           {activeTab === 'tools' && <RepositoryToolCatalogDashboard />}
           {activeTab === 'providers' && <OpenAiProviderStatus />}
           {activeTab === 'observability' && <ObservabilityDashboard />}
-          {activeTab === 'news' && <ControlCenterNewsPanel />}
           {activeTab === 'licenses' && <LicenseEnginePanel />}
 
           {activeTab === 'console' && <PipelineConfiguratorConsole />}

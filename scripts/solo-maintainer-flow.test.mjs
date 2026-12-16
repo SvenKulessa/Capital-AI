@@ -229,7 +229,7 @@ test('recurring Sunny delegation retains authenticated runtime and per-merge adm
   }
 });
 
-test('EIF catalog keeps the three plugin lanes disjoint and non-authorizing', () => {
+test('EIF catalog keeps active plugin lanes disjoint and non-authorizing', () => {
   const global = JSON.parse(read('.agents/global-chat-governance.json'));
   const sunny = JSON.parse(read('.agents/sunny.prompt.json'));
   const eif = global.eifIntegration;
@@ -246,7 +246,6 @@ test('EIF catalog keeps the three plugin lanes disjoint and non-authorizing', ()
   assert.equal(eif.evidencePolicy.requireAuthenticatedAck, true);
   assert.deepEqual(eif.plugins.map(({lane,tools}) => [lane,tools.map(t => t.id)]), [
     ['PUBLIC_PLANNING_ONLY', ['cai_act_list_workflows','cai_act_plan_integration']],
-    ['REFERENCE_AND_HANDOFF_PREFLIGHT', ['orchester_status','orchester_roles','orchester_prepare_handoff','orchester_validate_handoff']],
     ['OAUTH_DIAGNOSTICS_ONLY', ['cai_act_connection_status','cai_act_conversation_probe']],
   ]);
   assert.ok(eif.plugins.flatMap(p => p.tools).every(t => ['READ_ONLY','IN_MEMORY_PLAN','IN_MEMORY_ENVELOPE'].includes(t.effect)));
@@ -254,7 +253,7 @@ test('EIF catalog keeps the three plugin lanes disjoint and non-authorizing', ()
 
 test('Orchester handoff preparation declares a closed top-level input', () => {
   const global = JSON.parse(read('.agents/global-chat-governance.json'));
-  const orchester = global.eifIntegration.plugins.find(p => p.id === 'CAI_ORCHESTER');
+  const orchester = global.eifIntegration.retiredPlugins.find(p => p.id === 'CAI_ORCHESTER');
   const prepare = orchester.tools.find(t => t.id === 'orchester_prepare_handoff');
   assert.equal(prepare.input.type, 'object');
   assert.equal(prepare.input.additionalProperties, false);
@@ -283,3 +282,55 @@ test('repository-wide dual writer is role independent with exclusive conflict sc
   assert.equal(sunny.execution.writerRuntimeEnforcement, 'NOT_PROVEN');
   assert.ok(sunny.admission.verify.includes('COORDINATED_WRITER_AND_EXCLUSIVE_MERGE_SLOT'));
 });
+
+
+test('domain-first candidate retires fixed chat routing without granting authority', () => {
+  const global = JSON.parse(read('.agents/global-chat-governance.json'));
+  const d = global.domainProjectArchitecture;
+  assert.equal(d.status, 'ROOT_ALIGNED');
+  assert.deepEqual(d.domains, ['PLATFORM','TRUST','PRODUCT','MARKET','GROWTH']);
+  assert.equal(d.identity.chatgptAccounts, 1);
+  assert.equal(d.identity.tenantAuthority, 'RETIRED');
+  assert.equal(d.analytics.target, 'ANALYTICS_HUB');
+  assert.equal(d.analytics.legacyReadCompatibility, true);
+  assert.equal(d.legacyOrchester.fixedChatRolesRequired, false);
+  assert.equal(d.legacyOrchester.chatUrlBindingRequired, false);
+  assert.equal(d.legacyOrchester.tenantEnrollment, false);
+  assert.equal(d.legacyOrchester.autotransport, false);
+  assert.equal(d.permissionExpansion, false);
+  assert.equal(d.executionAuthority, false);
+  assert.equal(d.newInfrastructure, false);
+  assert.equal(d.additionalBudgetEur, 0);
+  assert.equal(global.roles.A, undefined);
+  assert.equal(global.legacyRoles.mapping.E, 'EDDY_ANALYTICS');
+  assert.equal(global.eifIntegration.plugins.some(p => p.id === 'CAI_ORCHESTER'), false);
+  assert.equal(global.eifIntegration.retiredPlugins.find(p => p.id === 'CAI_ORCHESTER').executionAllowed, false);
+  assert.equal(global.execution.langgraph, 'OFF');
+  assert.equal(global.merge.bypass, false);
+});
+
+
+test('Sunny domain candidate remains advisory and does not relax existing automation controls',()=>{
+  const sunny=JSON.parse(read('.agents/sunny.prompt.json'));
+  assert.deepEqual(sunny.domainProjectCandidate,{status:'ROOT_ALIGNED',project:'DOMAIN_PROJECTS',mode:'OPTIONAL_ADVISORY',productDomain:'PRODUCT',qualityDomain:'TRUST',analyticsTarget:'ANALYTICS_HUB',legacyProjectBinding:'HISTORICAL_ONLY',permissionExpansion:false,automationActivation:false});
+  assert.equal(sunny.delegation.runtimeAuthorization,'NOT_PROVEN');
+  assert.equal(sunny.admission.automation.independentSunnyHostBindingRequired,true);
+});
+
+
+test('root domain-first alignment retires active chat roles while preserving product isolation',()=>{
+ assert.match(policy,/CAPITAL_AI_DOMAIN_PROJECT_ARCHITECTURE@1/);
+ assert.match(policy,/Analytics HUB ist der verbindliche neue Name/);
+ assert.doesNotMatch(policy,/MASTER_CHAT koordiniert|MASTER_CHAT führt|Routing im gemeinsamen ChatGPT-Projekt ORCHESTER/);
+ assert.match(policy,/Produktbezogene Tenant-\/Kunden-\/M365-Isolation und RLS bleiben verbindlich/);
+ assert.match(policy,/MAX_CONCURRENT_WRITERS=2/);
+ assert.match(policy,/MAX_CONCURRENT_MERGES=1/);
+ const sunny=JSON.parse(read('.agents/sunny.prompt.json'));
+ assert.equal(sunny.project,'DOMAIN_PROJECTS');
+ assert.equal(sunny.eifIntegration.productOwner,'PRODUCT');
+ assert.equal(sunny.eifIntegration.independentReviewer,'TRUST');
+ assert.equal(sunny.activation,'NOT_PROVEN');
+});
+
+import '../packages/eif-product/cai-act-inplace-update.test.mjs';
+import '../shared/cai-act-profile-host-receipt.test.mjs';

@@ -1,0 +1,160 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import vm from 'node:vm';
+import {catalogDigest} from './plugin-update-manager.mjs';
+import {buildPrivateWorkbench,createPrivateWorkbenchHandler} from './cai-act-private-workbench.mjs';
+
+const request=(handle,method,params)=>handle({jsonrpc:'2.0',id:1,method,params});
+const ready=()=>{
+  const h=createPrivateWorkbenchHandler();
+  assert.equal(request(h,'tools/list').error.code,-32000);
+  assert.equal(request(h,'initialize',{protocolVersion:'2025-11-25',clientInfo:{name:'test',version:'1'},capabilities:{}}).result.serverInfo.name,'cai-act-private-workbench');
+  assert.equal(h({jsonrpc:'2.0',method:'notifications/initialized'}),null);
+  return h;
+};
+test('private widget is content-addressed with both actions, brand icon and locked assets',()=>{
+  const a=buildPrivateWorkbench();
+  assert.equal(a.sha256,createHash('sha256').update(a.html).digest('hex'));
+  assert.ok(a.uri.endsWith(a.sha256+'.html'));
+  assert.match(a.html,/Prompt Intelligence/);
+  assert.match(a.html,/Enterprise Scorer/);
+  for(const name of ['Enterprise Blueprint','Action Intelligence','Update Manager'])assert.ok(a.html.includes(name));
+  assert.match(a.html,/data:image\/png;base64,/);
+  assert.doesNotMatch(a.html,/M365|unsafe-inline|https?:\/\//i);
+  assert.match(a.html,/connect-src 'none'/);
+  for(const tag of ['script','style']){
+    const body=a.html.split('<'+tag+'>')[1].split('</'+tag+'>')[0];
+    assert.ok(a.html.includes(tag+"-src 'sha256-"+createHash('sha256').update(body).digest('base64')+"'"));
+  }
+});
+test('only the local private tool is advertised, with ChatGPT alias and actual HTML readback',()=>{
+  const h=ready();
+  const tools=request(h,'tools/list').result.tools;
+  assert.deepEqual(tools.map(x=>x.name),['cai_act_open_private_workbench']);
+  const uri=tools[0]._meta.ui.resourceUri;
+  assert.equal(tools[0]._meta['openai/outputTemplate'],uri);
+  const c=request(h,'resources/read',{uri}).result.contents[0];
+  assert.equal(c.mimeType,'text/html;profile=mcp-app');
+  assert.equal(c.text,buildPrivateWorkbench().html);
+  assert.deepEqual(c._meta.ui.csp.connectDomains,[]);
+});
+test('unknown URI, M365, prompt parameters and execution are never exposed',()=>{
+  const h=ready();
+  assert.equal(request(h,'resources/read',{uri:'ui://other'}).error.code,-32602);
+  for(const [name,args] of [['cai_act_plan_integration',{workflow:'m365'}],['cai_act_open_private_workbench',{prompt:'private'}],['eif_demo',{}]]){
+    const res=request(h,'tools/call',{name,arguments:args});
+    assert.equal(res.error.code,-32602);
+    assert.doesNotMatch(JSON.stringify(res),/"private"|"m365"/);
+  }
+  assert.equal(request(h,'tools/call',{name:'cai_act_open_private_workbench',arguments:{}}).result.structuredContent.execution,'NOT_EXECUTED');
+});
+test('served browser bundle actually executes prompt and original scoring functions locally',()=>{
+  const a=buildPrivateWorkbench();
+  const js=a.html.split('<script>')[1].split('</script>')[0];
+  const aNode=()=>({append(){},setAttribute(){},replaceChildren(){},addEventListener(){}});
+  const nodes=new Map();
+  const sandbox={document:{querySelectorAll:()=>[],getElementById:id=>{if(!nodes.has(id))nodes.set(id,aNode());return nodes.get(id);},createElement:aNode}};
+  vm.runInNewContext(js,sandbox,{timeout:1000});
+  const request = 'planEvidenceFirst({ goal: "Pilot", missing: [] }, {scope:"Lokales Widget",proof:"Test-ID 7",acceptance:"Test grün",rollback:"Vorversion",profile:"development"})';
+  assert.equal(vm.runInNewContext(request+'.state',sandbox),'PLAN_ONLY');
+  assert.equal(vm.runInNewContext(request+'.authorityGranted',sandbox),false);
+  assert.equal(vm.runInNewContext(request+'.evidenceStatus',sandbox),'UNVERIFIED_INPUT');
+  assert.equal(vm.runInNewContext(request+'.steps[0][3]',sandbox),'VERIFY_FIRST');
+  assert.equal(vm.runInNewContext(request+'.blueprint.modules.some(x=>x.id==="GIE")',sandbox),true);
+  assert.equal(vm.runInNewContext(request+'.blueprint.modules.some(x=>x.id==="LEARNING")',sandbox),false);
+  assert.equal(vm.runInNewContext(request.replace('Test-ID 7','')+'.state',sandbox),'BLOCKED');
+  assert.equal(vm.runInNewContext(request.replace('development','__proto__')+'.state',sandbox),'BLOCKED');
+  assert.equal(vm.runInNewContext('planEvidenceFirst(null, {}).execution',sandbox),'NOT_EXECUTED');
+  assert.equal(vm.runInNewContext('buildPrompt({goal:"Planen"}).missing.join(",")',sandbox),'Ausgabeformat,Grenzen');
+  assert.equal(vm.runInNewContext('buildPrompt({goal:"<x>"}).draft.includes("<x>")',sandbox),true);
+  assert.equal(vm.runInNewContext('calculateMethodology({}).score',sandbox),null);
+  assert.equal(vm.runInNewContext('calculateMethodology(METHODOLOGY_EXAMPLE).score',sandbox),74.08);
+  assert.equal(vm.runInNewContext('calculateMethodology(METHODOLOGY_EXAMPLE).decisionEligible',sandbox),false);
+  assert.throws(()=>vm.runInNewContext('calculateMethodology({trend:101})',sandbox),/INVALID_METHODOLOGY_VALUE/);
+});
+
+test('update manager reports local digests without claiming remote release, deployment or host',()=>{
+  const h=ready();
+  const tool=request(h,'tools/list').result.tools[0];
+  const result=request(h,'tools/call',{name:tool.name,arguments:{}}).result.structuredContent;
+  assert.equal(result.uiDigest,buildPrivateWorkbench().sha256);
+  assert.equal(result.update.catalogSha256,catalogDigest([{name:tool.name,schemaSha256:result.update.inputSchemaSha256}]));
+  assert.equal(result.update.inputSchemaSha256,createHash('sha256').update(JSON.stringify(tool.inputSchema)).digest('hex'));
+  assert.equal(result.update.reconciliation.state,'RELEASE_NOT_PROVEN');
+  assert.equal(result.update.reconciliation.automaticHostRefresh,false);
+  assert.equal(result.update.reconciliation.execution,'NOT_EXECUTED');
+});
+
+test('hosted workbench is discoverable only with a fresh owner OAuth grant and explicit opt-in', async t=>{
+  const {createServer}=await import('node:http');
+  const {generateKeyPairSync,sign}=await import('node:crypto');
+  const {createOAuthAdmission}=await import('../../server/cai-act-oauth-admission.mjs');
+  const {createEventsEndpoint}=await import('../../shared/cai-act-events.mjs');
+  const {createPrivateWorkbenchCatalog}=await import('./cai-act-private-workbench.mjs');
+  const catalog=createPrivateWorkbenchCatalog({hosted:true});
+  const owner='22222222-2222-4222-8222-222222222222', other='33333333-3333-4333-8333-333333333333';
+  const client='11111111-1111-4111-8111-111111111111', session='44444444-4444-4444-8444-444444444444';
+  const {publicKey,privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+  const jwk={...publicKey.export({format:'jwk'}),kid:'local-fixture'};
+  const now=2000000000;
+  let active=true;
+  const admitOAuth=createOAuthAdmission({enabled:true,clientId:client,privateOwnerId:owner,requiredScopes:['openid'],
+    readKey:async()=>jwk,readBinding:async args=>({clientId:client,userId:args.userId,sessionId:session,clientActive:true,
+      sessionActive:true,consentActive:active,sessionScopes:'openid',consentScopes:'openid'}),now:()=>now*1000});
+  const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+  function token(sub,exp=now+60){
+    const data=enc({alg:'ES256',kid:jwk.kid})+'.'+enc({iss:'https://ryzywoktpmyhwzxmstyu.supabase.co/auth/v1',
+      aud:'https://capital-ai-uvsl.onrender.com/api/cai-act/mcp',client_id:client,sub,session_id:session,
+      role:'authenticated',scope:'openid',iat:now-1,exp});
+    return 'Bearer '+data+'.'+sign('sha256',Buffer.from(data),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
+  }
+  const env={CAI_ACT_OAUTH_BOOTSTRAP_ENABLED:'true',CAI_ACT_OAUTH_ADMISSION_ENABLED:'true',
+    CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true'};
+  const {handle}=createEventsEndpoint(env,{admitOAuth,privateWorkbench:catalog,now:()=>now*1000});
+  const server=createServer(handle);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const endpoint='http://127.0.0.1:'+server.address().port+'/api/cai-act/mcp';
+  const version='2026-07-28';
+  async function send(authorization,method,params={},modern=false){
+    const headers={'content-type':'application/json',...(authorization?{authorization}:{})};
+    if(modern){
+      headers['mcp-protocol-version']=version;
+      headers['mcp-method']=method;
+      if(params.name||params.uri) headers['mcp-name']=params.name||params.uri;
+      params={...params,_meta:{'io.modelcontextprotocol/protocolVersion':version,'io.modelcontextprotocol/clientCapabilities':{}}};
+    }
+    const response=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+    return {status:response.status,...await response.json()};
+  }
+  const yes=token(owner), no=token(other);
+  for(const modern of [false,true]){
+    assert.equal((await send(yes,'tools/list',{},modern)).result.tools.some(x=>x.name===catalog.name),false);
+  }
+  env.CAI_ACT_PRIVATE_WORKBENCH_ENABLED='true';
+  for(const modern of [false,true]){
+    const discovery=modern?await send(yes,'server/discover',{},true):await send(yes,'initialize');
+    assert.deepEqual(discovery.result.capabilities.resources,{});
+    const tool=(await send(yes,'tools/list',{},modern)).result.tools.find(x=>x.name===catalog.name);
+    assert.deepEqual(tool.securitySchemes,[{type:'oauth2',scopes:['openid']}]);
+    assert.deepEqual(tool._meta.securitySchemes,tool.securitySchemes);
+    const call=await send(yes,'tools/call',{name:catalog.name},modern);
+    assert.equal(call.result.structuredContent.execution,'NOT_EXECUTED');
+    assert.equal(call.result.structuredContent.mode,'PRIVATE_OWNER_PLANNING_ONLY');
+    assert.equal(call.result.structuredContent.update.reconciliation.state,'RELEASE_NOT_PROVEN');
+    assert.equal((await send(yes,'resources/list',{},modern)).result.resources[0].uri,catalog.uri);
+    const read=await send(yes,'resources/read',{uri:catalog.uri},modern);
+    assert.equal(createHash('sha256').update(read.result.contents[0].text).digest('hex'),call.result.structuredContent.uiDigest);
+    assert.match(read.result.contents[0].text,/Enterprise Blueprint/);
+    assert.ok((await send(yes,'resources/read',{uri:catalog.uri+'.invalid'},modern)).error);
+    assert.ok((await send(yes,'tools/call',{name:catalog.name,arguments:{execute:true}},modern)).error);
+    assert.equal((await send(no,'tools/list',{},modern)).result.tools.some(x=>x.name===catalog.name),false);
+    assert.ok((await send(no,'resources/read',{uri:catalog.uri},modern)).error);
+    assert.ok((await send(no,'tools/call',{name:catalog.name},modern)).error);
+    assert.equal((await send(null,'tools/list',{},modern)).status,401);
+    assert.equal((await send(token(owner,now),'tools/list',{},modern)).status,401);
+  }
+  active=false;
+  assert.equal((await send(yes,'resources/read',{uri:catalog.uri})).status,401);
+});
