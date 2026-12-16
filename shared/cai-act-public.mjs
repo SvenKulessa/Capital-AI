@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 // Public planning only. No account data, provider calls, storage or action dispatch.
 export const publicMcpPath = '/api/cai-act/public/mcp';
 const workflows = {
@@ -25,6 +26,18 @@ const catalog=[
   {name:'cai_act_list_workflows',title:'CAI-ACT Workflows',description:'List public planning templates for M365, MCP integration and action evidence. Does not read a tenant or execute actions.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations,securitySchemes},
   {name:'cai_act_plan_integration',title:'CAI-ACT Integration Checklist',description:'Return a planning checklist with acceptance criteria. Each item starts NOT_PROVEN. Does not access accounts, send messages, grant roles or perform an integration.',inputSchema:schema,annotations,securitySchemes}
 ];
+const releaseVersion='0.2.0';
+const hash=x=>createHash('sha256').update(x).digest('hex');
+// Static, self-contained view. No scripts, remote assets, account data or host API calls.
+const css='body{margin:0;background:#090e19;color:#e5e7eb;font:16px system-ui}main{max-width:760px;margin:auto;padding:16px}h1{font-size:1.35rem;color:#d7b56d}h2{font-size:1rem}section{border:1px solid #475569;border-radius:12px;padding:14px;margin:12px 0}dl{display:grid;grid-template-columns:1fr 1fr;gap:8px}dt,dd{margin:0;overflow-wrap:anywhere}p{line-height:1.5}.muted{color:#cbd5e1}';
+const uiHtml='<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'sha256-'+createHash('sha256').update(css).digest('base64')+'\'; base-uri \'none\'; form-action \'none\'"><style>'+css+'</style><title>Action Intelligence Center</title></head><body><main><h1>ACTION INTELLIGENCE CENTER</h1><p>Release '+releaseVersion+' · Planning Control Center</p><section><h2>Workflows</h2><p>M365 Tenant Intelligence · MCP Integration · Action &amp; Evidence</p></section><section><h2>Update Manager</h2><dl><dt>Serverversion</dt><dd>'+releaseVersion+'</dd><dt>Host-Version</dt><dd>NOT_PROVEN</dd><dt>Host-Refresh</dt><dd>NOT_EXECUTED</dd><dt>Neuinstallation</dt><dd>Nicht erforderlich als Ziel; Host-Support prüfen</dd></dl><p class="muted">Server-Release ist kein Nachweis einer Host-Aktualisierung. Bestehende Verbindung erhalten, Host-Katalog prüfen.</p></section><section><h2>Evidence &amp; Security</h2><p>Nur Planung · Keine Ausführung, keine Kundendaten, keine Rechteerweiterung.</p></section></main></body></html>';
+const uiDigest=hash(uiHtml);
+const uiUri='ui://cai-act/control-center/'+uiDigest+'.html';
+const mimeType='text/html;profile=mcp-app';
+const resource={uri:uiUri,name:'ACTION INTELLIGENCE CENTER',mimeType};
+const enhancedCatalog=catalog.map(t=>({...t,_meta:{ui:{resourceUri:uiUri}}}));
+const catalogDigest=hash(JSON.stringify(catalog.map(t=>[t.name,t.inputSchema])));
+const releaseIdentity=()=>({version:releaseVersion,catalogDigest,uiDigest,hostState:'NOT_PROVEN',refreshState:'NOT_EXECUTED'});
 export function createPublicCaiActEndpoint(env={}) {
   return async function handle(req,res) {
     const reply=(status,data)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(data===undefined?undefined:JSON.stringify(data));};
@@ -54,10 +67,16 @@ export function createPublicCaiActEndpoint(env={}) {
       let result;
       if(m.method==='initialize'&&!isModern){
         if(!only(p,['protocolVersion','capabilities','clientInfo','_meta']))return fail(400,-32602,'Invalid params');
-        result={protocolVersion:legacy.includes(p.protocolVersion)?p.protocolVersion:legacy[0],serverInfo:{name:'cai-act-public',version:'0.1.0'},capabilities:{tools:{}}};
+        result={protocolVersion:legacy.includes(p.protocolVersion)?p.protocolVersion:legacy[0],serverInfo:{name:'cai-act-public',version:releaseVersion},capabilities:{tools:{},resources:{}}};
       }else if(['server/discover','tools/list','ping'].includes(m.method)){
         if(!only(p,['_meta']))return fail(400,-32602,'Invalid params');
-        result=m.method==='server/discover'?{supportedVersions:[modern],capabilities:{tools:{}}}:m.method==='tools/list'?{tools:catalog}:{};
+        result=m.method==='server/discover'?{supportedVersions:[modern],capabilities:{tools:{},resources:{}}}:m.method==='tools/list'?{tools:enhancedCatalog}:{};
+      }else if(m.method==='resources/list'||m.method==='resources/templates/list'){
+        if(!only(p,['_meta']))return fail(400,-32602,'Invalid params');
+        result=m.method==='resources/list'?{resources:[resource]}:{resourceTemplates:[]};
+      }else if(m.method==='resources/read'){
+        if(!only(p,['uri','_meta'])||p.uri!==uiUri)return fail(400,-32602,'Unknown resource');
+        result={contents:[{...resource,text:uiHtml,_meta:{ui:{csp:{connectDomains:[],resourceDomains:[],frameDomains:[],baseUriDomains:[]},prefersBorder:true}}}]};
       }else if(m.method==='tools/call'){
         if(!only(p,['name','arguments','_meta']))return fail(400,-32602,'Invalid params');
         const args=p.arguments??{};let value;
@@ -65,9 +84,9 @@ export function createPublicCaiActEndpoint(env={}) {
         else if(p.name==='cai_act_plan_integration'&&only(args,['workflow'])&&typeof args.workflow==='string'&&Object.hasOwn(workflows,args.workflow)){
           const w=workflows[args.workflow];value={workflow:args.workflow,title:w.title,mode:'PUBLIC_PLANNING_ONLY',execution:'NOT_EXECUTED',items:w.steps.map(([title,action,acceptance],i)=>({id:i+1,title,action,acceptance,evidence:'NOT_PROVEN'}))};
         }else return fail(400,-32602,'Unsupported tool or arguments');
-        result={content:[{type:'text',text:JSON.stringify(value)}],structuredContent:value,isError:false};
+        result={content:[{type:'text',text:JSON.stringify(value)}],structuredContent:value,isError:false,_meta:{releaseIdentity:releaseIdentity()}};
       }else return fail(404,-32601,'Method not found');
-      if(isModern)result={resultType:'complete',...result,_meta:{'io.modelcontextprotocol/serverInfo':{name:'cai-act-public',version:'0.1.0'}}};
+      if(isModern)result={resultType:'complete',...result,_meta:{...result._meta,'io.modelcontextprotocol/serverInfo':{name:'cai-act-public',version:releaseVersion}}};
       return reply(200,{jsonrpc:'2.0',id,result});
     }catch{return fail(400,-32700,'Request rejected');}
   };

@@ -36,7 +36,7 @@ test('public CAI-ACT package and both protocols expose only two planning tools',
   assert.equal(manifest.extensions['com.openai'].review.test_cases.negative.length,3);
   for(const modern of [false,true]) {
     const handshake=await request(modern?'server/discover':'initialize',modern?{}:{protocolVersion:'2025-11-25'},modern);
-    assert.deepEqual(handshake.body.result.capabilities,{tools:{}});
+    assert.deepEqual(handshake.body.result.capabilities,{tools:{},resources:{}});
     const tools=(await request('tools/list',{},modern)).body.result.tools;
     assert.deepEqual(tools.map(x=>x.name),['cai_act_list_workflows','cai_act_plan_integration']);
     assert.ok(tools.every(x=>x.annotations.readOnlyHint&&!x.annotations.destructiveHint&&!x.annotations.openWorldHint));
@@ -87,4 +87,21 @@ test('public CAI-ACT route is disabled in the real BFF by default',async t=>{
     assert.equal(response.status,enabled?200:404);
     assert.equal((await fetch(url+'/api/cai-act/mcp',{method:'POST'})).status,404);
   }
+});
+
+test('FR01 release UI and stable tool schemas with no host authority',async t=>{
+ const {request}=await fixture(t);
+ for(const modern of [false,true]){
+  const list=(await request('tools/list',{},modern)).body.result.tools;
+  const uri=list[0]._meta.ui.resourceUri;
+  assert.equal(list[1]._meta.ui.resourceUri,uri);
+  const r=(await request('resources/read',{uri},modern)).body.result.contents[0];
+  assert.equal(r.mimeType,'text/html;profile=mcp-app');
+  const {createHash}=await import('node:crypto');
+  assert.ok(uri.endsWith(createHash('sha256').update(r.text).digest('hex')+'.html'));
+  assert.match(r.text,/ACTION INTELLIGENCE CENTER/);assert.match(r.text,/NOT_PROVEN/);assert.doesNotMatch(r.text,/<script|<iframe|https?:\\/\\//i);
+  const call=(await request('tools/call',{name:'cai_act_list_workflows'},modern)).body.result;
+  assert.equal(call._meta.releaseIdentity.version,'0.2.0');assert.equal(call._meta.releaseIdentity.hostState,'NOT_PROVEN');
+  assert.equal((await request('resources/read',{uri:'ui://foreign'},modern)).status,400);
+ }
 });
