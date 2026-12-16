@@ -14,7 +14,7 @@ export function extractIssueDeclaration(row) {
   const caps=unique(matches(text,/\b(CAP-\d{3,5})\b/g));
   // Support compact CAP-130/131/132 declarations.
   for(const m of text.matchAll(/\bCAP-\d{3,5}((?:\/\d{3,5})+)\b/g)) for(const n of m[1].slice(1).split('/')) caps.push('CAP-'+n);
-  const packageIds=unique((text.match(/\b(?:SSR|ACTI|LG|RB|WPI|RUSTI|WS)(?:[-_][A-Z0-9]+|\d+)*\b/gi)??[]).map(x=>x.toUpperCase())).slice(0,128);
+  const packageIds=unique((text.match(/\b(?:SSR|ACTI|LG|RB|WPI|RUSTI|WS)\d*(?:[-_][A-Z0-9]+)*\b/gi)??[]).map(x=>x.toUpperCase())).slice(0,128);
   const workstream=single(matches(scope,/\b(?:primary(?:\s+workstream)?|Workstream)\s+([A-D])\b/gi).map(x=>x.toUpperCase()).concat(matches(scope,/\bprimary\s+(?:PRODUCT|GROWTH|MARKET|PLATFORM|TRUST|SECURITY)\s*\(workstream\s+([A-D])\)/gi).map(x=>x.toUpperCase())));
   const priority=single(matches(text,/\b(P[0-3])\b/g));
   const declaredState=single(matches(scope,/\b(?:State|Status)\s*:?\s*([A-Z_]+)\b/g).filter(x=>STATES.includes(x)));

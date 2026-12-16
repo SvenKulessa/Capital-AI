@@ -13,7 +13,7 @@ export function readWorkSnapshot(v:unknown,now:number):WorkSnapshot|null {
   for(const x of l.rows){
     if(!record(x)||typeof x.number!=='number'||!Number.isSafeInteger(x.number)||x.number<1||seen.has(x.number)||
       (x.state!=='open'&&x.state!=='closed')||!ids(x.capIds,/^CAP-\d{3,5}$/)||
-      (x.packageIds!==undefined&&!ids(x.packageIds,/^(?:SSR|ACTI|LG|RB|WPI|RUSTI|WS)(?:[-_][A-Z0-9]+|\d+)*$/))||
+      (x.packageIds!==undefined&&!ids(x.packageIds,/^(?:SSR|ACTI|LG|RB|WPI|RUSTI|WS)\d*(?:[-_][A-Z0-9]+)*$/))||
       !Array.isArray(x.prCandidates)||x.prCandidates.length>128||!x.prCandidates.every(n=>Number.isSafeInteger(n)&&n>0)||
       x.classification!=='DECLARED_NOT_VERIFIED'||x.verifiedLifecycle!==null||x.evidenceStatus!=='NOT_PROVEN'||
       !(x.workstream===null||['A','B','C','D'].includes(String(x.workstream)))||
