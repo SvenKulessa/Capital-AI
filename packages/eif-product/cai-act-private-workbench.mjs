@@ -6,7 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
 import { template, clientSource } from './cai-act-private-workbench.assets.mjs';
 
+import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
+import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
+
+const VERSION='0.1.1';
 const TOOL='cai_act_open_private_workbench';
+const INPUT_SCHEMA=Object.freeze({type:'object',properties:Object.freeze({}),additionalProperties:false});
 const MIME='text/html;profile=mcp-app';
 const sum=(v, enc='hex')=>createHash('sha256').update(v).digest(enc);
 const read=name=>readFileSync(new URL(name,import.meta.url));
@@ -16,13 +21,33 @@ const empty=v=>v===undefined||only(v,[]);
 const error=(id,code,message)=>({jsonrpc:'2.0',id,error:{code,message}});
 const success=(id,result)=>({jsonrpc:'2.0',id,result});
 
+function blueprintProfiles() {
+  const sources={core:['CAI-ACT'],development:['CAI-ACT','GIE'],learning:['CAI-ACT','LEARNING','NEWS']};
+  return Object.fromEntries(Object.entries(sources).map(([profile,selected])=>{
+    const snapshot=generateEnterpriseBlueprint(selected);
+    return [profile,{
+      sourceSha:snapshot.sourceSha,
+      modules:snapshot.modules.map(({id,purpose,status,evidence})=>({
+        id,purpose,status,evidence:evidence.map(({path,blobSha})=>({path,blobSha})),
+      })),
+      relations:snapshot.relations,
+    }];
+  }));
+}
+
 export function buildPrivateWorkbench() {
   const scorer=read('../../src/features/analysis/scorerMethodology.ts');
   const icon=read('../../shared/cai-act-public-plugin/cai-act-icon.png');
   // Do not silently substitute altered model logic or unapproved brand bytes.
   if(sum(scorer)!=='4446df14cbbe45f53e507a84632e85cd2850f757e067e71294b6ddba479f1f8a'||
      sum(icon)!=='804b71578e43d0b36d988d87a9d183ecde93496460211e158416c7ba7bc27f4b') throw Error('WORKBENCH_SOURCE_PIN');
-  const code=(stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
+  // These are local observations, never release, deployment or host receipts.
+  const inputSchemaSha256=sum(JSON.stringify(INPUT_SCHEMA));
+  const update=Object.freeze({version:VERSION,catalogSha256:catalogDigest([{name:TOOL,schemaSha256:inputSchemaSha256}]),
+    inputSchemaSha256,reconciliation:reconcile()});
+  const setup='const efdBlueprint='+JSON.stringify(blueprintProfiles())+';\n'+
+    'const efdUpdate='+JSON.stringify(update)+';\n';
+  const code=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
     clientSource).replace(/<\/script/gi,'<\\/script');
   const style=template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
   if(!style||['__STYLE_HASH__','__HASH__','__ICON__','__JS__'].some(x=>template.split(x).length!==2))throw Error('WORKBENCH_TEMPLATE');
@@ -30,16 +55,16 @@ export function buildPrivateWorkbench() {
     .replace('__ICON__',icon.toString('base64')).replace('__JS__',()=>code);
   if(Buffer.byteLength(html)>150_000)throw Error('WORKBENCH_SIZE');
   const sha256=sum(html);
-  return Object.freeze({html,sha256,uri:'ui://cai-act/private-workbench/'+sha256+'.html'});
+  return Object.freeze({html,sha256,update,uri:'ui://cai-act/private-workbench/'+sha256+'.html'});
 }
 
 export function createPrivateWorkbenchHandler() {
-  const {html,sha256,uri}=buildPrivateWorkbench();
+  const {html,sha256,uri,update}=buildPrivateWorkbench();
   const resource=()=>({uri,name:'CAI-ACT · Privater Workbench',mimeType:MIME});
   const tool=()=>({
     name:TOOL,title:'Privaten CAI-ACT Workbench öffnen',
-    description:'Lokalen Prompt-Entwurf und synthetischen Enterprise Scorer öffnen. Keine Live-Daten, Ausführung oder Anlageentscheidung.',
-    inputSchema:{type:'object',properties:{},additionalProperties:false},
+    description:'Privaten Evidence-First-Workbench mit Prompt, Blueprint, Aktionsplanung und Update-Status öffnen. Keine externe Ausführung.',
+    inputSchema:INPUT_SCHEMA,
     annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
     _meta:{ui:{resourceUri:uri},'openai/outputTemplate':uri},
   });
@@ -61,7 +86,7 @@ export function createPrivateWorkbenchHandler() {
          typeof params.clientInfo.version!=='string'||!object(params.capabilities))return error(id,-32602,'Invalid params');
       phase=1;
       return ok({protocolVersion:['2025-11-25','2025-06-18','2025-03-26'].includes(params.protocolVersion)?params.protocolVersion:'2025-11-25',
-        capabilities:{tools:{},resources:{}},serverInfo:{name:'cai-act-private-workbench',version:'0.1.0'}});
+        capabilities:{tools:{},resources:{}},serverInfo:{name:'cai-act-private-workbench',version:VERSION}});
     }
     if(method==='ping')return empty(params)?ok({}):error(id,-32602,'Invalid params');
     if(phase!==2)return error(id,-32000,'Not initialized');
@@ -75,8 +100,8 @@ export function createPrivateWorkbenchHandler() {
     }
     if(method==='tools/call'){
       if(!only(params,['name','arguments','_meta'])||params.name!==TOOL||!empty(params.arguments))return error(id,-32602,'Unknown tool or invalid arguments');
-      return ok({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence und Enterprise Scorer (Simulation). Nicht ausgeführt.'}],
-        structuredContent:{uiDigest:sha256,mode:'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false}});
+      return ok({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence und Update Manager. Nicht ausgeführt.'}],
+        structuredContent:{uiDigest:sha256,mode:'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
     }
     return error(id,-32601,'Method not found');
   };
