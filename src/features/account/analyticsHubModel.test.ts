@@ -32,3 +32,17 @@ test('update history rejects authority, forged unknown rows, duplicate receipts 
  assert.equal(projectUpdateHistory({...value,updateHistory:{...read,rows:[row,row]}},now),null);
  assert.equal(projectUpdateHistory({...value,updateHistory:{...read,rows:[{...row,observedAt:now+1}]}},now),null);
 });
+
+test('CH01 customer projects only own licensed receipts',async()=>{
+ const {projectCustomerUpdateHistory}=await import('./analyticsHubModel.ts');
+ const row={receiptId:'r1',sourceSha:'a'.repeat(40),artifactDigest:'b'.repeat(64),version:'1.0.1',observedAt:now,state:'OBSERVED',secret:'excluded'};
+ const h={schema:'CAI_ACT_UPDATE_HISTORY@1',state:'READ_ONLY',rows:[row],readOnly:true,authorityGranted:false};
+ const v={schema:'CAI_ACT_CUSTOMER_ANALYTICS@1',profileId:'buyer',private:true,readOnly:true,authorityGranted:false,productEntitlement:'VERIFIED',updateHistory:h};
+ const p=projectCustomerUpdateHistory(v,'buyer',now);assert.equal(p?.history.rows.length,1);assert.equal(Object.hasOwn(p!.history.rows[0],'secret'),false);
+ assert.equal(projectCustomerUpdateHistory(v,'foreign',now),null);
+ assert.equal(projectCustomerUpdateHistory({...v,productEntitlement:'NOT_PROVEN'},'buyer',now),null);
+ assert.equal(projectCustomerUpdateHistory({...v,authorityGranted:true},'buyer',now),null);
+ assert.equal(projectCustomerUpdateHistory({...v,updateHistory:{...h,rows:[row,row]}},'buyer',now),null);
+ assert.equal(projectCustomerUpdateHistory({...v,updateHistory:{...h,rows:[{...row,observedAt:now+1}]}},'buyer',now),null);
+ assert.equal(projectCustomerUpdateHistory({...v,productEntitlement:'NOT_PROVEN',updateHistory:{...h,state:'NOT_PROVEN',rows:[]}},'buyer',now)?.history.state,'NOT_PROVEN');
+});

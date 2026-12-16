@@ -68,8 +68,11 @@ export function projectEngineEvidence(value:unknown,now:number):EngineEvidence|n
 export type UpdateHistoryRow={receiptId:string;sourceSha:string;artifactDigest:string;version:string;observedAt:number;state:'OBSERVED'|'NOT_PROVEN'|'BLOCKED'};
 export type UpdateHistory={state:'NOT_PROVEN'|'READ_ONLY';rows:UpdateHistoryRow[]};
 export function projectUpdateHistory(value:unknown,now:number):UpdateHistory|null {
- if(!projectPluginRows(value)||!Number.isSafeInteger(now))return null;
- const h=(value as {updateHistory?:unknown}).updateHistory;
+ if(!projectPluginRows(value))return null;
+ return projectHistoryEnvelope((value as {updateHistory?:unknown}).updateHistory,now);
+}
+function projectHistoryEnvelope(h:unknown,now:number):UpdateHistory|null {
+ if(!Number.isSafeInteger(now))return null;
  if(!h||typeof h!=='object')return null;
  const v=h as Record<string,unknown>;
  if(v.schema!=='CAI_ACT_UPDATE_HISTORY@1'||v.authorityGranted!==false||v.readOnly!==true||(v.state!=='NOT_PROVEN'&&v.state!=='READ_ONLY')||!Array.isArray(v.rows)||v.rows.length>100||(v.state==='NOT_PROVEN'&&v.rows.length!==0))return null;
@@ -79,4 +82,13 @@ export function projectUpdateHistory(value:unknown,now:number):UpdateHistory|nul
   seen.add(x.receiptId);rows.push({receiptId:x.receiptId,sourceSha:x.sourceSha,artifactDigest:x.artifactDigest,version:x.version,observedAt:x.observedAt,state:x.state});
  }
  return {state:v.state,rows};
+}
+
+export function projectCustomerUpdateHistory(value:unknown,userId:string,now:number):{productEntitlement:'VERIFIED'|'NOT_PROVEN';history:UpdateHistory}|null {
+ if(!value||typeof value!=='object')return null;
+ const v=value as Record<string,unknown>;
+ if(v.schema!=='CAI_ACT_CUSTOMER_ANALYTICS@1'||v.profileId!==userId||v.private!==true||v.readOnly!==true||v.authorityGranted!==false||(v.productEntitlement!=='VERIFIED'&&v.productEntitlement!=='NOT_PROVEN'))return null;
+ const history=projectHistoryEnvelope(v.updateHistory,now);
+ if(!history||(v.productEntitlement==='NOT_PROVEN'&&(history.state!=='NOT_PROVEN'||history.rows.length!==0)))return null;
+ return {productEntitlement:v.productEntitlement,history};
 }

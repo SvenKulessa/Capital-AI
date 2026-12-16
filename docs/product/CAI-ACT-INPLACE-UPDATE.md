@@ -7,3 +7,6 @@ Existing verified Supabase session, user IAM and active platform tier are used f
 
 ## E03 live catalog audit
 Existing profiles/subscriptions own-row SELECT and restrictive OAuth client policies observed. Anonymous/authenticated roles lack schema usage and SELECT on Stripe active entitlements and private blueprint purchases. No CAI-ACT-specific entitlement RPC or receipt table found. Existing OAuth binding RPC authenticates a connection only. Add trusted composition hooks for exact CAI-ACT license and signed current receipt; recheck session and license before returning evidence. Default adapters remain absent. No SQL changes, new grants, or persistent history. Synthetic tests only until a genuine authority exists.
+
+## E04 Action & Evidence
+Live Stripe search by Action Intelligence and CAI-ACT names returned no products. This is not a proof of absence under every possible name. Customer UI now projects valid own licensed receipts, excludes extra fields and clears on focus loss. No persistent history or production provider authority asserted. Twenty CRM is retired as a candidate; native CRM is the target and has no license or host authority.
