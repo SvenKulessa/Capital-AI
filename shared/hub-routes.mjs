@@ -5,13 +5,14 @@ const definitions = {
  '/learning': {glossar:['glossar','Vocabulary & Glossar'],flashcards:['karteikasten','Karteikasten'],guides:['methodik','Analyse-Methodik'],patterns:['chart-lernatlas','Chart-Lernatlas'],videos:['videos','Lernvideos'],quiz:['quiz','Tagesquiz'],quizzes:['quizzes','Quizzes & Portfolio-Risiko'],kontakt:['kontakt','Kontakt'],simulator:['simulator','Portfolio-Simulator']},
  '/social': {overview:['uebersicht','Übersicht'],studio:['studio','Content Studio'],news:['news','News Hub'],licenses:['lizenzen','Lizenzen']},
  '/studio': {architecture:['architektur','Pipeline-Architektur'],content:['content','Content Studio'],blueprints:['blueprints','Blueprints'],builder:['builder','Pipeline Builder'],advisor:['berater','Produktberater'],providers:['provider','Data & Providers'],analytics:['analyse','Analytics & Scoring'],benchmark:['benchmark','Benchmark Lab'],console:['konfigurator','Konfigurator'],kontakt:['kontakt','Kontakt']},
- '/marketscreener': {overview:['uebersicht','Übersicht'],scorer:['scorer','Enterprise Scorer'],terminal:['terminal','Screener'],binance:['krypto','Krypto-Kursverlauf'],components:['analysekomponenten','50 Analysekomponenten'],sentiment:['sentiment','Sentiment'],kontakt:['kontakt','Kontakt']},
+ '/marketscreener': {overview:['uebersicht','Übersicht'],components:['analysekomponenten','50 Analysekomponenten'],sentiment:['sentiment','Sentiment'],kontakt:['kontakt','Kontakt']},
  '/dokumentation': {blogs:['blogs','Blogs'],byok:['byok','BYOK Dokumentation – PENDING']},
 };
 export const HUB_ROUTES = Object.freeze(Object.entries(definitions).flatMap(([hub,tabs])=>Object.entries(tabs).map(([tab,[slug,title]])=>Object.freeze({hub,tab,path:`${hub}/${slug}`,title}))));
 export function hubRouteForPath(pathname){const clean=pathname.toLowerCase().replace(/\/+$/,'');return HUB_ROUTES.find(route=>route.path===clean)??null;}
 export function canonicalHubTarget(target){const url=new URL(target,'https://capital-ai.online');const tab=url.searchParams.get('tab');const clean=url.pathname.toLowerCase().replace(/\/+$/,'');
 if ((clean==='/learning' && tab==='news') || clean==='/learning/lernimpulse' || (clean==='/marketscreener' && tab==='newsArchive') || clean==='/marketscreener/news-archiv') { const archive=clean.startsWith('/marketscreener'); url.pathname='/social/news'; url.searchParams.delete('tab'); return url.pathname+url.search+(url.hash || (archive?'#analytics-news-archive':'#public-learning-articles')); }
+if ((clean==='/marketscreener' && ['scorer','terminal','binance'].includes(tab)) || ['/marketscreener/scorer','/marketscreener/terminal','/marketscreener/krypto','/marketscreener/binance'].includes(clean)) { url.pathname='/marketscreener/uebersicht'; url.searchParams.delete('tab'); return url.pathname+url.search+url.hash; }
 if ((clean==='/marketscreener' && tab==='whales') || clean==='/marketscreener/whale-radar') { url.pathname='/marketscreener/uebersicht'; url.searchParams.delete('tab'); return url.pathname+url.search+url.hash; }
 if (['/architecture-hub','/financial-intelligence'].includes(clean)) return ANALYSIS_DOCUMENTATION;
 if (clean==='/studio' && tab==='intelligence') return '/studio';
