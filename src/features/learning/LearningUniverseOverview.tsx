@@ -28,7 +28,6 @@ const FORMATS: ReadonlyArray<{ label: string; detail: string; tab: LearningPorta
   { label: 'Quiz', detail: 'Wissen testen', tab: 'quizzes', icon: GraduationCap },
   { label: 'Simulator', detail: 'Szenarien vergleichen', tab: 'simulator', icon: Compass },
   { label: 'Lernvideos', detail: 'Visuell verstehen', tab: 'videos', icon: PlayCircle },
-  { label: 'Lernimpulse', detail: 'Beiträge entdecken', tab: 'news', icon: Newspaper },
 ];
 
 export function LearningUniverseOverview({
@@ -168,16 +167,14 @@ export function LearningUniverseOverview({
         <div className="lhu-section-heading">
           <div><p className="lhu-kicker">AUS DER CONTENT ENGINE</p><h3 id="lhu-editorial-title">Lernimpulse</h3>
           <p>Bereits veröffentlichte redaktionelle Lernbeiträge. Keine Live-Kurse oder Handelssignale.</p></div>
-          <button type="button" className="lhu-text-button" onClick={() => onOpen('news')}>
-            Alle Beiträge <ArrowRight aria-hidden="true" size={16} />
-          </button>
+          <a href="/social/news#public-learning-articles" className="lhu-text-button">Lernimpulse im News Hub <ArrowRight aria-hidden="true" size={16} /></a>
         </div>
         <div className="lhu-article-grid">
           {LEARNING_ARTICLES.filter(article => article.hub === 'learning' && article.status === 'PUBLISHED').slice(0, 3).map(article => (
             <article key={article.id} className="lhu-article">
               <span className="lhu-article-category"><Newspaper aria-hidden="true" size={16} /> Lernbeitrag</span>
               <h4>{article.title}</h4>
-              <a href={'/learning?tab=news#' + article.id}>Beitrag lesen <ArrowRight aria-hidden="true" size={16} /></a>
+              <a href={'/social/news#' + article.id}>Beitrag lesen <ArrowRight aria-hidden="true" size={16} /></a>
             </article>
           ))}
         </div>
