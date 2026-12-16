@@ -319,3 +319,5 @@ test('Sunny domain candidate remains advisory and does not relax existing automa
 
 // Existing native test entry: private update candidate regressions.
 import '../packages/eif-product/cai-act-inplace-update.test.mjs';
+
+import '../shared/cai-act-profile-host-receipt.test.mjs';
