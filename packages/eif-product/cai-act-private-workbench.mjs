@@ -9,7 +9,7 @@ import { template, clientSource, hostLifecycle } from './cai-act-private-workben
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
-const VERSION='0.1.1';
+const VERSION='0.2.0';
 const TOOL='cai_act_open_private_workbench';
 const INPUT_SCHEMA=Object.freeze({type:'object',properties:Object.freeze({}),additionalProperties:false});
 const MIME='text/html;profile=mcp-app';
