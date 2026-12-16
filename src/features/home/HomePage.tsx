@@ -5,6 +5,7 @@ import { openHeroBuddy } from '../../components/heroBuddyEvents';
 import { HomeSearchFocus } from './HomeSearchFocus';
 import { GrowthIntelligenceArticle } from './GrowthIntelligenceArticle';
 import { CommerceEntrySection } from './CommerceEntrySection';
+import { GumroadProductsSection } from '../../components/GumroadProductsSection';
 import { HomeLatestLearning } from './HomeLatestLearning';
 import { ProductDisclaimer } from '../../components/ProductDisclaimer';
 import type { AssetSubclass, MainCategory, MarketAsset } from '../../entities/market/model';
@@ -89,6 +90,7 @@ export function HomePage({ onNavigate, onOpenModule, onOpenSectorAnalysis, onOpe
       <Suspense fallback={null}><HomeEditorialNews /></Suspense>
       <Suspense fallback={null}><CompactSocialNews onNavigate={onNavigate} /></Suspense>
       <CommerceEntrySection onNavigate={onNavigate} />
+      <GumroadProductsSection />
       <section lang="de" aria-labelledby="public-final-cta-title" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="rounded-3xl border border-amber-300/30 bg-slate-950 p-6 sm:p-10">
           <h2 id="public-final-cta-title" className="text-2xl font-bold text-white sm:text-3xl">Beginne mit deinem nächsten Lernschritt.</h2>
