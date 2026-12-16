@@ -1,101 +1,101 @@
 {
   "schema": "CAPITAL_AI_CONTROL_CENTER_NEWS@1",
   "state": "DRAFT_NOT_PUBLISHED",
-  "lastBatchPr": 1145,
-  "mergeCount": 900,
-  "fromPr": 1065,
-  "sourceSha": "dd63ddd244a7ff78f40cc64f0a1c1cc46a39039e",
-  "generatedAt": "2026-12-09T15:24:45.227Z",
-  "title": "CAPITAL-AI: Repository-Updates bis PR #1145",
-  "article": "# CAPITAL-AI: Repository-Updates bis PR #1145\n\n> **Entwurf – nicht veröffentlicht.** Die Zusammenfassung basiert auf gemergten Pull Requests.\n> Eine erfolgreiche technische Zusammenführung beweist noch keinen produktiven Rollout.\n\n## Die Änderungen im Überblick\n\nIm aktuellen Entwicklungsabschnitt wurden 20 Pull Requests zusammengeführt. Die folgenden Änderungen sind anhand der zugehörigen GitHub-Diffs nachvollziehbar.\n\n- [PR #1065](https://github.com/SvenKulessa/Capital-AI/pull/1065): CAPITAL-AI-PLATFORM Repair isolated Valkey OpenSSL acceptance\n- [PR #994](https://github.com/SvenKulessa/Capital-AI/pull/994): CAPITAL-AI-PRODUCT SHA-gebundener Growth Homepage Produktions- und Performance-Readback\n- [PR #1122](https://github.com/SvenKulessa/Capital-AI/pull/1122): CAPITAL-AI-TRUST combined milestone draft from PR 1000\n- [PR #1125](https://github.com/SvenKulessa/Capital-AI/pull/1125): CAPITAL-AI-TRUST Complete read-only PR queue correlation\n- [PR #1008](https://github.com/SvenKulessa/Capital-AI/pull/1008): CAPITAL-AI-PLATFORM ACOPY v6 pinned upgrade and clipboard regression\n- [PR #1126](https://github.com/SvenKulessa/Capital-AI/pull/1126): CAPITAL-AI-TRUST Verify dynamic CodeQL job provenance\n- [PR #1128](https://github.com/SvenKulessa/Capital-AI/pull/1128): CAPITAL-AI-TRUST Bind advisory queue to existing reviewed PR selector\n- [PR #1130](https://github.com/SvenKulessa/Capital-AI/pull/1130): CAPITAL-AI-TRUST Diagnose and recover stale PR queue readbacks\n- [PR #1088](https://github.com/SvenKulessa/Capital-AI/pull/1088): CAPITAL-AI-GROWTH Universe 7: Roadmap-Panorama und Podcast zur Diskussion\n- [PR #1131](https://github.com/SvenKulessa/Capital-AI/pull/1131): CAPITAL-AI-TRUST Fail closed on volatile queue mergeability drift\n- [PR #1121](https://github.com/SvenKulessa/Capital-AI/pull/1121): CAPITAL-AI-TRUST bump lucide-react from 1.87.0 to 1.88.0 in the routine-minor-patch group\n- [PR #1132](https://github.com/SvenKulessa/Capital-AI/pull/1132): CAPITAL-AI-TRUST roadmap milestone draft from PR 1131\n- [PR #904](https://github.com/SvenKulessa/Capital-AI/pull/904): CAPITAL-AI-PRODUCT Wörter-Quiz als Einzelspieler mit privaten Vocabulary-Erfolgen\n- [PR #1142](https://github.com/SvenKulessa/Capital-AI/pull/1142): CAPITAL-AI-GROWTH Universe 7 News Hub in Webnavigation\n- [PR #1140](https://github.com/SvenKulessa/Capital-AI/pull/1140): CAPITAL-AI-GROWTH 1138 Repair Markdown discovery and HTTP negotiation\n- [PR #911](https://github.com/SvenKulessa/Capital-AI/pull/911): CAPITAL-AI-PRODUCT Separate Publisher- und Reseller-Lizenzentwürfe mit GTM und Fail-Closed-Verträgen\n- [PR #1137](https://github.com/SvenKulessa/Capital-AI/pull/1137): CAPITAL-AI-TRUST Require authenticated host execution for CLI merge (E11)\n- [PR #1146](https://github.com/SvenKulessa/Capital-AI/pull/1146): CAPITAL-AI-GROWTH Private Dashboard: Notizkarten und Prompt-Konvertierung\n- [PR #1149](https://github.com/SvenKulessa/Capital-AI/pull/1149): CAPITAL-AI-TRUST Fail-closed PR failure routing ( 1123)\n- [PR #1145](https://github.com/SvenKulessa/Capital-AI/pull/1145): CAPITAL-AI-GROWTH Private Dashboard Notizkarten und Prompt-Konvertierung\n\n## Was sich daraus für die Plattform ergibt\n\nDie aufgeführten Änderungen werden anhand der verlinkten Pull Requests dokumentiert. Ob Funktionen bereits auf dem Webservice bereitstehen, ergibt sich ausschließlich aus separaten Deployment- und Runtime-Nachweisen.\n\n## Transparenz und nächste Schritte\n\nDie Veröffentlichung ist ein vorbereiteter Blogentwurf für die CONTENT Engine. Social-Media-Ausspielung, visuelle Medien und redaktionelle Freigabe sind nicht automatisch aktiviert.\n\nQuelle: [dd63ddd244a7](https://github.com/SvenKulessa/Capital-AI/commit/dd63ddd244a7ff78f40cc64f0a1c1cc46a39039e)\n",
+  "lastBatchPr": 1302,
+  "mergeCount": 980,
+  "fromPr": 1255,
+  "sourceSha": "202380915337033a9801c85a32649351ac35f163",
+  "generatedAt": "2026-12-15T20:53:03.548Z",
+  "title": "CAPITAL-AI: Repository-Updates bis PR #1302",
+  "article": "# CAPITAL-AI: Repository-Updates bis PR #1302\n\n> **Entwurf – nicht veröffentlicht.** Die Zusammenfassung basiert auf gemergten Pull Requests.\n> Eine erfolgreiche technische Zusammenführung beweist noch keinen produktiven Rollout.\n\n## Die Änderungen im Überblick\n\nIm aktuellen Entwicklungsabschnitt wurden 20 Pull Requests zusammengeführt. Die folgenden Änderungen sind anhand der zugehörigen GitHub-Diffs nachvollziehbar.\n\n- [PR #1255](https://github.com/SvenKulessa/Capital-AI/pull/1255): CAPITAL-AI-PRODUCT CAI-ACT commercial transport lifecycle candidate\n- [PR #1279](https://github.com/SvenKulessa/Capital-AI/pull/1279): CAPITAL-AI-TRUST Allow direct merges from technically authorized chats\n- [PR #1280](https://github.com/SvenKulessa/Capital-AI/pull/1280): CAPITAL-AI-TRUST Separate interactive GitHub merge admission from automated host authorization\n- [PR #1277](https://github.com/SvenKulessa/Capital-AI/pull/1277): CAPITAL-AI-TRUST Close Orchester handoff catalog input\n- [PR #1283](https://github.com/SvenKulessa/Capital-AI/pull/1283): CAPITAL-AI-TRUST Remediate CodeQL alert 46 legacy bearer verification\n- [PR #1282](https://github.com/SvenKulessa/Capital-AI/pull/1282): CAPITAL-AI-TRUST Solo-Merge-Governance mit skillgestützter Prüfung\n- [PR #1284](https://github.com/SvenKulessa/Capital-AI/pull/1284): CAPITAL-AI-TRUST Consolidate Orchester host adapter, benchmark and backlog policies\n- [PR #1285](https://github.com/SvenKulessa/Capital-AI/pull/1285): CAPITAL-AI-TRUST Consolidate learning analytics and revenue evidence\n- [PR #1286](https://github.com/SvenKulessa/Capital-AI/pull/1286): CAPITAL-AI-TRUST Consolidate Orchester trust and recovery safeguards\n- [PR #1287](https://github.com/SvenKulessa/Capital-AI/pull/1287): CAPITAL-AI-TRUST Consolidate enterprise intelligence and research evidence\n- [PR #1289](https://github.com/SvenKulessa/Capital-AI/pull/1289): CAPITAL-AI-TRUST Consolidate DevSecOps and Node supply-chain safeguards\n- [PR #1288](https://github.com/SvenKulessa/Capital-AI/pull/1288): CAPITAL-AI-TRUST roadmap milestone draft from PR 1287\n- [PR #1235](https://github.com/SvenKulessa/Capital-AI/pull/1235): CAPITAL-AI-GROWTH Quick Wins aus dem Deep Scan: Status statt Coming Soon, statische Tarife, Routen-Metadaten\n- [PR #1292](https://github.com/SvenKulessa/Capital-AI/pull/1292): CAPITAL-AI-TRUST Permanent broker retirement – phase 1\n- [PR #1293](https://github.com/SvenKulessa/Capital-AI/pull/1293): CAPITAL-AI-TRUST Kraken vault and owner probe retirement\n- [PR #1296](https://github.com/SvenKulessa/Capital-AI/pull/1296): CAPITAL-AI-PRODUCT VIE Cinematic Studio inactive adapter boundary\n- [PR #1298](https://github.com/SvenKulessa/Capital-AI/pull/1298): CAPITAL-AI-TRUST Stage private CAI-ACT receipt intelligence and EDDY projection\n- [PR #1299](https://github.com/SvenKulessa/Capital-AI/pull/1299): CAPITAL-AI-PRODUCT VIE audio candidate registry and fail-closed admission\n- [PR #1301](https://github.com/SvenKulessa/Capital-AI/pull/1301): CAPITAL-AI-PRODUCT News Hub, Universe branding, Trust and TerminalCopy consolidation\n- [PR #1302](https://github.com/SvenKulessa/Capital-AI/pull/1302): CAPITAL-AI-TRUST Retire production tenant authority and legacy Orchester autotransport\n\n## Was sich daraus für die Plattform ergibt\n\nDie aufgeführten Änderungen werden anhand der verlinkten Pull Requests dokumentiert. Ob Funktionen bereits auf dem Webservice bereitstehen, ergibt sich ausschließlich aus separaten Deployment- und Runtime-Nachweisen.\n\n## Transparenz und nächste Schritte\n\nDie Veröffentlichung ist ein vorbereiteter Blogentwurf für die CONTENT Engine. Social-Media-Ausspielung, visuelle Medien und redaktionelle Freigabe sind nicht automatisch aktiviert.\n\nQuelle: [202380915337](https://github.com/SvenKulessa/Capital-AI/commit/202380915337033a9801c85a32649351ac35f163)\n",
   "sourcePrs": [
     {
-      "number": 1065,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1065"
+      "number": 1255,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1255"
     },
     {
-      "number": 994,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/994"
+      "number": 1279,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1279"
     },
     {
-      "number": 1122,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1122"
+      "number": 1280,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1280"
     },
     {
-      "number": 1125,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1125"
+      "number": 1277,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1277"
     },
     {
-      "number": 1008,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1008"
+      "number": 1283,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1283"
     },
     {
-      "number": 1126,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1126"
+      "number": 1282,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1282"
     },
     {
-      "number": 1128,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1128"
+      "number": 1284,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1284"
     },
     {
-      "number": 1130,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1130"
+      "number": 1285,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1285"
     },
     {
-      "number": 1088,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1088"
+      "number": 1286,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1286"
     },
     {
-      "number": 1131,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1131"
+      "number": 1287,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1287"
     },
     {
-      "number": 1121,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1121"
+      "number": 1289,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1289"
     },
     {
-      "number": 1132,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1132"
+      "number": 1288,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1288"
     },
     {
-      "number": 904,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/904"
+      "number": 1235,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1235"
     },
     {
-      "number": 1142,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1142"
+      "number": 1292,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1292"
     },
     {
-      "number": 1140,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1140"
+      "number": 1293,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1293"
     },
     {
-      "number": 911,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/911"
+      "number": 1296,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1296"
     },
     {
-      "number": 1137,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1137"
+      "number": 1298,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1298"
     },
     {
-      "number": 1146,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1146"
+      "number": 1299,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1299"
     },
     {
-      "number": 1149,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1149"
+      "number": 1301,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1301"
     },
     {
-      "number": 1145,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1145"
+      "number": 1302,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1302"
     }
   ],
   "contentEnginePlan": {
     "contractVersion": "CAPITAL_AI_CONTENT_ENGINE@1",
     "campaign": {
-      "campaignId": "capital-ai-repository-pr-1145",
+      "campaignId": "capital-ai-repository-pr-1302",
       "productId": "capital-ai-web",
-      "sourceSha": "dd63ddd244a7ff78f40cc64f0a1c1cc46a39039e",
+      "sourceSha": "202380915337033a9801c85a32649351ac35f163",
       "canonicalUrl": "https://capital-ai.online/",
       "locale": "de-DE",
       "objective": "Belegte Zusammenfassung der letzten 20 gemergten PRs als Blogentwurf.",
@@ -111,18 +111,18 @@
         "TEXT"
       ],
       "sourceUrls": [
-        "https://github.com/SvenKulessa/Capital-AI/pull/1065",
-        "https://github.com/SvenKulessa/Capital-AI/pull/994",
-        "https://github.com/SvenKulessa/Capital-AI/pull/1122",
-        "https://github.com/SvenKulessa/Capital-AI/pull/1125",
-        "https://github.com/SvenKulessa/Capital-AI/pull/1008",
-        "https://github.com/SvenKulessa/Capital-AI/pull/1126",
-        "https://github.com/SvenKulessa/Capital-AI/pull/1128",
-        "https://github.com/SvenKulessa/Capital-AI/pull/1130",
-        "https://github.com/SvenKulessa/Capital-AI/pull/1088",
-        "https://github.com/SvenKulessa/Capital-AI/pull/1131",
-        "https://github.com/SvenKulessa/Capital-AI/pull/1121",
-        "https://github.com/SvenKulessa/Capital-AI/pull/1132"
+        "https://github.com/SvenKulessa/Capital-AI/pull/1255",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1279",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1280",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1277",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1283",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1282",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1284",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1285",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1286",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1287",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1289",
+        "https://github.com/SvenKulessa/Capital-AI/pull/1288"
       ]
     },
     "vocabularyContext": {

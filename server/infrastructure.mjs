@@ -23,16 +23,17 @@ function createValkeyClient(url) {
 }
 export class MarketInfrastructure {
   constructor(env = process.env) { this.env = env; this.redis = null; this.cacheProbe = null; this.nc = null; this.js = null; this.manager = null; this.natsConnected = false; this.state = 'unavailable'; this.opening = null; this.subscriber = null; this.listeners = new Set(); this.pendingSymbols = new Set(); this.subscribing = null; this.pubsubEnabled = env.MARKET_PUBSUB_ENABLED !== 'false'; this.deliveryMetrics = { verified: 0, lastVerifiedDeliveryAt: null, lastVerifiedSymbol: null }; }
+  brokerRetired() { return true; }
   cacheOnlyEnabled() {
     return this.env.MARKET_BROKER_PAUSED === 'true' && this.env.MARKET_VALKEY_HEALTH_ENABLED === 'true';
   }
   shouldRetry() {
     if (this.cacheOnlyEnabled()) return Boolean(this.env.REDIS_URL) && !this.cacheProbe?.isReady;
-    return this.env.MARKET_BROKER_PAUSED === 'false' && this.status().status !== 'connected';
+    return false; // Permanent broker retirement; legacy flags cannot reconnect.
   }
   async start() {
     if (this.cacheOnlyEnabled() && this.cacheProbe?.isReady) return false;
-    if (this.status().status === 'connected') return true;
+    if (!this.brokerRetired() && this.status().status === 'connected') return true;
     if (this.opening) return this.opening;
     this.opening = this.open().finally(() => { this.opening = null; });
     return this.opening;
@@ -55,7 +56,7 @@ export class MarketInfrastructure {
     if (this.cacheOnlyEnabled()) return this.openCacheProbe();
     // Missing or ambiguous pause state must not activate old Render broker credentials.
     // Only a deliberate, exact 'false' permits a connection attempt.
-    if (this.env.MARKET_BROKER_PAUSED !== 'false') return false;
+    if (this.brokerRetired()) return false;
     if (!this.env.REDIS_URL) return false;
     // Never fall back to an anonymous connection when the configured broker is reachable.
     let natsAuth = null;

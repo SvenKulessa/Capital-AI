@@ -352,7 +352,9 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
         assert.match(html, /<section id="growth-intelligence" lang="de"><h2>Growth Intelligence Engine/);
         assert.match(html, /<h3>Intelligence-Pipeline<\/h3>/);
         assert.doesNotMatch(html, /Coming Soon/);
-        assert.match(html, /In Entwicklung|Geplant/);
+        assert.match(html, /Verfügbar/);
+        assert.match(html, /In Entwicklung/);
+        assert.match(html, /Geplant/);
         assert.match(html, /href="\/learning">Learning Hub öffnen<\/a>/);
         assert.match(html, /href="\/pricing">Tarife und Leistungen ansehen<\/a>/);
         assert.match(html, /href="\/login">Anmelden<\/a>/);
@@ -382,6 +384,9 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
     const pricingHtml = await pricingResponse.text();
     assert.match(pricingHtml, /<title>Tarife und Leistungen \| Capital-AI<\/title>/);
     assert.match(pricingHtml, /id="capital-ai-pricing-fallback"/);
+    assert.match(pricingHtml, /Starter: 7,00 € pro Monat oder 75,60 € pro Jahr/);
+    assert.match(pricingHtml, /Pro: 29,00 € pro Monat oder 248,00 € pro Jahr/);
+    assert.match(pricingHtml, /Enterprise: 109,00 € pro Monat oder 1\.280,00 € pro Jahr/);
     assert.match(pricingHtml, /href="\/learning"/);
     assert.match(pricingHtml, /href="\/login"/);
     assert.doesNotMatch(pricingHtml, /Die Anwendung konnte nicht gestartet werden/);

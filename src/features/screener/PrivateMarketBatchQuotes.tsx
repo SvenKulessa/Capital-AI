@@ -1,6 +1,6 @@
 import React from 'react';
 const CLASSES = [
-  ['KRYPTO', 'Krypto · Kraken'], ['AKTIEN', 'Aktien · Massive'],
+  ['AKTIEN', 'Aktien · Massive'],
   ['INDIZIES', 'Indizes · Massive'], ['FOREX', 'Forex · Massive'],
   ['ROHSTOFFE', 'Rohstoff-Futures · Massive'],
 ] as const;
@@ -11,7 +11,7 @@ type Asset = { symbol: string; name: string; price: number; quote: string | null
 type Batch = { provider: string; category: Category; assets: Asset[];
   receivedAt: number; expiresAt: number; returned: number; shortfall: number };
 export function PrivateMarketBatchQuotes() {
-  const [category, setCategory] = React.useState<Category>('KRYPTO');
+  const [category, setCategory] = React.useState<Category>('AKTIEN');
   const [batch, setBatch] = React.useState<Batch | null>(null);
   const [pending, setPending] = React.useState(false);
   const [message, setMessage] = React.useState('');
@@ -31,7 +31,7 @@ export function PrivateMarketBatchQuotes() {
   async function load() {
     const controller = new AbortController(); active.current?.abort(); active.current = controller;
     setPending(true); setBatch(null); setMessage('');
-    const provider = category === 'KRYPTO' ? 'kraken' : 'massive';
+    const provider = 'massive';
     try {
       const response = await fetch('/api/profile/provider-query', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store',

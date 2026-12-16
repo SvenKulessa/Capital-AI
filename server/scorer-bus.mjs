@@ -23,7 +23,9 @@ export class EnterpriseScorerBus {
     this.opening = null;
   }
 
+  brokerRetired() { return true; }
   async start() {
+    if (this.brokerRetired()) return false;
     if (this.redis?.isReady && this.nc && !this.nc.isClosed() && this.manager) return true;
     if (this.opening) return this.opening;
     this.opening = this.open().finally(() => { this.opening = null; });
@@ -31,7 +33,7 @@ export class EnterpriseScorerBus {
   }
 
   async open() {
-    if (this.env.MARKET_BROKER_PAUSED !== 'false') return false;
+    if (this.brokerRetired()) return false;
     if (!this.env.REDIS_URL || !this.env.NATS_URL) return false;
     let natsAuth;
     try { natsAuth = natsConnectionAuth(this.env); } catch { return false; }

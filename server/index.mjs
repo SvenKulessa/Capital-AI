@@ -4,6 +4,7 @@ import { canonicalHubTarget, DOCUMENT_ROUTES } from '../shared/hub-routes.mjs';
 import { renderLearningLandingFallback as learningLandingFallback } from '../shared/learning-journey.mjs';
 import http from 'node:http';
 import { createEventsEndpoint } from '../shared/cai-act-events.mjs';
+import { createPublicCaiActEndpoint, publicMcpPath } from '../shared/cai-act-public.mjs';
 import { createOAuthAdmissionFromEnvironment } from './cai-act-oauth-admission.mjs';
 import { BLOG_ARTICLES, blogArticleForPath } from '../shared/blog-articles.mjs';
 import { readFile, stat, realpath } from 'node:fs/promises';
@@ -189,7 +190,7 @@ function injectSeoMetadata(html, pathname) {
     .replace(/(<meta name="twitter:image" content=")[^"]*("\s*\/?>)/, `$1${escapeHtml(metadata.ogImage)}$2`)
     .replace(/(<meta name="twitter:image:alt" content=")[^"]*("\s*\/?>)/, `$1${escapeHtml(metadata.ogImageAlt)}$2`);
 
-  body = upsertSeoJsonLd(body, metadata.jsonLd);
+  body = metadata.jsonLd ? upsertSeoJsonLd(body, metadata.jsonLd) : removeSeoJsonLd(body);
   return body;
 }
 
@@ -287,12 +288,20 @@ function injectPublicSeoSnapshot(html, pathname) {
 // Provide an honest HTML-only route for visitors without a working client bundle.
 function injectPricingFallback(html, pathname) {
   if (pathname !== '/pricing' || !html.includes('<div id="root"></div>')) return html;
+  // Prices mirror src/data/pricingCatalog.ts (PRICING_CATALOG) so the tariff
+  // information is readable without JavaScript; checkout stays interactive.
   const fallback = '<main id="capital-ai-pricing-fallback" lang="de"><article>' +
     '<h1>Tarife und Leistungen</h1>' +
     '<p>CAPITAL-AI bietet einen öffentlichen Lernbereich sowie Tarifoptionen für Analysewerkzeuge. ' +
-    'Verfügbarkeit, aktuelle Preise und Leistungsumfang werden in der interaktiven Tarifansicht geprüft.</p>' +
+    'Die folgenden Preise stehen im aktuellen Katalog; Verfügbarkeit und Leistungsumfang werden in der interaktiven Tarifansicht geprüft.</p>' +
+    '<ul>' +
+    '<li>Starter: 7,00 € pro Monat oder 75,60 € pro Jahr</li>' +
+    '<li>Pro: 29,00 € pro Monat oder 248,00 € pro Jahr</li>' +
+    '<li>Enterprise: 109,00 € pro Monat oder 1.280,00 € pro Jahr</li>' +
+    '</ul>' +
     '<p>Ohne JavaScript kann hier kein Kauf abgeschlossen werden. ' +
     'Der Checkout verlangt eine Anmeldung und verfügbare Zahlungsabwicklung; ' +
+    'Endpreis und Steuerbehandlung werden vor Zahlung im Checkout angezeigt; ' +
     'ein Besuch dieser Seite ist noch keine Bestellung.</p>' +
     '<nav aria-label="Weiterführende Angebote"><a href="/learning">Learning Portal und Finanzwissen</a>' +
     ' · <a href="/login">Anmelden</a> · <a href="/agb">Nutzungsbedingungen</a></nav>' +
@@ -513,6 +522,7 @@ export function createApp(root = defaultRoot, options = {}) {
   const marketQuoteLimit = createLimiter(120);
   const marketEvidenceLimit = createLimiter(60);
   const runtimeEnv = options.env || process.env;
+  const publicCaiAct = createPublicCaiActEndpoint(runtimeEnv);
   const eventsEndpoint = createEventsEndpoint(runtimeEnv, {
     admitOAuth: createOAuthAdmissionFromEnvironment(runtimeEnv, { fetchImpl: options.fetchImpl || fetch }),
   });
@@ -561,6 +571,7 @@ export function createApp(root = defaultRoot, options = {}) {
   }
   if (eventsEndpoint.metadata(req, res)) return;
   if (url.pathname === '/api/cai-act/mcp') return eventsEndpoint.handle(req, res);
+  if (url.pathname === publicMcpPath) return publicCaiAct(req, res);
   if (serveMtaSts(req, res, url)) return;
   if (serveWellKnown(req, res, url)) return;
   if (await learningInquiry.handle(req, res, url, json)) return;
@@ -880,8 +891,8 @@ export function createApp(root = defaultRoot, options = {}) {
         body = Buffer.from(localizedLandingHtml(body.toString('utf8'), pathLocale));
       }
       body = Buffer.from(injectLandingAlternates(body.toString('utf8'), publicPath));
-      const { locale, source } = (staticLegalRoute.has(publicPath) || publicPath === '/blog' || Boolean(blogArticleForPath(publicPath)))
-        ? {locale:'de',source:'document'} // These legal documents currently contain German text only.
+      const { locale, source } = (staticLegalRoute.has(publicPath) || publicPath === '/blog' || Boolean(blogArticleForPath(publicPath)) || ((publicPath === '/login' || publicPath === '/kontakt') && !/(?:^|;\s*)capital_ai_locale=/.test(req.headers.cookie || '')))
+        ? {locale:'de',source:'document'} // Legal documents are German only; login/contact default to German unless a locale was chosen manually.
         : pathLocale
           ? {locale:pathLocale,source:'path'}
           : resolveLocale({

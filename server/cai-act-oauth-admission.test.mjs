@@ -1,8 +1,10 @@
+import './cai-act-events.test.mjs';
+import './cai-act-role-binding.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign,createHash,scryptSync} from 'node:crypto';
 import {createOAuthAdmission,createOAuthAdmissionFromEnvironment} from './cai-act-oauth-admission.mjs';
-import {createEventsEndpoint,eventsSchema} from '../shared/cai-act-events.mjs';
+import {createEventsEndpoint,eventsSchema} from '../packages/benchmark-core/candidates/cai-act-events-historical.mjs';
 import {createServer} from 'node:http';
 const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
 const jwk={...publicKey.export({format:'jwk'}),kid:'fixture',alg:'ES256',use:'sig'};
@@ -105,7 +107,17 @@ test('real HTTP OAuth handshake exposes only read-only connection tool; legacy t
   assert.deepEqual(list.body.result.tools.map(t=>t.name),['cai_act_connection_status']);
   assert.equal(list.body.result.tools[0].annotations.readOnlyHint,true);
   const status=await f.request('tools/call',{name:'cai_act_connection_status',arguments:{}});
-  assert.deepEqual(JSON.parse(status.body.result.content[0].text),{authenticated:true,authorityGranted:false,transportAllowed:false,targetChatBinding:'NOT_PROVEN',receipt:'CONNECTION_CHECK_ONLY'});
+  const {runtimeReadback,...connectionStatus}=JSON.parse(status.body.result.content[0].text);
+  assert.deepEqual(connectionStatus,{authenticated:true,authorityGranted:false,transportAllowed:false,targetChatBinding:'NOT_PROVEN',receipt:'CONNECTION_CHECK_ONLY'});
+  assert.deepEqual(runtimeReadback,{
+    schema:'CAI_ACT_RUNTIME_READBACK@1',sourceSha:null,sourceShaStatus:'NOT_PROVEN',
+    protocolLane:'LEGACY_OAUTH',flags:{
+      CAI_ACT_OAUTH_BOOTSTRAP_ENABLED:'true',CAI_ACT_OAUTH_ADMISSION_ENABLED:'true',
+      CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'UNSET',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'UNSET',CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED:'UNSET',
+      CAI_ACT_OAUTH_BINDING_ENABLED:'UNSET',CAI_ACT_ENABLED:'true'
+    },effective:{conversationProbe:false,mcp2Discovery:false,legacyEnrollmentFlagGate:false,mcp2EnrollmentFlagGate:false,optionalLaneConflict:false},
+    offeredTools:['cai_act_connection_status'],catalogScope:'SERVER_CURRENT_PROTOCOL_ONLY',clientCatalogVerified:false
+  });
   for(const method of ['events/list','events/subscribe','events/unsubscribe','tasks/claim']) {
     assert.equal((await f.request(method)).body.error.code,-32601);
   }
@@ -321,6 +333,14 @@ test('conversation probe is separately opt-in, diagnostic only and never grants 
   assert.deepEqual((await f.request('A','tools/list')).body.result.tools.map(x=>x.name),['cai_act_connection_status',name]);
   const a=await read(params('conversation-A')),b=await read(params('conversation-B'));
   assert.equal(a.connectionIdentitySha256,b.connectionIdentitySha256);
+  assert.equal(a.conversationObservationAlgorithm,'SCRYPT_N16384_R8_P5_V2');
+  const expected=scryptSync(JSON.stringify(['synthetic-subject','conversation-A']),
+    Buffer.from('CAI-ACT/CONVERSATION-OBSERVATION/v2\0'+a.connectionIdentitySha256,'utf8'),32,
+    {N:16384,r:8,p:5,maxmem:32*1024*1024}).toString('hex');
+  assert.equal(a.conversationObservationSha256,expected);
+  const foreign=JSON.parse((await f.request('B','tools/call',params('conversation-A'))).body.result.content[0].text);
+  assert.notEqual(foreign.connectionIdentitySha256,a.connectionIdentitySha256);
+  assert.notEqual(foreign.conversationObservationSha256,a.conversationObservationSha256);
   assert.notEqual(a.conversationObservationSha256,b.conversationObservationSha256);
   assert.equal(a.conversationObservationSha256,(await read(params('conversation-A'))).conversationObservationSha256);
   assert.notEqual(a.conversationObservationSha256,(await read(params('conversation-A','other-subject'))).conversationObservationSha256);
@@ -431,6 +451,21 @@ test('OAuth optional lanes are mutually exclusive across legacy and MCP2 for all
       assert.equal(value.authenticated,true);
       assert.equal(value.authorityGranted,false);
       assert.equal(value.transportAllowed,false);
+      const runtime=value.runtimeReadback;
+      assert.equal(runtime.sourceSha,'1'.repeat(40));
+      assert.equal(runtime.sourceShaStatus,'REPORTED_BY_RUNTIME_ENV');
+      assert.equal(runtime.protocolLane,request===modern?'MCP2':'LEGACY_OAUTH');
+      assert.deepEqual(runtime.flags,{
+        CAI_ACT_OAUTH_BOOTSTRAP_ENABLED:'true',CAI_ACT_OAUTH_ADMISSION_ENABLED:'true',
+        CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'UNSET',CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED:String(p),
+        CAI_ACT_OAUTH_BINDING_ENABLED:String(e),CAI_ACT_ENABLED:'false'
+      });
+      assert.deepEqual(runtime.effective,{conversationProbe:diagnostic,mcp2Discovery:true,
+        legacyEnrollmentFlagGate:enrollment,mcp2EnrollmentFlagGate:false,optionalLaneConflict:p&&e});
+      assert.deepEqual(runtime.offeredTools,(await request('tools/list',{})).body.result.tools.map(x=>x.name));
+      assert.equal(runtime.clientCatalogVerified,false);
+      assert.equal(runtime.catalogScope,'SERVER_CURRENT_PROTOCOL_ONLY');
+      assert.doesNotMatch(JSON.stringify(value),/sb_secret|whsec_|synthetic-owner|synthetic-A|callbacks\.example|SEAL_KEY_HEX|TARGET_BINDINGS_JSON/);
       // Legacy tool calls carry correlation hints only. Modern calls add the
       // protocol envelope and its matching HTTP mirrors in the wrapper.
       const observation=await request('tools/call',{name:probe,arguments:{},
@@ -459,4 +494,242 @@ test('OAuth optional lanes are mutually exclusive across legacy and MCP2 for all
     assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
   }
   assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+});
+
+// Synthetic signed OAuth fixtures and local callback doubles: protocol/security
+// regression evidence only, never a production chat binding or native ACK.
+function modernReceiver(f) {
+  return (role,method,params={},headers={})=>f.request(role,method,{
+    _meta:{'io.modelcontextprotocol/protocolVersion':'2026-07-28','io.modelcontextprotocol/clientCapabilities':{}},...params
+  },{'mcp-protocol-version':'2026-07-28','mcp-method':method,
+    ...(method==='tools/call'?{'mcp-name':params.name}:{}),...headers});
+}
+test('MCP2 receiver enrollment is separately opt-in and reuses approved legacy receivers without task delivery',async t=>{
+  const f=await enrollmentFixture(t), modern=modernReceiver(f);
+  f.env.CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED='true';
+  for(const flag of [undefined,'false','TRUE','invalid']) {
+    f.env.CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED=flag;
+    assert.deepEqual((await modern('A','server/discover')).body.result.capabilities,{tools:{}});
+    assert.equal((await modern('A','events/subscribe',f.params('A'))).status,404);
+  }
+  assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
+  f.env.CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED='true';
+  for(const role of ['A','B']) {
+    assert.deepEqual((await modern(role,'server/discover')).body.result.capabilities,{tools:{},events:{}});
+    const list=await modern(role,'events/list');
+    assert.equal(list.body.result.resultType,'complete');
+    assert.equal(list.body.result.events[0].name,role==='A'?'cai.result':'cai.task');
+    const first=(await modern(role,'events/subscribe',f.params(role))).body.result;
+    assert.match(first.id,/^[a-f0-9]{64}$/);
+    assert.equal(first.resultType,'complete');
+    // Both protocol lanes refer to the same principal and existing record.
+    assert.equal((await f.request(role,'events/subscribe',f.params(role))).body.result.id,first.id);
+    const value=JSON.parse((await modern(role,'tools/call',{name:'cai_act_connection_status'})).body.result.content[0].text);
+    assert.equal(value.runtimeReadback.effective.mcp2EnrollmentFlagGate,true);
+    assert.equal(value.authorityGranted,false);assert.equal(value.transportAllowed,false);
+    const identity=JSON.parse((await modern(role,'tools/call',{name:'cai_act_binding_identity'})).body.result.content[0].text);
+    assert.equal(identity.connectionIdentitySha256,identityDigest(role==='B'?secondSession:sessionId));
+    assert.equal(identity.targetChatBinding,'NOT_PROVEN');
+    for(const name of ['offer','claim','ack','status']) assert.ok((await modern(role,'tools/call',{name})).body.error);
+  }
+  assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,2);
+  assert.equal(f.counts().challenges,2);assert.equal(f.counts().applications,0);
+  for(const row of f.db.prepare('select sealed from cai_sub').all())
+    assert.doesNotMatch(Buffer.from(row.sealed).toString(),/whsec_|https:/);
+});
+test('MCP2 receiver rejects duplicate A/B pins and stale or foreign grants without side effects',async t=>{
+  const f=await enrollmentFixture(t), modern=modernReceiver(f), original=JSON.stringify(f.manifest);
+  Object.assign(f.env,{CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'true'});
+  const changes=[...['identitySha256','targetSha256','callbackSha256','secretScryptHex'].map(field=>()=>{
+    f.manifest.roles.B[field]=f.manifest.roles.A[field];
+  }),...[{repository:'other/repo'},{contextId:'foreign-project'},{sourceSha:'2'.repeat(40)},
+    {expiresAtMs:time*1000},{expiresAtMs:(time+3601)*1000},{tenantSha256:'0'.repeat(64)}].map(delta=>()=>Object.assign(f.manifest,delta))];
+  for(const change of changes) {
+    change();f.save();
+    assert.deepEqual((await modern('A','server/discover')).body.result.capabilities,{tools:{}});
+    assert.ok((await modern('A','events/subscribe',f.params('A'))).body.error);
+    Object.assign(f.manifest,JSON.parse(original));
+  }
+  assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
+});
+test('MCP2 pending enrollment exposes only approved-purpose hashes and rejects role metadata and malformed mirrors',async t=>{
+  const f=await enrollmentFixture(t), modern=modernReceiver(f);
+  Object.assign(f.env,{CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'true'});
+  f.manifest.roles.A.callbackSha256=null;f.manifest.roles.A.secretScryptHex=null;f.save();
+  const pending=await modern('A','events/subscribe',f.params('A'));
+  assert.equal(pending.body.error.data.receipt,'HASH_COLLECTION_ONLY_NOT_SUBSCRIPTION');
+  assert.equal(pending.body.error.data.callbackSha256,digest(f.params('A').delivery.url));
+  assert.equal(pending.body.error.data.secretScryptHex,secretPin(f.params('A').delivery.secret));
+  assert.doesNotMatch(JSON.stringify(pending.body),/whsec_|https:/);
+  for(const params of [{...f.params('A'),role:'B'},{...f.params('A'),name:'cai.task'},
+    {...f.params('A'),arguments:{repository:'attacker/repo'}},
+    {...f.params('A'),delivery:{...f.params('A').delivery,url:'https://127.0.0.1/A'}}])
+    assert.ok((await modern('A','events/subscribe',params)).body.error);
+  assert.equal((await modern('A','events/list',{cursor:'unsupported'})).body.error.code,-32602);
+  assert.equal((await modern('A','events/subscribe',f.params('A'),{'mcp-method':'events/list'})).body.error.code,-32020);
+  assert.equal((await f.request('A','events/subscribe',{...f.params('A'),_meta:{'io.modelcontextprotocol/protocolVersion':'2026-07-28'}})).body.error.code,-32602);
+  f.env.CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED='true';
+  assert.deepEqual((await modern('A','server/discover')).body.result.capabilities,{tools:{}});
+  assert.equal((await modern('A','events/list')).status,404);
+  assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
+});
+test('MCP2 receiver refresh and unsubscribe remain principal scoped and revocation aware',async t=>{
+  const f=await enrollmentFixture(t), modern=modernReceiver(f);
+  Object.assign(f.env,{CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'true'});
+  const first=(await modern('A','events/subscribe',f.params('A'))).body.result;
+  assert.equal((await modern('A','events/subscribe',f.params('A'))).body.result.id,first.id);
+  const remove=f.params('A');delete remove.delivery.secret;
+  assert.ok((await modern('B','events/unsubscribe',remove)).body.error);
+  for(let i=0;i<2;i++) assert.equal((await modern('A','events/unsubscribe',remove)).body.result.resultType,'complete');
+  assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+  f.revoke();
+  assert.equal((await modern('A','events/subscribe',f.params('A'))).status,401);
+  assert.equal(f.counts().applications,0);
+});
+test('MCP2 receiver refuses to commit when consent, feature flag or lease changes during challenge',async t=>{
+  for(const change of [f=>f.revoke(),f=>{f.env.CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED='false';},f=>f.advance(60000)]) {
+    const f=await enrollmentFixture(t), modern=modernReceiver(f);
+    Object.assign(f.env,{CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'true'});
+    f.afterChallenge(()=>change(f));
+    assert.ok((await modern('A','events/subscribe',f.params('A'))).body.error);
+    assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+    assert.equal(f.counts().applications,0);
+  }
+});
+
+test('MCP2 unsubscribe cancels an in-flight first challenge without resurrecting its receiver',async t=>{
+  const f=await enrollmentFixture(t), modern=modernReceiver(f);
+  Object.assign(f.env,{CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'true'});
+  let release, started;
+  const waiting=new Promise(resolve=>{started=resolve;});
+  const held=new Promise(resolve=>{release=resolve;});
+  f.afterChallenge(async()=>{started();await held;});
+  const pending=modern('A','events/subscribe',f.params('A'));
+  try {
+    await waiting;
+    const remove=f.params('A');delete remove.delivery.secret;
+    assert.equal((await modern('A','events/unsubscribe',remove)).body.result.resultType,'complete');
+  } finally {release();}
+  assert.ok((await pending).body.error);
+  assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+  assert.equal(f.counts().applications,0);
+});
+test('MCP2 approved receivers reject callback or secret replacement and report challenge failure without accepting it',async t=>{
+  const f=await enrollmentFixture(t), modern=modernReceiver(f);
+  Object.assign(f.env,{CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'true'});
+  for(const delivery of [{...f.params('A').delivery,secret:f.params('B').delivery.secret},
+    {...f.params('A').delivery,url:f.params('B').delivery.url}])
+    assert.ok((await modern('A','events/subscribe',{...f.params('A'),delivery})).body.error);
+  assert.equal(f.counts().challenges,0);
+  f.afterChallenge(()=>{throw Error('synthetic callback failure');});
+  const failed=await modern('A','events/subscribe',f.params('A'));
+  assert.equal(failed.body.error.code,-32015);
+  assert.equal(failed.body.error.data.reason,'challenge_failed');
+  assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+  assert.equal(f.counts().applications,0);
+});
+
+test('runtime readback sanitizes invalid flags and source labels and remains authenticated and side-effect free',async t=>{
+  const f=await enrollmentFixture(t);
+  const marker='sensitive-invalid-fixture-value';
+  f.env.CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED=marker;
+  f.env.CAI_ACT_OAUTH_BINDING_ENABLED='TRUE';
+  f.env.CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED='';
+  f.env.CAI_ACT_ENABLED=marker;
+  f.env.UNRELATED_SECRET=marker;
+  const params={name:'cai_act_connection_status',arguments:{},_meta:{'openai/session':marker,'openai/subject':marker}};
+  for(const source of [undefined,marker,'0'.repeat(40),'a'.repeat(40)+'\n','F'.repeat(40)]){
+    f.env.RENDER_GIT_COMMIT=source;
+    const res=await f.request('A','tools/call',params);
+    assert.equal(res.status,200);
+    const value=JSON.parse(res.body.result.content[0].text), runtime=value.runtimeReadback;
+    assert.equal(runtime.sourceSha,null);
+    assert.equal(runtime.sourceShaStatus,'NOT_PROVEN');
+    assert.equal(runtime.flags.CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED,'INVALID');
+    assert.equal(runtime.flags.CAI_ACT_OAUTH_BINDING_ENABLED,'INVALID');
+    assert.equal(runtime.flags.CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED,'INVALID');
+    assert.equal(runtime.flags.CAI_ACT_ENABLED,'INVALID');
+    assert.deepEqual(runtime.offeredTools,['cai_act_connection_status']);
+    assert.deepEqual(runtime.effective,{conversationProbe:false,mcp2Discovery:false,legacyEnrollmentFlagGate:false,mcp2EnrollmentFlagGate:false,optionalLaneConflict:false});
+    assert.equal(value.authorityGranted,false);assert.equal(value.transportAllowed,false);
+    assert.doesNotMatch(JSON.stringify(value),/sensitive-invalid-fixture-value|UNRELATED_SECRET|sb_secret|whsec_/);
+  }
+  f.revoke();
+  const denied=await f.request('A','tools/call',params);
+  assert.equal(denied.status,401);
+  assert.equal(denied.body.runtimeReadback,undefined);
+  assert.deepEqual(f.counts(),{challenges:0,applications:0,opened:0});
+  assert.equal(f.db.prepare('select count(*) n from cai_sub').get().n,0);
+});
+
+
+// Production entry point is distinct from the historical test adapter; original pilot blob 3029f95896ff5acfa628f466152b547978c583c4 remains in Git history.
+import {createEventsEndpoint as createRetiredProductionEndpoint} from '../shared/cai-act-events.mjs';
+const retiredFlags = {CAI_ACT_ENABLED:'true',CAI_ACT_OAUTH_BINDING_ENABLED:'true',CAI_ACT_OAUTH_MCP2_ENROLLMENT_ENABLED:'true',CAI_ACT_OAUTH_TARGET_BINDINGS_JSON:'invalid-retired-manifest',CAI_ACT_SEAL_KEY_HEX:'9'.repeat(64)};
+async function retiredFixture(t,env,admitOAuth=make()) {
+  let effects=0;
+  const forbidden=()=>{effects++;throw Error('retired side effect');};
+  const endpoint=createRetiredProductionEndpoint(env,{admitOAuth,now:()=>time*1000,open:forbidden,send:forbidden});
+  const server=createServer(endpoint.handle);await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  t.after(()=>new Promise(r=>server.close(r)));
+  const url='http://127.0.0.1:'+server.address().port+'/api/cai-act/mcp';
+  const call=async(method,params={},modern=false,bearer=token())=>{
+    const version='2026-07-28';
+    const headers={'content-type':'application/json',authorization:bearer,...(modern?{'mcp-protocol-version':version,'mcp-method':method,...(params.name?{'mcp-name':params.name}:{})}:{})};
+    const p=modern?{...params,_meta:{...params._meta,'io.modelcontextprotocol/protocolVersion':version,'io.modelcontextprotocol/clientCapabilities':{}}}:params;
+    const r=await fetch(url,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method,params:p})});
+    const raw=await r.text();return {status:r.status,body:raw?JSON.parse(raw):null};
+  };
+  return {call,effects:()=>effects};
+}
+test('SO01 production legacy bearer cannot reactivate without OAuth',async t=>{
+  const f=await retiredFixture(t,{...retiredFlags});
+  assert.equal((await f.call('tools/list',{},false,'Bearer '+'1'.repeat(64))).status,404);assert.equal(f.effects(),0);
+});
+test('SO02 production old enrollment flags cannot advertise events or role binding in either protocol',async t=>{
+  const f=await retiredFixture(t,{...runtimeEnv,...retiredFlags,CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true'});
+  for(const modern of [false,true]){
+    const init=await f.call(modern?'server/discover':'initialize',{},modern);
+    assert.deepEqual(init.body.result.capabilities,{tools:{}});
+    assert.deepEqual((await f.call('tools/list',{},modern)).body.result.tools.map(x=>x.name),['cai_act_connection_status']);
+    const status=JSON.parse((await f.call('tools/call',{name:'cai_act_connection_status',arguments:{}},modern)).body.result.content[0].text);
+    assert.equal(status.authenticated,true);assert.equal(status.authorityGranted,false);assert.equal(status.transportAllowed,false);
+    assert.equal(status.runtimeReadback.effective.legacyEnrollmentFlagGate,false);assert.equal(status.runtimeReadback.effective.mcp2EnrollmentFlagGate,false);
+    assert.equal(status.runtimeReadback.effective.agentTenantAuthority,'RETIRED');
+  }assert.equal(f.effects(),0);
+});
+test('SO03 production dispatch, subscription and binding RPCs denied under retired flags',async t=>{
+  const f=await retiredFixture(t,{...runtimeEnv,...retiredFlags,CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true'});
+  for(const modern of [false,true]){
+    for(const method of ['events/list','events/subscribe','events/unsubscribe','tasks/claim'])assert.equal((await f.call(method,{},modern)).body.error.code,-32601);
+    for(const name of ['offer','claim','ack','status','cai_act_binding_identity'])assert.ok((await f.call('tools/call',{name,arguments:{}},modern)).body.error);
+  }assert.equal(f.effects(),0);
+});
+test('SO04 production connection diagnostic remains authenticated with stale enrollment flags',async t=>{
+  const f=await retiredFixture(t,{...runtimeEnv,...retiredFlags,CAI_ACT_OAUTH_CONVERSATION_PROBE_ENABLED:'true',CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true'});
+  for(const modern of [false,true]){
+    const list=await f.call('tools/list',{},modern);assert.deepEqual(list.body.result.tools.map(x=>x.name),['cai_act_connection_status','cai_act_conversation_probe']);
+    assert.equal((await f.call('tools/list',{},modern,'Bearer invalid')).status,401);
+    const probe=await f.call('tools/call',{name:'cai_act_conversation_probe',arguments:{},
+      _meta:{'openai/subject':'synthetic-subject','openai/session':'synthetic-session'}},modern);
+    const observation=JSON.parse(probe.body.result.content[0].text);
+    assert.equal(observation.conversationObservationAlgorithm,'SCRYPT_N16384_R8_P5_V2');
+    assert.equal(observation.conversationObservationSha256,
+      scryptSync(JSON.stringify(['synthetic-subject','synthetic-session']),
+        Buffer.from('CAI-ACT/CONVERSATION-OBSERVATION/v2\0'+observation.connectionIdentitySha256,'utf8'),32,
+        {N:16384,r:8,p:5,maxmem:32*1024*1024}).toString('hex'));
+    assert.equal(observation.authorityGranted,false);
+    assert.equal(observation.transportAllowed,false);
+  }assert.equal(f.effects(),0);
+});
+test('SO05 real server route denies legacy activation and enrollment with signed OAuth',async t=>{
+  const {createApp}=await import('./index.mjs');const f=upstream();
+  const now=Math.floor(Date.now()/1000),bearer=token({iat:now-1,exp:now+60});
+  const server=createApp(undefined,{env:{...runtimeEnv,...retiredFlags},fetchImpl:f.fetchImpl});
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+  const url='http://127.0.0.1:'+server.address().port+'/api/cai-act/mcp';
+  for(const [method,params] of [['tools/list',{}],['events/subscribe',{}],['tools/call',{name:'cai_act_binding_identity',arguments:{}}]]){
+    const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',authorization:bearer},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+    const b=await r.json();if(method==='tools/list')assert.deepEqual(b.result.tools.map(x=>x.name),['cai_act_connection_status']);else assert.equal(b.error.code,-32601);
+  }
 });

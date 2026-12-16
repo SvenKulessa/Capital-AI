@@ -535,9 +535,7 @@ export const ROADMAP_CURRENT_STATE_OVERRIDES: Readonly<Record<string, RoadmapRec
     "evidenceState": "OFFEN",
     "progressPercent": null,
     "evidenceRefs": [
-      "server/kraken-order-dry-run.mjs",
-      "server/uniswap-trading.mjs",
-      "docs/architecture/KRAKEN-CREDENTIAL-FAMILY-DECISION-20261006.md"
+      "server/uniswap-trading.mjs"
     ],
     "nextStep": "Dry-Run/Quote-Risk um persistente Idempotency, append-only Audit, frische Preis-Evidence und separates Futures/Perps-Risk-Gate erweitern; Live-Execution bleibt blockiert."
   },
@@ -772,7 +770,7 @@ export const ROADMAP_CURRENT_STATE_OVERRIDES: Readonly<Record<string, RoadmapRec
       "services/provider-bridge-rs/src/main.rs",
       "supabase/migrations/20261006131500_enable_binance_user_provider_vault.sql"
     ],
-    "nextStep": "MARKET-05 Instrumentmanifest fortführen; parallel den in Main integrierten Kraken/Binance Read-only Private-Provider-Pfad über NATS/Rust-Bridge mit echter Runtime-Evidence abnehmen. Mutierende Orders, Shared/Public-Rechte und Score-Promotion bleiben separate Gates."
+    "nextStep": "MARKET-05 Instrumentmanifest fortführen; parallel die verbleibenden privaten Provider-Pfade ausschließlich nach separater Runtime-Freigabe abnehmen. Mutierende Orders, Shared/Public-Rechte und Score-Promotion bleiben separate Gates."
   }
 });
 

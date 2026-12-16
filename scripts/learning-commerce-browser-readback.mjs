@@ -4,6 +4,7 @@ import { mkdtemp, readFile, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { projectLearningHealth } from './learning-commerce-health.mjs';
 
 const requestedOrigin = process.env.CAPITAL_LEARNING_ORIGIN || 'https://capital-ai.online';
 assert.ok(requestedOrigin === 'https://capital-ai.online' || requestedOrigin === 'https://capital-ai-uvsl.onrender.com', 'Unapproved public origin');
@@ -80,12 +81,7 @@ try {
   const health = await healthResponse.json();
   assert.equal(health.status, 'ok', 'Production health payload must be ok');
   assert.match(health.runtimeIdentity?.sourceSha ?? '', /^[a-f0-9]{40}$/, 'Runtime Source SHA not bound');
-  report.health = {
-    httpStatus: healthResponse.status,
-    sourceSha: health.runtimeIdentity.sourceSha,
-    identityEvidence: health.runtimeIdentity.evidence,
-    buildBound: health.buildIdentity?.bound === true,
-  };
+  report.health = projectLearningHealth(healthResponse.status, health);
   report.checks.push({ name: 'production-healthz-runtime-sha', status: 'PASS' });
 
   // Check customer-domain HTML directly, not a cached external text extractor.

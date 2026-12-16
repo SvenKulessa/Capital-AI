@@ -73,7 +73,7 @@ export function BlueprintCommercePanel({ onNavigateLogin, publicOfferPage = fals
       <div className="flex items-start gap-3">
         <ShoppingCart className="mt-1 shrink-0 text-cyan-200" size={24} aria-hidden="true" />
         <div className="min-w-0">
-          <h3 id="capital-blueprint-shop-heading" className="text-xl font-bold">Screener Component Blueprints kaufen</h3>
+          <h3 id="capital-blueprint-shop-heading" className="text-xl font-bold">{offers?.checkoutEnabled ? 'Screener Component Blueprints kaufen' : 'Screener Component Blueprints'}</h3>
           <p className="mt-2 text-sm leading-6 text-slate-200">Technische Architekturkonzepte, jeweils als versioniertes Markdown-Dokument. Kein ausführbarer Produktionscode, keine Provider-/Marktdatenrechte, keine Anlageratschläge.</p>
           <p className="mt-2 text-sm font-medium text-amber-200">{offers?.checkoutEnabled ? "50,00 € je Dokument zuzüglich gegebenenfalls anfallender Steuer. Der endgültige Gesamtpreis wird vor Zahlung im Stripe-Checkout angezeigt." : "Der Verkauf ist noch nicht freigeschaltet. Endpreise und Steuerbehandlung werden vor dem Verkaufsstart geprüft."}</p>
         </div>
@@ -95,8 +95,7 @@ export function BlueprintCommercePanel({ onNavigateLogin, publicOfferPage = fals
             <p className="mt-2 flex-1 text-sm text-slate-300">Unbefristete interne Unternehmensnutzung und eigene Software-/Kundenprojekte. Keine Weitergabe oder Vermarktung der Blueprint-Originaldatei.</p>
             {entitled ? <a className={`mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-500/50 bg-emerald-950/30 px-3 py-2 font-semibold text-emerald-100 ${focus}`}
                 href={`/api/billing/blueprints/download/${item.sku}`}><FileDown size={18} aria-hidden="true" /> Gekauftes Dokument laden</a> :
-              !offers.checkoutEnabled ?
-              <a href="/kontakt" className={`mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-700 px-4 py-2 font-semibold text-white ${focus}`}>Blueprint vormerken</a> :
+              !offers.checkoutEnabled ? <a href="/kontakt" className={`mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-700 px-4 py-2 font-semibold text-white ${focus}`}>Blueprint vormerken</a> :
               <button type="button" disabled={loggedOut || !!busy || licenseeName.trim().length < 2 || !licenseAccepted || !immediateDeliveryConsent || !withdrawalLossAcknowledged}
                 onClick={() => void buy(item.sku)} className={`mt-4 min-h-11 rounded-lg bg-cyan-700 px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-300 ${focus}`}>
                 {busy === item.sku ? 'Checkout wird vorbereitet…' : 'Weiter zum sicheren Checkout'}

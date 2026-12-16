@@ -321,3 +321,6 @@ export function createAuthenticatedKnowledgeReader({authorized,resolveBinding,re
     } catch(e) { return e instanceof Rejection?result(e.status,e.message):result('NOT_PROVEN','HOST_OR_INPUT_ERROR'); }
   };
 }
+
+// Reference-only research receipt companion; no change to existing host projection.
+export {createResearchReceiptProjector} from './research-receipt.mjs';

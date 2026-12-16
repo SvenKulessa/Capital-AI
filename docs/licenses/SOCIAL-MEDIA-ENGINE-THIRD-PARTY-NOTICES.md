@@ -19,9 +19,11 @@ These components are not customer-bundled by this notice. Their exact model/runt
 | Component | Locked identity | License surface | State |
 |---|---|---|---|
 
-## Removed Social audio runtimes
+## Historical Social audio runtime removal and superseding decision
 
 By owner decision on 2026-10-08, Qwen/Qwen3-TTS, Chatterbox and the Whisper family (OpenAI Whisper and Faster-Whisper) are not part of the CAPITAL-AI Social Media Engine runtime, distribution baseline or active model admission. No model weights or worker runtime for these candidates may be promoted through the Social Media Engine without a new explicit owner decision.
+
+Owner decision 2026-12-15 AUDIO_HOLD_REVOCATION supersedes the categorical development exclusion. The six selected candidates are listed in `docs/product/vie-audio-registry.json`. No model is admitted for execution, commercial output or redistribution. Exact code and weights, dependency inventory and rights evidence remain required.
 
 ## FFmpeg
 

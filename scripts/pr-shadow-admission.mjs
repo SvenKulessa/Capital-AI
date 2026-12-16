@@ -31,20 +31,50 @@ export function dependencyOrder(ids, edges){
   }
   return order;
 }
-// Serial in-process simulation only. No injected writer, token, or network mutation.
-export function createShadowAdapter(){
-  let busy=false; const seen=new Set();
+// Host-injected, repository-bound transport only. No token, CLI, or default network access.
+// Tags are create-only reservations, not authority. Never delete or overwrite them here.
+// The host must independently verify transport identity, rights and namespace protection.
+export function createGitHubReplayStore(request) {
+  if(typeof request!=='function') throw Error('TRUSTED_TRANSPORT_REQUIRED');
+  return Object.freeze({async reserve(id,head) {
+    if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id)||typeof head!=='string'||!SHA.test(head)) return 'UNAVAILABLE';
+    const name='tags/cai-shadow-replay/v1/'+id, ref='refs/'+name;
+    const root='/repos/SvenKulessa/Capital-AI/git/';
+    try {
+      const created=await request('POST',root+'refs',{ref,sha:head});
+      if(created?.status===201&&created.data?.ref===ref&&created.data?.object?.sha===head&&created.data?.object?.type==='commit') return 'RESERVED';
+      if(created?.status!==422) return 'UNAVAILABLE';
+      // A validation error is not automatically a duplicate. Read the exact ref.
+      const existing=await request('GET',root+'ref/'+name);
+      return existing?.status===200&&existing.data?.ref===ref&&existing.data?.object?.sha===head&&existing.data?.object?.type==='commit'?'REPLAY':'UNAVAILABLE';
+    } catch { return 'UNAVAILABLE'; }
+  }});
+}
+
+// No process-local replay set. A host must inject a persistent reservation store.
+// Busy is only a local guard, not a distributed lock across different receipts.
+export function createShadowAdapter({replayStore}={}) {
+  let busy=false;
   return async (receipt,readCurrent)=>{
     if(busy) return 'BUSY';
-    if(receipt?.state!=='SHADOW_CANDIDATE'||receipt.mergeAuthority!==false) return 'HOLD';
-    if(seen.has(receipt.id)) return 'REPLAY';
+    if(receipt?.state!=='SHADOW_CANDIDATE'||receipt.mergeAuthority!==false||
+       !Number.isSafeInteger(receipt.number)||receipt.number<1||
+       !SHA.test(receipt.head??'')||!SHA.test(receipt.main??'')||
+       receipt.id!==digest([REPO,receipt.number,receipt.head,receipt.main])) return 'HOLD';
+    if(typeof replayStore?.reserve!=='function'||typeof readCurrent!=='function') return 'REPLAY_STORE_UNAVAILABLE';
     busy=true;
     try{
       const current=await readCurrent();
       if(current?.head!==receipt.head||current?.main!==receipt.main) return 'STALE';
-      seen.add(receipt.id);
+      const reserved=await replayStore.reserve(receipt.id,receipt.head);
+      if(reserved==='REPLAY') return 'REPLAY';
+      if(reserved!=='RESERVED') return 'REPLAY_STORE_UNAVAILABLE';
+      // Consume reservations even if the second read fails or drifts.
+      const after=await readCurrent();
+      if(after?.head!==receipt.head||after?.main!==receipt.main) return 'STALE';
       return 'SHADOW_ONLY';
-    }finally{busy=false}
+    }catch{return 'REPLAY_STORE_UNAVAILABLE';}
+    finally{busy=false}
   };
 }
 
