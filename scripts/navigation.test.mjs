@@ -505,8 +505,8 @@ test('compact navigation halves chrome spacing but keeps readable typography and
 test('brand catalog exposes agreed hub names and leaves native responsive keyboard scroll implementation intact', () => {
   const catalog = readFileSync(new URL('../src/components/HubCatalog.tsx',import.meta.url),'utf8');
   const nav = readFileSync(new URL('../src/components/HubNavigationPanel.tsx',import.meta.url),'utf8');
-  assert.match(catalog,/name: 'Analytics Hub'/);
-  assert.match(catalog,/name: 'Learning Hub'/);
+  assert.match(catalog,/name: 'Analytics HUB'/);
+  assert.match(catalog,/name: 'Learning HUB'/);
   assert.match(catalog,/name: 'Dokumentation'/);
   assert.match(nav,/ResizeObserver/);
   assert.match(nav,/hub-tab-strip/);
@@ -631,7 +631,7 @@ test('homepage leads with public intent, trust, approved learning and pricing', 
   assert.ok(offsets.every((offset, index) => offset >= 0 && (index === 0 || offset > offsets[index - 1])), String(offsets));
   assert.match(directory, /keine verifizierten Live-Kurse oder Handlungssignale/);
   assert.match(homepage, /href="\/learning"/);
-  assert.match(homepage, /href="\/marketscreener\/scorer"/);
+  assert.doesNotMatch(homepage, /href="\/marketscreener\/scorer"/);
   assert.doesNotMatch(homepage, /<CoreModules|<MarketOverview|<SectorAnalysis|<MarketSentiment|<ContentEngine/);
 });
 
@@ -672,9 +672,9 @@ test('sideboard keeps Profile Hub first and canonical hub names and outline toke
   assert.match(header, /HUB_BRANDING\.marketscreener/);
   assert.match(header, /borderColor: brand.color/);
   assert.match(header, /brand\?\.name \?\? primaryLabels\[index\]/);
-  assert.equal(HUB_BRANDING.learning.name, 'Learning Hub');
+  assert.equal(HUB_BRANDING.learning.name, 'Learning HUB');
   assert.equal(HUB_BRANDING.learning.color, BRAND_COLORS.gold);
-  assert.equal(HUB_BRANDING.marketscreener.name, 'Analytics Hub');
+  assert.equal(HUB_BRANDING.marketscreener.name, 'Analytics HUB');
   assert.equal(HUB_BRANDING.marketscreener.color, BRAND_COLORS.violet);
 });
 
@@ -684,7 +684,7 @@ test('analytics overview stays scoped to six analysis processes and labels stati
   const hub = readFileSync(new URL('../src/features/analysis/EnterpriseAnalysisHub.tsx', import.meta.url), 'utf8');
   assert.match(hub, /active === 'overview' && <AnalyticsHubArticle \/>/);
   for (const label of ['Quellen','Datenqualität','Scoring','Risiko','Evidenz','Marktnews']) assert.ok(article.includes(label));
-  assert.doesNotMatch(article, /Learning Hub|Lernpfad|href="\/learning/);
+  assert.doesNotMatch(article, /Learning HUB|Lernpfad|href="\/learning/);
   assert.match(article, /DEMO · Statische Beispieldaten/);
   assert.match(article, /data-analytics-orbit-star/);
   assert.match(article, /AnalyticsProcessFlow key=\{selected\}/);
@@ -757,7 +757,7 @@ test('all admitted no-JS static documents share the pinned v4 canvas without pub
 
 test('public static pricing and source downloads omit repository operational references', () => {
   const pricing = readFileSync(new URL('../public/documentation/pricing-models.html', import.meta.url), 'utf8');
-  assert.match(pricing, /Learning Hub Paket/);
+  assert.match(pricing, /Learning Hub Paket/i);
   assert.doesNotMatch(pricing, /Market Vocabulary|Pricing Catalog|Webhook-E2E/);
 
 });
@@ -798,7 +798,10 @@ test('News Hub reuses the canonical Social news route and existing Universe bran
   assert.ok(page.includes('<BrandLogo variant="vendor"'));
   assert.ok(page.includes('<AnalyticsNewsOverview />'));
   assert.ok(page.includes('<EditorialNews />'));
-  assert.ok(page.includes('BLOG_ARTICLES.map'));
+  assert.ok(page.includes('BLOG_ARTICLES.filter('));
+  assert.ok(page.includes('blogs.map('));
+  assert.ok(page.includes('data-news-hub={id}'));
+  assert.ok(page.includes('aria-pressed={hub===id}'));
   assert.ok(page.includes('hub-universe--news'));
   assert.ok(css.includes('.hub-universe--news { --hub-rgb: 249 168 212; }'));
   assert.ok(!page.includes('Roadmap.pdf'));
@@ -820,3 +823,5 @@ test('central news hub retires duplicate news and whale registers while preservi
   assert.ok(social.includes('<AnalyticsNewsArchive />'));
   assert.ok(social.includes('<LearningArticles />'));
 });
+
+test('retired analytics routes resolve to overview',()=>{for(const path of ['/marketscreener/scorer','/marketscreener/terminal','/marketscreener/krypto','/marketscreener?tab=binance'])assert.equal(resolveNavigationTarget(path),'/marketscreener/uebersicht');});

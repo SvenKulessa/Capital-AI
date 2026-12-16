@@ -5,8 +5,8 @@ import { BRAND_COLORS, HUB_BRANDING } from '../../../shared/hub-branding.mjs';
 const stages = [
   { title: 'Quellen', color: BRAND_COLORS.cyan, description: 'Welche Quelle liefert die Daten? Herkunft, Zeitbezug und Nutzungsrechte bestimmen, ob Werte verwendet werden dürfen.', link: '/marketscreener/dokumentation', action: 'Datenkonzepte ansehen' },
   { title: 'Datenqualität', color: BRAND_COLORS.violet, description: 'Vollständigkeit, Aktualität, Einheiten und Vergleichbarkeit prüfen. Fehlende Evidenz darf nicht als verifizierter Wert behandelt werden.', link: '/marketscreener/dokumentation', action: 'Methodik ansehen' },
-  { title: 'Scoring', color: BRAND_COLORS.cyan, description: 'Faktoren und Gewichtungen nachvollziehen. Ein Score ist eine methodische Bewertung, keine Vorhersage oder Kaufempfehlung.', link: '/marketscreener?tab=scorer', action: 'Enterprise Scorer öffnen' },
-  { title: 'Risiko', color: BRAND_COLORS.rose, description: 'Unsicherheit, Zeitfenster und Grenzen des Vergleichs berücksichtigen. Historische Beispiele belegen keine künftige Rendite.', link: '/marketscreener?tab=terminal', action: 'Screener öffnen' },
+  { title: 'Scoring', color: BRAND_COLORS.cyan, description: 'Faktoren und Gewichtungen nachvollziehen. Ein Score ist eine methodische Bewertung, keine Vorhersage oder Kaufempfehlung.', link: '/marketscreener/dokumentation', action: 'Methodik ansehen' },
+  { title: 'Risiko', color: BRAND_COLORS.rose, description: 'Unsicherheit, Zeitfenster und Grenzen des Vergleichs berücksichtigen. Historische Beispiele belegen keine künftige Rendite.', link: '/marketscreener/dokumentation', action: 'Risikomethodik ansehen' },
   { title: 'Evidenz', color: BRAND_COLORS.cyan, description: 'Ergebnisse mit Quelle, Methode und Prüfstatus einordnen. Eine nachvollziehbare Analyse unterscheidet Beobachtung und Interpretation.', link: '/marketscreener/dokumentation', action: 'Dokumentation öffnen' },
   { title: 'Marktnews', color: BRAND_COLORS.gold, description: 'Redaktionelle Informationen im Kontext ihrer Quelle und ihres Datums bewerten. Nachrichten ersetzen keine unabhängige Analyse.', link: '/social/news#analytics-news-archive', action: 'News-Archiv öffnen' },
 ] as const;
@@ -176,7 +176,7 @@ export function AnalyticsHubArticle() {
       <AnalyticsProcessFlow key={selected} selected={selected} color={stage.color} />
       <section className="mt-8 space-y-3">
         <h3 className="text-xl font-bold text-white">Von der Beobachtung zur nachvollziehbaren Bewertung</h3>
-        <p className="leading-7 text-slate-300">Der Scorer macht die Idee einer mehrdimensionalen Bewertung verständlich: Einzelne Merkmale können unterschiedlich gewichtet werden. Ein Ergebnis ist nur so belastbar wie seine Eingaben, die dokumentierte Methode und die bekannten Modellgrenzen. Im Screener lassen sich die vorhandenen Analyseoberflächen erkunden; historische und synthetische Beispiele sind als solche zu behandeln.</p>
+        <p className="leading-7 text-slate-300">Die Scoring-Methodik macht die Idee einer mehrdimensionalen Bewertung verständlich: Einzelne Merkmale können unterschiedlich gewichtet werden. Ein Ergebnis ist nur so belastbar wie seine Eingaben, die dokumentierte Methode und die bekannten Modellgrenzen. Historische und synthetische Beispiele sind als solche zu behandeln.</p>
         <h3 className="text-xl font-bold text-white">Quellen und Analyse verbinden</h3>
         <p className="leading-7 text-slate-300">Dokumentation und Quellenprüfung zeigen, welche Aussagen nachvollziehbar sind. Redaktionelle Einordnung und analytische Bewertung bleiben getrennt.</p>
         <p className="rounded-xl border border-slate-700 p-3 text-sm text-slate-300">Keine Anlageberatung, keine Renditeversprechen. Diese Grafik erklärt den Prozess und enthält weder verifizierte Live-Kurse noch einen aktuellen Markt-Score.</p>
