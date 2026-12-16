@@ -1,4 +1,4 @@
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS crypto-base
+FROM node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS crypto-base
 LABEL org.opencontainers.image.source=https://github.com/SvenKulessa/Capital-AI
 # Use patched OpenSSL, zlib and libxml2 packages from stable Alpine 3.24.
 # One crypto-base layer supplies build, production-deps and runtime; no edge repositories.
@@ -48,6 +48,7 @@ COPY deploy/runtime/package.json deploy/runtime/package-lock.json ./deploy/runti
 COPY .agents/skills ./.agents/skills
 # Scoped build-only machine-readable prompts for the existing offline test suite.
 COPY .agents/app.prompt.json ./.agents/app.prompt.json
+COPY .agents/global-chat-governance.json .agents/sunny.prompt.json ./.agents/
 # Build-only offline Drive routing contract (the runtime image does not receive these files).
 COPY .agents/contracts/acode-shared-delivery.json .agents/contracts/drive-artifact-routing.json ./.agents/contracts/
 COPY CAPITAL-AI-PRODUCT/domain.prompt.json CAPITAL-AI-PRODUCT/PROJECT.md ./CAPITAL-AI-PRODUCT/
@@ -69,13 +70,16 @@ COPY CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json ./CAPITAL-AI-GRO
 COPY CAPITAL-AI-PLATFORM/badge.svg ./CAPITAL-AI-PLATFORM/badge.svg
 COPY contracts ./contracts
 COPY packages/benchmark-core ./packages/benchmark-core
+COPY scripts/pr-queue.mjs scripts/pr-shadow-admission.mjs ./scripts/
 # Build-only offline Workstream E tests; no receipt data or runtime transport.
 COPY scripts/analytics/workstream-e/handoff.mjs scripts/analytics/workstream-e/handoff.test.mjs scripts/analytics/workstream-e/receipt-normalization.mjs scripts/analytics/workstream-e/chat-receipt-mapping.mjs scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs ./scripts/analytics/workstream-e/
 COPY packages/eif-product ./packages/eif-product
+COPY scripts/analytics/workstream-e/golden-vectors.json scripts/analytics/workstream-e/golden-vectors.test.mjs ./scripts/analytics/workstream-e/
 COPY apps/cads-github-app/marketplace-plans.production.json apps/cads-github-app/github-app-registration.production.example.json ./apps/cads-github-app/
 COPY documentary/evidence ./documentary/evidence
 COPY generated/documentary ./generated/documentary
 COPY public/branding/capital-ai-logo.jpg ./public/branding/capital-ai-logo.jpg
+COPY public/branding/products/terminalcopy.webp ./public/branding/products/terminalcopy.webp
 COPY public/branding/asset-pack ./public/branding/asset-pack
 COPY public/branding/badges ./public/branding/badges
 COPY public/branding/social ./public/branding/social
@@ -100,6 +104,7 @@ COPY public/documentation/pipeline-architectures.html public/documentation/prici
 COPY public/downloads/market-screener-hub-open-source.html ./public/downloads/market-screener-hub-open-source.html
 COPY server/historical-analytics-demo.mjs server/learning-inquiry.mjs server/learning-simulator.mjs server/learning-simulator.test.mjs server/index.mjs server/seo-agent-discovery.mjs server/advisor.ts server/http-security.mjs server/security-headers.mjs server/api-rate-policy.mjs server/mta-sts.mjs server/mta-sts.test.mjs server/well-known.mjs server/well-known.test.mjs server/locale-html.test.mjs server/shadow-evidence-store.mjs server/auth-security.mjs server/auth-security.test.mjs ./server/
 COPY server/founder-access.mjs server/founder-access.test.mjs server/private-knowledge-vault.mjs server/private-knowledge-api.mjs server/private-knowledge-vault.test.mjs server/blueprint-private-cloud.mjs server/blueprint-private-cloud.test.mjs server/blueprint-commerce.mjs server/blueprint-commerce.test.mjs server/prompt-injection-guard.mjs server/prompt-injection-guard.test.mjs server/billing-catalog.mjs server/vocabulary-checkout.mjs server/vocabulary-game.mjs server/select-due-vocabulary.mjs server/vocabulary-quant-pro-index.mjs server/vocabulary-checkout.test.mjs server/vocabulary-game.test.mjs server/select-due-vocabulary.test.mjs server/enterprise-trial.test.mjs server/enterprise-trial.mjs server/purchase-receipt.mjs server/purchase-receipt.test.mjs server/smartcopy-sandbox-readback.mjs server/smartcopy-sandbox-readback.test.mjs server/subscription-checkout.mjs server/subscription-checkout.test.mjs server/cads-marketplace.mjs server/cads-marketplace.test.mjs server/cads-commerce.mjs server/cads-commerce.test.mjs server/benchmark-runs.mjs server/benchmark-runs.test.mjs server/benchmark-store.mjs server/benchmark-store.test.mjs server/public-artifact-policy.mjs server/public-artifact-policy.test.mjs ./server/
+COPY server/smartclip-sandbox-commerce.mjs server/smartclip-sandbox-commerce.test.mjs server/smartclip-client-pairing.mjs server/smartclip-image-local.mjs server/smartclip-image-local.test.mjs ./server/
 COPY server/skill-routing-catalog.mjs ./server/
 COPY server/repository-tool-catalog.mjs server/repository-tool-catalog.test.mjs server/tool-update-discovery.mjs server/tool-update-discovery.test.mjs server/tool-catalog-assessment.mjs server/tool-catalog-assessment.test.mjs server/chat-buddy-keys.mjs server/chat-buddy-learn.mjs server/buddy-gemini-byok.mjs server/buddy-gemini-byok.test.mjs server/chat-buddy-learn.test.mjs ./server/
 COPY server/password-auth-isolation.test.mjs server/learning-isolation.test.mjs server/advisor-security.test.mjs server/auth.test.mjs server/account-avatar.test.mjs server/profile-provider-avatar.test.mjs server/profile-avatar-upload.test.mjs server/profile-avatar-clamav.test.mjs server/historical-analytics-demo.test.mjs ./server/
@@ -108,6 +113,7 @@ COPY server/nats-auth.mjs server/provider-query-state.mjs server/private-provide
 COPY server/render-owner-dashboard.mjs server/render-owner-dashboard.test.mjs ./server/
 COPY server/openai-provider.mjs server/openai-provider.test.mjs server/growth-owner-evidence-api.mjs server/growth-owner-evidence-archive.mjs server/growth-owner-evidence-archive.test.mjs server/growth-owner-engine-readback.mjs server/growth-owner-engine-readback.test.mjs server/growth-provider-read.mjs server/growth-gsc-readback.mjs ./server/
 COPY scripts/growth/owner-engine-snapshot.mjs ./scripts/growth/
+COPY scripts/github-analysis-policy.mjs ./scripts/github-analysis-policy.mjs
 COPY scripts/growth-agent/auto_loop.py ./scripts/growth-agent/auto_loop.py
 # Offline SWE-task metrics CLI exercised by the existing npm test suite.
 COPY scripts/swe-task-metrics.mjs ./scripts/swe-task-metrics.mjs
@@ -115,10 +121,11 @@ COPY server/evidence-dashboard-readback.mjs server/acodex-p1-v2-archive.mjs serv
 COPY server/issue-intelligence.mjs server/issue-lifecycle.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs ./server/
 COPY server/google-analytics-mcp.mjs server/google-analytics-readback.mjs server/google-analytics-readback.test.mjs server/tinyfish-owner-readback.mjs ./server/
 COPY server/growth-ai-gateway.ts server/growth-ai-gateway.test.ts ./server/
-COPY server/oauth-consent.mjs server/oauth-consent.test.mjs ./server/
+COPY server/oauth-consent.mjs server/oauth-consent.test.mjs server/cai-act-oauth-admission.mjs server/cai-act-oauth-admission.test.mjs server/cai-act-role-binding.test.mjs server/cai-act-events.test.mjs ./server/
 COPY scripts/agent-operations-pilot-migration.test.mjs ./scripts/
 COPY scripts/oauth-client-isolation.test.mjs ./scripts/
 COPY supabase/migrations/20261113152000_oauth_client_default_deny.sql ./supabase/migrations/
+COPY supabase/migrations/20261213211500_cai_act_oauth_connection.sql ./supabase/migrations/
 COPY server/social-media/youtube-token-resolver.mjs server/social-media/youtube-private-upload.mjs server/social-media/youtube-oauth-start.mjs server/social-media/youtube-oauth-exchange.mjs server/social-media/youtube-account-status.mjs server/social-media/provider-adapter.mjs server/social-media/youtube-runtime.test.mjs server/social-media/youtube-oauth.test.mjs server/social-media/provider-adapter.test.mjs server/social-media/provider-store.mjs server/social-media/provider-store.test.mjs server/social-media/provider-readback.mjs server/social-media/provider-readback.test.mjs server/social-media/oauth-callback.mjs server/social-media/oauth-callback.test.mjs server/social-media/x-oauth-start.mjs server/social-media/x-oauth-start.test.mjs server/social-media/x-oauth-exchange.mjs server/social-media/x-oauth-exchange.test.mjs server/social-media/x-account-status.mjs server/social-media/x-account-status.test.mjs server/social-media/x-publish-account-status.mjs server/social-media/x-publish-isolation.test.mjs server/social-media/x-edge-client.mjs server/social-media/x-edge-client.test.mjs server/social-media/x-edge-vault.test.mjs server/social-media/owner-token-refresh.mjs server/social-media/owner-token-refresh.test.mjs server/social-media/x-article-test.mjs server/social-media/x-article-test.test.mjs server/social-media/x-milestone-post.mjs server/social-media/x-milestone-post.test.mjs server/social-media/x-url-context.mjs server/social-media/x-url-context.test.mjs server/social-media/asset-readback.mjs server/social-media/asset-readback.test.mjs server/social-media/provider-external-readback.mjs server/social-media/provider-external-readback.test.mjs server/social-media/provider-publish.mjs server/social-media/provider-publish.test.mjs server/social-media/instagram-carousel.mjs server/social-media/instagram-carousel.test.mjs server/social-media/instagram-oauth-start.mjs server/social-media/instagram-oauth-exchange.mjs server/social-media/instagram-account-status.mjs server/social-media/instagram-oauth.test.mjs server/social-media/facebook-oauth-start.mjs server/social-media/facebook-oauth-exchange.mjs server/social-media/facebook-account-status.mjs server/social-media/facebook-oauth.test.mjs server/social-media/provider-execution.mjs server/social-media/google-neural2-tts.mjs server/social-media/google-neural2-tts.test.mjs ./server/social-media/
 COPY scripts/cads-marketplace-migration.test.mjs scripts/cads-marketplace-production-manifest.test.mjs scripts/provider-query-guard-migration.test.mjs scripts/billing-catalog.test.mjs scripts/stripe-catalog-readback.test.mjs scripts/stripe-three-purchase-e2e.mjs scripts/stripe-three-purchase-e2e.test.mjs scripts/stripe-subscription-sync-migration.test.mjs scripts/benchmark-ledger-migration.test.mjs scripts/benchmark-cost-calibration.test.mjs scripts/blueprint-evidence-contract.test.mjs scripts/supabase-auth-config.mjs scripts/supabase-auth-config.test.mjs scripts/seo-content-manifest.test.mjs scripts/seo-source-provenance-drift.test.mjs scripts/refresh-seo-source-provenance.mjs scripts/merge-milestone.mjs scripts/merge-milestone-pr-plan.mjs scripts/merge-milestone.test.mjs scripts/seo-metadata.test.mjs scripts/seo-production-readback.mjs scripts/seo-production-readback.test.mjs scripts/locale-policy.test.mjs scripts/finance-source-target-manifest.test.mjs scripts/validate-finance-source-target-manifest.mjs scripts/social-engine-completion-gate.test.mjs scripts/validate-social-engine-completion-gate.mjs ./scripts/
 COPY supabase/email-templates ./supabase/email-templates
@@ -153,6 +160,7 @@ COPY scripts/growth/growth-intelligence-image-drafts.mjs scripts/growth/growth-i
 COPY scripts/growth/product-channel-intelligence.mjs scripts/growth/product-channel-intelligence.test.mjs scripts/growth/product-market-research.mjs scripts/growth/product-market-research.test.mjs ./scripts/growth/
 COPY scripts/growth/adaptive-product-lifecycle.mjs scripts/growth/adaptive-product-lifecycle.test.mjs ./scripts/growth/
 COPY docs/product/MONETIZABLE-PRODUCT-REGISTRY.md ./docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
+COPY docs/product/vie-audio-registry.json ./docs/product/vie-audio-registry.json
 # Offline branded-context drafts and tests (alongside canonical Growth image drafts).
 COPY scripts/growth/brand-kit-graph-drafts.mjs scripts/growth/brand-kit-graph-drafts.test.mjs ./scripts/growth/
 COPY scripts/growth/social-trend-projection.mjs scripts/growth/social-trend-projection.test.mjs ./scripts/growth/
@@ -210,6 +218,7 @@ RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mj
     && node --test scripts/locale-policy.test.mjs server/locale-html.test.mjs \
     && node --import tsx --test src/i18n/messages.test.ts src/i18n/landingSectionCopy.test.ts src/i18n/legalAvailability.test.ts src/i18n/accountWorkspaceCopy.test.ts src/i18n/authCopy.test.ts \
     && node --test server/growth-owner-evidence-archive.test.mjs server/founder-access.test.mjs server/private-knowledge-vault.test.mjs server/blueprint-private-cloud.test.mjs server/blueprint-commerce.test.mjs server/historical-analytics-demo.test.mjs server/prompt-injection-guard.test.mjs server/vocabulary-checkout.test.mjs server/vocabulary-game.test.mjs server/subscription-checkout.test.mjs server/cads-marketplace.test.mjs server/cads-commerce.test.mjs server/benchmark-runs.test.mjs server/benchmark-store.test.mjs server/public-artifact-policy.test.mjs scripts/cads-marketplace-migration.test.mjs scripts/cads-marketplace-production-manifest.test.mjs scripts/provider-query-guard-migration.test.mjs scripts/billing-catalog.test.mjs \
+    && node --test server/smartclip-sandbox-commerce.test.mjs server/smartclip-image-local.test.mjs \
     && node --test server/agent-operations-pilot.test.mjs server/agent-operations-pilot-store.test.mjs scripts/agent-operations-pilot-migration.test.mjs \
     && node --test server/user-provider-vault.test.mjs server/user-analysis-bindings.test.mjs server/private-provider-query.test.mjs server/provider-query-state.test.mjs server/kraken-order-dry-run.test.mjs server/uniswap-trading.test.mjs scripts/stripe-catalog-readback.test.mjs scripts/stripe-three-purchase-e2e.test.mjs scripts/benchmark-ledger-migration.test.mjs scripts/benchmark-cost-calibration.test.mjs \
     && node --import tsx --test server/advisor-security.test.mjs scripts/blueprint-evidence-contract.test.mjs \
@@ -239,6 +248,13 @@ WORKDIR /app
 RUN --network=none --mount=from=build,source=/app,target=/app,ro NODE_PATH=/runtime/node_modules node --import tsx --test scripts/growth/visual-export-integration.test.mjs
 WORKDIR /runtime
 
+# Keep historical transport fixtures in build/CI, never in the final runtime layers.
+FROM build AS runtime-benchmark
+RUN --network=none test -f /app/packages/benchmark-core/candidates/cai-act-events-historical.mjs \
+    && rm /app/packages/benchmark-core/candidates/cai-act-events-historical.mjs \
+    && test ! -e /app/packages/benchmark-core/candidates/cai-act-events-historical.mjs \
+    && test ! -L /app/packages/benchmark-core/candidates/cai-act-events-historical.mjs
+
 FROM crypto-base AS runtime
 ENV NODE_ENV=production PORT=10000
 WORKDIR /app
@@ -254,7 +270,9 @@ COPY docs/licenses/CAPITAL-AI-VOCABULARY-BADGE-CUSTOMER-LICENSE-1.0.md ./docs/li
 COPY docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md ./docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md
 COPY --from=build /app/scoring-capacity.json ./evidence/scoring-capacity.json
 COPY --from=build /app/growth-owner-engine-snapshot.json ./evidence/growth-owner-engine-snapshot.json
-COPY --from=build /app/packages/benchmark-core ./packages/benchmark-core
+COPY --from=build /app/packages/eif-product/policy-review.mjs ./packages/eif-product/policy-review.mjs
+COPY --from=runtime-benchmark /app/packages/benchmark-core ./packages/benchmark-core
+COPY --from=build /app/scripts/pr-queue.mjs /app/scripts/pr-shadow-admission.mjs ./scripts/
 COPY --from=build /app/contracts/private-provider-query-operations.json ./contracts/private-provider-query-operations.json
 COPY server/founder-access.mjs server/private-knowledge-vault.mjs server/private-knowledge-api.mjs server/blueprint-private-cloud.mjs server/blueprint-commerce.mjs server/historical-analytics-demo.mjs server/learning-inquiry.mjs server/learning-simulator.mjs server/index.mjs server/seo-agent-discovery.mjs server/market.mjs server/market-spot-ingestion.mjs server/spot-provider-wire.mjs server/spot-feed-lifecycle.mjs server/private-market-batch.mjs server/private-market-cache.mjs server/open-source-market-policy.mjs server/ecb-reference-rates.mjs server/auth.mjs server/account-avatar.mjs server/profile-provider-avatar.mjs server/profile-avatar-upload.mjs server/profile-avatar-clamav.mjs server/auth-security.mjs server/subscription-entitlements.mjs server/user-provider-vault.mjs server/user-analysis-bindings.mjs server/nats-auth.mjs server/provider-query-state.mjs server/private-provider-query.mjs server/kraken-order-dry-run.mjs server/uniswap-trading.mjs server/telegram.mjs server/privacy.mjs server/http-security.mjs server/security-headers.mjs server/api-rate-policy.mjs server/mta-sts.mjs server/well-known.mjs server/scorer-proxy.mjs server/scorer-bus.mjs server/observability.mjs server/cads-observability.mjs server/vocabulary-checkout.mjs server/vocabulary-game.mjs server/select-due-vocabulary.mjs server/vocabulary-quant-pro-index.mjs server/enterprise-trial.mjs server/subscription-checkout.mjs server/cads-marketplace.mjs server/cads-commerce.mjs server/benchmark-runs.mjs server/benchmark-store.mjs server/public-artifact-policy.mjs server/chat-buddy-keys.mjs server/chat-buddy-learn.mjs server/buddy-gemini-byok.mjs ./server/
 # Render's nonsecret Git commit is a separate, unattested build claim.
@@ -272,7 +290,7 @@ COPY server/issue-intelligence.mjs server/issue-lifecycle.mjs ./server/
 COPY server/google-analytics-mcp.mjs server/google-analytics-readback.mjs server/tinyfish-owner-readback.mjs ./server/
 COPY --from=build /opt/ga4-mcp /opt/ga4-mcp
 COPY docs/licenses/googleanalytics-google-analytics-mcp-Apache-2.0.txt ./licenses/Google-Analytics-MCP-Apache-2.0.txt
-COPY server/oauth-consent.mjs ./server/
+COPY server/oauth-consent.mjs server/cai-act-oauth-admission.mjs ./server/
 COPY server/social-media/youtube-token-resolver.mjs server/social-media/youtube-private-upload.mjs server/social-media/youtube-oauth-start.mjs server/social-media/youtube-oauth-exchange.mjs server/social-media/youtube-account-status.mjs server/social-media/provider-adapter.mjs server/social-media/provider-store.mjs server/social-media/oauth-callback.mjs server/social-media/x-oauth-start.mjs server/social-media/x-oauth-exchange.mjs server/social-media/x-account-status.mjs server/social-media/x-publish-account-status.mjs server/social-media/x-edge-client.mjs server/social-media/owner-token-refresh.mjs server/social-media/x-article-test.mjs server/social-media/x-milestone-post.mjs server/social-media/x-url-context.mjs server/social-media/provider-readback.mjs server/social-media/provider-external-readback.mjs server/social-media/provider-publish.mjs server/social-media/asset-readback.mjs server/social-media/instagram-carousel.mjs server/social-media/instagram-oauth-start.mjs server/social-media/instagram-oauth-exchange.mjs server/social-media/instagram-account-status.mjs server/social-media/facebook-oauth-start.mjs server/social-media/facebook-oauth-exchange.mjs server/social-media/facebook-account-status.mjs server/social-media/provider-execution.mjs ./server/social-media/
 COPY --from=production-deps /runtime/node_modules ./node_modules
 COPY server/repository-tool-catalog.mjs server/tool-update-discovery.mjs server/tool-catalog-assessment.mjs ./server/
@@ -282,11 +300,17 @@ COPY scripts/verify-private-brokers.mjs ./scripts/
 COPY --from=build /app/supabase/email-templates/capital-ai-auth-email-shell.html ./supabase/email-templates/capital-ai-auth-email-shell.html
 COPY src/i18n/messages.ts src/i18n/landingSectionCopy.ts ./src/i18n/
 COPY shared ./shared
-COPY docs/licenses/node-v26.13.1-LICENSE.txt ./licenses/Node-LICENSE.txt
+COPY docs/licenses/node-v26.15.0-LICENSE.txt ./licenses/Node-LICENSE.txt
 COPY server/ecb-reference-rates.LICENSE.txt ./licenses/ECB-Reference-Rate-Adapter-MIT.txt
 RUN rm -rf /usr/local/lib/node_modules/corepack /usr/local/bin/corepack /usr/local/bin/pnpm* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /opt/yarn* /usr/local/bin/yarn* \
     && chmod -R a-w /app /opt/ga4-mcp
 USER 1000:1000
+# Final-image absence and retained-module regression; no network or data volume.
+RUN --network=none test ! -e /app/packages/benchmark-core/candidates/cai-act-events-historical.mjs \
+    && test ! -L /app/packages/benchmark-core/candidates/cai-act-events-historical.mjs \
+    && test -f /app/shared/cai-act-events.mjs \
+    && test -f /app/packages/benchmark-core/cai-act-receipt-intelligence.mjs \
+    && echo 'SO06: historical transport absent from runtime; retained modules present'
 # Isolated real clamd EICAR protocol test; test-only DB is removed in the same layer.
 RUN --mount=type=bind,source=scripts/qa/profile-avatar-clamd-smoke.mjs,target=/tmp/profile-avatar-clamd-smoke.mjs,readonly \
     node /tmp/profile-avatar-clamd-smoke.mjs

@@ -1,0 +1,268 @@
+TAP version 13
+# Subtest: PA01 independent identity, same tx, lock before read, fresh identity
+ok 1 - PA01 independent identity, same tx, lock before read, fresh identity
+  ---
+  duration_ms: 7.880637
+  type: 'test'
+  ...
+# Subtest: PA02 disabled and missing provider deny without effects
+ok 2 - PA02 disabled and missing provider deny without effects
+  ---
+  duration_ms: 0.548164
+  type: 'test'
+  ...
+# Subtest: PA03 independent tenantSha256 mismatch
+ok 3 - PA03 independent tenantSha256 mismatch
+  ---
+  duration_ms: 0.623052
+  type: 'test'
+  ...
+# Subtest: PA04 independent hostIdentitySha256 mismatch
+ok 4 - PA04 independent hostIdentitySha256 mismatch
+  ---
+  duration_ms: 1.189523
+  type: 'test'
+  ...
+# Subtest: PA05 independent sourceSha mismatch
+ok 5 - PA05 independent sourceSha mismatch
+  ---
+  duration_ms: 0.595392
+  type: 'test'
+  ...
+# Subtest: PA06 independent operatorPinSha256 mismatch
+ok 6 - PA06 independent operatorPinSha256 mismatch
+  ---
+  duration_ms: 0.718785
+  type: 'test'
+  ...
+# Subtest: PA07 lock failure prevents authority read
+ok 7 - PA07 lock failure prevents authority read
+  ---
+  duration_ms: 1.126477
+  type: 'test'
+  ...
+# Subtest: PA08 revocation after lock denies
+ok 8 - PA08 revocation after lock denies
+  ---
+  duration_ms: 0.935236
+  type: 'test'
+  ...
+# Subtest: PA09 identity drift after locked read denies
+ok 9 - PA09 identity drift after locked read denies
+  ---
+  duration_ms: 1.121273
+  type: 'test'
+  ...
+# Subtest: PA10 expired request denies before provider
+ok 10 - PA10 expired request denies before provider
+  ---
+  duration_ms: 1.130871
+  type: 'test'
+  ...
+# Subtest: PA11 cancellation before dispatch
+ok 11 - PA11 cancellation before dispatch
+  ---
+  duration_ms: 4.211134
+  type: 'test'
+  ...
+# Subtest: PA12 deadline signals provider and waits for drain
+ok 12 - PA12 deadline signals provider and waits for drain
+  ---
+  duration_ms: 40.459085
+  type: 'test'
+  ...
+# Subtest: PA13 external cancellation during lock prevents read
+ok 13 - PA13 external cancellation during lock prevents read
+  ---
+  duration_ms: 0.906158
+  type: 'test'
+  ...
+# Subtest: PA14 late noncooperative result denied after settlement
+ok 14 - PA14 late noncooperative result denied after settlement
+  ---
+  duration_ms: 35.37337
+  type: 'test'
+  ...
+# Subtest: PA15 operation substitution and extra authority fields denied
+ok 15 - PA15 operation substitution and extra authority fields denied
+  ---
+  duration_ms: 0.568975
+  type: 'test'
+  ...
+# Subtest: PA16 request tenant mismatch does not reach provider
+ok 16 - PA16 request tenant mismatch does not reach provider
+  ---
+  duration_ms: 0.271486
+  type: 'test'
+  ...
+# Subtest: PA17 missing or negative lock acknowledgment denies
+ok 17 - PA17 missing or negative lock acknowledgment denies
+  ---
+  duration_ms: 0.321895
+  type: 'test'
+  ...
+# Subtest: TH01 exact independent fixture grant and transaction identity
+ok 18 - TH01 exact independent fixture grant and transaction identity
+  ---
+  duration_ms: 3.414275
+  type: 'test'
+  ...
+# Subtest: TH02 default disabled, missing provider, malformed host
+ok 19 - TH02 default disabled, missing provider, malformed host
+  ---
+  duration_ms: 0.601124
+  type: 'test'
+  ...
+# Subtest: TH03 rejects tenantSha256 drift
+ok 20 - TH03 rejects tenantSha256 drift
+  ---
+  duration_ms: 0.490335
+  type: 'test'
+  ...
+# Subtest: TH04 rejects sourceSha drift
+ok 21 - TH04 rejects sourceSha drift
+  ---
+  duration_ms: 0.540677
+  type: 'test'
+  ...
+# Subtest: TH05 rejects operatorPinSha256 drift
+ok 22 - TH05 rejects operatorPinSha256 drift
+  ---
+  duration_ms: 0.247896
+  type: 'test'
+  ...
+# Subtest: TH06 rejects role drift
+ok 23 - TH06 rejects role drift
+  ---
+  duration_ms: 0.54943
+  type: 'test'
+  ...
+# Subtest: TH07 rejects storageId drift
+ok 24 - TH07 rejects storageId drift
+  ---
+  duration_ms: 0.7629
+  type: 'test'
+  ...
+# Subtest: TH08 rejects generation drift
+ok 25 - TH08 rejects generation drift
+  ---
+  duration_ms: 0.32769
+  type: 'test'
+  ...
+# Subtest: TH09 rejects requestSha256 drift
+ok 26 - TH09 rejects requestSha256 drift
+  ---
+  duration_ms: 1.080119
+  type: 'test'
+  ...
+# Subtest: TH10 rejects runId drift
+ok 27 - TH10 rejects runId drift
+  ---
+  duration_ms: 0.97934
+  type: 'test'
+  ...
+# Subtest: TH11 rejects operation drift
+ok 28 - TH11 rejects operation drift
+  ---
+  duration_ms: 0.731948
+  type: 'test'
+  ...
+# Subtest: TH12 rejects requestId drift
+ok 29 - TH12 rejects requestId drift
+  ---
+  duration_ms: 1.188843
+  type: 'test'
+  ...
+# Subtest: TH13 revoked, expired, different host, bare boolean, extra grant field
+ok 30 - TH13 revoked, expired, different host, bare boolean, extra grant field
+  ---
+  duration_ms: 7.302687
+  type: 'test'
+  ...
+# Subtest: TH14 reader failure sanitized
+ok 31 - TH14 reader failure sanitized
+  ---
+  duration_ms: 0.391611
+  type: 'test'
+  ...
+# Subtest: TH15 expired scope and nonreceipt operation denied before provider
+ok 32 - TH15 expired scope and nonreceipt operation denied before provider
+  ---
+  duration_ms: 0.337274
+  type: 'test'
+  ...
+# Subtest: TH16 snapshot host pin cannot be changed after composition
+ok 33 - TH16 snapshot host pin cannot be changed after composition
+  ---
+  duration_ms: 0.199143
+  type: 'test'
+  ...
+# Subtest: TH17 read-only E analytics grant
+ok 34 - TH17 read-only E analytics grant
+  ---
+  duration_ms: 0.178219
+  type: 'test'
+  ...
+# Subtest: E04 offline: cancellation drains original query AND cancellation command
+ok 35 - E04 offline: cancellation drains original query AND cancellation command
+  ---
+  duration_ms: 11.799872
+  type: 'test'
+  ...
+# Subtest: E04 offline: cancellation failure is denied
+ok 36 - E04 offline: cancellation failure is denied
+  ---
+  duration_ms: 0.371203
+  type: 'test'
+  ...
+# Subtest: E04 offline: pre-aborted query never dispatched
+ok 37 - E04 offline: pre-aborted query never dispatched
+  ---
+  duration_ms: 0.17965
+  type: 'test'
+  ...
+# Subtest: E04 offline: fixture rejects cross-tenant configuration
+ok 38 - E04 offline: fixture rejects cross-tenant configuration
+  ---
+  duration_ms: 0.560457
+  type: 'test'
+  ...
+# Subtest: HB01 actual shared xact lock on same backend, held until commit
+ok 39 - HB01 actual shared xact lock on same backend, held until commit # SKIP
+  ---
+  duration_ms: 0.146438
+  type: 'test'
+  ...
+# Subtest: HB02 reader-first revocation waits for commit
+ok 40 - HB02 reader-first revocation waits for commit # SKIP
+  ---
+  duration_ms: 0.409511
+  type: 'test'
+  ...
+# Subtest: HB03 revoker-first fresh snapshot rejects stale generation
+ok 41 - HB03 revoker-first fresh snapshot rejects stale generation # SKIP
+  ---
+  duration_ms: 0.247787
+  type: 'test'
+  ...
+# Subtest: HB04 cancel actual blocked advisory lock and drain backend
+ok 42 - HB04 cancel actual blocked advisory lock and drain backend # SKIP
+  ---
+  duration_ms: 0.226299
+  type: 'test'
+  ...
+# Subtest: HB05 cancel executing query and verify cleanup before new checkout
+ok 43 - HB05 cancel executing query and verify cleanup before new checkout # SKIP
+  ---
+  duration_ms: 0.326349
+  type: 'test'
+  ...
+1..43
+# tests 43
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 5
+# todo 0
+# duration_ms 227.12984

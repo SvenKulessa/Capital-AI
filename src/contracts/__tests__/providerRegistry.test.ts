@@ -79,7 +79,8 @@ export function runProviderRegistryValidationSuite(): { passed: boolean; results
   // Test 5: Comprehensive Audit Report Generation
   results.push('[TEST 5] Verifying Provider Audit & Alerting generation...');
   const auditReport = ProviderRegistryService.auditProviderHealthAndBudget();
-  if (auditReport.totalProvidersCount >= 5 && auditReport.admittedProvidersCount === 0 &&
+  if (providerIds.length > 0 && auditReport.totalProvidersCount === providerIds.length &&
+      auditReport.admittedProvidersCount === 0 &&
       auditReport.blockedProvidersCount === auditReport.totalProvidersCount &&
       auditReport.healthyCount === 0 && auditReport.averageLatencyMs === null) {
     results.push('  ✓ Audit report exposes no synthetic health/latency evidence for blocked providers.');

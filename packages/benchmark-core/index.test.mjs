@@ -77,3 +77,6 @@ test('Evidence muss an exakte Git- und Image-Identitäten gebunden sein', () => 
     /sha256/,
   );
 });
+
+// Run the isolated synthetic workflow benchmark through the existing native suite.
+import './orchester-workflow-benchmark.test.mjs';

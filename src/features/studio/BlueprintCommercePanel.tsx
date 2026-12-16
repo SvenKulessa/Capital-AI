@@ -73,7 +73,7 @@ export function BlueprintCommercePanel({ onNavigateLogin, publicOfferPage = fals
       <div className="flex items-start gap-3">
         <ShoppingCart className="mt-1 shrink-0 text-cyan-200" size={24} aria-hidden="true" />
         <div className="min-w-0">
-          <h3 id="capital-blueprint-shop-heading" className="text-xl font-bold">Screener Component Blueprints kaufen</h3>
+          <h3 id="capital-blueprint-shop-heading" className="text-xl font-bold">{offers?.checkoutEnabled ? 'Screener Component Blueprints kaufen' : 'Screener Component Blueprints'}</h3>
           <p className="mt-2 text-sm leading-6 text-slate-200">Technische Architekturkonzepte, jeweils als versioniertes Markdown-Dokument. Kein ausführbarer Produktionscode, keine Provider-/Marktdatenrechte, keine Anlageratschläge.</p>
           <p className="mt-2 text-sm font-medium text-amber-200">{offers?.checkoutEnabled ? "50,00 € je Dokument zuzüglich gegebenenfalls anfallender Steuer. Der endgültige Gesamtpreis wird vor Zahlung im Stripe-Checkout angezeigt." : "Der Verkauf ist noch nicht freigeschaltet. Endpreise und Steuerbehandlung werden vor dem Verkaufsstart geprüft."}</p>
         </div>
@@ -95,14 +95,15 @@ export function BlueprintCommercePanel({ onNavigateLogin, publicOfferPage = fals
             <p className="mt-2 flex-1 text-sm text-slate-300">Unbefristete interne Unternehmensnutzung und eigene Software-/Kundenprojekte. Keine Weitergabe oder Vermarktung der Blueprint-Originaldatei.</p>
             {entitled ? <a className={`mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-500/50 bg-emerald-950/30 px-3 py-2 font-semibold text-emerald-100 ${focus}`}
                 href={`/api/billing/blueprints/download/${item.sku}`}><FileDown size={18} aria-hidden="true" /> Gekauftes Dokument laden</a> :
-              <button type="button" disabled={!offers.checkoutEnabled || loggedOut || !!busy || licenseeName.trim().length < 2 || !licenseAccepted || !immediateDeliveryConsent || !withdrawalLossAcknowledged}
+              !offers.checkoutEnabled ? <a href="/kontakt" className={`mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-700 px-4 py-2 font-semibold text-white ${focus}`}>Blueprint vormerken</a> :
+              <button type="button" disabled={loggedOut || !!busy || licenseeName.trim().length < 2 || !licenseAccepted || !immediateDeliveryConsent || !withdrawalLossAcknowledged}
                 onClick={() => void buy(item.sku)} className={`mt-4 min-h-11 rounded-lg bg-cyan-700 px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-300 ${focus}`}>
-                {busy === item.sku ? 'Checkout wird vorbereitet…' : !offers.checkoutEnabled ? 'Kauf derzeit nicht freigeschaltet' : 'Weiter zum sicheren Checkout'}
+                {busy === item.sku ? 'Checkout wird vorbereitet…' : 'Weiter zum sicheren Checkout'}
               </button>}
           </article>;
         })}
       </div>
-      <div className="mt-5 space-y-3 rounded-xl border border-slate-700 p-[12px] sm:p-4">
+      {offers?.checkoutEnabled && <div className="mt-5 space-y-3 rounded-xl border border-slate-700 p-[12px] sm:p-4">
         <label htmlFor="blueprint-licensee-name" className="block text-sm font-semibold">Lizenznehmer: vollständiger Unternehmensname</label>
         <input id="blueprint-licensee-name" type="text" autoComplete="organization" maxLength={160} value={licenseeName} onChange={e => setLicenseeName(e.target.value)}
           placeholder="Rechtliche Firma / Lizenznehmer" className={`min-h-11 w-full rounded-lg border border-slate-500 bg-slate-950 px-3 text-white placeholder:text-slate-400 ${focus}`} />
@@ -110,7 +111,7 @@ export function BlueprintCommercePanel({ onNavigateLogin, publicOfferPage = fals
         <label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input className="mt-1 h-5 w-5 shrink-0 accent-cyan-400" type="checkbox" checked={immediateDeliveryConsent} onChange={e => setImmediateDeliveryConsent(e.target.checked)} /><span>Ich stimme ausdrücklich zu, dass CAPITAL AI bereits vor Ablauf einer etwaigen Widerrufsfrist mit der Bereitstellung des digitalen Dokuments beginnt.</span></label>
         <label className="flex min-h-11 items-start gap-3 text-sm leading-6"><input className="mt-1 h-5 w-5 shrink-0 accent-cyan-400" type="checkbox" checked={withdrawalLossAcknowledged} onChange={e => setWithdrawalLossAcknowledged(e.target.checked)} /><span>Mir ist bekannt, dass ich bei Erfüllung der gesetzlichen Voraussetzungen durch Beginn der Bereitstellung mein gesetzliches Widerrufsrecht verlieren kann. Gesetzliche Verbraucherrechte bleiben im Übrigen unberührt.</span></label>
         <div className="flex items-start gap-2 text-xs leading-5 text-slate-300"><LockKeyhole size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><p>Der Download ist nur nach bestätigter Zahlung im angemeldeten Konto verfügbar. Zahlung, Steuer, Widerruf und digitale Bereitstellung unterliegen den angezeigten Vertragsbedingungen. Ohne Freigabe findet kein Checkout statt.</p></div>
-      </div>
+      </div>}
     </section>
   );
 }

@@ -30,7 +30,6 @@ const defaultDraft = (): Draft => ({
 });
 const sources = [
   { value: '', label: 'Keine Datenquelle' },
-  { value: 'kraken', label: 'Kraken' },
   { value: 'binance', label: 'Binance' },
   { value: 'massive', label: 'Massive / Polygon' },
 ];
@@ -74,6 +73,7 @@ export function PersonalWorkspacePage({ onNavigate }: { onNavigate: (path: strin
       const nextDrafts: Record<string, Draft> = {};
       for (const binding of bindings) {
         if (!MODULES.some(module => module.id === binding.moduleId)) continue;
+        if (binding.provider && !sources.some(source => source.value === binding.provider)) continue;
         nextSaved[binding.moduleId] = binding;
         nextDrafts[binding.moduleId] = {
           provider: binding.provider || '',

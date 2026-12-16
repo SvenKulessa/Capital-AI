@@ -6,7 +6,7 @@ export function strictJson(raw){
  let i=0,n=0;const ws=()=>{while(/[\x20\t\r\n]/.test(raw[i]||''))i++;};
  function value(d){
   if(d>DEPTH||++n>20000)bad();ws();const c=raw[i];
-  if(c==='"'){const m=/^"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/.exec(raw.slice(i));if(!m)bad();i+=m[0].length;return JSON.parse(m[0]);}
+  if(c==='"'){const m=/^"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/.exec(raw.slice(i));if(!m)bad();i+=m[0].length;const s=JSON.parse(m[0]);if(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(s))bad();return s;}
   if(c==='{'||c==='['){
    i++;ws();const obj=c==='{',end=obj?'}':']',out=obj?{}:[],keys=new Set();
    if(raw[i]===end){i++;return out;}

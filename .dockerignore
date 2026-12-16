@@ -13,6 +13,8 @@
 !.agents/skills/
 !.agents/skills/**
 !.agents/app.prompt.json
+!.agents/global-chat-governance.json
+!.agents/sunny.prompt.json
 !.agents/contracts/
 !.agents/contracts/acode-shared-delivery.json
 !.agents/contracts/drive-artifact-routing.json
@@ -66,6 +68,11 @@
 !server/select-due-vocabulary.test.mjs
 !server/blueprint-commerce.mjs
 !server/blueprint-commerce.test.mjs
+!server/smartclip-sandbox-commerce.mjs
+!server/smartclip-sandbox-commerce.test.mjs
+!server/smartclip-client-pairing.mjs
+!server/smartclip-image-local.mjs
+!server/smartclip-image-local.test.mjs
 !server/blueprint-private-cloud.mjs
 !server/blueprint-private-cloud.test.mjs
 !server/private-knowledge-vault.mjs
@@ -150,6 +157,8 @@
 !server/cads-observability.mjs
 !server/scorer-proxy.mjs
 !shared/
+!shared/cai-act-events.mjs
+!shared/cai-act-role-binding.mjs
 !shared/solo2-config.mjs
 !shared/domain-advisory-routing.mjs
 !shared/solo2-commercial-policy.mjs
@@ -213,6 +222,7 @@
 !scripts/growth/product-market-research.test.mjs
 !docs/product/
 !docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
+!docs/product/vie-audio-registry.json
 !scripts/growth/growth-intelligence-image-drafts.mjs
 !scripts/growth/visual-export.mjs
 !scripts/growth/visual-export.test.mjs
@@ -299,6 +309,8 @@
 !scripts/export-mail-templates.mjs
 !scripts/seo-content-manifest.test.mjs
 !scripts/merge-milestone.mjs
+!scripts/pr-queue.mjs
+!scripts/pr-shadow-admission.mjs
 !scripts/merge-milestone-pr-plan.mjs
 !scripts/merge-milestone.test.mjs
 !scripts/seo-source-provenance-drift.test.mjs
@@ -377,6 +389,8 @@
 !public/fonts/**
 !public/branding/
 !public/branding/capital-ai-logo.jpg
+!public/branding/products/
+!public/branding/products/terminalcopy.webp
 !public/branding/asset-pack/
 !public/branding/asset-pack/**
 !public/branding/badges/
@@ -594,8 +608,13 @@
 !server/chat-buddy-learn.test.mjs
 !server/oauth-consent.mjs
 !server/oauth-consent.test.mjs
+!server/cai-act-oauth-admission.mjs
+!server/cai-act-oauth-admission.test.mjs
+!server/cai-act-events.test.mjs
+!server/cai-act-role-binding.test.mjs
 !scripts/oauth-client-isolation.test.mjs
 !supabase/migrations/20261113152000_oauth_client_default_deny.sql
+!supabase/migrations/20261213211500_cai_act_oauth_connection.sql
 # Rights-gated MARKET news lifecycle and isolated QA; retain main account-avatar dependencies
 !shared/news-lifecycle.mjs
 !shared/news-archive-rights.mjs
@@ -627,6 +646,7 @@
 !server/growth-gsc-readback.mjs
 !server/growth-owner-engine-readback.test.mjs
 !scripts/growth/owner-engine-snapshot.mjs
+!scripts/github-analysis-policy.mjs
 !scripts/growth-agent/
 !scripts/growth-agent/auto_loop.py
 !scripts/growth/viral-product-drafts.mjs
@@ -641,8 +661,16 @@
 # Build-only Workstream E offline regression inputs.
 !scripts/analytics/
 !scripts/analytics/workstream-e/
+!scripts/analytics/workstream-e/golden-vectors.json
+!scripts/analytics/workstream-e/golden-vectors.test.mjs
 !scripts/analytics/workstream-e/handoff.mjs
 !scripts/analytics/workstream-e/handoff.test.mjs
 !scripts/analytics/workstream-e/receipt-normalization.mjs
 !scripts/analytics/workstream-e/chat-receipt-mapping.mjs
 !scripts/analytics/workstream-e/chat-receipt-mapping.test.mjs
+
+!shared/cai-act-public.mjs
+!shared/cai-act-public.test.mjs
+!shared/cai-act-public-plugin/
+!shared/cai-act-public-plugin/plugin.json
+!shared/cai-act-public-plugin/mcp.json
