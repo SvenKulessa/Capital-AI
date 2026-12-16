@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: ST-T01 persistent replay contract across adapter recreation [fixture]
+ok 1 - ST-T01 persistent replay contract across adapter recreation [fixture]
+  ---
+  duration_ms: 4.615064
+  type: 'test'
+  ...
+# Subtest: ST-T02 two concurrent callers, one claim [serialized DB fixture]
+ok 2 - ST-T02 two concurrent callers, one claim [serialized DB fixture]
+  ---
+  duration_ms: 2.610167
+  type: 'test'
+  ...
+# Subtest: ST-T03 identical receipt deduplicates [fixture]
+ok 3 - ST-T03 identical receipt deduplicates [fixture]
+  ---
+  duration_ms: 8.609685
+  type: 'test'
+  ...
+# Subtest: ST-T04 conflicting digest never overwrites [fixture]
+ok 4 - ST-T04 conflicting digest never overwrites [fixture]
+  ---
+  duration_ms: 14.722419
+  type: 'test'
+  ...
+# Subtest: ST-T05 cross-tenant ingestion and role mismatch denied [fixture]
+ok 5 - ST-T05 cross-tenant ingestion and role mismatch denied [fixture]
+  ---
+  duration_ms: 0.623317
+  type: 'test'
+  ...
+# Subtest: ST-T06 cross-tenant readback and wrong workstream denied [fixture]
+ok 6 - ST-T06 cross-tenant readback and wrong workstream denied [fixture]
+  ---
+  duration_ms: 4.780297
+  type: 'test'
+  ...
+# Subtest: ST-T07 expired request and database clock skew denied [fixture]
+ok 7 - ST-T07 expired request and database clock skew denied [fixture]
+  ---
+  duration_ms: 1.218621
+  type: 'test'
+  ...
+# Subtest: ST-T08 revocation between verification and dispatch denies write [fixture]
+ok 8 - ST-T08 revocation between verification and dispatch denies write [fixture]
+  ---
+  duration_ms: 1.740919
+  type: 'test'
+  ...
+# Subtest: ST-T09 raw receipt echo denied; forged well-shaped evidence not proven [fixture]
+ok 9 - ST-T09 raw receipt echo denied; forged well-shaped evidence not proven [fixture]
+  ---
+  duration_ms: 2.935734
+  type: 'test'
+  ...
+# Subtest: ST-T10 uncertain commit throws, no retry; explicit readback reconciles [fixture]
+ok 10 - ST-T10 uncertain commit throws, no retry; explicit readback reconciles [fixture]
+  ---
+  duration_ms: 6.034129
+  type: 'test'
+  ...
+# Subtest: ST-T11 migration text has deny-by-default ACLs and no public mutation [static]
+ok 11 - ST-T11 migration text has deny-by-default ACLs and no public mutation [static]
+  ---
+  duration_ms: 1.716643
+  type: 'test'
+  ...
+# Subtest: ST-T12 independent read runner rejects tampered bytes before EDDY handoff [fixture]
+ok 12 - ST-T12 independent read runner rejects tampered bytes before EDDY handoff [fixture]
+  ---
+  duration_ms: 2.742762
+  type: 'test'
+  ...
+# Subtest: Default off and missing trusted provider callbacks fail closed
+ok 13 - Default off and missing trusted provider callbacks fail closed
+  ---
+  duration_ms: 0.432846
+  type: 'test'
+  ...
+# Subtest: Claim binds request hash and generation; capability cannot be reused with changed scope [fixture]
+ok 14 - Claim binds request hash and generation; capability cannot be reused with changed scope [fixture]
+  ---
+  duration_ms: 5.761679
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 218.272579
