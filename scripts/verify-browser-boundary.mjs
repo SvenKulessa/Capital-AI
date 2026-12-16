@@ -2,19 +2,24 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { publicContentFindings } from '../shared/public-content-boundary.mjs';
 
-export const serverOnlyBrowserPatterns = [/GEMINI_API_KEY/, /OIDC_CLIENT_SECRET/, /SUPABASE_SECRET_KEY/, /SUPABASE_SERVICE_ROLE_KEY/, /sb_secret_/, /TELEGRAM_BOT_TOKEN/, /api\.telegram\.org/, /@google\/genai/, /handleAdvisorRequest/];
+export const serverOnlyBrowserPatterns = [/GEMINI_API_KEY/, /OIDC_CLIENT_SECRET/, /SUPABASE_SECRET_KEY/, /SUPABASE_SERVICE_ROLE_KEY/, /sb_secret_/, /TELEGRAM_BOT_TOKEN/, /api\.telegram\.org/, /@google\/genai/, /handleAdvisorRequest/, /CAPITAL_AI_CONTROL_CENTER_NEWS@1/];
 
 // Deterministic browser-boundary regression gate; complements the current Trivy secret scan.
 export async function verifyBrowserBoundary(root = path.resolve('dist')) {
   let checked = 0;
+  let executableDocuments = 0;
   async function visit(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const target = path.join(directory, entry.name);
       if (entry.isDirectory()) await visit(target);
-      else if (/\.(js|html|map)$/.test(entry.name)) {
+      else if (/\.(?:js|mjs|html|map|json|xml|svg|md|txt|css)$/i.test(entry.name)) {
         const source = await readFile(target, 'utf8'); checked++;
-        if (serverOnlyBrowserPatterns.some(pattern => pattern.test(source))) throw new Error('Server-only symbol found in browser artifact: ' + path.relative(root, target));
+        if (/\.(?:js|mjs|html|map)$/i.test(entry.name)) executableDocuments++;
+        if (/\.(js|html|map)$/.test(entry.name) && serverOnlyBrowserPatterns.some(pattern => pattern.test(source))) throw new Error('Server-only symbol found in browser artifact: ' + path.relative(root, target));
+        const findings = publicContentFindings(source, {surface: /\.(?:js|mjs|map)$/i.test(entry.name) ? 'bundle' : 'document'});
+        if (findings.length) throw new Error('Public content boundary: ' + findings.join(',') + ' in ' + path.relative(root, target));
         if (entry.name.endsWith('.js')) {
           // Parse executable code: documentation strings may legitimately show process.env examples.
           const ast = ts.createSourceFile(target, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
@@ -29,7 +34,7 @@ export async function verifyBrowserBoundary(root = path.resolve('dist')) {
     }
   }
   await visit(root);
-  if (!checked) throw new Error('No browser artifacts found');
+  if (!executableDocuments) throw new Error('No browser artifacts found');
   return { checked, status: 'PASS', scope: 'SERVER_BROWSER_BOUNDARY_NOT_FULL_SECRET_SCAN' };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

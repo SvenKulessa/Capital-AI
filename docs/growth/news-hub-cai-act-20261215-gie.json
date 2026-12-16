@@ -1,0 +1,87 @@
+{
+  "schema_version": "growth-intelligence-content-plan/v1",
+  "generated_date": "2026-12-15",
+  "product": "CAPITAL-AI",
+  "scope": "First-party editorial candidate; no publication",
+  "timezone": "Europe/Berlin",
+  "measurement_notes": [
+    "No observed audience, revenue or performance data."
+  ],
+  "sources": [
+    {
+      "provider": "CAPITAL-AI",
+      "dataset": "First-party development report",
+      "status": "DOCUMENTED_DRAFT",
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1216"
+    }
+  ],
+  "insights": [
+    {
+      "insight_id": "MILESTONE-CAI-ACT-20261215",
+      "type": "EDITORIAL_TOPIC",
+      "status": "DOCUMENTED_DRAFT",
+      "source": "First-party development report"
+    }
+  ],
+  "priority_scoring": {
+    "scale": "0-100",
+    "purpose": "Editorial prioritization, not performance forecast",
+    "dimensions": {
+      "strategic_alignment": 30,
+      "evidence_relevance": 25,
+      "repeatable_repurposing": 20,
+      "operational_readiness": 15,
+      "governance_feasibility": 10
+    }
+  },
+  "score_components": {
+    "CAP-GROW-008": {
+      "strategic_alignment": 25,
+      "evidence_relevance": 20,
+      "repeatable_repurposing": 15,
+      "operational_readiness": 5,
+      "governance_feasibility": 5
+    }
+  },
+  "recommendations": [
+    {
+      "content_id": "CAP-GROW-008",
+      "source_insight_id": "MILESTONE-CAI-ACT-20261215",
+      "content_pillar": "Technology education",
+      "topic": "CAPITAL-AI: Von Intelligence zu überprüfbaren Entscheidungen",
+      "format": "News Hub article and cinematic storyboard",
+      "channel": "Studio Hub / YouTube",
+      "audience": "Technisch Interessierte und IT-Consultants",
+      "funnel_stage": "awareness",
+      "hook": "Freiheit beginnt mit Verstehen.",
+      "core_message": "Intelligence verbindet Quellen, Empfehlungen und überprüfbare Entscheidungen; eine Empfehlung ist keine Freigabe.",
+      "cta": "Methodik im Learning Hub entdecken",
+      "kpi": "Qualified viewing and learning engagement, not measured",
+      "experiment": "Compare transcript and schematic visual explanation after approval",
+      "priority": 70
+    }
+  ],
+  "production_sprints": [
+    {
+      "phase": "DRAFT",
+      "window": "Next editorial review",
+      "content_ids": [
+        "CAP-GROW-008"
+      ],
+      "deliverables": [
+        "News Hub article",
+        "Storyboard",
+        "Transcript"
+      ],
+      "release_gate": "Existing editorial and asset-rights admission"
+    }
+  ],
+  "quality_gates": {
+    "draft": "First-party concept only",
+    "editorial": "REVIEW_REQUIRED",
+    "rights": "REVIEW_REQUIRED",
+    "instrumentation": "NOT_PROVEN",
+    "publication": "HOLD",
+    "learning": "Only verified feedback"
+  }
+}

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { dependencyEvidence, catalogDigest } from '../shared/plugin-update-manager.mjs';
 // Read-only update discovery. Registry/GitHub metadata is not a verified binary or a release approval.
 const NPM = 'https://registry.npmjs.org/';
 const GH = 'https://api.github.com/repos/';
@@ -157,7 +159,14 @@ export async function discoverRepositoryUpdates({ entries, sourceSha, blockedUpd
 }
 
 /** Bounded public discovery for NEW content tools. Metadata never constitutes a commercial grant. */
-export const GROWTH_TOOL_TOPICS = Object.freeze(['webgpu','3d-rendering','video-editing','mcp-server','content-generation']);
+export const ENGINE_DISCOVERY_TOPICS = Object.freeze({
+  GIE:Object.freeze(['seo','marketing-automation','analytics','content-generation']),
+  VIE:Object.freeze(['webgpu','3d-rendering','video-editing','text-to-speech','speech-recognition']),
+  SPE:Object.freeze(['social-media','video-editing','oauth']),
+  CINEMATIC:Object.freeze(['opentimelineio','ffmpeg','storyboard'])
+});
+export const GROWTH_TOOL_TOPICS = Object.freeze([...new Set(['webgpu','3d-rendering','video-editing','mcp-server','content-generation',...Object.values(ENGINE_DISCOVERY_TOPICS).flat()])]);
+const enginesForTopic=topic=>Object.entries(ENGINE_DISCOVERY_TOPICS).filter(([,topics])=>topics.includes(topic)).map(([engine])=>engine);
 const PERMISSIVE = new Set(['MIT','Apache-2.0','BSD-2-Clause','BSD-3-Clause','ISC','MPL-2.0']);
 export async function discoverGrowthTools({fetchImpl=fetch,now=Date.now}={}) {
   const observedAt=new Date(now()).toISOString();
@@ -172,7 +181,7 @@ export async function discoverGrowthTools({fetchImpl=fetch,now=Date.now}={}) {
         .map(item=>{
           const license=typeof item.license?.spdx_id==='string'&&/^[A-Za-z0-9.+-]{1,40}$/.test(item.license.spdx_id)?item.license.spdx_id:null;
           return {repository:item.full_name,officialUrl:'https://github.com/'+item.full_name,
-            declaredLicense:license,topic,commercialCandidate:PERMISSIVE.has(license),
+            declaredLicense:license,topic,engines:enginesForTopic(topic),commercialCandidate:PERMISSIVE.has(license),
             state:PERMISSIVE.has(license)?'REVIEW_REQUIRED':'BLOCKED_UNKNOWN_OR_COMPLEX_LICENSE',
             exactRevision:null,artifactDigest:null,commercialRights:'NOT_PROVEN',outputRights:'NOT_PROVEN',
             installAllowed:false,activationAllowed:false};
@@ -180,8 +189,106 @@ export async function discoverGrowthTools({fetchImpl=fetch,now=Date.now}={}) {
       return {topic,status:'METADATA_OBSERVED',candidates};
     } catch {return {topic,status:'NOT_PROVEN',candidates:[]};}
   });
-  const seen=new Set();
-  const candidates=rows.flatMap(row=>row.candidates||[]).filter(row=>!seen.has(row.repository.toLowerCase())&&seen.add(row.repository.toLowerCase()));
+  const byRepo=new Map();
+  for(const candidate of rows.flatMap(row=>row.candidates||[])){const key=candidate.repository.toLowerCase();const prior=byRepo.get(key);if(!prior)byRepo.set(key,candidate);else{prior.engines=[...new Set([...prior.engines,...candidate.engines])];if(prior.declaredLicense!==candidate.declaredLicense){prior.declaredLicense=null;prior.commercialCandidate=false;prior.state='BLOCKED_UNKNOWN_OR_COMPLEX_LICENSE';}}}
+  const candidates=[...byRepo.values()];
   return {schema:'CAPITAL_AI_GROWTH_TOOL_RADAR@1',observedAt,metadataOnly:true,automaticInstall:false,
     publicPublishAllowed:false,paidProviderCalls:0,topics:rows.map(({topic,status})=>({topic,status})),candidates};
+}
+
+// Freshness is observation coverage, not proof that all technologies are current.
+export function assessGrowthRadarFreshness(report, now=Date.now()) {
+  const maxAgeMs=24*60*60*1000;
+  const observed=Date.parse(report?.observedAt);
+  const ageMs=now-observed;
+  const topics=ENGINE_DISCOVERY_TOPICS.GIE;
+  const rows=Array.isArray(report?.topics)?report.topics:[];
+  const valid=report?.schema==='CAPITAL_AI_GROWTH_TOOL_RADAR@1'&&report.metadataOnly===true&&report.automaticInstall===false&&report.publicPublishAllowed===false&&Number.isFinite(ageMs)&&ageMs>=0;
+  const coverage=topics.map(topic=>({topic,observed:valid&&rows.filter(r=>r?.topic===topic).length===1&&rows.some(r=>r.topic===topic&&r.status==='METADATA_OBSERVED')}));
+  return {state:!valid?'NOT_PROVEN':ageMs>maxAgeMs?'STALE':coverage.every(r=>r.observed)?'METADATA_CURRENT':'PARTIAL',ageMs:valid?ageMs:null,maxAgeMs,coverage,releaseCurrency:'NOT_PROVEN',autoInstall:false,autoMerge:false};
+}
+
+const liveEngines=['GIE','VIE','SPE'];
+const validSha=x=>typeof x==='string'&&SHA.test(x)&&!/^0+$/.test(x);
+const stableTag=x=>typeof x==='string'&&/^v?\d+\.\d+\.\d+$/.test(x);
+const digest=x=>createHash('sha256').update(x).digest('hex');
+// OSV is a public advisory lookup, not an artifact scan or a clearance.
+export async function readCommitVulnerabilities({commit,fetchImpl=fetch,now=Date.now}={}){
+ const observedAt=new Date(now()).toISOString();
+ const base={source:'OSV',queryCommit:validSha(commit)?commit:null,observedAt,state:'NOT_PROVEN',complete:false,advisoryIds:[],cveIds:[],securityApproved:false};
+ if(!base.queryCommit)return base;
+ const advisories=new Set(),cves=new Set(),tokens=new Set();
+ let token;
+ const result=(complete)=>({...base,complete,state:advisories.size?'ADVISORIES_FOUND':complete?'NO_MATCHES_REPORTED':'NOT_PROVEN',advisoryIds:[...advisories].sort(),cveIds:[...cves].sort()});
+ try{
+  for(let page=0;page<3;page++){
+   const payload={commit,...(token?{page_token:token}:{})};
+   const response=await fetchImpl('https://api.osv.dev/v1/query',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(6500)});
+   if(!response.ok||!response.body?.getReader)return result(false);
+   const reader=response.body.getReader(),chunks=[];let size=0;
+   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>500000){await reader.cancel();return result(false);}chunks.push(value);}
+   const data=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+   if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).some(k=>!['vulns','next_page_token'].includes(k)))return result(false);
+   const rows=data.vulns===undefined?[]:data.vulns;
+   if(!Array.isArray(rows)||rows.length>1000)return result(false);
+   for(const row of rows){
+    if(typeof row?.id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(row.id))return result(false);
+    advisories.add(row.id);
+    for(const id of [row.id,...(Array.isArray(row.aliases)?row.aliases.slice(0,100):[])])if(typeof id==='string'&&/^CVE-\d{4}-\d{4,}$/.test(id))cves.add(id);
+   }
+   if(data.next_page_token===undefined||data.next_page_token==='')return result(true);
+   token=data.next_page_token;
+   if(typeof token!=='string'||token.length>4096||tokens.has(token))return result(false);
+   tokens.add(token);
+  }
+ }catch{/* No source response or incomplete pagination is not a clean scan. */}
+ return result(false);
+}
+// Bounded public metadata only; no download, install, tool call or host authorization.
+export async function discoverEngineReleaseEvidence({radar,watch,sourceSha,fetchImpl=fetch,now=Date.now}={}){
+ const timestamp=now(),observedAt=new Date(timestamp).toISOString();
+ if(!validSha(sourceSha)||watch?.schema!=='CAPITAL_AI_DAILY_DEPENDENCY_EVIDENCE@1'||watch.sourceSha!==sourceSha||radar?.schema!=='CAPITAL_AI_GROWTH_TOOL_RADAR@1'||radar.metadataOnly!==true||radar.automaticInstall!==false||!Array.isArray(radar.candidates)||radar.candidates.length>120||!Number.isFinite(Date.parse(radar.observedAt))||Date.parse(radar.observedAt)>timestamp||timestamp-Date.parse(radar.observedAt)>86400000)throw Error('INVALID_E08_INPUT');
+ const selected=new Map();
+ for(const engine of liveEngines){
+  const row=radar.candidates.find(c=>Array.isArray(c?.engines)&&c.engines.includes(engine)&&c.commercialCandidate===true&&typeof c.repository==='string'&&GH_REPO.test(c.repository)&&c.repository.split('/').every(x=>x!=='.'&&x!=='..'));
+  if(row){const key=row.repository.toLowerCase();if(!selected.has(key))selected.set(key,{repository:row.repository,engines:[]});selected.get(key).engines.push(engine);}
+ }
+ const candidates=await mapBounded([...selected.values()],1,async row=>{
+  const base=GH+row.repository+'/';
+  const empty={...row,observedAt,version:null,exactRevision:null,declaredLicense:null,artifactDigest:null,licenseBlobSha:null,licenseDigest:null,releaseState:'NOT_PROVEN',candidateCveState:'NOT_PROVEN'};
+  let value=empty;
+  try{
+   const release=await boundedJson(fetchImpl,base+'releases/latest',100000);
+   if(release.draft!==false||release.prerelease!==false||!stableTag(release.tag_name))throw Error('NO_STABLE_RELEASE');
+   const revision=await actionCommitSha(fetchImpl,row.repository,release.tag_name);
+   value={...empty,version:release.tag_name,exactRevision:revision,releaseState:'RELEASE_COMMIT_OBSERVED'};
+   const license=await boundedJson(fetchImpl,base+'license?ref='+revision,160000);
+   if(!validSha(license.sha)||license.encoding!=='base64'||typeof license.content!=='string'||license.content.length>150000)throw Error('LICENSE_UNAVAILABLE');
+   const encoded=license.content.replace(/\s/g,'');
+   if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw Error('LICENSE_INVALID');
+   const bytes=Buffer.from(encoded,'base64');
+   const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+   if(blob!==license.sha)throw Error('LICENSE_BLOB_MISMATCH');
+   value={...value,licenseBlobSha:blob,licenseDigest:digest(bytes),declaredLicense:typeof license.license?.spdx_id==='string'&&/^[A-Za-z0-9.+-]{1,40}$/.test(license.license.spdx_id)?license.license.spdx_id:null};
+  }catch{/* preserve partial observations; no implicit approval */}
+  const vulnerability=await readCommitVulnerabilities({commit:value.exactRevision,fetchImpl,now:()=>timestamp});
+  const candidate={...value,candidateCveState:vulnerability.state,vulnerability,...(vulnerability.advisoryIds.length?{state:'BLOCKED'}:{})};
+  return {...candidate,...dependencyEvidence({candidate,watch,sourceSha,now:timestamp})};
+ });
+ return {schema:'CAPITAL_AI_ENGINE_RELEASE_EVIDENCE@1',sourceSha,observedAt,coverage:liveEngines.map(engine=>({engine,selected:[...selected.values()].some(x=>x.engines.includes(engine))})),repositoryAudit:watch.npmAudit==='success'?'PASS_REPOSITORY_ONLY':watch.npmAudit==='failure'?'FAIL_REPOSITORY_ONLY':'NOT_PROVEN',candidates,automaticInstall:false,automaticActivation:false,autoMerge:false,additionalBudgetEur:0};
+}
+// Fixed existing public endpoint. A server observation is not a ChatGPT host observation.
+export async function readPublicMcpCatalog({fetchImpl=fetch,now=Date.now}={}){
+ const empty={product:'cai-act',observedAt:new Date(now()).toISOString(),kind:'REMOTE_SERVER',sourceSha:null,clientCatalogVerified:false,execution:'NOT_EXECUTED',state:'NOT_PROVEN',tools:[]};
+ try{
+  const response=await fetchImpl('https://capital-ai.online/api/cai-act/public/mcp',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}}),signal:AbortSignal.timeout(6500)});
+  if(!response.ok||!response.body?.getReader)return empty;
+  const reader=response.body.getReader(),chunks=[];let size=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>90000){await reader.cancel();return empty;}chunks.push(value);}
+  const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  if(body.jsonrpc!=='2.0'||body.id!==1||body.error||body.result?.nextCursor||!Array.isArray(body.result?.tools)||body.result.tools.length>100)return empty;
+  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+  const tools=body.result.tools.map(t=>{if(!t?.inputSchema||t.inputSchema.type!=='object')throw Error('INVALID_SCHEMA');return {name:t.name,schemaSha256:digest(JSON.stringify(canonical(t.inputSchema))) };});
+  return {...empty,state:'SERVER_CATALOG_OBSERVED',tools,catalogSha256:catalogDigest(tools)};
+ }catch{return empty;}
 }

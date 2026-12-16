@@ -3,13 +3,17 @@ import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { SEO_CONTENT_MANIFEST } from '../shared/seo-content-manifest.mjs';
 import { blogArticleForPath } from '../shared/blog-articles.mjs';
+import { SEO_ROUTE_POLICY } from '../shared/seo-indexing-policy.mjs';
+import { DOCUMENT_ROUTES } from '../shared/hub-routes.mjs';
+import { vocabularyMetadata } from '../shared/vocabulary-metadata.mjs';
+import { publicContentFindings } from '../shared/public-content-boundary.mjs';
 
 const X_ARTICLE = blogArticleForPath('/blog/x-api-expansions-kosten');
 
 const CANONICAL_ORIGIN = 'https://capital-ai.online';
 const MAX_BYTES = 2 * 1024 * 1024;
 
-async function boundedText(response) {
+async function boundedText(response, limit=MAX_BYTES) {
   if (!response.body) return '';
   const reader = response.body.getReader();
   const chunks = [];
@@ -19,7 +23,7 @@ async function boundedText(response) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_BYTES) throw new Error('response_too_large');
+      if (size > limit) throw new Error('response_too_large');
       chunks.push(value);
     }
     return Buffer.concat(chunks).toString('utf8');
@@ -50,6 +54,48 @@ export async function markdownReadback({fetchImpl = fetch} = {}) {
     } catch { checks.push({path,accept,status:'NOT_PROVEN'}); }
   }
   return {status:checks.every(x=>x.status==='PASS')?'PASS':checks.some(x=>x.status==='FAIL')?'FAIL':'NOT_PROVEN',checks};
+}
+
+// Opt-in anonymous audit of the canonical route inventory and linked text
+// assets. The existing SEO checks keep their separate scope and result.
+// Never persist raw responses or follow external redirects.
+export async function publicContentReadback({origin=CANONICAL_ORIGIN,fetchImpl=fetch}={}) {
+  if(origin!==CANONICAL_ORIGIN)throw Error('PUBLIC_CONTENT_ORIGIN_INVALID');
+  const paths=[...new Set([
+    ...SEO_CONTENT_MANIFEST.map(entry=>entry.path),
+    ...vocabularyMetadata.map(entry=>entry.path),
+    ...SEO_ROUTE_POLICY.filter(route=>!route.dynamic && ['INDEX','NOINDEX'].includes(route.classification) && !route.path.startsWith('/.well-known/')).map(route=>route.path),
+    ...Object.values(DOCUMENT_ROUTES),'/social','/social/news','/robots.txt','/sitemap.xml','/llms.txt','/sitemap.md','/index.md',
+  ])].sort();
+  const assets=new Set(), checks=[];
+  const maxAssets=256, maxAssetBytes=12*1024*1024;
+  let truncated=false;
+  function collect(body,parent) {
+    // Literal same-origin emitted asset links only. Runtime-generated module
+    // names and binary media still require separate browser/asset evidence.
+    for(const match of body.matchAll(/(?:["'])([^"'\s<>]{1,240}\.(?:m?js|css)(?:\?[^"'\s<>]{0,80})?)(?:["'])/gi)){
+      let url;
+      try{url=new URL(match[1],CANONICAL_ORIGIN+parent);}catch{continue;}
+      if(url.origin!==CANONICAL_ORIGIN || url.username || url.password || !/^\/assets\/[a-zA-Z0-9._/-]+\.(?:m?js|css)$/.test(url.pathname))continue;
+      if(assets.has(url.pathname))continue;
+      if(assets.size>=maxAssets){truncated=true;continue;}
+      assets.add(url.pathname);
+    }
+  }
+  async function inspect(path,surface){
+    try{
+      const response=await fetchImpl(CANONICAL_ORIGIN+path,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(15000),headers:{Accept:surface==='bundle'?'*/*':'text/html, text/plain, application/xml, text/markdown','Accept-Language':'de'}});
+      if(response.status!==200){await response.body?.cancel();checks.push({path,surface,status:'NOT_PROVEN',httpStatus:response.status});return;}
+      const body=await boundedText(response,surface==='bundle'?maxAssetBytes:MAX_BYTES);
+      if(!body.trim()){checks.push({path,surface,status:'NOT_PROVEN'});return;}
+      const findings=publicContentFindings(body,{surface});
+      checks.push({path,surface,status:findings.length?'FAIL':'PASS',findings});
+      collect(body,path);
+    }catch{checks.push({path,surface,status:'NOT_PROVEN'});}
+  }
+  for(const path of paths)await inspect(path,'document');
+  for(const path of assets)await inspect(path,'bundle');
+  return {scope:'CANONICAL_PUBLIC_ROUTES_AND_DISCOVERED_TEXT_ASSETS',status:checks.some(x=>x.status==='FAIL')?'FAIL':truncated||!assets.size||checks.some(x=>x.status==='NOT_PROVEN')?'NOT_PROVEN':'PASS',routeCount:paths.length,assetCount:assets.size,truncated,checks,editorialApproval:'NOT_PROVEN',completeBrowserCoverage:'NOT_PROVEN'};
 }
 
 export async function productionReadback({ origin = CANONICAL_ORIGIN, full = false, allowLocalePreview = false, fetchImpl = fetch } = {}) {
@@ -218,10 +264,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     };
     const report = await productionReadback({ origin: value('--origin'), full: args.includes('--full'), allowLocalePreview: args.includes('--allow-locale-preview') });
     if (args.includes('--markdown')) report.markdown = await markdownReadback();
+    if (args.includes('--public-content')) report.publicContent = await publicContentReadback({origin:value('--origin')});
     const output = value('--output');
     if (output) await writeFile(output, JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify(report, null, 2));
-    process.exitCode = report.seoStatus === 'PASS' && (!report.markdown || report.markdown.status === 'PASS') ? 0 : 1;
+    process.exitCode = report.seoStatus === 'PASS' && (!report.markdown || report.markdown.status === 'PASS') && (!report.publicContent || report.publicContent.status === 'PASS') ? 0 : 1;
   } catch {
     console.error('PUBLIC_READBACK_FAILED');
     process.exitCode = 1;
