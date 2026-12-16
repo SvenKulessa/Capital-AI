@@ -27,6 +27,11 @@ test('Search logo is an admitted square image and static and dynamic publisher s
   const publisher = seoJsonLdForPath('/')['@graph'].find(item => item['@id'].endsWith('#project'));
   assert.deepEqual(publisher['@type'], ['Organization', 'Project']);
   assert.deepEqual(staticSchema['@graph'].find(item => item['@id'] === publisher['@id']), publisher);
+  const home = seoJsonLdForPath('/')['@graph'].find(item => item['@id'].endsWith('#primary'));
+  const staticHome = staticSchema['@graph'].find(item => item['@id'] === home['@id']);
+  assert.equal(staticHome.name, home.name);
+  assert.equal(staticHome.description, home.description);
+  assert.equal(publisher.description, home.description);
   const imagePath = new URL(publisher.logo.url).pathname;
   assert.equal(isSeoPublicImage(imagePath), true);
   const image = await readSourceOrDist('../public' + imagePath, '../dist' + imagePath);
@@ -76,9 +81,27 @@ test('SEO-02 preserves vocabulary semantics from the canonical vocabulary source
 });
 
 test('SEO-02 returns no metadata for routes that are not admitted by SEO-01', () => {
-  for (const route of ['/login', '/profile', '/control-center', '/tokenomics', '/not-inventory', '/vocabulary/capital-eventmesh']) {
+  for (const route of ['/profile', '/control-center', '/tokenomics', '/not-inventory', '/vocabulary/capital-eventmesh']) {
     assert.equal(seoMetadataForPath(route), null, route);
     assert.equal(seoJsonLdForPath(route), null, route);
+  }
+});
+
+test('important NOINDEX routes carry their own title and description without JSON-LD promotion', () => {
+  const titles = new Set();
+  for (const route of ['/marketscreener', '/marketscreener/scorer', '/studio/blueprints', '/blueprints', '/pricing', '/login', '/kontakt']) {
+    const metadata = seoMetadataForPath(route);
+    assert.ok(metadata, route);
+    assert.ok(metadata.title.length > 10, route);
+    assert.ok(metadata.description.length > 30, route);
+    assert.equal(metadata.robots, 'noindex, follow', route);
+    assert.equal(metadata.language, 'de', route);
+    assert.equal(metadata.jsonLd, null, route);
+    assert.equal(seoJsonLdForPath(route), null, route);
+    assert.ok(!titles.has(metadata.title), route);
+    titles.add(metadata.title);
+    assert.deepEqual(seoMetadataForPath(route + '/'), metadata, route);
+    assert.equal(seoJsonLdForPath(route + '/'), null, route);
   }
 });
 
@@ -88,7 +111,7 @@ test('learning schema describes a public collection, while the glossary remains 
   assert.equal(learning.hasPart['@id'], 'https://capital-ai.online/learning#learning-methodology');
   assert.equal(learning.numberOfItems, undefined);
   assert.equal(seoJsonLdForPath('/vocabulary')['@graph'].at(-1)['@type'], 'DefinedTermSet');
-  for (const route of ['/pricing', '/marketscreener/dokumentation']) assert.equal(seoMetadataForPath(route), null);
+  assert.equal(seoMetadataForPath('/marketscreener/dokumentation'), null);
 });
 
 test('public license deep links agree with the canonical license metadata', async () => {

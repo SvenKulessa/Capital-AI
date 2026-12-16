@@ -87,7 +87,7 @@ test('inventory must match lockfiles and immutable build identities', () => {
   const version = name => root.packages['node_modules/' + name]?.version;
   const web = block('web-build-stack');
   for (const [label, name] of [['Vite', 'vite'], ['TypeScript', 'typescript'], ['Tailwind', 'tailwindcss'],
-    ['React', 'react'], ['Lucide', 'lucide-react'], ['Motion', 'motion'], ['Three.js', 'three']]) {
+    ['React', 'react'], ['Lucide', 'lucide-react'], ['tsx', 'tsx'], ['Motion', 'motion'], ['Three.js', 'three']]) {
     assert.ok(web.includes(label + ' ' + version(name)), 'Outdated web inventory: ' + name);
   }
   assert.match(web, /TypeScript 7\.0\.2 BLOCKED/);

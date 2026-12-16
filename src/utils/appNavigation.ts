@@ -2,7 +2,7 @@ import { ANALYSIS_DOCUMENTATION } from '../../shared/analysis-documentation.mjs'
 import { canonicalHubTarget, hubRouteForPath, DOCUMENT_ROUTES } from '../../shared/hub-routes.mjs';
 /** Canonical protected Control Center subpages (kept in sync with the Hub catalog). */
 export const CONTROL_CENTER_SECTION_IDS = [
-  'roadmap', 'components', 'tools', 'observability', 'news',
+  'roadmap', 'components', 'tools', 'observability',
   'console', 'cockpit', 'team', 'cost_center', 'system', 'licenses', 'providers',
 ] as const;
 

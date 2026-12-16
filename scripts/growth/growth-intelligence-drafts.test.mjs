@@ -14,6 +14,24 @@ import {
   createGrowthProviderReaders,
 } from './growth-intelligence-drafts.mjs';
 
+import { buildGrowthIntelligenceContentDrafts } from '../../src/contracts/growthIntelligenceContent.ts';
+
+test('VIE selects only requested drafts without changing their GIE evidence', () => {
+  const snapshot = JSON.parse(readFileSync(new URL('../../' + GROWTH_INTELLIGENCE_PLAN_PATH, import.meta.url), 'utf8'));
+  const all = buildGrowthIntelligenceContentDrafts(snapshot);
+  const selected = ['CAP-GROW-005', 'CAP-GROW-007'];
+  assert.deepEqual(buildGrowthIntelligenceContentDrafts(snapshot, selected),
+    all.filter(row => selected.includes(row.contentId)));
+  assert.throws(() => buildGrowthIntelligenceContentDrafts(snapshot, [selected[0], selected[0]]),
+    /GROWTH_DRAFT_SELECTION_INVALID/);
+  assert.throws(() => buildGrowthIntelligenceContentDrafts(snapshot, ['CAP-GROW-999']),
+    /GROWTH_DRAFT_SELECTION_INVALID/);
+  const omitted = snapshot.recommendations.find(item => !selected.includes(item.content_id));
+  delete snapshot.score_components[omitted.content_id];
+  assert.throws(() => buildGrowthIntelligenceContentDrafts(snapshot, selected),
+    /GROWTH_PRIORITY_COMPONENTS_MISSING/);
+});
+
 test('offline Social Content Engine CLI projects the imported source snapshot', () => {
   const bundle = buildGrowthIntelligenceDraftBundle();
   assert.equal(bundle.contractVersion, 'CAPITAL_AI_GROWTH_INTELLIGENCE_DRAFT_BUNDLE@1');
@@ -351,4 +369,15 @@ test('distribution CLI reads private input, preserves deterministic drafts and s
   }finally{
     rmSync(directory,{recursive:true,force:true});
   }
+});
+
+test('GIE bundle carries all five non-authorizing brand kit projections and provider drafts',()=>{
+ const b=buildGrowthIntelligenceDraftBundle();
+ assert.equal(b.branding.schema,'CAPITAL_AI_UNIVERSE_BRAND_OS@1');
+ assert.equal(new Set(b.branding.targets.map(t=>t.kit)).size,5);
+ assert.equal(b.branding.targets.length,10);
+ assert.equal(b.branding.publicationAllowed,false);
+ assert.equal(b.branding.providerCalls,0);
+ assert.equal(b.mediaAssetsProduced,0);
+ assert.equal(b.branding.providerTemplates.microsoft.iconFilesProduced,false);
 });

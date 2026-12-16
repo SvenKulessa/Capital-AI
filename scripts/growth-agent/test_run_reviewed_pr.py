@@ -293,7 +293,7 @@ class DirectCliBoundaryTests(unittest.TestCase):
     def test_merge_stops_before_provider_or_assessment(self):
         from contextlib import redirect_stderr
         from io import StringIO
-        for extra in ([], ["--observe-existing-deploy"]):
+        for extra in ([], ["--observe-existing-deploy"], ["--seo-readback"]):
             with self.subTest(extra=extra), patch.object(sys, "argv", ["runner", "--pr", "42", "--task-id", "e11", "--merge", *extra]), patch.dict(os.environ, {"GITHUB_TOKEN": "fixture-only"}, clear=True), patch.object(reviewed, "SafeHTTP", side_effect=AssertionError("E11_UNBOUND_PROVIDER_REACHED")) as http, patch.object(reviewed, "assessment_from_private_file") as assessment, patch.object(reviewed, "execute_durable") as durable, redirect_stderr(StringIO()):
                 with self.assertRaises(SystemExit) as exc:
                     reviewed.main()
@@ -312,6 +312,8 @@ class DirectCliBoundaryTests(unittest.TestCase):
             self.assertTrue(authority.read_only)
             self.assertFalse(authority.allow_changes)
             self.assertFalse(authority.allow_merge)
+            self.assertFalse(authority.observe_existing_deploy)
+            self.assertIsNone(durable.call_args.kwargs["improvement_observer"])
             self.assertFalse(adapter.call_args.kwargs["enable_merge"])
             assessment.assert_not_called()
 

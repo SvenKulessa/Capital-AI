@@ -1,0 +1,20 @@
+# Stateless candidate only; no runtime build, shell, disk or recovery user.
+FROM rust:1.100.0-alpine3.23@sha256:9577a4edf61be25721f5fa4006ad463b83ea52c0a17c6e6b673c72c794aee738 AS build
+WORKDIR /workspace
+COPY services/provider-bridge-rs/http-v2/Cargo.toml services/provider-bridge-rs/http-v2/Cargo.lock ./
+COPY services/provider-bridge-rs/http-v2/src ./src
+COPY services/provider-bridge-rs/http-v2/THIRD_PARTY_NOTICES.txt ./THIRD_PARTY_NOTICES.txt
+ARG RUSTI_SOURCE_SHA
+RUN set -eu; test "${#RUSTI_SOURCE_SHA}" = 40; case "$RUSTI_SOURCE_SHA" in *[!0-9a-f]*) exit 1 ;; esac; rustup component add clippy; cargo fetch --locked
+RUN --network=none set -eu; export RUSTI_BUILD_SOURCE_SHA="$RUSTI_SOURCE_SHA"; \
+    cargo test --locked --offline && \
+    cargo clippy --locked --offline --all-targets -- -D warnings && \
+    cargo build --release --locked --offline
+FROM scratch
+LABEL org.opencontainers.image.source="https://github.com/SvenKulessa/Capital-AI" org.opencontainers.image.title="Rusti stateless v2 candidate"
+COPY --from=build /workspace/Cargo.toml /workspace/Cargo.lock /workspace/THIRD_PARTY_NOTICES.txt /usr/share/capital-ai/
+COPY --from=build --chown=0:0 --chmod=0555 /workspace/target/release/capital-ai-rusti-v2 /usr/local/bin/capital-ai-rusti-v2
+ENV RUSTI_HTTP_MODE=offline
+USER 10001:10001
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/local/bin/capital-ai-rusti-v2"]

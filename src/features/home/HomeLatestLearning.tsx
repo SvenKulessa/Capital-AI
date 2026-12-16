@@ -28,10 +28,10 @@ export function HomeLatestLearning({ onNavigate }: { onNavigate: (path: string) 
         <p className="text-[11px] font-bold uppercase tracking-widest text-cyan-300">Aus dem Learning Hub</p>
         <h2 id="home-latest-learning-heading" className="mt-1 text-xl font-bold text-white">Aktuelle Lernbeiträge</h2>
       </div>
-      <a href="/learning?tab=news" onClick={event => {
+      <a href="/social/news#public-learning-articles" onClick={event => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        onNavigate('/learning?tab=news');
+        onNavigate('/social/news#public-learning-articles');
       }}
         className="inline-flex min-h-11 items-center rounded-xl border border-amber-400/35 px-3 text-sm font-bold text-amber-200 hover:bg-amber-400/10 focus-visible:outline-2 focus-visible:outline-amber-300">
         Alle Lernbeiträge ansehen
@@ -50,7 +50,7 @@ export function HomeLatestLearning({ onNavigate }: { onNavigate: (path: string) 
         <h3 className="mt-3 text-sm font-bold leading-6 text-white">{teasers[article.id]?.title ?? article.title}</h3>
         <p className="mt-2 flex-1 text-sm leading-6 text-slate-300">{teasers[article.id]?.summary ?? article.body}</p>
         <InteractiveArticleScene articleId={article.id} />
-        <a href={`/learning?tab=news#${article.id}`}
+        <a href={`/social/news#${article.id}`}
           className="mt-3 inline-flex min-h-11 items-center text-xs font-semibold text-amber-200 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-amber-300">
           {`Lesen: ${teasers[article.id]?.title ?? article.title}`} <span aria-hidden="true" className="ml-1">→</span>
         </a>

@@ -1,0 +1,52 @@
+{
+  "schema": "CAI_ACT_NEWS_CINEMATIC_DRAFT@1",
+  "state": "DRAFT_ONLY",
+  "sourceMedia": "Owner supplied EIF video, 42.438 s, 1920x1080",
+  "modelCandidate": "ming-3-tts",
+  "voice": {
+    "language": "de-DE",
+    "style": "ruhig, tief, warm, präzise; keine Stimmenimitation",
+    "state": "RESEARCH_ONLY",
+    "synthesis": "NOT_EXECUTED",
+    "commercialRights": "NOT_PROVEN"
+  },
+  "scenes": [
+    {
+      "title": "Freiheit beginnt mit Verstehen",
+      "camera": "wide",
+      "transition": "fade",
+      "durationFrames": 192,
+      "narration": "Freiheit beginnt dort, wo wir verstehen, statt zu raten."
+    },
+    {
+      "title": "Klarheit und Kontrolle",
+      "camera": "dolly",
+      "transition": "cut",
+      "durationFrames": 192,
+      "narration": "Klarheit entsteht durch nachvollziehbare Informationen und bewusste Entscheidungen."
+    },
+    {
+      "title": "Enterprise Intelligence Framework",
+      "camera": "medium",
+      "transition": "cut",
+      "durationFrames": 192,
+      "narration": "Das Enterprise Intelligence Framework verbindet Wissen, Analyse und kontrollierte Arbeitsabläufe."
+    },
+    {
+      "title": "Action Intelligence Center",
+      "camera": "medium",
+      "transition": "cut",
+      "durationFrames": 192,
+      "narration": "Das Action Intelligence Center soll Empfehlungen strukturieren und überprüfbare Ergebnisse ermöglichen."
+    },
+    {
+      "title": "Growth Intelligence Engine",
+      "camera": "close-up",
+      "transition": "cut",
+      "durationFrames": 250,
+      "narration": "Growth Intelligence plant Inhalte. Visual Intelligence macht Zusammenhänge sichtbar. Jede Freigabe bleibt eine eigene Entscheidung."
+    }
+  ],
+  "publicationAllowed": false,
+  "productionActivation": false
+}

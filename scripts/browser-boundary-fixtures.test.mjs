@@ -52,3 +52,19 @@ test('fails closed when no browser artifacts exist', () => fixture({
 }, async root => {
   await assert.rejects(() => verifyBrowserBoundary(root), /No browser artifacts found/);
 }));
+
+for(const [file,body,id] of [
+  ['assets/raw.json','{"schema":"CAPITAL_AI_CONTROL_CENTER_NEWS@1"}','INTERNAL_NEWS_RECORD'],
+  ['metadata.xml','<loc>https://github.com/SvenKulessa</loc>','PERSONAL_PROFILE_LINK'],
+  ['asset.svg','<svg><desc>Owner-Angabe zum Guthaben</desc></svg>','INTERNAL_PILOT_BUDGET'],
+  ['discovery.md','https://threads.net/@svenkulessa','PERSONAL_PROFILE_LINK'],
+  ['assets/pilot.js','const x="ownerReportedCreditUsd";','INTERNAL_PILOT_BUDGET'],
+  ['index.html','<a href="/api/social-media/x/milestone">publish</a>','INTERNAL_PILOT_ENDPOINT'],
+]) test('public boundary rejects '+file,()=>fixture({'index.html':'<main>Example</main>',[file]:body},async root=>{
+  await assert.rejects(()=>verifyBrowserBoundary(root),new RegExp(id));
+}));
+test('public boundary preserves legal and upstream notices and checks non-JS text',()=>fixture({
+  'index.html':'<main>Impressum – Anbieterkennzeichnung</main>',
+  'THIRD_PARTY_NOTICES.txt':'Copyright; upstream https://github.com/example/project',
+  'frontend-license-inventory.json':'{"license":"MIT"}',
+},async root=>assert.equal((await verifyBrowserBoundary(root)).checked,3)));

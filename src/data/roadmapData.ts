@@ -442,7 +442,7 @@ const BACKLOG_TARGETS: WorkPackage[] = [
     priority: 'Hoch',
     leadName: 'Verantwortung zuzuordnen',
     targetSprint: 'Nicht terminiert',
-    description: 'Geplantes Ziel, Abnahme offen: Live-Überwachung der 6 Gateway-Provider (TwelveData, FRED, Binance, Kraken, Alchemy, CCXT) mit Health-Alerting.',
+    description: 'Geplantes Ziel, Abnahme offen: Live-Überwachung der 5 Gateway-Provider (TwelveData, FRED, Binance, Alchemy, CCXT) mit Health-Alerting.',
     deliverables: [
       'Provider Fleet Health Terminal (/provider-status)',
       'Latenz-Histogramme mit 95th Percentile Warnschwellen',
@@ -826,7 +826,7 @@ const BACKLOG_TARGETS: WorkPackage[] = [
 
   {
     id: 'AP-SEC-04',
-    title: 'Zusätzliche Login-Provider: Kraken und Apple ID',
+    title: 'Zusätzliche Login-Provider: Apple ID',
     owner: 'TRUST',
     status: 'planning',
     phase: 3,
@@ -834,13 +834,12 @@ const BACKLOG_TARGETS: WorkPackage[] = [
     progressPercent: null,
     evidenceState: 'UNGEKLÄRT',
     evidenceRefs: [],
-    nextStep: 'Providerfähigkeit, OAuth/OIDC-Vertrag, Redirect-URIs, Account-Linking, AAL/MFA-Verhalten, Datenschutz und Branding getrennt für Kraken und Apple prüfen; erst danach produktiv aktivieren.',
+    nextStep: 'Providerfähigkeit, OAuth/OIDC-Vertrag, Redirect-URIs, Account-Linking, AAL/MFA-Verhalten, Datenschutz und Branding getrennt für Apple prüfen; erst danach produktiv aktivieren.',
     priority: 'Mittel',
     leadName: 'Owner + TRUST/PRODUCT',
     targetSprint: 'Nach Supabase-Auth-Cutover und MFA-Abnahme',
-    description: 'Backlog-Ziel: Kraken und Apple ID als zusätzliche Anmeldemöglichkeiten evaluieren und nur mit verifiziertem Account-Linking, Redirect-Schutz, MFA-/AAL2-Kompatibilität und reproduzierbarer Logout-/Recovery-Semantik aktivieren.',
+    description: 'Backlog-Ziel: Apple ID als zusätzliche Anmeldemöglichkeiten evaluieren und nur mit verifiziertem Account-Linking, Redirect-Schutz, MFA-/AAL2-Kompatibilität und reproduzierbarer Logout-/Recovery-Semantik aktivieren.',
     deliverables: [
-      'Kraken Login: offiziell unterstützten OAuth/OIDC- oder alternativen Auth-Vertrag und Scopes nachweisen',
       'Apple ID Login über Supabase Social Auth mit exakten Redirect-URIs, Private-Key-Rotation und Sign in with Apple Anforderungen validieren',
       'Provider-Linking ohne E-Mail-basierte Identitätsfusion; bestehende Supabase User-ID bleibt Autorität',
       'E2E-Tests für Login, Logout, Recovery, Provider-Link/Unlink und MFA/AAL2',
