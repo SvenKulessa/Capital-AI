@@ -215,7 +215,7 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
   },
   {
     id: 'google-genai', name: 'Google Gemini / GenAI SDK', domain: 'PRODUCT', kind: 'AI Provider',
-    installedAt: null, activeVersion: '3.8.0 (package-lock.json)', pipelineVersion: 'server SDK lockfile-managed; provider runtime NOT_PROVEN', lifecycle: 'ACTIVE',
+    installedAt: null, activeVersion: '3.9.0 (package-lock.json)', pipelineVersion: 'server SDK lockfile-managed; provider runtime NOT_PROVEN', lifecycle: 'ACTIVE',
     functionSummary: 'Server-side AI advisor plus governed GROWTH draft capability with request/month budget, provider/model kill-switch, model routing and public-source URL Context gate; Search Grounding remains excluded from autonomous lead discovery.',
     webAppBinding: 'server/advisor.ts + server/growth-ai-gateway.ts', license: 'Google service terms + Apache-2.0 SDK metadata', cadsScore: 77.0, scoreState: 'PROVISIONAL',
     domainAssignments: ["server-side provider endpoint; PRODUCT advisor + GROWTH draft generation; no browser domain binding"],
@@ -289,21 +289,7 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
     dependencies: ['nats-jetstream', 'valkey'],
     alternatives: [
       { name: 'CCXT', role: 'fallback', license: 'MIT' },
-      { name: 'Cryptofeed', role: 'optimization', license: 'BSD-3-Clause' },
-      { name: 'Hummingbot', role: 'complement', license: 'Apache-2.0' },
-    ],
-    evidence: ['server/market.mjs', 'docs/security/LICENSE-RIGHTS.md'],
-  },
-  {
-    id: 'kraken-market-data', name: 'Kraken Market Data', domain: 'MARKET', kind: 'Market Data Provider',
-    installedAt: null, activeVersion: 'WebSocket v2 + REST', pipelineVersion: 'rights gate open', lifecycle: 'ACTIVE',
-    functionSummary: 'BTCUSD WebSocket/REST ingress and USD venue reference; data-rights approval remains open.',
-    webAppBinding: 'server/market.mjs', license: 'Provider terms / market-data rights', cadsScore: 72.0, scoreState: 'BLOCKED',
-    domainAssignments: ["ws.kraken.com + api.kraken.com server-side market ingress"],
-    dependencies: ['nats-jetstream', 'valkey'],
-    alternatives: [
-      { name: 'CCXT', role: 'fallback', license: 'MIT' },
-      { name: 'Cryptofeed', role: 'optimization', license: 'BSD-3-Clause' },
+      { name: 'Cryptofeed', role: 'optimization', license: 'AGPL-3.0-or-later' },
       { name: 'Hummingbot', role: 'complement', license: 'Apache-2.0' },
     ],
     evidence: ['server/market.mjs', 'docs/security/LICENSE-RIGHTS.md'],
@@ -358,13 +344,13 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
   },
   {
     id: 'node-runtime', name: 'Node.js', domain: 'PLATFORM', kind: 'Runtime',
-    installedAt: null, activeVersion: '26.13.1', pipelineVersion: 'node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5', lifecycle: 'ACTIVE',
+    installedAt: null, activeVersion: '26.15.0', pipelineVersion: 'node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e', lifecycle: 'ACTIVE',
     functionSummary: 'Build- und Production-JavaScript-Runtime; Container-Base ist version- und digest-gepinnt.',
     webAppBinding: 'Dockerfile', license: 'MIT', cadsScore: 91.0, scoreState: 'VERIFIED',
     domainAssignments: ['build image', 'production runtime'],
     dependencies: ['npm-cli'],
     alternatives: [{ name: 'Node.js 24 LTS', role: 'fallback', license: 'MIT' }],
-    evidence: ['Dockerfile', 'Node.js v26.13.1 upstream tag'],
+    evidence: ['Dockerfile', 'Node.js v26.15.0 upstream tag'],
   },
   {
     id: 'npm-cli', name: 'npm CLI', domain: 'PLATFORM', kind: 'Package Manager',
@@ -428,7 +414,7 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
   },
   {
     id: 'web-build-stack', name: 'Web Build Stack', domain: 'PRODUCT', kind: 'Frontend Build Toolchain',
-    installedAt: null, activeVersion: 'Vite 8.4.1 / TypeScript 6.0.3 / Tailwind 4.3.5 / React 19.3.1 / Lucide 1.88.0 / Motion 15.0.1 / Three.js 0.187.0', pipelineVersion: 'resolved in package-lock.json; TypeScript 7.0.2 BLOCKED; production runtime NOT_PROVEN', lifecycle: 'ACTIVE',
+    installedAt: null, activeVersion: 'Vite 8.4.2 / TypeScript 6.0.3 / Tailwind 4.3.5 / React 19.3.1 / Lucide 1.91.0 / tsx 4.23.16 / Motion 15.0.2 / Three.js 0.187.0', pipelineVersion: 'resolved in package-lock.json; TypeScript 7.0.2 BLOCKED; production runtime NOT_PROVEN', lifecycle: 'ACTIVE',
     functionSummary: 'Frontend-Kompilierung, Typprüfung, React-Runtime und CSS-Toolchain.',
     webAppBinding: 'package.json + package-lock.json + vite.config.ts + tsconfig.json', license: 'MIT / Apache-2.0', cadsScore: 88.0, scoreState: 'PROVISIONAL',
     domainAssignments: ['web build', 'browser runtime'],
@@ -438,7 +424,7 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
   },
   {
     id: 'web-runtime-dependencies', name: 'Web Runtime Dependency Closure', domain: 'PLATFORM', kind: 'Node Runtime Dependencies',
-    installedAt: null, activeVersion: 'NATS JS 3.5.0 / redis 6.4.0 / zod 4.6.7 / nodemailer 10.6.4', pipelineVersion: 'deploy/runtime/package-lock.json resolved; live deployment NOT_PROVEN', lifecycle: 'ACTIVE',
+    installedAt: null, activeVersion: 'NATS JS 3.5.0 / redis 6.4.0 / zod 4.6.7 / nodemailer 10.6.6', pipelineVersion: 'deploy/runtime/package-lock.json resolved; live deployment NOT_PROVEN', lifecycle: 'ACTIVE',
     functionSummary: 'Minimale Production-Dependency-Closure für NATS, Valkey/Redis und Runtime-Validierung.',
     webAppBinding: 'deploy/runtime/package.json + deploy/runtime/package-lock.json', license: 'Apache-2.0 / MIT', cadsScore: 90.0, scoreState: 'VERIFIED',
     domainAssignments: ['production runtime'],

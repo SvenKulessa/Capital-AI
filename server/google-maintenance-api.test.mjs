@@ -255,3 +255,17 @@ test('SEO aggregate reads exact property and web stream, two disjoint windows, n
   assert.ok(calls.filter(c=>c.url.includes(':runReport')).every(c=>c.body.dimensionFilter.andGroup.expressions.some(e=>e.filter.fieldName==='streamId'&&e.filter.stringFilter.value==='42')));
   assert.ok(calls.every(c=>['GET','POST'].includes(c.method)));
 });
+
+// EmptyFilter is a read-only Data API expression, not an Admin API mutation.
+test('GA4 compatibility: empty and negated filters use the documented wire shape', async () => {
+  const {ga4EmptyDimensionFilter}=await import('./google-maintenance-api.mjs');
+  assert.deepEqual(ga4EmptyDimensionFilter('landingPage'),{filter:{fieldName:'landingPage',emptyFilter:{}}});
+  assert.deepEqual(ga4EmptyDimensionFilter('landingPage',true),{notExpression:{filter:{fieldName:'landingPage',emptyFilter:{}}}});
+  assert.throws(()=>ga4EmptyDimensionFilter('propertyId'),/GA4_FILTER_FIELD_NOT_ALLOWED/);
+  const {api,calls}=harness();
+  await api.call('ga4_learning_report');
+  const expressions=JSON.parse(calls[0].body).dimensionFilter.andGroup.expressions;
+  assert.ok(expressions.some(e=>e.notExpression?.filter?.fieldName==='landingPage' && Object.hasOwn(e.notExpression.filter,'emptyFilter')));
+  assert.ok(expressions.some(e=>e.filter?.stringFilter?.matchType==='FULL_REGEXP'));
+  assert.equal(calls.length,1);
+});

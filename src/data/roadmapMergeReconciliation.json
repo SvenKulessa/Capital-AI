@@ -1,24 +1,24 @@
 {
   "schema": "CAPITAL_AI_ROADMAP_MERGE_AUDIT@1",
   "state": "RECONCILED_CODE_AND_DOCUMENTS",
-  "lastReconciledPr": 1145,
-  "mergeCount": 900,
-  "fromPr": 1121,
-  "toPr": 1145,
-  "sourceSha": "dd63ddd244a7ff78f40cc64f0a1c1cc46a39039e",
-  "reconciledAt": "2026-12-09T15:24:40.143Z",
+  "lastReconciledPr": 1313,
+  "mergeCount": 990,
+  "fromPr": 1303,
+  "toPr": 1313,
+  "sourceSha": "7232f73c5126bec065bc173e7086b76e641344dc",
+  "reconciledAt": "2026-12-16T12:05:17.853Z",
   "sourceDigests": [
     {
       "path": "src/data/roadmapData.ts",
-      "sha256": "c2252cc31db3d6e8318afa3a8d088733b771f61e0c5a2c3cee5f75a6f2d2201e"
+      "sha256": "6bbbf5c1f907533a86a7be4fa8b06c07f6691aa53892a8d163cd224b54e08509"
     },
     {
       "path": "src/data/roadmapCurrentMainState.ts",
-      "sha256": "288bd9f5416a99a62101f4e0a07d8f71ba5d99a650d706a43ff0e9e1a0d3ef72"
+      "sha256": "db92aa9ef58f2bd151c47ec149a56604220dfa834b82376cf3f3923b63e5f1af"
     },
     {
       "path": "src/data/productionWebsiteWorkPackage.ts",
-      "sha256": "6e4bc67a9bd78d3b40d93c8401cb3827d6945b5ac8a3835d5ea37a127428bbc1"
+      "sha256": "3bab9297fc3b3c2b760ee0704aed679ceae5fc407d3e71986b59386d9b5ea93f"
     },
     {
       "path": "src/data/socialContentRoadmap.ts",
@@ -690,7 +690,6 @@
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
         "src/data/pricingCatalog.ts",
-        "docs/architecture/KRAKEN-CREDENTIAL-FAMILY-DECISION-20261006.md",
         "server/user-provider-vault.test.mjs",
         "src/components/KeyVaultPage.tsx",
         "server/auth-security.test.mjs",
@@ -1458,9 +1457,7 @@
       "owner": "MARKET",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
-        "server/kraken-order-dry-run.mjs",
-        "server/uniswap-trading.mjs",
-        "docs/architecture/KRAKEN-CREDENTIAL-FAMILY-DECISION-20261006.md"
+        "server/uniswap-trading.mjs"
       ],
       "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],

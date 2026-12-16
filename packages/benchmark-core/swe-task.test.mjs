@@ -167,3 +167,6 @@ test('finite individual costs cannot overflow aggregate metrics', () => {
   second.candidate.runId = 'candidate-2'; second.idempotency.runId = 'replay-2';
   assert.throws(() => summarizeSweTasks(envelope(first, second)), /cost sum overflow/);
 });
+
+// Private host boundary regression suite, within existing domain-skills CI.
+import './cai-act-private-host-adapter.test.mjs';

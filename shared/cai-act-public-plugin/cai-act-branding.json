@@ -1,0 +1,28 @@
+{
+  "schema": "CAI_ACT_BRANDING@1",
+  "product": "CAI-ACT",
+  "displayName": "ACTION INTELLIGENCE CENTER",
+  "brandVersion": "1.0",
+  "ownerApproved": true,
+  "approvedOn": "2026-12-16",
+  "primary": {
+    "path": "cai-act-logo.png",
+    "width": 512,
+    "height": 512,
+    "sha256": "dd62bf75c21644e894561a65e366f5890e72158bd023f909c6d068c721e7e322"
+  },
+  "symbol": {
+    "path": "cai-act-icon.png",
+    "width": 256,
+    "height": 256,
+    "sha256": "804b71578e43d0b36d988d87a9d183ecde93496460211e158416c7ba7bc27f4b",
+    "bytes": 9537
+  },
+  "rights": {
+    "provenance": "AI-generated from owner-provided Hero Globe; owner approved both variants",
+    "intendedUse": "CAPITAL-AI product branding",
+    "thirdPartyClearance": "NOT_PROVEN",
+    "trademarkRegistration": "NOT_PROVEN",
+    "openSourceLicenseGranted": false
+  }
+}

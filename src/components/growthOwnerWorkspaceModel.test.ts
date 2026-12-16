@@ -245,3 +245,16 @@ test('visual graph metrics are documentation only and roundtrip without promotin
   const blocked=projectGraphHandoff(JSON.stringify({...r,quality:'BLOCKED',metrics:null}),reportSha,projected);
   assert.match(blocked.find(x=>x.id==='visual-production')?.operation??'',/kein Messwert/);
 });
+
+import {policyDecisionRow,parsePolicyReport,policyDecisionOptions} from './growthOwnerWorkspaceModel';
+test('policy drafts remain documentation in existing workspace export and reject unknown options',()=>{
+ const report={schema:'CAPITAL_AI_POLICY_CONFLICT_ADVISOR@1',authority:'ADVISORY_ONLY',scope:'BUILD_SOURCE_ONLY',runtime:'NOT_PROVEN',sourceDigest:'a'.repeat(64),sourceDigests:Object.fromEntries(['eif','graph','ownerApi','policy','quality','renderEntry','ssr'].map(k=>[k,'b'.repeat(64)])),permissionExpansion:false,executionAllowed:false,findings:Object.keys(policyDecisionOptions).map(id=>({id,status:'NOT_PROVEN'}))};
+ const draft=policyDecisionRow(report,{OWNER_READBACK:'KEEP_SERVER_AUTHORIZATION'});
+ assert.equal(draft.status,'NOT_PROVEN');assert.equal(draft.approvals,'NOT_GRANTED');
+ const parsed=JSON.parse(importWorkspace(exportWorkspace(appendSnapshot([],[draft],at)))[0].rows[0].evidence);
+ assert.equal(parsed.executionAllowed,false);assert.equal(parsed.sourceDigest,report.sourceDigest);
+ assert.throws(()=>policyDecisionRow(report,{OWNER_READBACK:'MERGE'}));
+ assert.throws(()=>policyDecisionRow(report,{}));
+ assert.throws(()=>parsePolicyReport({...report,executionAllowed:true}));
+ assert.throws(()=>parsePolicyReport({...report,findings:report.findings.slice(1)}));
+});

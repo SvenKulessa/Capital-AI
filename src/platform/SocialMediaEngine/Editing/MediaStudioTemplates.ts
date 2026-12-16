@@ -4,6 +4,7 @@ import {
   type MediaProjectV2,
 } from '../Contracts/MediaProject';
 import { validateMediaProjectV2 } from '../Contracts/MediaProjectValidation';
+import { BRAND_OS_CONTRACT } from '../../../../shared/hub-branding.mjs';
 import { BRAND_GLOBE } from '../Visualization/BrandGlobeSpec';
 import {
   MEDIA_STUDIO_CANVAS_PRESETS,
@@ -85,6 +86,7 @@ export function createCapitalAiMediaStudioProject(
       editor: 'capital-ai-media-studio-mvp',
       draftOnly: true,
       universeIdentity: 'CAPITAL_AI_UNIVERSE@1',
+      universeBrandContract: BRAND_OS_CONTRACT,
       visualRule: 'ALL_SEVEN_COLORS_PER_VISUAL',
       podcastCoverRenderer: 'scripts/media/capital_ai_media.py:render_brand_card',
     },
@@ -160,6 +162,7 @@ export function createCapitalAiProTrialCouponProject(
       campaign: 'pro-trial-3d',
       designAuthority: MEDIA_PROJECT_BRAND_TOKEN_SOURCE,
       universeIdentity: 'CAPITAL_AI_UNIVERSE@1',
+      universeBrandContract: BRAND_OS_CONTRACT,
       visualRule: 'ALL_SEVEN_COLORS_PER_VISUAL',
     },
   }, 'Pro Trial Coupon');
@@ -304,6 +307,7 @@ export function createCapitalAiLandingBlueprintVideoProject(): MediaProjectV2 {
       campaign: 'homepage-blueprint-bundles',
       editor: 'capital-ai-media-studio-mvp',
       universeIdentity: 'CAPITAL_AI_UNIVERSE@1',
+      universeBrandContract: BRAND_OS_CONTRACT,
       visualRule: 'ALL_SEVEN_COLORS_PER_VISUAL',
       audioProviderRequested: 'GEMINI',
       audioStatus: 'NOT_PROVEN',
@@ -415,6 +419,7 @@ export function createCapitalAiMasterclassChapterIntroProject(chapter: 1 | 2 | 3
       chapter,
       designAuthority: MEDIA_PROJECT_BRAND_TOKEN_SOURCE,
       universeIdentity: 'CAPITAL_AI_UNIVERSE@1',
+      universeBrandContract: BRAND_OS_CONTRACT,
       visualRule: 'ALL_SEVEN_COLORS_PER_VISUAL',
       podcastCoverRenderer: 'scripts/media/capital_ai_media.py:render_brand_card',
       chapterOneStyleReference: true,

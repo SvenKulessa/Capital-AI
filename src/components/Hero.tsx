@@ -37,12 +37,12 @@ export function Hero() {
         <p className="mb-6 max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg">{t('heroDescription')}</p>
         <div className="flex w-full max-w-sm flex-col gap-3">
           <a id="hero-open-learning-link" href="/learning" className="hero-action universe-hub-action universe-hub-action--learning">
-            <BookOpen aria-hidden="true" /><span>{t('heroOpenLearning')}</span><ArrowRight aria-hidden="true" /><NeuronPath />
+            <BookOpen aria-hidden="true" /><span>Learning HUB</span><ArrowRight aria-hidden="true" /><NeuronPath />
           </a>
           <a id="hero-start-analysis-btn" href="/marketscreener" className="hero-action hero-action-secondary universe-hub-action universe-hub-action--analytics">
-            <BarChart3 aria-hidden="true" /><span>{locale === 'de' ? 'Analyse entdecken durch Analytics Hub' : t('heroAnalysisDemo')}</span><ArrowRight aria-hidden="true" /><NeuronPath />
+            <BarChart3 aria-hidden="true" /><span>Analytics HUB</span><ArrowRight aria-hidden="true" /><NeuronPath />
           </a>
-          <a href="/marketscreener/scorer" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-amber-200 underline underline-offset-4">{detailCopy[locale][0]}</a>
+          <a href="/marketscreener/dokumentation" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-amber-200 underline underline-offset-4">{detailCopy[locale][0]}</a>
         </div>
         <p className="mt-5 text-sm leading-6 text-slate-300">{detailCopy[locale][1]}</p>
         <ProductDisclaimer />

@@ -17,9 +17,9 @@ import { QuizzesTab } from './QuizzesTab';
 
 import { VocabularyCard } from './VocabularyCard';
 import { LearningJourney } from './LearningJourney';
+import { GumroadProductsSection } from '../../components/GumroadProductsSection';
 import { LearningUniverseOverview } from './LearningUniverseOverview';
 import { LearningUniverseTabScene } from './LearningUniverseTabScene';
-import { LearningArticles } from './LearningArticles';
 import { ContactForm } from '../../components/ContactForm';
 import { LearningPurchase } from './LearningPurchase';
 import { LearningVideos } from './LearningVideos';
@@ -79,7 +79,7 @@ const VocabularyFlashcards = React.lazy(() =>
 );
 
 export type LearningPortalTab = 'overview' | 'glossar' | 'flashcards' | 'guides' | 'patterns' | 'videos' | 'quiz' | 'quizzes' | 'news' | 'kontakt' | 'simulator';
-const LEARNING_TABS: readonly LearningPortalTab[] = ['overview', 'glossar', 'flashcards', 'guides', 'patterns', 'videos', 'quiz', 'quizzes', 'news', 'kontakt', 'simulator'];
+const LEARNING_TABS: readonly LearningPortalTab[] = ['overview', 'glossar', 'flashcards', 'guides', 'patterns', 'videos', 'quiz', 'quizzes', 'kontakt', 'simulator'];
 
 interface LearningPortalPageProps {
   onBackToHome?: () => void;
@@ -317,7 +317,6 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
             </span>
             <span className="text-cyan-300 font-medium">
               {activeTab === 'overview' && 'Übersicht'}
-              {activeTab === 'news' && 'Öffentliche Lernimpulse'}
           {activeTab === 'glossar' && 'Finanz-Vocabulary & Glossar'}
               {activeTab === 'flashcards' && 'Vocabulary Flashcards'}
               {activeTab === 'guides' && 'Analyse-Module & Methodik'}
@@ -372,6 +371,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
 
       <HubNavigationPanel hubId="learning" onNavigate={path => { if (onNavigateTab) onNavigateTab(path); else window.location.assign(path); }} />
       <LearningUniverseTabScene tab={activeTab} onOpen={setActiveTab} />
+      <GumroadProductsSection />
 
       {activeTab === 'overview' && <LearningUniverseOverview onOpen={setActiveTab}
         favoritesAvailable={favorites.authenticated}
@@ -383,7 +383,6 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
       {/* TAB CONTENT 1: MARKET VOCABULARY & GLOSSAR                                */}
       {/* ========================================================================= */}
       {(activeTab === 'overview' || activeTab === 'guides') && typeof window !== 'undefined' && window.location.pathname === '/learning' && <LearningJourney />}
-      {activeTab === 'news' && <LearningArticles />}
       {activeTab === 'flashcards' && (
         <React.Suspense fallback={<p role="status" className="p-4 text-sm text-slate-400">Karteikarten werden geladen …</p>}>
           <VocabularyFlashcards entitled={entitled} terms={allVocabularyTerms} onNavigate={(path) => onNavigateTab?.(path)} />
@@ -781,7 +780,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
                   <p className="text-slate-300 leading-relaxed">
                     {QUIZ_QUESTIONS[currentQuizIndex].explanation}
                   </p>
-                  <a className="text-cyan-200 underline" href={`/learning?tab=news#${QUIZ_QUESTIONS[currentQuizIndex].reference.id}`}>Referenz: {QUIZ_QUESTIONS[currentQuizIndex].reference.title}</a>
+                  <a className="text-cyan-200 underline" href={`/social/news#${QUIZ_QUESTIONS[currentQuizIndex].reference.id}`}>Referenz: {QUIZ_QUESTIONS[currentQuizIndex].reference.title}</a>
                   <div className="pt-2 flex justify-end">
                     <button
                       type="button"

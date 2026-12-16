@@ -27,23 +27,21 @@
     ],
     "unknown": "NOT_PROVEN"
   },
-  "roles": {
-    "A": "TRUST_ORCHESTRATOR",
-    "B": "PLATFORM_ROUTER",
-    "C": "PRODUCT",
-    "D": "PR_STEWARD_INDEPENDENT_QUALITY",
-    "E": "EDDY_ANALYTICS",
-    "F": "GROWTH",
-    "Sunny": "EXECUTIVE_WATCHDOG"
-  },
   "merge": {
-    "agent": "TECHNICALLY_AUTHORIZED_CAPITAL_AI_CHAT",
+    "agent": "TECHNICALLY_AUTHORIZED_OWNER_ACCOUNT_CHAT_AGENT",
     "exclusiveAgentAuthority": false,
     "humanOwnerRightsUnchanged": true,
     "method": "squash",
     "sequential": true,
     "expectedHeadSha": true,
-    "independentReview": true,
+    "independentReview": false,
+    "technicalReview": {
+      "agentPassRequired": true,
+      "headShaBound": true,
+      "primarySkill": "trust-engineering",
+      "advisorySkillWhenApplicable": "trust-advisory",
+      "providerReviewRulesUnchanged": true
+    },
     "authenticatedRuntimeRequired": true,
     "actualProviderAuthorizationRequired": true,
     "requiredChecks": [
@@ -65,6 +63,9 @@
       "repositoryIdentityAndWriteRightsRequired": true,
       "providerEnforcementRequired": true,
       "separateCapitalAiHostBindingRequired": false,
+      "eligibleContexts": [
+        "ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"
+      ],
       "authorityFromRole": false
     },
     "automation": {
@@ -81,6 +82,12 @@
     "development": "AUTHORIZED_SCOPE_AND_TOOL_RIGHTS",
     "oneWriterPerSharedTarget": true,
     "parallelIndependentScopes": true,
+    "parallelReadOnlyAnalysis": true,
+    "maxConcurrentWriters": 2,
+    "maxConcurrentMerges": 1,
+    "writerScope": "REPOSITORY_WIDE_ALL_AGENT_MUTATIONS",
+    "writerCoordinationRequired": true,
+    "writerRuntimeEnforcement": "NOT_PROVEN",
     "mergeQueue": "REUSE_PR1271_EVIDENCE_ONLY_UNTIL_SUNNY_BINDING_VERIFIED",
     "legacyMergeRoutes": "DENY_EXECUTION_UNTIL_REVIEWED_MIGRATION",
     "langgraph": "OFF",
@@ -110,7 +117,7 @@
   },
   "preserve": [
     "EXISTING_LEARNING_3_5_7",
-    "EXISTING_AUTHORIZED_EDDY_STORAGE",
+    "EXISTING_AUTHORIZED_ANALYTICS_HUB_STORAGE_WITH_LEGACY_READ_COMPATIBILITY",
     "DRIVE_ROUTING",
     "PR_PROTECTIONS",
     "TENANT_ISOLATION",
@@ -140,13 +147,13 @@
       "ECONOMICS"
     ],
     "responsibility": {
-      "A": "GOVERNANCE_AND_SECURITY",
-      "B": "ROUTING_AND_TRANSPORT",
-      "C": "EIF_PRODUCT_AND_PLUGIN_INTEGRATION",
-      "D": "INDEPENDENT_QUALITY",
-      "E": "EVIDENCE_AND_ANALYTICS",
-      "F": "GROWTH_AND_COMMERCIAL",
-      "Sunny": "CAPABILITY_DISCOVERY_INTEGRATION_CORRELATION_AND_CONTINUOUS_IMPROVEMENT"
+      "TRUST": "GOVERNANCE_SECURITY_AND_QUALITY",
+      "PLATFORM": "INFRASTRUCTURE_AND_ROUTING",
+      "PRODUCT": "EIF_PRODUCT_AND_PLUGIN_INTEGRATION",
+      "MARKET": "MARKET_AND_COMMERCIAL_ANALYSIS",
+      "GROWTH": "GROWTH_AND_COMMERCIAL",
+      "ANALYTICS_HUB": "EVIDENCE_AND_ANALYTICS",
+      "Sunny": "OPTIONAL_ADVISORY"
     },
     "plugins": [
       {
@@ -188,92 +195,6 @@
               "additionalProperties": false
             },
             "effect": "IN_MEMORY_PLAN"
-          }
-        ]
-      },
-      {
-        "id": "CAI_ORCHESTER",
-        "name": "CAI · Orchester",
-        "lane": "REFERENCE_AND_HANDOFF_PREFLIGHT",
-        "scope": "A_B_READ_ONLY",
-        "authentication": "SENDER_AND_TARGET_NOT_PROVEN",
-        "version": "NOT_PROVEN",
-        "runtimeStatus": "NO_AUTHENTICATED_DELIVERY",
-        "risk": "HISTORICAL_SNAPSHOT_AND_ROLE_DRIFT",
-        "evidence": "SNAPSHOT_OR_SCHEMA_AND_REFERENCE_BYTES_ONLY",
-        "tools": [
-          {
-            "id": "orchester_status",
-            "input": {
-              "type": "object",
-              "properties": {},
-              "additionalProperties": false
-            },
-            "effect": "READ_ONLY"
-          },
-          {
-            "id": "orchester_roles",
-            "input": {
-              "type": "object",
-              "properties": {},
-              "additionalProperties": false
-            },
-            "effect": "READ_ONLY"
-          },
-          {
-            "id": "orchester_prepare_handoff",
-            "input": {
-              "type": "object",
-              "properties": {
-                "sender": {
-                  "enum": [
-                    "A",
-                    "B"
-                  ]
-                },
-                "recipient": {
-                  "enum": [
-                    "A",
-                    "B"
-                  ]
-                },
-                "task_id": {
-                  "type": "string"
-                },
-                "source_sha": {
-                  "pattern": "^[a-f0-9]{40}$",
-                  "type": "string"
-                },
-                "reference": {
-                  "pattern": "^git:[a-f0-9]{40}$",
-                  "type": "string"
-                }
-              },
-              "required": [
-                "sender",
-                "recipient",
-                "task_id",
-                "source_sha",
-                "reference"
-              ]
-            },
-            "effect": "IN_MEMORY_ENVELOPE"
-          },
-          {
-            "id": "orchester_validate_handoff",
-            "input": {
-              "type": "object",
-              "properties": {
-                "envelope": {
-                  "type": "object"
-                }
-              },
-              "required": [
-                "envelope"
-              ],
-              "additionalProperties": false
-            },
-            "effect": "READ_ONLY"
           }
         ]
       },
@@ -341,6 +262,169 @@
       "historicalSnapshotIsLive": false,
       "requireAuthenticatedAck": true,
       "redactSecretsRawPromptsAndPrivateUrls": true
+    },
+    "legacyResponsibility": {
+      "status": "HISTORICAL_COMPATIBILITY_ONLY",
+      "mapping": {
+        "A": "GOVERNANCE_AND_SECURITY",
+        "B": "ROUTING_AND_TRANSPORT",
+        "C": "EIF_PRODUCT_AND_PLUGIN_INTEGRATION",
+        "D": "INDEPENDENT_QUALITY",
+        "E": "EVIDENCE_AND_ANALYTICS",
+        "F": "GROWTH_AND_COMMERCIAL",
+        "Sunny": "CAPABILITY_DISCOVERY_INTEGRATION_CORRELATION_AND_CONTINUOUS_IMPROVEMENT"
+      }
+    },
+    "retiredPlugins": [
+      {
+        "id": "CAI_ORCHESTER",
+        "name": "CAI · Orchester",
+        "lane": "REFERENCE_AND_HANDOFF_PREFLIGHT",
+        "scope": "A_B_READ_ONLY",
+        "authentication": "SENDER_AND_TARGET_NOT_PROVEN",
+        "version": "NOT_PROVEN",
+        "runtimeStatus": "NO_AUTHENTICATED_DELIVERY",
+        "risk": "HISTORICAL_SNAPSHOT_AND_ROLE_DRIFT",
+        "evidence": "SNAPSHOT_OR_SCHEMA_AND_REFERENCE_BYTES_ONLY",
+        "tools": [
+          {
+            "id": "orchester_status",
+            "input": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          },
+          {
+            "id": "orchester_roles",
+            "input": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          },
+          {
+            "id": "orchester_prepare_handoff",
+            "input": {
+              "type": "object",
+              "properties": {
+                "sender": {
+                  "enum": [
+                    "A",
+                    "B"
+                  ]
+                },
+                "recipient": {
+                  "enum": [
+                    "A",
+                    "B"
+                  ]
+                },
+                "task_id": {
+                  "type": "string"
+                },
+                "source_sha": {
+                  "pattern": "^[a-f0-9]{40}$",
+                  "type": "string"
+                },
+                "reference": {
+                  "pattern": "^git:[a-f0-9]{40}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "sender",
+                "recipient",
+                "task_id",
+                "source_sha",
+                "reference"
+              ],
+              "additionalProperties": false
+            },
+            "effect": "IN_MEMORY_ENVELOPE"
+          },
+          {
+            "id": "orchester_validate_handoff",
+            "input": {
+              "type": "object",
+              "properties": {
+                "envelope": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "envelope"
+              ],
+              "additionalProperties": false
+            },
+            "effect": "READ_ONLY"
+          }
+        ],
+        "status": "HISTORICAL_REFERENCE_ONLY",
+        "executionAllowed": false
+      }
+    ]
+  },
+  "domainProjectArchitecture": {
+    "schema": "CAPITAL_AI_DOMAIN_PROJECT_ARCHITECTURE@1",
+    "type": "NON_AUTHORIZING_CONTEXT",
+    "status": "ROOT_ALIGNED",
+    "primaryRouting": "DOMAIN_PROJECT",
+    "identity": {
+      "mode": "SINGLE_OWNER",
+      "chatgptAccounts": 1,
+      "subscription": "PLUS",
+      "source": "OWNER_DECLARATION",
+      "tenantAuthority": "RETIRED"
+    },
+    "domains": [
+      "PLATFORM",
+      "TRUST",
+      "PRODUCT",
+      "MARKET",
+      "GROWTH"
+    ],
+    "analytics": {
+      "target": "ANALYTICS_HUB",
+      "storage": "EXISTING_AUTHORIZED_STORAGE",
+      "legacyReadCompatibility": true,
+      "telemetry": "OPT_IN_ONLY"
+    },
+    "legacyOrchester": {
+      "status": "RETIRED_FOR_NEW_DEVELOPMENT",
+      "fixedChatRolesRequired": false,
+      "chatUrlBindingRequired": false,
+      "tenantEnrollment": false,
+      "autotransport": false,
+      "historicalEvidencePreserved": true
+    },
+    "sunny": "OPTIONAL_ADVISORY; EXISTING_ROOT_AUTOMATION_RULE_UNCHANGED",
+    "permissionExpansion": false,
+    "executionAuthority": false,
+    "newInfrastructure": false,
+    "additionalBudgetEur": 0
+  },
+  "legacyRoles": {
+    "status": "HISTORICAL_COMPATIBILITY_ONLY",
+    "mapping": {
+      "A": "TRUST_ORCHESTRATOR",
+      "B": "PLATFORM_ROUTER",
+      "C": "PRODUCT",
+      "D": "PR_STEWARD_INDEPENDENT_QUALITY",
+      "E": "EDDY_ANALYTICS",
+      "F": "GROWTH",
+      "Sunny": "EXECUTIVE_WATCHDOG"
     }
+  },
+  "roles": {
+    "PLATFORM": "PLATFORM_ENGINEERING",
+    "TRUST": "TRUST_ENGINEERING_AND_PR_STEWARDSHIP",
+    "PRODUCT": "PRODUCT_ENGINEERING",
+    "MARKET": "MARKET_INTELLIGENCE",
+    "GROWTH": "GROWTH_ENGINEERING",
+    "ANALYTICS_HUB": "CROSS_DOMAIN_EVIDENCE",
+    "Sunny": "OPTIONAL_EXECUTIVE_ADVISORY"
   }
 }

@@ -11,8 +11,8 @@ target = Path(sys.argv[1]).resolve()
 files = {
     ".codex-plugin/plugin.json": source / "plugin.json",
     ".mcp.json": source / "mcp.json",
-    "assets/icon.png": root / "public/branding/asset-pack/favicon/favicon-256x256.png",
-    "assets/logo.png": root / "public/branding/asset-pack/favicon/favicon-512x512.png",
+    "assets/icon.png": root / "shared/cai-act-public-plugin/cai-act-icon.png",
+    "assets/logo.png": root / "shared/cai-act-public-plugin/cai-act-logo.png",
 }
 for name in (".codex-plugin/plugin.json", ".mcp.json"):
     json.loads(files[name].read_text())

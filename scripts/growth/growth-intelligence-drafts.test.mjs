@@ -370,3 +370,14 @@ test('distribution CLI reads private input, preserves deterministic drafts and s
     rmSync(directory,{recursive:true,force:true});
   }
 });
+
+test('GIE bundle carries all five non-authorizing brand kit projections and provider drafts',()=>{
+ const b=buildGrowthIntelligenceDraftBundle();
+ assert.equal(b.branding.schema,'CAPITAL_AI_UNIVERSE_BRAND_OS@1');
+ assert.equal(new Set(b.branding.targets.map(t=>t.kit)).size,5);
+ assert.equal(b.branding.targets.length,10);
+ assert.equal(b.branding.publicationAllowed,false);
+ assert.equal(b.branding.providerCalls,0);
+ assert.equal(b.mediaAssetsProduced,0);
+ assert.equal(b.branding.providerTemplates.microsoft.iconFilesProduced,false);
+});
