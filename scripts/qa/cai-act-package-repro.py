@@ -49,3 +49,11 @@ with tempfile.TemporaryDirectory(prefix="cai-act-qa-") as tmp:
         icon_size = len(archive.read("assets/icon.png"))
         require(icon_size <= 10000, "ICON_SIZE_LIMIT")
         print(json.dumps({"ZIP_REPRODUCIBILITY":"VERIFIED", "sha256":sha(first), "entries":4, "icon_limit_10000_bytes":"PASS" if icon_size <= 10000 else "HOLD", "publicationAllowed":False}))
+
+    if len(sys.argv) == 2:
+        destination = Path(sys.argv[1]).resolve()
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with destination.open('xb') as output:
+            output.write(first)
+        require(sha(destination.read_bytes()) == sha(first), 'EXPORTED_ZIP_DIGEST')
+        print(json.dumps({'candidate': str(destination), 'sha256': sha(first), 'publicationAllowed': False}))

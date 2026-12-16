@@ -25,3 +25,6 @@ Owner endpoint now performs bounded read-only CAI-ACT server and GitHub release 
 
 ## R05_R02
 Owner Analytics Hub consumes validated CAI_ACT_UPDATE_STATUS@1 independently of GA4 response availability; clears with existing lifecycle. Fixed GitHub release URL, one constrained redirect, bounded ZIP bytes and SHA256 comparison; ZIP header/hash match is not full package structure or release admission. Live GitHub release list empty at implementation. No authorized admission/deployment or host provider exists; reconcile remains fail closed. Public MCP UI remains unauthenticated and is not supplied owner data. No activation.
+
+## Update Manager continuation
+Main sync preserves product tests and new root governance. Public MCP panel derives server version from package manifest, displays actual local catalog digest and verified branding; release admission and host remain unknown. Existing offline package verifier can export the exact twice-built verified ZIP to an explicit new path. CI workflow upload deferred due to overlapping workflow writer scopes PR916/913; no publication.
