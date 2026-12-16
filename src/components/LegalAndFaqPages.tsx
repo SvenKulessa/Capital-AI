@@ -284,6 +284,9 @@ export function LegalAndFaqPages({ route, onNavigate: navigate }: LegalAndFaqPag
               {([{ path: '/faq', label: 'FAQ · Häufige Fragen' }, { path: '/datenschutz', label: 'Datenschutz' }, { path: '/agb', label: 'AGB' }, { path: '/impressum', label: 'Impressum' }, { path: '/kontakt', label: 'Kontakt Formular' }] as const).map(item => (
                 <button key={item.path} type="button" onClick={() => navigate(item.path)} className="legal-topic-card min-h-11 rounded-xl border p-4 text-left text-sm font-semibold text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2" style={{ '--tab-accent': legalPageAccent(item.path) } as React.CSSProperties}>{item.label} →</button>
               ))}
+              <a id="legal-nav-widerruf" href="/agb#widerruf"
+                className="legal-topic-card flex min-h-11 items-center rounded-xl border p-4 text-left text-sm font-semibold text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{ '--tab-accent': legalPageAccent('/agb') } as React.CSSProperties}>Widerruf →</a>
             </div>
 
           </div>
@@ -671,7 +674,7 @@ export function LegalAndFaqPages({ route, onNavigate: navigate }: LegalAndFaqPag
                 </p>
               </section>
 
-              <section className="space-y-2">
+              <section id="widerruf" className="space-y-2">
                 <h2 className="text-base font-bold text-white text-pink-300">§ 5 Widerruf bei Verbraucherverträgen</h2>
                 <p>
                   Verbrauchern steht bei Fernabsatzverträgen, soweit die gesetzlichen Voraussetzungen

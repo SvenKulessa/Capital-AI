@@ -447,6 +447,32 @@ try {
   for (const viewport of [{width:320,height:800,mobile:true},{width:390,height:844,mobile:true},{width:768,height:1024,mobile:true},{width:1440,height:900,mobile:false}]) {
     for (const path of (productionHome?['/']:['/', '/learning', '/learning?tab=glossar', '/learning/simulator', '/login', '/blog/datenkonzept-blueprint', '/blog/screener-scoring-lernen'])) await checkPage(path,viewport);
     if(productionHome)continue;
+    if ([390, 1440].includes(viewport.width)) {
+      // Both links must use real browser navigation to the standalone § 5.
+      for (const id of ['legal-nav-widerruf', 'footer-nav-widerruf']) {
+        await navigate('/legal');
+        const ready = await evaluate(`(() => {
+          const link = document.getElementById(${JSON.stringify(id)});
+          if (!(link instanceof HTMLAnchorElement) || link.getAttribute('href') !== '/agb#widerruf') return false;
+          link.focus();
+          return document.activeElement === link && link.getClientRects().length > 0;
+        })()`);
+        if (ready) {
+          const enter = {key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13};
+          await send('Input.dispatchKeyEvent', {type:'rawKeyDown', ...enter});
+          await send('Input.dispatchKeyEvent', {type:'keyUp', ...enter});
+        }
+        let landed = false;
+        for (let attempt = 0; ready && !landed && attempt < 30; attempt++) {
+          await pause(100);
+          try {
+            landed = await evaluate("['/agb', '/agb/'].includes(location.pathname) && location.hash === '#widerruf' && document.querySelectorAll('#widerruf').length === 1 && document.querySelector('#widerruf h2')?.textContent.includes('§ 5 Widerruf')");
+          } catch { /* navigating to the standalone document */ }
+        }
+        pages.push({path:'/legal',viewport:viewport.width,withdrawalLink:id,landed});
+        if (!landed) failures.push(id + ': Enter did not reach § 5 at ' + viewport.width);
+      }
+    }
     await navigate('/social/news');
     const centralNews = await evaluate("!!document.getElementById('news-hub-title') && !!document.getElementById('public-learning-articles') && !!document.getElementById('analytics-news-archive')");
     if (!centralNews) failures.push('Central News Hub content missing at ' + viewport.width);
