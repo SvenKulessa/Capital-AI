@@ -1,4 +1,4 @@
-/** Opt-in local stdio candidate; intentionally not registered in the public or remote MCP router. */
+/** Private UI projection. Public MCP must not register this catalog. */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -58,16 +58,27 @@ export function buildPrivateWorkbench() {
   return Object.freeze({html,sha256,update,uri:'ui://cai-act/private-workbench/'+sha256+'.html'});
 }
 
-export function createPrivateWorkbenchHandler() {
+export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   const {html,sha256,uri,update}=buildPrivateWorkbench();
   const resource=()=>({uri,name:'CAI-ACT · Privater Workbench',mimeType:MIME});
+  const securitySchemes=[{type:'oauth2',scopes:['openid']}];
   const tool=()=>({
     name:TOOL,title:'Privaten CAI-ACT Workbench öffnen',
     description:'Privaten Evidence-First-Workbench mit Prompt, Blueprint, Aktionsplanung und Update-Status öffnen. Keine externe Ausführung.',
     inputSchema:INPUT_SCHEMA,
     annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
-    _meta:{ui:{resourceUri:uri},'openai/outputTemplate':uri},
+    ...(hosted ? {securitySchemes} : {}),
+    _meta:{ui:{resourceUri:uri},'openai/outputTemplate':uri,...(hosted ? {securitySchemes} : {})},
   });
+  const readResource=()=>({contents:[{...resource(),text:html,_meta:{ui:{prefersBorder:true,
+        csp:{connectDomains:[],resourceDomains:[],frameDomains:[],baseUriDomains:[]}}}}]});
+  const callTool=()=>({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence und Update Manager. Nicht ausgeführt.'}],
+        structuredContent:{uiDigest:sha256,mode:hosted?'PRIVATE_OWNER_PLANNING_ONLY':'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
+  return Object.freeze({name:TOOL,uri,tool,resource,readResource,callTool});
+}
+
+export function createPrivateWorkbenchHandler() {
+  const {name,uri,tool,resource,readResource,callTool}=createPrivateWorkbenchCatalog();
   let phase=0;
   return req=>{
     if(!only(req,['jsonrpc','id','method','params'])||req.jsonrpc!=='2.0'||typeof req.method!=='string'||
@@ -95,13 +106,11 @@ export function createPrivateWorkbenchHandler() {
     if(method==='resources/templates/list')return only(params??{},['_meta'])?ok({resourceTemplates:[]}):error(id,-32602,'Invalid params');
     if(method==='resources/read'){
       if(!only(params,['uri','_meta'])||params.uri!==uri)return error(id,-32602,'Unknown resource');
-      return ok({contents:[{...resource(),text:html,_meta:{ui:{prefersBorder:true,
-        csp:{connectDomains:[],resourceDomains:[],frameDomains:[],baseUriDomains:[]}}}}]});
+      return ok(readResource());
     }
     if(method==='tools/call'){
-      if(!only(params,['name','arguments','_meta'])||params.name!==TOOL||!empty(params.arguments))return error(id,-32602,'Unknown tool or invalid arguments');
-      return ok({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence und Update Manager. Nicht ausgeführt.'}],
-        structuredContent:{uiDigest:sha256,mode:'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
+      if(!only(params,['name','arguments','_meta'])||params.name!==name||!empty(params.arguments))return error(id,-32602,'Unknown tool or invalid arguments');
+      return ok(callTool());
     }
     return error(id,-32601,'Method not found');
   };

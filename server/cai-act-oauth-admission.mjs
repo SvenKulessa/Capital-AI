@@ -25,7 +25,9 @@ async function boundedRead(reader, input, timeoutMs) {
     ]);
   } finally { clearTimeout(timer); }
 }
-export function createOAuthAdmission({enabled=false,clientId,requiredScopes=[],readKey,readBinding,now=Date.now,readerTimeoutMs=2000}={}) {
+export function createOAuthAdmission({enabled=false,clientId,requiredScopes=[],readKey,readBinding,now=Date.now,readerTimeoutMs=2000,privateOwnerId}={}) {
+  const ownerSha = typeof privateOwnerId === 'string' && uuid.test(privateOwnerId)
+    ? createHash('sha256').update(privateOwnerId.toLowerCase()).digest('hex') : null;
   return async function admit(bearer) {
     try {
       if(!Number.isSafeInteger(readerTimeoutMs)||readerTimeoutMs<1||readerTimeoutMs>5000||enabled!==true || !uuid.test(clientId||'') || !Array.isArray(requiredScopes) || !requiredScopes.length ||
@@ -65,6 +67,8 @@ export function createOAuthAdmission({enabled=false,clientId,requiredScopes=[],r
         sha256:createHash('sha256').update(JSON.stringify([issuer,clientId,claims.sub,claims.session_id])).digest('hex'),
         expiresAtMs:claims.exp*1000,
       })});
+      Object.defineProperty(admission,'privateWorkbenchAllowed',{value:ownerSha !== null &&
+        ownerSha === createHash('sha256').update(claims.sub.toLowerCase()).digest('hex')});
       return Object.freeze(admission);
     } catch { return deny(); }
   };
@@ -98,5 +102,6 @@ export function createOAuthAdmissionFromEnvironment(env, {fetchImpl=fetch, now=D
     });
     return boundedJson(response, 8192);
   };
-  return createOAuthAdmission({enabled:configured,clientId,requiredScopes:['openid'],readKey,readBinding,now});
+  return createOAuthAdmission({enabled:configured,clientId,requiredScopes:['openid'],readKey,readBinding,now,
+    privateOwnerId:String(env.CAPITAL_AI_RENDER_OWNER_USER_ID || '').trim()});
 }

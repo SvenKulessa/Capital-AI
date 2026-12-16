@@ -17,3 +17,11 @@ node packages/eif-product/cai-act-private-workbench.mjs --local-private-preview
 ```
 
 Stdio-Host: initialisieren, `notifications/initialized`, Werkzeug `cai_act_open_private_workbench` ohne Argumente öffnen. Das ist **keine** Remote-Host-Anbindung. Vor einem ChatGPT-Wechsel müssen ein zugelassener authentifizierter Private-Host-Pfad sowie echte Einbettung und Navigation separat abgenommen werden. Keine neue Installation, kein Austausch des bestehenden MCP-Endpunkts oder Deployment aus diesem PR.
+
+## Optional: hosted private ChatGPT connection
+
+The rendered app can also be offered through the existing protected CAI-ACT MCP transport. The public planning endpoint is unchanged. The hosted catalog is disabled unless `CAI_ACT_PRIVATE_WORKBENCH_ENABLED=true`. The admitted Supabase subject must match the existing `CAPITAL_AI_RENDER_OWNER_USER_ID`; the normal issuer, audience, registered client, session, scope and fresh consent checks remain mandatory. No change to OAuth grants or automatic execution is made by this feature.
+
+Keep the flag off through CI and deployment evidence checks. Verify the non-owner and anonymous paths remain closed. Use a private ChatGPT app with its supported OAuth flow and the exact registered redirect; never use the public endpoint or a tunnel for this catalog. Read deployment independently from ChatGPT host evidence. The Update Manager does not assert CURRENT without independent release, deployment and host evidence.
+
+Rollback: turn off the feature flag and confirm the hosted catalog no longer advertises the tool or its resource. The existing diagnostic connection and public planning tools are unaffected.

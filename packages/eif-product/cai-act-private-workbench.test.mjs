@@ -85,3 +85,76 @@ test('update manager reports local digests without claiming remote release, depl
   assert.equal(result.update.reconciliation.automaticHostRefresh,false);
   assert.equal(result.update.reconciliation.execution,'NOT_EXECUTED');
 });
+
+test('hosted workbench is discoverable only with a fresh owner OAuth grant and explicit opt-in', async t=>{
+  const {createServer}=await import('node:http');
+  const {generateKeyPairSync,sign}=await import('node:crypto');
+  const {createOAuthAdmission}=await import('../../server/cai-act-oauth-admission.mjs');
+  const {createEventsEndpoint}=await import('../../shared/cai-act-events.mjs');
+  const {createPrivateWorkbenchCatalog}=await import('./cai-act-private-workbench.mjs');
+  const catalog=createPrivateWorkbenchCatalog({hosted:true});
+  const owner='22222222-2222-4222-8222-222222222222', other='33333333-3333-4333-8333-333333333333';
+  const client='11111111-1111-4111-8111-111111111111', session='44444444-4444-4444-8444-444444444444';
+  const {publicKey,privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+  const jwk={...publicKey.export({format:'jwk'}),kid:'local-fixture'};
+  const now=2000000000;
+  let active=true;
+  const admitOAuth=createOAuthAdmission({enabled:true,clientId:client,privateOwnerId:owner,requiredScopes:['openid'],
+    readKey:async()=>jwk,readBinding:async args=>({clientId:client,userId:args.userId,sessionId:session,clientActive:true,
+      sessionActive:true,consentActive:active,sessionScopes:'openid',consentScopes:'openid'}),now:()=>now*1000});
+  const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+  function token(sub,exp=now+60){
+    const data=enc({alg:'ES256',kid:jwk.kid})+'.'+enc({iss:'https://ryzywoktpmyhwzxmstyu.supabase.co/auth/v1',
+      aud:'https://capital-ai-uvsl.onrender.com/api/cai-act/mcp',client_id:client,sub,session_id:session,
+      role:'authenticated',scope:'openid',iat:now-1,exp});
+    return 'Bearer '+data+'.'+sign('sha256',Buffer.from(data),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
+  }
+  const env={CAI_ACT_OAUTH_BOOTSTRAP_ENABLED:'true',CAI_ACT_OAUTH_ADMISSION_ENABLED:'true',
+    CAI_ACT_OAUTH_MCP2_DISCOVERY_ENABLED:'true'};
+  const {handle}=createEventsEndpoint(env,{admitOAuth,privateWorkbench:catalog,now:()=>now*1000});
+  const server=createServer(handle);
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const endpoint='http://127.0.0.1:'+server.address().port+'/api/cai-act/mcp';
+  const version='2026-07-28';
+  async function send(authorization,method,params={},modern=false){
+    const headers={'content-type':'application/json',...(authorization?{authorization}:{})};
+    if(modern){
+      headers['mcp-protocol-version']=version;
+      headers['mcp-method']=method;
+      if(params.name||params.uri) headers['mcp-name']=params.name||params.uri;
+      params={...params,_meta:{'io.modelcontextprotocol/protocolVersion':version,'io.modelcontextprotocol/clientCapabilities':{}}};
+    }
+    const response=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+    return {status:response.status,...await response.json()};
+  }
+  const yes=token(owner), no=token(other);
+  for(const modern of [false,true]){
+    assert.equal((await send(yes,'tools/list',{},modern)).result.tools.some(x=>x.name===catalog.name),false);
+  }
+  env.CAI_ACT_PRIVATE_WORKBENCH_ENABLED='true';
+  for(const modern of [false,true]){
+    const discovery=modern?await send(yes,'server/discover',{},true):await send(yes,'initialize');
+    assert.deepEqual(discovery.result.capabilities.resources,{});
+    const tool=(await send(yes,'tools/list',{},modern)).result.tools.find(x=>x.name===catalog.name);
+    assert.deepEqual(tool.securitySchemes,[{type:'oauth2',scopes:['openid']}]);
+    assert.deepEqual(tool._meta.securitySchemes,tool.securitySchemes);
+    const call=await send(yes,'tools/call',{name:catalog.name},modern);
+    assert.equal(call.result.structuredContent.execution,'NOT_EXECUTED');
+    assert.equal(call.result.structuredContent.mode,'PRIVATE_OWNER_PLANNING_ONLY');
+    assert.equal(call.result.structuredContent.update.reconciliation.state,'RELEASE_NOT_PROVEN');
+    assert.equal((await send(yes,'resources/list',{},modern)).result.resources[0].uri,catalog.uri);
+    const read=await send(yes,'resources/read',{uri:catalog.uri},modern);
+    assert.equal(createHash('sha256').update(read.result.contents[0].text).digest('hex'),call.result.structuredContent.uiDigest);
+    assert.match(read.result.contents[0].text,/Enterprise Blueprint/);
+    assert.ok((await send(yes,'resources/read',{uri:catalog.uri+'.invalid'},modern)).error);
+    assert.ok((await send(yes,'tools/call',{name:catalog.name,arguments:{execute:true}},modern)).error);
+    assert.equal((await send(no,'tools/list',{},modern)).result.tools.some(x=>x.name===catalog.name),false);
+    assert.ok((await send(no,'resources/read',{uri:catalog.uri},modern)).error);
+    assert.ok((await send(no,'tools/call',{name:catalog.name},modern)).error);
+    assert.equal((await send(null,'tools/list',{},modern)).status,401);
+    assert.equal((await send(token(owner,now),'tools/list',{},modern)).status,401);
+  }
+  active=false;
+  assert.equal((await send(yes,'resources/read',{uri:catalog.uri})).status,401);
+});
