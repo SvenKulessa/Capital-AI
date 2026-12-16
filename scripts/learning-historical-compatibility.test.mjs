@@ -35,10 +35,18 @@ function classify(s,lines,e){
   return 'HISTORICAL_NO_COST_CANDIDATE';
 }
 
-test('existing payment contract stays fail-closed for historical paid zero-total session',()=>{
-  assert.equal(verifyLearningUnreversedPayment(session),false);
-  assert.equal(verifyLearningUnreversedPayment({...session,payment_status:'no_payment_required'}),true);
+test('existing payment predicate accepts only the configured fully discounted zero-total shape for both supported statuses',()=>{
+  for (const payment_status of ['paid','no_payment_required']) {
+    const zero={...session,payment_status};
+    assert.equal(verifyLearningUnreversedPayment(zero),true);
+    assert.equal(verifyLearningUnreversedPayment({...zero,amount_subtotal:1900}),false);
+    assert.equal(verifyLearningUnreversedPayment({...zero,total_details:{amount_discount:2499}}),false);
+    assert.equal(verifyLearningUnreversedPayment({...zero,total_details:{}}),false);
+    assert.equal(verifyLearningUnreversedPayment({...zero,payment_intent:{id:'pi_fixture_unexpected'}}),false);
+  }
+  assert.equal(verifyLearningUnreversedPayment({...session,payment_status:'unpaid'}),false);
 });
+// A payment predicate match alone is neither promotion authorization nor an entitlement grant.
 
 for(const status of ['paid','no_payment_required']){
   test('historical classification only: '+status,()=>{

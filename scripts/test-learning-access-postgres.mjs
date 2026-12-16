@@ -188,6 +188,22 @@ if(native){
 // Apply the staged candidate only to this isolated fixture. Native mode uses
 // one explicit transaction, not psql statement-by-statement autocommit.
 await db.exec(native?'begin; '+stagedMigration+' commit;':stagedMigration);
+// Check the exact aggregate that the cutover runbook requires before commit.
+const cutoverDocs=readFileSync('docs/product/LEARNING-ENTITLEMENT-REVOCATION-CANDIDATE.md','utf8');
+const ledgerGate=cutoverDocs.split('<!-- CUTOVER_LEDGER_MATCH_QUERY -->')[1]?.split('```')[1]?.replace(/^sql\n/,'').trim();
+assert.match(ledgerGate??'',/^select count\(\*\)::int as legacy_rows_not_preserved\n/);
+check((await query(ledgerGate))[0].legacy_rows_not_preserved,0);
+const missingRow="delete from private.learning_purchase_ledger where session_id='cs_fixture_paid_1';";
+const wrongOwner="update private.learning_purchase_ledger set user_id='"+ids[0]+"' where session_id='cs_fixture_paid_1';";
+const compareWithPerturbation=async change=>{
+  if(native)return Number(await nativeCommand('begin; '+change+' '+ledgerGate+'; rollback;'));
+  await db.exec('begin; '+change);
+  try{return (await query(ledgerGate))[0].legacy_rows_not_preserved;}finally{await db.exec('rollback;');}
+};
+check(await compareWithPerturbation(missingRow),1);
+check(await compareWithPerturbation(wrongOwner),1);
+check((await query(ledgerGate))[0].legacy_rows_not_preserved,0);
+
 const grant=async(i,s,p)=>(await query('select public.capital_ai_grant_vocabulary_entitlement($1,$2,null,$3) as value',[ids[i],s,p]))[0].value;
 const revoke=async(i,s,p,reason='refunded')=>(await query('select public.capital_ai_revoke_learning_entitlement($1,$2,$3,$4) as value',[ids[i],s,p,reason]))[0].value;
 check((await state(1)).quantProEntitled,true); // historical purchase retained

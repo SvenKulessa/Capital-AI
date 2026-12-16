@@ -87,3 +87,27 @@ With the reversal flag unset or not exactly `true`, signed refund/dispute events
 
 ## Legacy-to-ledger cutover race characterization (test-only)
 The native disposable PG17 fixture now schedules a real legacy grant after the exact staged backfill prefix but before replacing the RPC. It expects the committed legacy projection to contain the late checkout while the ledger does not; a successful test reproduces an unsafe gap, not cutover approval. The test rolls back the partial DDL, contrasts a quiescent full staged migration in a rollback transaction after the grant completed, removes its synthetic user, and then runs the existing lifecycle suite. The normal native fixture applies the candidate atomically. No candidate SQL or production contract is changed. Before activation, a separately authorized and verified admission pause/drain for all old writer paths, fixed provider cutoff/delta reconciliation, recovery evidence, transactional migration and post-cutover verification are required. Table locking alone is not claimed to fence already admitted legacy RPCs. No production data, provider mutation, migration, or activation is authorized. Exact-head test results required.
+
+## Cutover evidence gate (candidate; no activation)
+
+1. Inventory all writers to the legacy projection: API handlers, webhooks and retries, scheduled jobs, administrator paths, and roles that can write the table directly. Pausing one RPC is insufficient if the server role also has direct table writes. Keep reversal dispatch disabled.
+2. In a separately approved maintenance window, pause new admissions on every inventoried path without dropping events. Drain already-admitted work and verify the ingress pause remains effective, including retries. If any writer or drain state is unknown, stop. A table lock or a quiet readback alone is not proof.
+3. Reconcile against a fixed provider cutoff and record the pending delta, with a tested recovery point. Unmatched records or uncategorized missing payment intents stay unresolved. Document authorized, independently verified no-cost entitlements separately; never fabricate payment IDs or count these as revenue.
+4. Only after explicit authorization, execute the staged migration in one transaction on the admitted target. Before commit and while writers remain paused, the following query must return zero. Roll back on any mismatch. The query checks projection-to-ledger equivalence only; it cannot detect provider purchases absent from both tables, so the provider reconciliation in step 3 is mandatory.
+
+<!-- CUTOVER_LEDGER_MATCH_QUERY -->
+```sql
+select count(*)::int as legacy_rows_not_preserved
+from private.vocabulary_access as legacy
+left join private.learning_purchase_ledger as ledger
+  on ledger.session_id = legacy.stripe_checkout_session_id
+where legacy.entitled_at is not null
+  and (ledger.session_id is null
+       or ledger.user_id is distinct from legacy.user_id
+       or ledger.granted_at is distinct from legacy.entitled_at
+       or ledger.payment_intent_id is distinct from nullif(legacy.stripe_payment_intent_id, '')
+       or ledger.customer_id is distinct from legacy.stripe_customer_id
+       or ledger.revoked_at is not null)
+```
+
+5. Re-read grants, RLS and the recorded cutoff after commit. Replay only independently reconciled pending events through the supported idempotent path, then reopen admissions after the operator signs off. No live action is authorized by this document.
