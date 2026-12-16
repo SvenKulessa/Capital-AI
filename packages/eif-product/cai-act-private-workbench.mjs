@@ -14,7 +14,17 @@ const TOOL='cai_act_open_private_workbench';
 const INPUT_SCHEMA=Object.freeze({type:'object',properties:Object.freeze({}),additionalProperties:false});
 // Closed output contract for the read-only projection; no host authority implied.
 const closed=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
-const digest={type:'string',pattern:'^[a-f0-9]{64}'text/html;profile=mcp-app';
+const digest={type:'string',pattern:'^[a-f0-9]{64}$'};
+const fixed=value=>({type:typeof value,const:value});
+const OUTPUT_SCHEMA=closed({
+ resourceUri:{type:'string',pattern:'^ui://cai-act/private-workbench/[a-f0-9]{64}\\.html$'},
+ uiDigest:digest,
+ mode:{type:'string',enum:['PRIVATE_OWNER_PLANNING_ONLY','PRIVATE_LOCAL_PREVIEW']},
+ execution:fixed('NOT_EXECUTED'),liveScores:fixed(false),
+ update:closed({version:fixed(VERSION),catalogSha256:digest,inputSchemaSha256:digest,
+ reconciliation:closed({state:fixed('RELEASE_NOT_PROVEN'),next:fixed('VERIFY_RELEASE'),execution:fixed('NOT_EXECUTED'),automaticHostRefresh:fixed(false),rollbackExecuted:fixed(false),additionalBudgetEur:fixed(0)})})
+});
+const MIME='text/html;profile=mcp-app';
 const sum=(v, enc='hex')=>createHash('sha256').update(v).digest(enc);
 const read=name=>readFileSync(new URL(name,import.meta.url));
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);

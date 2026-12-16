@@ -164,7 +164,7 @@ test('hosted workbench is discoverable only with a fresh owner OAuth grant and e
     assert.deepEqual(tool._meta.securitySchemes,tool.securitySchemes);
     const call=await send(yes,'tools/call',{name:catalog.name},modern);
     assert.equal(call.result.structuredContent.resourceUri,catalog.uri);
-    assert.equal(z.fromJSONSchema(tool.outputSchema).safeParse(call.result.structuredContent).success,true);
+    assert.equal(z.fromJSONSchema(catalog.tool().outputSchema).safeParse(call.result.structuredContent).success,true);
     assert.equal(call.result.structuredContent.execution,'NOT_EXECUTED');
     assert.equal(call.result.structuredContent.mode,'PRIVATE_OWNER_PLANNING_ONLY');
     assert.equal(call.result.structuredContent.update.reconciliation.state,'RELEASE_NOT_PROVEN');
