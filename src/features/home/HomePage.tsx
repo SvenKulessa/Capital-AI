@@ -81,7 +81,7 @@ export function HomePage({ onNavigate, onOpenModule, onOpenSectorAnalysis, onOpe
               <p className="mt-2 text-sm leading-6 text-slate-300">{description}</p>
             </li>)}
           </ul>
-          <a href="/marketscreener/scorer" className={textLink + ' mt-4'}>Scoring-Methodik ansehen</a>
+          <a href="/marketscreener/uebersicht" className={textLink + ' mt-4'}>Analytics HUB</a>
           <ProductDisclaimer full />
         </div>
       </section>
