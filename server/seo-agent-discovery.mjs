@@ -8,7 +8,8 @@ const PUBLIC_PAGE_LABELS = Object.freeze({
   '/blog': ['Learning articles', 'Public learning and blueprint guides'],
   '/blog/datenkonzept-blueprint': ['Data-concept blueprints', 'Sources, contracts and processing examples'],
   '/blog/screener-scoring-lernen': ['Learn screener scoring', 'Synthetic factors, weighting and coverage'],
-  '/blog/x-api-expansions-kosten': ['Understanding X API data costs', 'Public educational guide to expansion costs and verified sources'], 
+  '/blog/x-api-expansions-kosten': ['Understanding X API data costs', 'Public educational guide to expansion costs and verified sources'],
+  '/blog/barrierefreie-finanzcharts': ['Accessible financial charts', 'Text alternatives, data provenance and keyboard operation for financial charts'],
   '/learning': ['Learning', 'Public education resources'],
   '/vocabulary': ['Market vocabulary', 'Public financial-market terminology'],
   '/faq': ['FAQ', 'Public answers and platform limitations'],
@@ -52,14 +53,14 @@ export function prefersPublicMarkdown(accept) {
 export function agentDiscoveryDocument(pathname) {
   if (['/index.md', '/.md', '/llms-full.txt'].includes(pathname)) {
     return { canonical: SITE_ORIGIN + '/', contentType: pathname === '/llms-full.txt' ? 'text/plain; charset=utf-8' : 'text/markdown; charset=utf-8', body: `---
-title: "Capital-AI | Learning Hub, Blueprints & Screener-Scoring"
+title: "CAPITAL-AI | FinTech- & KI-Fachsprache einfach erklärt"
 canonical: "${SITE_ORIGIN}/"
 description: "Öffentliche Lerninhalte, Datenkonzept-Blueprints und nachvollziehbare Screener-Scoring-Methodik."
 updated: "2026-10-14"
 last_updated: "2026-10-14"
 language: "de"
 ---
-# CAPITAL-AI: Learning Hub, Blueprints & Screener-Scoring
+# CAPITAL-AI: FinTech- & KI-Fachsprache einfach erklärt
 
 ${PUBLIC_SEARCH_FOCUS.map(item => `## ${item.title}\n\n${item.body}\n\n[${item.label}](${SITE_ORIGIN}${item.path})`).join('\n\n')}
 
@@ -94,6 +95,14 @@ Do not infer live data, investment advice, performance or commercial data rights
 ## Public resources
 
 ${publicLinks()}
+
+## Learning products (Gumroad)
+
+- [Chartanalyse-Masterclass: 9 Lernvideos, 15 EUR](https://kulessa.gumroad.com/l/qhmch): 66 Minuten Chartanalyse verstehen statt raten. Keine Anlageberatung.
+- [Vocabulary Karteikasten: KI Development & FinTech, 12 EUR](https://kulessa.gumroad.com/l/fsjdth): 224 Karten als Anki-CSV und PDF.
+- [Chartanalyse-Arbeitsheft: 27 Übungen, 12 EUR](https://kulessa.gumroad.com/l/jsppnw): Übungen mit synthetischen Charts und Lösungen.
+
+CAPITAL-AI is not a broker, trading platform or signal service. No investment advice, no return promises.
 
 ## Optional
 
