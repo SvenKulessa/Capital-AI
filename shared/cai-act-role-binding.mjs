@@ -19,6 +19,22 @@ const routes = Object.freeze({
 });
 const roles = Object.freeze(Object.keys(routes));
 
+// Domain projects are advisory work contexts, never identity or authority.
+// Historical signed role routes below retain their exact protocol semantics.
+const projectDomains = Object.freeze(['PLATFORM','TRUST','PRODUCT','MARKET','GROWTH']);
+export function domainProjectRoute(domain) {
+  if (typeof domain !== 'string' || !projectDomains.includes(domain)) return null;
+  return Object.freeze({primaryDomain:domain, projectFolder:'CAPITAL-AI-'+domain,
+    domainProfile:'CAPITAL-AI-'+domain+'/domain.prompt.json',
+    skillRegistry:'.agents/skills/registry.json',
+    engineeringSkill:domain.toLowerCase()+'-engineering',
+    advisorySkill:domain.toLowerCase()+'-advisory',
+    analyticsTarget:'ANALYTICS_HUB', mode:'ADVISORY_ONLY',
+    identityStatus:'NOT_PROVEN', authorityGranted:false, permissionExpansion:false,
+    transportAllowed:false, executionStarted:false});
+}
+
+
 // Canonical domain profile and skill registry references; never route via
 // caller-supplied domain labels. This projection does not invoke a skill,
 // authorize development/merge, select a target chat or dispatch a task.
