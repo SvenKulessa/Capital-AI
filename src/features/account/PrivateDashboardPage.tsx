@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { AnalyticsHubPanel } from './AnalyticsHubPanel';
 import { AccountPageShell } from './AccountPageShell';
 import { OwnerAgentOperationsPanel } from '../../components/OwnerAgentOperationsPanel';
 import { LearningFavoritesPanel } from '../learning/LearningFavorites';
@@ -15,6 +16,7 @@ const dashboardTabs = [
   { id: 'notes', label: 'Notizen', icon: NotebookPen },
   { id: 'routing', label: 'Skill-Routing', icon: Workflow },
   { id: 'operations', label: 'Owner Operations', icon: ShieldCheck },
+  { id: 'analytics', label: 'Analytics HUB', icon: Layers },
 ] as const;
 type DashboardTab = (typeof dashboardTabs)[number]['id'];
 const changedSessionMessage = 'Deine Anmeldung hat sich geändert. Lade die Seite erneut, bevor du Notizen bearbeitest.';
@@ -27,7 +29,7 @@ export function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess 
   const [tab, setTab] = useState<DashboardTab>('learning');
   const [routingAccess, setRoutingAccess] = useState(initialRoutingAccess);
   const visibleTabs = dashboardTabs.filter(item =>
-    (item.id !== 'operations' || isOwner) && (item.id !== 'routing' || routingAccess));
+    (!['operations', 'analytics'].includes(item.id) || isOwner) && (item.id !== 'routing' || routingAccess));
   const activeTab = visibleTabs.some(item => item.id === tab) ? tab : 'learning';
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<NoteCard | null>(null);
@@ -292,6 +294,7 @@ export function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess 
       {routingAccess && <div hidden={activeTab !== 'routing'} id="dashboard-routing" role="tabpanel" aria-labelledby="dashboard-routing-tab">
         {activeTab === 'routing' && <SkillRoutingPanel userId={userId} />}
       </div>}
+      {isOwner && activeTab === 'analytics' && <div id="dashboard-analytics" role="tabpanel" aria-labelledby="dashboard-analytics-tab"><AnalyticsHubPanel key={userId} userId={userId} /></div>}
       {isOwner && activeTab === 'operations' && <div id="dashboard-operations" role="tabpanel" aria-labelledby="dashboard-operations-tab">
         <OwnerAgentOperationsPanel userId={userId} />
       </div>}
