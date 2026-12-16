@@ -2,7 +2,8 @@ import { ContentEngineConcept } from '../home/ContentEngineConcept';
 import { HubNavigationPanel } from '../../components/HubNavigationPanel';
 import { BRAND_COLORS, NEWS_HUB_BRANDING } from '../../../shared/hub-branding.mjs';
 import { BrandLogo } from '../../components/BrandLogo';
-import { AnalyticsNewsOverview } from '../analysis/AnalyticsNews';
+import { LearningArticles } from '../learning/LearningArticles';
+import { AnalyticsNewsOverview, AnalyticsNewsArchive } from '../analysis/AnalyticsNews';
 import { lazy, Suspense } from 'react';
 import { useHubTab } from '../../hooks/useHubTab';
 import { BLOG_ARTICLES } from '../../../shared/blog-articles.mjs';
@@ -53,9 +54,10 @@ export function NewsHubPage({ onNavigate }: { onNavigate: (path: string) => void
       <h1 id="news-hub-title" className="mt-2 text-3xl font-black sm:text-4xl">News Hub</h1>
       <p className="mt-3 max-w-2xl text-base leading-7 text-slate-200">Redaktionelle Beiträge, Marktnews und nachvollziehbare Quellen an einem Ort. Ein Merge ist noch kein Nachweis eines produktiven Rollouts.</p>
     </section>
-    <HubNavigationPanel hubId="social" onNavigate={onNavigate} />
     <Suspense fallback={<p role="status" className="text-sm text-slate-300">Redaktionelle Übersicht wird geladen …</p>}><EditorialNews /></Suspense>
     <AnalyticsNewsOverview />
+    <AnalyticsNewsArchive />
+    <LearningArticles />
     <section aria-labelledby="social-news-title" className="rounded-2xl border border-slate-700 bg-[#0b1527] p-5">
       <h2 id="social-news-title" className="flex items-center gap-2 text-xl font-bold"><Newspaper className="h-5 w-5 text-pink-300" aria-hidden="true" /> News & Blog</h2>
       <p className="mt-2 text-sm text-slate-300">Bestehende eigene redaktionelle Beiträge. Keine ungeprüften Fremdtexte oder automatische Veröffentlichung.</p>
