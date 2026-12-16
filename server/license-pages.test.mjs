@@ -74,10 +74,10 @@ test('Vocabulary remains public while only search-eligible terms enter the sitem
     const landingResponse = await fetch(origin + '/vocabulary');
     assert.equal(landingResponse.status, 200);
     const landingHtml = await landingResponse.text();
-    assert.ok(landingHtml.includes(`<title>Capital-AI Vocabulary | ${VOCABULARY_PUBLIC_COUNT} Fachbegriffe &amp; Thesaurus</title>`));
+    assert.ok(landingHtml.includes(`<title>${VOCABULARY_PUBLIC_COUNT} FinTech- &amp; KI-Fachbegriffe einfach erklärt | CAPITAL-AI</title>`));
     assert.match(landingHtml, /href="https:\/\/capital-ai\.online\/vocabulary"/);
     assert.match(landingHtml, /"@type":"DefinedTermSet"/);
-    assert.ok(landingHtml.includes(`${VOCABULARY_PUBLIC_COUNT} konsolidierte Capital-AI Fachbegriffe`));
+    assert.ok(landingHtml.includes(`${VOCABULARY_PUBLIC_COUNT} Fachbegriffe zu FinTech, KI Development, Datenqualität und Trading`));
     assert.equal((landingHtml.match(/id="capital-ai-seo-jsonld"/g) || []).length, 1);
     assert.match(landingHtml, /href="\/vocabulary\/orderbuch"/);
 

@@ -28,7 +28,7 @@ function projectSchema() {
     '@type': ['Organization', 'Project'],
     '@id': `${SEO_SITE_ORIGIN}/#project`,
     name: 'Capital-AI',
-    description: 'Finanzwissen im Learning Hub lernen, Blueprints für Datenkonzepte erkunden und Screener-Scoring verstehen: mit nachvollziehbaren Methoden und Demo-Beispielen.',
+    description: seoContentForPath('/').description,
     url: `${SEO_SITE_ORIGIN}/`,
     logo: {
       '@type': 'ImageObject',
