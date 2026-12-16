@@ -52,19 +52,97 @@ assert.ok(rules.every(r => /^!?[a-zA-Z0-9_./*\-]+$/.test(r) ||
   ['!Chat Buddy/', '!Chat Buddy/README.md', '!Chat Buddy/src/', '!Chat Buddy/src/**'].includes(r)));
 assert.equal(rules[0], '**');
 
-function included(path) {
-  let result = true;
-  for (const rule of rules) {
-    const negated = rule.startsWith('!');
-    const pattern = (negated ? rule.slice(1) : rule).replace(/\/$/, '');
-    if (pattern === '**' || matchesGlob(path, pattern)) result = negated;
+// Preserve the ordered last-match semantics; cache only within this immutable
+// test-process rule snapshot. Never cache across checkouts or rule sets.
+function createAllowlistEvaluator(ruleSet) {
+  const snapshot = [...ruleSet];
+  const compiled = snapshot.map(rule => ({
+    negated: rule.startsWith('!'),
+    pattern: (rule.startsWith('!') ? rule.slice(1) : rule).replace(/\/$/, ''),
+  }));
+  const inclusionCache = new Map();
+  const reachabilityCache = new Map();
+  function included(path) {
+    if (inclusionCache.has(path)) return inclusionCache.get(path);
+    let result = true;
+    for (const { negated, pattern } of compiled) {
+      if (pattern === '**' || matchesGlob(path, pattern)) result = negated;
+    }
+    inclusionCache.set(path, result);
+    return result;
   }
-  return result;
+  function reachable(path) {
+    if (reachabilityCache.has(path)) return reachabilityCache.get(path);
+    const parts = path.split('/');
+    const result = parts.every((_, i) => included(parts.slice(0, i + 1).join('/')));
+    reachabilityCache.set(path, result);
+    return result;
+  }
+  return { reachable };
 }
-function reachable(path) {
+
+// Independent reference: the original uncached algorithm, used for parity
+// checks, including negative decisions and ancestor exclusions.
+function referenceReachable(path, ruleSet) {
   const parts = path.split('/');
-  return parts.every((_, i) => included(parts.slice(0, i + 1).join('/')));
+  return parts.every((_, i) => {
+    const prefix = parts.slice(0, i + 1).join('/');
+    let result = true;
+    for (const rule of ruleSet) {
+      const negated = rule.startsWith('!');
+      const pattern = (negated ? rule.slice(1) : rule).replace(/\/$/, '');
+      if (pattern === '**' || matchesGlob(prefix, pattern)) result = negated;
+    }
+    return result;
+  });
 }
+const { reachable } = createAllowlistEvaluator(rules);
+
+test('cached allowlist preserves ordered rules, ancestor exclusions and snapshot isolation', () => {
+  const fixture = ['**', '!safe/', '!safe/**', 'safe/private/**', '!safe/private/allowed.txt',
+    'safe/blocked', '!safe/blocked/file.txt', '!Chat Buddy/', '!Chat Buddy/src/', '!Chat Buddy/src/**'];
+  const paths = ['safe', 'safe/a.txt', 'safe/private', 'safe/private/no.txt',
+    'safe/private/allowed.txt', 'safe/blocked/file.txt', 'Chat Buddy/src/a.js',
+    'Chat Buddy/secret.txt', '.env', '.git/config', 'unrelated/a'];
+  const evaluator = createAllowlistEvaluator(fixture);
+  for (let iteration = 0; iteration < 3; iteration++) {
+    for (const path of paths) {
+      assert.equal(evaluator.reachable(path), referenceReachable(path, fixture), path);
+    }
+  }
+  assert.equal(evaluator.reachable('safe/blocked/file.txt'), false);
+  assert.equal(evaluator.reachable('safe/a.txt'), true);
+  assert.equal(evaluator.reachable('.env'), false);
+  fixture.push('safe/**');
+  assert.equal(evaluator.reachable('safe/a.txt'), true, 'Existing snapshot remains immutable');
+  assert.equal(createAllowlistEvaluator(fixture).reachable('safe/a.txt'), false);
+});
+
+test('allowlist baseline and cached candidate agree on real-rule benchmark paths', t => {
+  const paths = [
+    'Dockerfile', 'package.json', 'package-lock.json', 'src', 'src/features',
+    'src/features/learning/LearningPortalPage.tsx', 'server/index.mjs',
+    'server/auth.mjs', 'server/market.mjs', 'scripts/docker-context.test.mjs',
+    'shared/hub-routes.mjs', 'Chat Buddy/src/index.ts', '.env', '.env.production',
+    '.git/config', 'security-reports/image.json', 'server/credentials.json',
+    'server/unrelated-private-test.mjs', 'docs/security/private-evidence.json',
+  ];
+  const workload = Array.from({ length: 5 }, () => paths).flat();
+  const baselineStart = performance.now();
+  const baseline = workload.map(path => referenceReachable(path, rules));
+  const baselineMs = performance.now() - baselineStart;
+  const candidateStart = performance.now();
+  const candidate = createAllowlistEvaluator(rules);
+  const actual = workload.map(path => candidate.reachable(path));
+  const candidateMs = performance.now() - candidateStart;
+  assert.deepEqual(actual, baseline);
+  // Diagnostic only: wall-clock performance varies by CI host. Never weaken
+  // correctness or introduce a flaky timing threshold.
+  t.diagnostic(JSON.stringify({ schema: 'CAPITAL_AI_DOCKER_CONTEXT_BENCHMARK@1',
+    evaluations: workload.length, uniquePaths: paths.length,
+    baselineMs, candidateMs }));
+});
+
 function files(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     assert.ok(!entry.isSymbolicLink(), 'Review symlink build input: ' + entry.name);
@@ -77,6 +155,7 @@ test('all local Docker COPY sources and their files survive the allowlist', () =
   const dockerfile = readFileSync(resolve(root, 'Dockerfile'), 'utf8');
   const lines = dockerfile.split(/\r?\n/).filter(line => /^COPY\s/i.test(line));
   assert.ok(lines.length > 0);
+  const verifiedSources = new Set();
   for (const line of lines) {
     if (/^COPY\s+--from=/.test(line)) continue;
     // JSON-array COPY is required for paths containing spaces (Dockerfile syntax).
@@ -90,11 +169,13 @@ test('all local Docker COPY sources and their files survive the allowlist', () =
     for (const source of args) {
       const path = resolve(root, source);
       assert.ok(existsSync(path), 'Missing repository COPY source: ' + source);
+      if (verifiedSources.has(path)) continue;
       const descendants = readdirOrFile(path);
       for (const file of descendants) {
         const name = relative(root, file).replaceAll('\\', '/');
         assert.ok(reachable(name), 'Docker context excludes COPY input: ' + name);
       }
+      verifiedSources.add(path);
     }
   }
 });
