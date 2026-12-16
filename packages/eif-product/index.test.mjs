@@ -40,3 +40,12 @@ test('EIF directive CLI read-only and rejects unknown versions',()=>{
  const bad=spawnSync(process.execPath,[cli,'inspect-directives'],{input:'["GLOBAL_EVIDENCE_VISUAL@99"]',encoding:'utf8'});
  assert.equal(bad.status,2);assert.equal(bad.stdout,'');
 });
+
+test('EIF resolves brand OS as non-authorizing candidate',()=>{
+ const r=inspectDirectives(['CAPITAL_AI_UNIVERSE_BRAND_OS@1']);
+ assert.equal(r.status,'REVIEW_REQUIRED');
+ assert.equal(r.directives[0].status,'NOT_PROVEN');
+ assert.equal(r.permissionExpansion,false);
+ assert.equal(r.executionStarted,false);
+ assert.equal(r.commercialEligible,false);
+});

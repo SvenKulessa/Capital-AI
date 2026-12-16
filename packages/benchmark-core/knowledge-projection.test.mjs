@@ -145,3 +145,6 @@ test('E09C-22 review callback cannot mutate copied source or escalate effect',as
 test('E09C-23 synchronous thenable accessor never executes',async()=>{const f=hostFixture();let calls=0;f.opts.readSnapshot=()=>Object.defineProperty({},'then',{enumerable:true,get(){calls++;throw Error('unexpected');}});check(await f.read(),'BLOCKED','SNAPSHOT_ACCESSOR_OR_HIDDEN_FIELD');assert.equal(calls,0);});
 test('E09C-24 no raw resolver errors disclosed',async()=>{const f=hostFixture();f.opts.reviewLicense=async()=>{throw Error('SYNTHETIC_SECRET_ERROR');};const out=await f.read();check(out,'NOT_PROVEN','HOST_OR_INPUT_ERROR');assert.doesNotMatch(JSON.stringify(out),/SYNTHETIC_SECRET_ERROR/);});
 test('E09C-25 native SPDX parser positive and invalid syntax',async()=>{const f=hostFixture();delete f.opts.assessExpression;check(await f.read(),'REUSE_CANDIDATE');let s=fixture();edit(s.records[l],x=>x.license.spdxExpression='INVALID SPDX');resign(s);const invalid=hostFixture(s);delete invalid.opts.assessExpression;check(await invalid.read(),'NOT_PROVEN','SPDX_EXPRESSION_NOT_VALIDATED');});
+
+// Exercise companion through the existing native test entrypoint.
+import './research-receipt.test.mjs';

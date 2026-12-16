@@ -5,13 +5,6 @@
  */
 export const PRIVATE_BYOK_PROVIDERS = [
   {
-    "id": "kraken",
-    "label": "Kraken",
-    "category": "Crypto-Börsen",
-    "description": "Private Kraken Spot/Futures-Konten. Server-verifizierter HMAC-Key; Withdrawal/Transfers gesperrt.",
-    "availability": "active"
-  },
-  {
     "id": "binance",
     "label": "Binance",
     "category": "Crypto-Börsen",

@@ -116,7 +116,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({
   const [advisorConfig, setAdvisorConfig] = useState<PipelineConfigState>({
     analysisFocusId: 'buffett-value',
     latencyIntervalId: 'intraday-active',
-    providerIds: ['binance', 'kraken', 'twelvedata'],
+    providerIds: ['binance', 'twelvedata'],
     cachingId: 'in-memory-fast',
     evidenceId: 'bafin-audit',
     selectedIndicators: ['rsi', 'macd'],
@@ -891,7 +891,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({
                   ...prev,
                   analysisFocusId: 'scalper-orderflow',
                   latencyIntervalId: 'ultra-hft',
-                  providerIds: ['binance', 'kraken', 'coinbase'],
+                  providerIds: ['binance', 'coinbase'],
                 }));
                 setIsAdvisorModalOpen(true);
               }}
@@ -1425,7 +1425,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({
             <p className="text-xs text-slate-300 leading-relaxed">
               Der Entwurf sieht Open-Source-Bausteine vor. CCXT/OpenBB sind als Adapteroptionen vorgesehen,
               NATS JetStream als möglicher Event-Layer und Valkey 8 als Cache. NATS bleibt deaktiviert. Externe Provider wie Binance,
-              Kraken, TwelveData oder FRED bleiben für Konfiguration und Blueprint-Erstellung auswählbar; erst Production
+              TwelveData oder FRED bleiben für Konfiguration und Blueprint-Erstellung auswählbar; erst Production
               benötigt den nachweisbaren Nutzungs-, Display-, Retention- und Redistribution-Rechte-Status.
             </p>
           </div>

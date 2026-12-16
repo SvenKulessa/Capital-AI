@@ -417,3 +417,34 @@ export async function archiveLifecycleWorkspace(history:GrowthSnapshot[], reques
   if(!readback.ok || await readback.text()!==raw)throw Error('ARCHIVE_READBACK_NOT_PROVEN');
   return {id,archived:true,readbackMatch:true,reused:exists,authority:'DOCUMENTATION_ONLY' as const};
 }
+
+ 
+// Local documentation only: no provider, persistence or execution authority.
+export const policyDecisionOptions = {
+  POLICY_PRECEDENCE: ['KEEP_EXISTING_AUTHORITY','SIMULATE_SELECTIVE_OWNERS','INVESTIGATE'],
+  SSR_INITIAL_TIME: ['CHECK_HYDRATION','PLAN_DETERMINISTIC_INITIAL_STATE','DEFER'],
+  OWNER_READBACK: ['KEEP_SERVER_AUTHORIZATION','INVESTIGATE'],
+  QUALITY_SCOPE: ['PLAN_PR_BOUND_EVIDENCE','DEFER'],
+  EIF_REFERENCE: ['REVALIDATE_LIVE_RULES','DEFER'],
+  GRAPH_AUTHORITY: ['KEEP_EXISTING_AUTHORITY','INVESTIGATE'],
+} as const;
+export type PolicyFindingId = keyof typeof policyDecisionOptions;
+const policyIds=Object.keys(policyDecisionOptions) as PolicyFindingId[];
+const policyReportSchema=z.object({
+ schema:z.literal('CAPITAL_AI_POLICY_CONFLICT_ADVISOR@1'),
+ authority:z.literal('ADVISORY_ONLY'),scope:z.literal('BUILD_SOURCE_ONLY'),runtime:z.literal('NOT_PROVEN'),
+ sourceDigest:z.string().regex(/^[a-f0-9]{64}$/),
+ permissionExpansion:z.literal(false),executionAllowed:z.literal(false),
+ findings:z.array(z.object({id:z.enum(policyIds),status:z.enum(['SOURCE_SIGNAL','POTENTIAL_CONFLICT','NOT_PROVEN'])}).strict()).length(policyIds.length),
+ sourceDigests:z.record(z.string(),z.string().regex(/^[a-f0-9]{64}$/)),
+}).strict().refine(v=>policyIds.every((id,i)=>v.findings[i]?.id===id)&&Object.keys(v.sourceDigests).sort().join(',')==='eif,graph,ownerApi,policy,quality,renderEntry,ssr');
+export type PolicyReport=z.infer<typeof policyReportSchema>;
+export function parsePolicyReport(value:unknown):PolicyReport {return policyReportSchema.parse(value);}
+export function policyDecisionRow(report:unknown,selected:Partial<Record<PolicyFindingId,string>>):GrowthRow {
+ const clean=parsePolicyReport(report);
+ const entries=Object.entries(selected);
+ if(!entries.length||entries.length>policyIds.length||entries.some(([id,option])=>!Object.hasOwn(policyDecisionOptions,id)||!(policyDecisionOptions[id as PolicyFindingId] as readonly string[]).includes(option)))throw Error('INVALID_POLICY_DECISION');
+ const decisions=policyIds.filter(id=>Object.hasOwn(selected,id)).map(id=>({id,option:selected[id]}));
+ const evidence=JSON.stringify({schema:'CAPITAL_AI_OWNER_DECISION_DRAFT@1',sourceDigest:clean.sourceDigest,decisions,authority:'DOCUMENTATION_ONLY',executionAllowed:false});
+ return rowSchema.parse({...makeRow('policy-decision-draft','Policy-Entscheidungsentwurf','TRUST','Aktuelle Live-Evidence separat prüfen'),operation:'DRAFT_ONLY · keine Ausführungsautorität',evidence,approvals:'NOT_GRANTED'});
+}
