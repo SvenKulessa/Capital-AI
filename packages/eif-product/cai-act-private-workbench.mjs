@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
+import { template, clientSource } from './cai-act-private-workbench.assets.mjs';
 
 const TOOL='cai_act_open_private_workbench';
 const MIME='text/html;profile=mcp-app';
@@ -22,8 +23,7 @@ export function buildPrivateWorkbench() {
   if(sum(scorer)!=='4446df14cbbe45f53e507a84632e85cd2850f757e067e71294b6ddba479f1f8a'||
      sum(icon)!=='804b71578e43d0b36d988d87a9d183ecde93496460211e158416c7ba7bc27f4b') throw Error('WORKBENCH_SOURCE_PIN');
   const code=(stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
-    read('./cai-act-private-workbench.client.js').toString('utf8')).replace(/<\/script/gi,'<\\/script');
-  const template=read('./cai-act-private-workbench.html').toString('utf8');
+    clientSource).replace(/<\/script/gi,'<\\/script');
   const style=template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
   if(!style||['__STYLE_HASH__','__HASH__','__ICON__','__JS__'].some(x=>template.split(x).length!==2))throw Error('WORKBENCH_TEMPLATE');
   const html=template.replace('__STYLE_HASH__',sum(style,'base64')).replace('__HASH__',sum(code,'base64'))
