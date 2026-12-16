@@ -798,7 +798,10 @@ test('News Hub reuses the canonical Social news route and existing Universe bran
   assert.ok(page.includes('<BrandLogo variant="vendor"'));
   assert.ok(page.includes('<AnalyticsNewsOverview />'));
   assert.ok(page.includes('<EditorialNews />'));
-  assert.ok(page.includes('BLOG_ARTICLES.map'));
+  assert.ok(page.includes('BLOG_ARTICLES.filter('));
+  assert.ok(page.includes('blogs.map('));
+  assert.ok(page.includes('data-news-hub={id}'));
+  assert.ok(page.includes('aria-pressed={hub===id}'));
   assert.ok(page.includes('hub-universe--news'));
   assert.ok(css.includes('.hub-universe--news { --hub-rgb: 249 168 212; }'));
   assert.ok(!page.includes('Roadmap.pdf'));

@@ -33,7 +33,7 @@ export function EnterpriseAnalysisHub({
       <HubNavigationPanel hubId="marketscreener" onNavigate={navigateAppLocation} />
       {active === 'overview' && <AnalyticsHubArticle />}
       {active === 'overview' && <PortfolioBenchmarkDashboard />}
-      {active === 'overview' && <HistoricalAnalyticsDemo showMethodology={true} />}
+      {active === 'overview' && <HistoricalAnalyticsDemo showMethodology={false} />}
       {active === 'components' && <AnalysisComponentExplorer />}
       {active === 'sentiment' && <SentimentIntelligencePanel />}
       {active === 'kontakt' && <ContactForm />}
