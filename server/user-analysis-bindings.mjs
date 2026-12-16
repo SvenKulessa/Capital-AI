@@ -1,3 +1,5 @@
+import { createOAuthAdmissionFromEnvironment, readPersonalAnalyticsIdentity } from './cai-act-oauth-admission.mjs';
+import { createBenchmarkStore } from './benchmark-store.mjs';
 import { secureUrl, boundedJson } from './http-security.mjs';
 
 const MAX_BODY_BYTES = 4096;
@@ -157,4 +159,36 @@ export function createUserAnalysisBindings({ env = process.env, fetchImpl = fetc
     return true;
   }
   return { handle, configured: Boolean(config) };
+}
+
+// Internal read-only backend. No route registration, no public catalog, no owner reader.
+export function createPersonalAnalyticsService({env=process.env,fetchImpl=fetch,now=Date.now}={}) {
+  const config=adminConfig(env);
+  const store=createBenchmarkStore({env,fetchImpl});
+  const admit=createOAuthAdmissionFromEnvironment(env,{fetchImpl,now,personalAnalytics:true});
+  const unavailable=()=>Object.freeze({state:'NOT_PROVEN',analytics:null});
+  const denied=()=>Object.freeze({state:'DENIED',analytics:null});
+  const allowedStatus=new Set(['QUEUED','RUNNING','SUCCEEDED','FAILED','CANCELLED']);
+  return Object.freeze({async read(bearer,args={}) {
+    if(env.CAI_ACT_PERSONAL_ANALYTICS_ENABLED!=='true'||!config||!store||env.SUPABASE_URL!=='https://ryzywoktpmyhwzxmstyu.supabase.co'||!args||Object.getPrototypeOf(args)!==Object.prototype||Reflect.ownKeys(args).length) return denied();
+    const first=await admit(bearer);
+    const identity=readPersonalAnalyticsIdentity(first,now());
+    if(!identity)return denied();
+    try {
+      const [runs,bindings]=await Promise.all([
+        store.list(identity.userId,20,{strict:true}),
+        rpc(fetchImpl,config,'capital_ai_list_user_analysis_bindings',{_user_id:identity.userId})
+      ]);
+      if(!Array.isArray(runs)||runs.length>20||!Array.isArray(bindings)||bindings.length>ANALYSIS_MODULES.length) return unavailable();
+      const counts={QUEUED:0,RUNNING:0,SUCCEEDED:0,FAILED:0,CANCELLED:0};
+      const seen=new Set();
+      for(const row of runs){if(!row||row.userId!==identity.userId||!allowedStatus.has(row.status)||typeof row.id!=='string'||seen.has(row.id))return unavailable();seen.add(row.id);counts[row.status]++;}
+      const modules=new Set();
+      for(const row of bindings){if(!row||!MODULES.has(row.moduleId)||modules.has(row.moduleId)||row.dataScope!=='USER_PRIVATE_ANALYSIS'||row.executionEnabled!==false||typeof row.bindingEnabled!=='boolean'||(Object.hasOwn(row,'userId')&&row.userId!==identity.userId))return unavailable();modules.add(row.moduleId);}
+      const second=await admit(bearer);
+      const fresh=readPersonalAnalyticsIdentity(second,now());
+      if(!fresh||fresh.userId!==identity.userId||first.verifiedIdentity.sha256!==second.verifiedIdentity.sha256)return denied();
+      return Object.freeze({state:'VERIFIED',analytics:Object.freeze({schema:'CAI_ACT_PERSONAL_ANALYTICS@1',sampleLimit:20,benchmarkCount:runs.length,benchmarkStatuses:Object.freeze(counts),bindingCount:bindings.length,enabledBindingCount:bindings.filter(x=>x.bindingEnabled).length,executionEnabled:false})});
+    } catch {return unavailable();}
+  }});
 }
