@@ -48,7 +48,11 @@ const uiDigest=hash(uiHtml);
 const uiUri='ui://cai-act/control-center/'+uiDigest+'.html';
 const mimeType='text/html;profile=mcp-app';
 const resource={uri:uiUri,name:'ACTION INTELLIGENCE CENTER',mimeType};
-const enhancedCatalog=catalog.map(t=>({...t,_meta:{ui:{resourceUri:uiUri}}}));
+// Keep the MCP Apps link as the canonical binding. ChatGPT also honors this compatibility alias.
+const enhancedCatalog=catalog.map(t=>({...t,_meta:{
+  ui:{resourceUri:uiUri},
+  'openai/outputTemplate':uiUri,
+}}));
 const releaseIdentity=()=>({version:releaseVersion,catalogDigest,uiDigest,hostState:'NOT_PROVEN',refreshState:'NOT_EXECUTED'});
 export function createPublicCaiActEndpoint(env={}) {
   return async function handle(req,res) {
