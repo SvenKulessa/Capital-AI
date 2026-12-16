@@ -141,7 +141,13 @@ try{
       await navigate('/social/uebersicht','social-pipeline-title');
       assert.ok(await evaluate("!document.querySelector('.hub-navigation a[data-page=news]')"));
       await navigate('/social/news','news-hub-title');
-      report.checks.push({width,newsHub:news,newsNavigation:'PASS'});
+      await evaluate("document.querySelector('[data-news-hub=learning]').click()");
+      await until("!!document.querySelector('[data-news-section=learning]')&&!document.querySelector('[data-news-section=analytics]')",'LEARNING_FILTER');
+      await evaluate("document.querySelector('[data-news-hub=analytics]').click()");
+      await until("!!document.querySelector('[data-news-section=analytics]')&&!document.querySelector('[data-news-section=learning]')",'ANALYTICS_FILTER');
+      await evaluate("document.querySelector('[data-news-hub=all]').click()");
+      await until("!!document.querySelector('[data-news-section=analytics]')&&!!document.querySelector('[data-news-section=learning]')",'ALL_FILTER');
+      report.checks.push({width,newsHub:news,newsNavigation:'PASS',hubFilters:'PASS'});
     }
     await navigate('/marketscreener/uebersicht','analytics-article-title');
     assert.ok(await evaluate("!document.querySelector('.hub-navigation a[data-page=newsArchive], .hub-navigation a[data-page=whales], #analytics-news-overview')"));
