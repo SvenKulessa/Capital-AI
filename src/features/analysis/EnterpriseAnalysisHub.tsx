@@ -1,7 +1,6 @@
 import { PortfolioBenchmarkDashboard } from './PortfolioBenchmarkDashboard';
 import { AnalyticsHubArticle } from './AnalyticsHubArticle';
 import { HistoricalAnalyticsDemo } from './HistoricalAnalyticsDemo';
-import { AnalyticsNewsArchive, AnalyticsNewsOverview } from './AnalyticsNews';
 import { ProductDisclaimer } from '../../components/ProductDisclaimer';
 import { HubNavigationPanel } from '../../components/HubNavigationPanel';
 import { navigateAppLocation } from '../../utils/appNavigation';
@@ -14,31 +13,26 @@ import { ScreenerTable } from '../screener/ScreenerTable';
 import { AnalysisComponentExplorer } from './AnalysisComponentExplorer';
 import {
   SentimentIntelligencePanel,
-  WhaleIntelligencePanel,
 } from './MarketIntelligencePanels';
 import { analysisUiEnabled } from './analysisUiFlags';
 import { buttonClass } from './AnalysisUi';
 import { BinanceMarketPanel } from './BinanceMarketPanel';
 const TABS = [
   'overview',
-  'newsArchive',
   'scorer',
   'terminal',
   'binance',
   'components',
   'sentiment',
-  'whales',
   'kontakt',
 ] as const;
 const LABELS = {
   overview: 'Übersicht',
-  newsArchive: 'News-Archiv',
   scorer: 'Enterprise Scorer',
   terminal: 'Screener',
   binance: 'Krypto-Kursverlauf',
   components: '50 Analysekomponenten',
   sentiment: 'Sentiment',
-  whales: 'Whale Radar',
   kontakt: 'Kontakt',
 };
 export function EnterpriseAnalysisHub({
@@ -49,8 +43,8 @@ export function EnterpriseAnalysisHub({
   const [tab, setTab] = useHubTab(TABS, 'overview');
   const enabledTabs = TABS.filter(
     (id) =>
-      !['components', 'sentiment', 'whales'].includes(id) ||
-      analysisUiEnabled(id as 'components' | 'sentiment' | 'whales'),
+      !['components', 'sentiment'].includes(id) ||
+      analysisUiEnabled(id as 'components' | 'sentiment'),
   );
   const active = enabledTabs.includes(tab) ? tab : 'overview';
   return (
@@ -59,8 +53,6 @@ export function EnterpriseAnalysisHub({
       {active === 'overview' && <AnalyticsHubArticle />}
       {active === 'overview' && <PortfolioBenchmarkDashboard />}
       {['overview', 'scorer', 'terminal'].includes(active) && <HistoricalAnalyticsDemo showMethodology={active !== 'scorer'} />}
-      {active === 'overview' && <AnalyticsNewsOverview />}
-      {active === 'newsArchive' && <AnalyticsNewsArchive />}
       {active === 'scorer' && (
         <EnterpriseScorerDashboard onSelectAsset={onSelectAsset} />
       )}
@@ -68,7 +60,6 @@ export function EnterpriseAnalysisHub({
       {active === 'binance' && <BinanceMarketPanel />}
       {active === 'components' && <AnalysisComponentExplorer />}
       {active === 'sentiment' && <SentimentIntelligencePanel />}
-      {active === 'whales' && <WhaleIntelligencePanel />}
       {active === 'kontakt' && <ContactForm />}
     </div>
   );
