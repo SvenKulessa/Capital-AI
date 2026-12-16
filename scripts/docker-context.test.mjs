@@ -118,6 +118,31 @@ test('cached allowlist preserves ordered rules, ancestor exclusions and snapshot
   assert.equal(createAllowlistEvaluator(fixture).reachable('safe/a.txt'), false);
 });
 
+test('allowlist baseline and cached candidate agree on real-rule benchmark paths', t => {
+  const paths = [
+    'Dockerfile', 'package.json', 'package-lock.json', 'src', 'src/features',
+    'src/features/learning/LearningPortalPage.tsx', 'server/index.mjs',
+    'server/auth.mjs', 'server/market.mjs', 'scripts/docker-context.test.mjs',
+    'shared/hub-routes.mjs', 'Chat Buddy/src/index.ts', '.env', '.env.production',
+    '.git/config', 'security-reports/image.json', 'server/credentials.json',
+    'server/unrelated-private-test.mjs', 'docs/security/private-evidence.json',
+  ];
+  const workload = Array.from({ length: 5 }, () => paths).flat();
+  const baselineStart = performance.now();
+  const baseline = workload.map(path => referenceReachable(path, rules));
+  const baselineMs = performance.now() - baselineStart;
+  const candidateStart = performance.now();
+  const candidate = createAllowlistEvaluator(rules);
+  const actual = workload.map(path => candidate.reachable(path));
+  const candidateMs = performance.now() - candidateStart;
+  assert.deepEqual(actual, baseline);
+  // Diagnostic only: wall-clock performance varies by CI host. Never weaken
+  // correctness or introduce a flaky timing threshold.
+  t.diagnostic(JSON.stringify({ schema: 'CAPITAL_AI_DOCKER_CONTEXT_BENCHMARK@1',
+    evaluations: workload.length, uniquePaths: paths.length,
+    baselineMs, candidateMs }));
+});
+
 function files(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     assert.ok(!entry.isSymbolicLink(), 'Review symlink build input: ' + entry.name);
