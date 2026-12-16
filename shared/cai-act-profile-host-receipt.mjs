@@ -39,9 +39,24 @@ export async function customerPrincipal(auth,req,res){
  return Object.freeze({profileId:u.userId,kind:'CUSTOMER',tier});
  }catch{return null;}
 }
-export async function customerAnalytics(auth,req,res){
+// Trusted composition only. No default purchase authority exists in production.
+export async function readProductEntitlement(principal,readLicense,now=Date.now){
+ try{
+ if(principal?.kind!=='CUSTOMER'||!id(principal.profileId)||typeof readLicense!=='function')return 'NOT_PROVEN';
+ const x=await readLicense(principal.profileId);
+ const t=now();
+ if(!x||x.profileId!==principal.profileId||x.product!=='CAI-ACT'||x.status!=='active'||x.providerVerified!==true||!Number.isSafeInteger(x.observedAt)||!Number.isSafeInteger(x.expiresAt)||!Number.isSafeInteger(t)||x.observedAt>t||t-x.observedAt>60000||x.expiresAt<=t)return 'NOT_PROVEN';
+ return 'VERIFIED';
+ }catch{return 'NOT_PROVEN';}
+}
+export async function customerAnalytics(auth,req,res,{readLicense,readPin,readHost,now=Date.now}={}){
  const p=await customerPrincipal(auth,req,res);
  if(!p)return null;
- // Separate product entitlement and trusted host adapter not yet wired: no fabricated access or receipts.
- return Object.freeze({schema:'CAI_ACT_CUSTOMER_ANALYTICS@1',private:true,readOnly:true,authorityGranted:false,profileId:p.profileId,platformTier:p.tier,productEntitlement:'NOT_PROVEN',updateHistory:empty()});
+ const productEntitlement=await readProductEntitlement(p,readLicense,now);
+ let updateHistory=empty();
+ if(productEntitlement==='VERIFIED')updateHistory=await createProfileHostReader({readPin,readHost,now})(p);
+ const again=await customerPrincipal(auth,req,res);
+ if(!again||again.profileId!==p.profileId||again.tier!==p.tier)return null;
+ if(productEntitlement==='VERIFIED'&&await readProductEntitlement(again,readLicense,now)!=='VERIFIED')return null;
+ return Object.freeze({schema:'CAI_ACT_CUSTOMER_ANALYTICS@1',private:true,readOnly:true,authorityGranted:false,profileId:p.profileId,platformTier:p.tier,productEntitlement,updateHistory});
 }

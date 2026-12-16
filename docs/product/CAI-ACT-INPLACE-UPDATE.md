@@ -4,3 +4,6 @@ Task CAI_ACT_NEWS_INPLACE_UPDATE_E01_R01. Pure evaluator and bounded history pro
 
 ## Customer profile boundary
 Existing verified Supabase session, user IAM and active platform tier are used for separate customer status endpoint. A paid tier does not prove a specific CAI-ACT entitlement. Customer UI exposes only NOT_PROVEN until product entitlement and trusted host adapters are wired. Signed nonce-bound reader is a candidate with injected trusted pin/host adapters; no default provider, storage or runtime activation. Owner endpoint unchanged. No production RLS claim.
+
+## E03 live catalog audit
+Existing profiles/subscriptions own-row SELECT and restrictive OAuth client policies observed. Anonymous/authenticated roles lack schema usage and SELECT on Stripe active entitlements and private blueprint purchases. No CAI-ACT-specific entitlement RPC or receipt table found. Existing OAuth binding RPC authenticates a connection only. Add trusted composition hooks for exact CAI-ACT license and signed current receipt; recheck session and license before returning evidence. Default adapters remain absent. No SQL changes, new grants, or persistent history. Synthetic tests only until a genuine authority exists.

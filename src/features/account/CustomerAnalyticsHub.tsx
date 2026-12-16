@@ -6,7 +6,7 @@ export function CustomerAnalyticsHub({userId}:{userId:string}){
   const clear=()=>{seq++;controller?.abort();setStatus('NOT_PROVEN');};
   const load=async()=>{clear();if(disposed||document.visibilityState==='hidden')return;const n=seq;controller=new AbortController();const signal=controller.signal;
    try{const response=await fetch('/api/profile/analytics-hub/customer',{credentials:'same-origin',cache:'no-store',signal});const b=response.ok?await response.json():null;
-    if(!disposed&&n===seq&&b?.schema==='CAI_ACT_CUSTOMER_ANALYTICS@1'&&b.profileId===userId&&b.private===true&&b.readOnly===true&&b.authorityGranted===false&&b.productEntitlement==='NOT_PROVEN')setStatus('Produktberechtigung und Host-Evidence: NOT_PROVEN');
+    if(!disposed&&n===seq&&b?.schema==='CAI_ACT_CUSTOMER_ANALYTICS@1'&&b.profileId===userId&&b.private===true&&b.readOnly===true&&b.authorityGranted===false&&['NOT_PROVEN','VERIFIED'].includes(b.productEntitlement))setStatus('Produktberechtigung: '+b.productEntitlement);
    }catch{/* fail closed */}
   };const visibility=()=>{if(document.visibilityState==='visible')void load();else clear();};
   void load();window.addEventListener('focus',load);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',visibility);

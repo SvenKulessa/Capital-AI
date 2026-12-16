@@ -364,6 +364,8 @@ export function createGoogleAnalyticsReadback({
   client = createGoogleAnalyticsMcpClient({ env }),
   now = Date.now,
   readPluginEvidence = readPluginEvidenceArtifact,
+  // Only trusted server composition may provide these; never request parameters.
+  customerReceiptAdapters = undefined,
 } = {}) {
   const owner = configuredOwner(env);
   const caches = new Map();
@@ -429,7 +431,7 @@ export function createGoogleAnalyticsReadback({
 
     if(customer){
       if(req.method!=='GET'||url.search){json(res,404,{error:'not_found'});return true;}
-      const result=await customerAnalytics(auth,req,res);
+      const result=await customerAnalytics(auth,req,res,{...customerReceiptAdapters,now});
       json(res,result?200:404,result??{error:'not_found'});return true;
     }
     if (!await authorized(req, res)) {

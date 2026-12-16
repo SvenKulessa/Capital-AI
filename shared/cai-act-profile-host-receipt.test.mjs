@@ -24,3 +24,8 @@ test('CP07 no fabricated history',async()=>assert.deepEqual((await customerAnaly
 test('CP08 inactive tier denied',async()=>assert.equal(await customerAnalytics(auth({resolvePaidTier:async()=>null})),null));
 test('CP09 connection drift denied',async()=>assert.equal((await reader((p,c)=>signed(c,{connectionDigest:'f'.repeat(64)}))(principal)).state,'NOT_PROVEN'));
 test('CP10 no self authorization',async()=>{assert.equal(await customerAnalytics(auth({authorizeIamRole:async()=>false})),null);assert.equal((await reader()(principal)).authorityGranted,false)});
+
+const license=async profileId=>({profileId,product:'CAI-ACT',status:'active',providerVerified:true,observedAt:now(),expiresAt:now()+60000});
+test('CL01 exact product entitlement and signed own receipt',async()=>{const x=await customerAnalytics(auth(),null,null,{readLicense:license,readPin:async()=>pin,readHost:(p,c)=>signed(c),now});assert.equal(x.productEntitlement,'VERIFIED');assert.equal(x.updateHistory.rows.length,1);});
+test('CL02 unrelated, expired or foreign license never invokes host',async()=>{for(const delta of [{product:'CADS'},{profileId:'other'},{expiresAt:now()},{providerVerified:false}]){const x=await customerAnalytics(auth(),null,null,{readLicense:async p=>({...await license(p),...delta}),readPin:async()=>{throw Error('unexpected')},now});assert.equal(x.productEntitlement,'NOT_PROVEN');assert.deepEqual(x.updateHistory.rows,[]);}});
+test('CL03 revoked license after host observation denies response',async()=>{let calls=0;assert.equal(await customerAnalytics(auth(),null,null,{readLicense:async p=>({...await license(p),status:++calls===1?'active':'revoked'}),readPin:async()=>pin,readHost:(p,c)=>signed(c),now}),null);});
