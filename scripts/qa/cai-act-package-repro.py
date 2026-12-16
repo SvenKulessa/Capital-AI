@@ -13,8 +13,8 @@ PACKAGER = ROOT / "CAPITAL-AI-PRODUCT/cai-act-public-plugin/package.py"
 FILES = {
     ".codex-plugin/plugin.json": "shared/cai-act-public-plugin/plugin.json",
     ".mcp.json": "shared/cai-act-public-plugin/mcp.json",
-    "assets/icon.png": "public/branding/asset-pack/favicon/favicon-256x256.png",
-    "assets/logo.png": "public/branding/asset-pack/favicon/favicon-512x512.png",
+    "assets/icon.png": "shared/cai-act-public-plugin/cai-act-icon.png",
+    "assets/logo.png": "shared/cai-act-public-plugin/cai-act-logo.png",
 }
 
 def require(condition, reason):
@@ -43,5 +43,17 @@ with tempfile.TemporaryDirectory(prefix="cai-act-qa-") as tmp:
             print(json.dumps({"entry": name, "bytes": len(raw), "sha256": sha(raw)}))
         manifest = json.loads(archive.read(".codex-plugin/plugin.json"))
         require(manifest["name"] == "cai-act" and manifest["interface"]["displayName"] == "ACTION INTELLIGENCE CENTER", "PLUGIN_IDENTITY")
+        brand = json.loads((ROOT / "shared/cai-act-public-plugin/cai-act-branding.json").read_text())
+        for name, key in (("assets/icon.png", "symbol"), ("assets/logo.png", "primary")):
+            require(sha(archive.read(name)) == brand[key]["sha256"], "APPROVED_BRAND_DIGEST")
         icon_size = len(archive.read("assets/icon.png"))
+        require(icon_size <= 10000, "ICON_SIZE_LIMIT")
         print(json.dumps({"ZIP_REPRODUCIBILITY":"VERIFIED", "sha256":sha(first), "entries":4, "icon_limit_10000_bytes":"PASS" if icon_size <= 10000 else "HOLD", "publicationAllowed":False}))
+
+    if len(sys.argv) == 2:
+        destination = Path(sys.argv[1]).resolve()
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with destination.open('xb') as output:
+            output.write(first)
+        require(sha(destination.read_bytes()) == sha(first), 'EXPORTED_ZIP_DIGEST')
+        print(json.dumps({'candidate': str(destination), 'sha256': sha(first), 'publicationAllowed': False}))

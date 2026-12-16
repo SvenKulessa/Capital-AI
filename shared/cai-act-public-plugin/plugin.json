@@ -1,6 +1,6 @@
 {
   "name": "cai-act",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Prepare M365, MCP and action-evidence integration checklists with explicit acceptance criteria.",
   "author": {
     "name": "Capital-AI",
@@ -71,7 +71,7 @@
   "interface": {
     "displayName": "ACTION INTELLIGENCE CENTER",
     "shortDescription": "Plane Integrationen mit prüfbaren Kriterien",
-    "longDescription": "ACTION INTELLIGENCE CENTER von Capital-AI (technische Identität CAI-ACT) erstellt Checklisten für M365-, MCP- und Evidence-Integrationen. Jede Checkliste enthält konkrete Vorbereitungsschritte und Abnahmekriterien. Diese Version dient der Planung: Sie liest keine Kundentenants, führt keine Aktionen aus und aktiviert keinen Chat-Transport. Keine Anmeldung erforderlich.",
+    "longDescription": "ACTION INTELLIGENCE CENTER von Capital-AI (technische Identität CAI-ACT) erstellt Checklisten für M365-, MCP- und Evidence-Integrationen. Jede Checkliste enthält konkrete Vorbereitungsschritte und Abnahmekriterien. Diese Version dient der Planung: Sie liest keine Kundentenants, führt keine Aktionen aus und aktiviert keinen Chat-Transport. Keine Anmeldung erforderlich. Enthält eine statische grafische MCP-Vorschau mit Release-Status; Host-Aktualisierung und Kundenlizenz bleiben separat zu prüfen.",
     "developerName": "Capital-AI",
     "category": "Productivity",
     "capabilities": [

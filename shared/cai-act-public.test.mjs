@@ -36,7 +36,7 @@ test('public CAI-ACT package and both protocols expose only two planning tools',
   assert.equal(manifest.extensions['com.openai'].review.test_cases.negative.length,3);
   for(const modern of [false,true]) {
     const handshake=await request(modern?'server/discover':'initialize',modern?{}:{protocolVersion:'2025-11-25'},modern);
-    assert.deepEqual(handshake.body.result.capabilities,{tools:{}});
+    assert.deepEqual(handshake.body.result.capabilities,{tools:{},resources:{}});
     const tools=(await request('tools/list',{},modern)).body.result.tools;
     assert.deepEqual(tools.map(x=>x.name),['cai_act_list_workflows','cai_act_plan_integration']);
     assert.ok(tools.every(x=>x.annotations.readOnlyHint&&!x.annotations.destructiveHint&&!x.annotations.openWorldHint));
@@ -88,3 +88,24 @@ test('public CAI-ACT route is disabled in the real BFF by default',async t=>{
     assert.equal((await fetch(url+'/api/cai-act/mcp',{method:'POST'})).status,404);
   }
 });
+
+test('FR01 release UI and stable tool schemas with no host authority',async t=>{
+ const {request}=await fixture(t);
+ for(const modern of [false,true]){
+  const list=(await request('tools/list',{},modern)).body.result.tools;
+  const uri=list[0]._meta.ui.resourceUri;
+  assert.equal(list[1]._meta.ui.resourceUri,uri);
+  const r=(await request('resources/read',{uri},modern)).body.result.contents[0];
+  assert.equal(r.mimeType,'text/html;profile=mcp-app');
+  const {createHash}=await import('node:crypto');
+  assert.ok(uri.endsWith(createHash('sha256').update(r.text).digest('hex')+'.html'));
+  assert.match(r.text,/ACTION INTELLIGENCE CENTER/);assert.match(r.text,/NOT_PROVEN/);assert.doesNotMatch(r.text,/<script|<iframe|https?:[/][/]/i);
+  const call=(await request('tools/call',{name:'cai_act_list_workflows'},modern)).body.result;
+  assert.equal(call._meta.releaseIdentity.version,'0.2.0');assert.equal(call._meta.releaseIdentity.hostState,'NOT_PROVEN');
+  assert.equal((await request('resources/read',{uri:'ui://foreign'},modern)).status,400);
+ }
+});
+
+test('R04 branded native controls and no private data',async t=>{const {request}=await fixture(t);const list=(await request('tools/list')).body.result.tools;const html=(await request('resources/read',{uri:list[0]._meta.ui.resourceUri})).body.result.contents[0].text;for(const label of ['Overview','Update Manager','Evidence','Persönliches Profil'])assert.ok(html.includes('<summary>'+label+'</summary>'));const {createHash}=await import('node:crypto');const images=[...html.matchAll(/src="data:image[/]png;base64,([A-Za-z0-9+/=]+)"/g)];assert.equal(images.length,2);assert.deepEqual(images.map(x=>createHash('sha256').update(Buffer.from(x[1],'base64')).digest('hex')),['804b71578e43d0b36d988d87a9d183ecde93496460211e158416c7ba7bc27f4b','dd62bf75c21644e894561a65e366f5890e72158bd023f909c6d068c721e7e322']);assert.doesNotMatch(html,/<script|<iframe|https?:[/][/]/i);});
+
+test('R05 public update panel derives version and catalog from actual package and tools',async t=>{const {request}=await fixture(t);const tools=(await request('tools/list')).body.result.tools;const html=(await request('resources/read',{uri:tools[0]._meta.ui.resourceUri})).body.result.contents[0].text;const {createHash}=await import('node:crypto');const digest=createHash('sha256').update(JSON.stringify(tools.map(t=>[t.name,t.inputSchema]))).digest('hex');assert.ok(html.includes(digest));assert.match(html,/Release-Admission<[/]dt><dd>NOT_PROVEN/);assert.doesNotMatch(html,/profileId|GITHUB_TOKEN|RENDER_API_KEY/);});

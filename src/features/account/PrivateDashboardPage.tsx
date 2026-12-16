@@ -1,3 +1,4 @@
+import { CustomerAnalyticsHub } from './CustomerAnalyticsHub';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnalyticsHubPanel } from './AnalyticsHubPanel';
 import { AccountPageShell } from './AccountPageShell';
@@ -29,7 +30,7 @@ export function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess 
   const [tab, setTab] = useState<DashboardTab>('learning');
   const [routingAccess, setRoutingAccess] = useState(initialRoutingAccess);
   const visibleTabs = dashboardTabs.filter(item =>
-    (!['operations', 'analytics'].includes(item.id) || isOwner) && (item.id !== 'routing' || routingAccess));
+    (!['operations'].includes(item.id) || isOwner) && (item.id !== 'routing' || routingAccess));
   const activeTab = visibleTabs.some(item => item.id === tab) ? tab : 'learning';
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<NoteCard | null>(null);
@@ -294,7 +295,7 @@ export function PrivateDashboardContent({ userId, isOwner, initialRoutingAccess 
       {routingAccess && <div hidden={activeTab !== 'routing'} id="dashboard-routing" role="tabpanel" aria-labelledby="dashboard-routing-tab">
         {activeTab === 'routing' && <SkillRoutingPanel userId={userId} />}
       </div>}
-      {isOwner && activeTab === 'analytics' && <div id="dashboard-analytics" role="tabpanel" aria-labelledby="dashboard-analytics-tab"><AnalyticsHubPanel key={userId} userId={userId} /></div>}
+      {activeTab === 'analytics' && <div id="dashboard-analytics" role="tabpanel" aria-labelledby="dashboard-analytics-tab">{isOwner ? <AnalyticsHubPanel key={userId} userId={userId} /> : <CustomerAnalyticsHub key={userId} userId={userId} />}</div>}
       {isOwner && activeTab === 'operations' && <div id="dashboard-operations" role="tabpanel" aria-labelledby="dashboard-operations-tab">
         <OwnerAgentOperationsPanel userId={userId} />
       </div>}
