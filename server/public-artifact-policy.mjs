@@ -375,6 +375,7 @@ const STATIC_SOURCE_BASELINE = new Set([
   "learning/social/etf-kosten-01.svg",
   "learning/social/etf-kosten-02.svg",
   "learning/social/etf-kosten-03.svg",
+  "learning/videos/architektur-pipeline-filter.webp",
   "learning/videos/architektur.media-project.json",
   "learning/videos/architektur.svg",
   "learning/videos/campaign.json",
@@ -400,20 +401,21 @@ const STATIC_SOURCE_BASELINE = new Set([
 ]);
 
 // Only these reviewed source bytes may enter the public build.
-const SKILL_SUITE_ASSETS = Object.freeze({
+const PINNED_MEDIA_ASSETS = Object.freeze({
+  'learning/videos/architektur-pipeline-filter.webp': [127666, 'f6540f070d0c1b6ac8259b835e2f73f5ffc4ed2ad8eb842073a3630f817565e0'],
   'assets/capital-ai-skill-suite-cover.jpg': [578664, '3a94f3ea4d7581c7579abaf056decb7157fe2e96bec6fe2a0209844a6894da9e'],
   'assets/capital-ai-skill-suite-video.mp4': [1412996, '68cc27c29673478864fa161abd8d5768cfdf9e95becbfa737c22fb09e8eb90d9'],
 });
 
 async function verifyPinnedProductAsset(root, file) {
-  const skillSuite = Object.hasOwn(SKILL_SUITE_ASSETS, file) ? SKILL_SUITE_ASSETS[file] : null;
-  if (skillSuite) {
+  const media = Object.hasOwn(PINNED_MEDIA_ASSETS, file) ? PINNED_MEDIA_ASSETS[file] : null;
+  if (media) {
     const path = join(root, ...file.split('/'));
-    const [size, sha256] = skillSuite;
-    if ((await stat(path)).size !== size) throw Error('Skill Suite asset size mismatch: ' + file);
+    const [size, sha256] = media;
+    if ((await stat(path)).size !== size) throw Error('Public media asset size mismatch: ' + file);
     const bytes = await readFile(path);
     if (bytes.length !== size || createHash('sha256').update(bytes).digest('hex') !== sha256) {
-      throw Error('Skill Suite asset SHA256 mismatch: ' + file);
+      throw Error('Public media asset SHA256 mismatch: ' + file);
     }
     return;
   }
