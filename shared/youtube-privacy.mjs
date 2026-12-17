@@ -13,7 +13,7 @@ export const YOUTUBE_POLICY = Object.freeze({
 export const COMMERCE_NOTICE = Object.freeze({
   title: 'Aktuelle Angebote und Zahlungsabwicklung',
   paragraphs: [
-    'Der archivierte Starter-/Pro-/Enterprise-Katalog gilt nicht für neue Angebote im Learning Portal oder auf der aktuellen Preisseite. Soweit ein Angebot freigeschaltet ist, werden Leistung, Gesamtpreis, Zahlungsart, Laufzeit und gegebenenfalls Verlängerung vor der zahlungspflichtigen Bestellung angezeigt. Maßgeblich sind diese konkreten Bestellinformationen.',
+    'Die Tarife Starter, Pro und Enterprise (§ 3) sowie gesondert ausgewiesene Angebote, etwa im Learning Portal, sind getrennte Angebote. Soweit ein Angebot freigeschaltet ist, werden Leistung, Gesamtpreis, Zahlungsart, Laufzeit und gegebenenfalls Verlängerung vor der zahlungspflichtigen Bestellung angezeigt. Maßgeblich sind diese konkreten Bestellinformationen.',
     'Die Zahlungsabwicklung erfolgt über Stripe Checkout. Berechtigte Abonnements können unter Profil → Abo verwalten über das Stripe-Kundenportal verwaltet werden. Einmalkäufe und Abonnements sind getrennte Angebote; ein Einmalkauf wird nicht allein durch diese AGB zum Abonnement. Der im Impressum genannte Kontakt bleibt für Vertragsfragen erreichbar.',
     'Optionale Analytics-Einwilligung ist keine Voraussetzung für eine Anfrage oder einen Kauf. Ohne Zustimmung wird GA4 nicht geladen; Marketing bleibt deaktiviert. Eine Datenschutzanfrage, eine Vertragskündigung und der Widerruf einer Google-Berechtigung sind getrennte Vorgänge.',
   ],
