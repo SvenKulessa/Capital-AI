@@ -1,4 +1,4 @@
-import { matchesVocabularySearch } from '../../../shared/vocabulary-lookup.mjs';
+import { matchesVocabularySearch, rotateVocabularyDisplay, VOCABULARY_ROTATION_MS } from '../../../shared/vocabulary-lookup.mjs';
 import { useVerifiedSession } from '../../hooks/useVerifiedSession';
 import { APP_NAVIGATION_EVENT } from '../../utils/appNavigation';
 import { VOCABULARY_PUBLIC_COUNT } from '../../../shared/vocabulary-metadata.mjs';
@@ -19,7 +19,6 @@ import { VocabularyCard } from './VocabularyCard';
 import { LearningJourney } from './LearningJourney';
 import { GumroadProductsSection } from '../../components/GumroadProductsSection';
 import { LearningUniverseOverview } from './LearningUniverseOverview';
-import { LearningUniverseTabScene } from './LearningUniverseTabScene';
 import { ContactForm } from '../../components/ContactForm';
 import { LearningPurchase } from './LearningPurchase';
 import { LearningVideos } from './LearningVideos';
@@ -65,7 +64,7 @@ import {
 } from '../../data/vocabularyData';
 import { useHubTab } from '../../hooks/useHubTab';
 import { updatePageSEO, trackVerifiedLearningPurchase } from '../../utils/analytics';
-import { VOCABULARY_GRANT_KEY, formatVocabularyPrice } from '../../data/vocabularyOffer';
+import { VOCABULARY_GRANT_KEY } from '../../data/vocabularyOffer';
 
 // The simulator and its chart runtime are only needed on the simulator tab.
 const FinancialLearningSimulator = React.lazy(() =>
@@ -99,6 +98,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
   const termFromLink = initialVocabularyTermId ?? (typeof window === 'undefined' ? undefined : new URLSearchParams(window.location.search).get('term') ?? undefined);
   const favorites = useLearningFavorites();
   const [atlasEntitled, setAtlasEntitled] = useState(false);
+  const [purchaseOpen, setPurchaseOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#learning-offer');
   const [chartQuizEntitled, setChartQuizEntitled] = useState(false);
   // Preserve previously distributed course links while keeping generic support distinct.
   const [courseInquiry, setCourseInquiry] = useState(() => typeof window !== 'undefined' && window.location.hash === '#learning-inquiry');
@@ -142,8 +142,9 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
 
   useEffect(() => {
     const id = window.location.hash.slice(1);
+    if (id === 'learning-offer') setPurchaseOpen(true);
     if (id === 'learning-offer' || id === 'learning-inquiry') document.getElementById(id)?.scrollIntoView();
-  }, [activeTab, entitled]);
+  }, [activeTab, entitled, purchaseOpen]);
 
   useEffect(() => {
     if (!termFromLink) {
@@ -234,9 +235,24 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
     };
   }, []);
 
+  const [rotationWindow, setRotationWindow] = useState(() => Math.floor(Date.now() / VOCABULARY_ROTATION_MS));
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = () => {
+      clearTimeout(timer);
+      const now = Date.now();
+      setRotationWindow(Math.floor(now / VOCABULARY_ROTATION_MS));
+      timer = setTimeout(refresh, VOCABULARY_ROTATION_MS - now % VOCABULARY_ROTATION_MS);
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearTimeout(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
+
   // Filtered Vocabulary Terms
   const filteredTerms = useMemo(() => {
-    return allVocabularyTerms.filter((term) => {
+    return rotateVocabularyDisplay(allVocabularyTerms.filter((term) => {
       if (focusedTermId && term.id !== focusedTermId) {
         return false;
       }
@@ -250,8 +266,8 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
       }
       if (!matchesVocabularySearch(term, searchQuery)) return false;
       return true;
-    });
-  }, [allVocabularyTerms, focusedTermId, selectedCategory, selectedLevel, searchQuery]);
+    }), rotationWindow);
+  }, [allVocabularyTerms, focusedTermId, selectedCategory, selectedLevel, searchQuery, rotationWindow]);
 
   const handleCopyDefinition = (term: VocabularyTerm, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -317,8 +333,8 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
             </span>
             <span className="text-cyan-300 font-medium">
               {activeTab === 'overview' && 'Übersicht'}
-          {activeTab === 'glossar' && 'Finanz-Vocabulary & Glossar'}
-              {activeTab === 'flashcards' && 'Vocabulary Flashcards'}
+          {activeTab === 'glossar' && 'Glossar'}
+              {activeTab === 'flashcards' && 'Vocabulary - System'}
               {activeTab === 'guides' && 'Analyse-Module & Methodik'}
               {activeTab === 'patterns' && 'Chart-Lernatlas'}
               {activeTab === 'videos' && 'Lernvideos'}
@@ -370,12 +386,12 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
       </div>
 
       <HubNavigationPanel hubId="learning" onNavigate={path => { if (onNavigateTab) onNavigateTab(path); else window.location.assign(path); }} />
-      <LearningUniverseTabScene tab={activeTab} onOpen={setActiveTab} />
-      <GumroadProductsSection />
+      <div data-learning-content={activeTab}>
 
       {activeTab === 'overview' && <LearningUniverseOverview onOpen={setActiveTab}
         favoritesAvailable={favorites.authenticated}
         favoritesCount={favorites.loaded ? favorites.ids.length : null} />}
+      {activeTab === 'overview' && <><GumroadProductsSection compact />{!entitled ? <details open={purchaseOpen} onToggle={event => setPurchaseOpen(event.currentTarget.open)} className="my-3 rounded-xl border border-amber-400/30 p-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-300">Lernzugang und Kaufoption</summary>{purchaseOpen && <LearningPurchase onLogin={onNavigateLogin} />}</details> : <p id="learning-offer" className="text-sm text-slate-200">Dein Lernzugang ist aktiv. <a href="/profile/rights" className="underline text-amber-200">Zugang und Rechte ansehen</a></p>}</>}
 
       {activeTab === 'kontakt' && <ContactForm key={courseInquiry ? 'learning' : 'contact'} purpose={courseInquiry ? 'learning' : 'contact'} />}
 
@@ -400,7 +416,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
                   <span>INTERAKTIVES FINANZ-, TECH- &amp; QUANT-LEXIKON</span>
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                  Capital-AI Vocabulary &amp; Thesaurus
+                  Glossar
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
                   Durchsuchen Sie {VOCABULARY_PUBLIC_COUNT} öffentlich zugängliche Fachbegriffe aus Marktanalyse, Scoring,
@@ -431,7 +447,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
               ))}
             </div>
           </nav>
-          <p className="text-sm text-slate-300">Die Anzahl der Lernbegriffe wird aus dem aktuellen Katalog berechnet.</p>
+          <p className="text-sm text-slate-300">Die Begriffsliste wird alle vier Stunden neu angeordnet.</p>
           {focusedTermId && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-400/20 bg-cyan-400/5 px-4 py-3">
               <div className="text-xs text-cyan-100">
@@ -460,7 +476,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
                 }}
                 aria-label="Vocabulary durchsuchen"
                 placeholder="Begriff, Abkürzung oder Thesaurus suchen (z.B. VWAP, OIDC, Gate, Scorer)..."
-                className="w-full pl-9 pr-4 py-2 rounded-lg bg-black/40 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/80"
+                className="min-h-11 w-full pl-9 pr-12 py-2 rounded-lg bg-black/40 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/80"
               />
               {searchQuery && (
                 <button
@@ -469,7 +485,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
                     setFocusedTermId(null);
                     setSearchQuery('');
                   }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white text-xs"
+                  aria-label="Suche löschen" className="absolute right-0 top-1/2 -translate-y-1/2 min-h-11 min-w-11 text-slate-300 hover:text-white focus-visible:outline-2 focus-visible:outline-amber-300"
                 >
                   ✕
                 </button>
@@ -507,14 +523,13 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
             </div>
             {!entitled && (
               <div className="pt-2 text-[11px] text-purple-200">
-                Alle Glossarbegriffe kostenlos lesen und durchsuchen. Learning Hub schaltet den vollständigen Übungskarteikasten für {formatVocabularyPrice()} einmalig frei.
+                Alle Glossarbegriffe sind kostenlos.
               </div>
             )}
           </div>
 
           {favorites.error && <p role="alert" className="text-sm text-rose-300">{favorites.error}</p>}
-          {!entitled && <LearningPurchase onLogin={onNavigateLogin} />}
-          {entitled && <p id="learning-offer" className="rounded-xl border border-amber-400/30 p-4 text-base leading-7 text-slate-200">Dein Lernzugang ist aktiv. <a href="/profile/rights" className="underline text-amber-200">Zugang und Rechte ansehen</a></p>}
+          {entitled && <p className="rounded-xl border border-amber-400/30 p-4 text-base leading-7 text-slate-200">Dein Lernzugang ist aktiv. <a href="/profile/rights" className="underline text-amber-200">Zugang und Rechte ansehen</a></p>}
           {/* Vocabulary Terms Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredTerms.length === 0 ? (
@@ -671,7 +686,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
               <Award className="w-12 h-12 text-amber-400 mx-auto" />
               <h3 className="text-xl font-bold text-white">Tagesfrage bereits verwendet</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Die nächste kostenlose Frage steht morgen bereit. Learning Hub bietet vollständige Quizzes für {formatVocabularyPrice()} einmalig.
+                Die nächste kostenlose Frage steht morgen bereit.
               </p>
               <button type="button" onClick={() => setActiveTab('glossar')} className="px-4 py-2 rounded-xl bg-amber-400 text-black font-bold text-xs hover:bg-amber-300 cursor-pointer">
                 Learning Hub ansehen
@@ -825,16 +840,17 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
               ) : (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('glossar')}
+                  onClick={() => setActiveTab('overview')}
                   className="px-4 py-2 rounded-xl bg-amber-400 text-black font-bold text-xs hover:bg-amber-300 cursor-pointer"
                 >
-                  Learning Hub für {formatVocabularyPrice()} ansehen
+                  Zur Learning-Übersicht
                 </button>
               )}
             </div>
           )}
         </div>
       )}
+    </div>
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React from 'react';
+import { LEITNER_INTERVAL_DAYS } from '../../shared/vocabulary-companion/core.mjs';
 import { VOCABULARY_TERMS, type VocabularyTerm } from '../data/vocabularyData';
 import { VocabularyCard } from '../features/learning/VocabularyCard';
 import { vocabularyGameEndpoint, vocabularyReview } from '../features/learning/vocabularyReview';
@@ -69,12 +70,13 @@ export function VocabularyFlashcards({ onNavigate, terms: suppliedTerms, entitle
 
   return <section aria-labelledby="learning-vocabulary-title" className="space-y-5" data-design-profile="CAPITAL_AI_VOCABULARY_FLASHCARD@3">
     <div>
-      <h2 id="learning-vocabulary-title" className="text-2xl font-bold text-amber-200">Mein Vocabulary-Karteikasten</h2>
+      <h2 id="learning-vocabulary-title" className="text-2xl font-bold text-amber-200">Vocabulary - System</h2>
       <p className="mt-2 text-sm leading-7 text-slate-300">
         {entitled ? 'Alle verfügbaren Begriffe in deinem Lernzugang.' : 'Kostenlos: fünf feste Wörter. Learning Hub schaltet den vollständigen Karteikasten frei.'}
         {' '}Wische nach links: „Weiß ich nicht“ speichert das Wort im privaten Lernfeld und plant eine Wiederholung. Wische nach rechts: „Ist mir bekannt“ zeigt die nächste Karte. Am Desktop kannst du die Karte mit der Maus ziehen oder die Buttons nutzen.
       </p>
     </div>
+    <details className="rounded-xl border border-cyan-400/30 bg-slate-950 p-3" data-leitner-guide><summary className="min-h-11 cursor-pointer py-2 font-semibold text-cyan-200 focus-visible:outline-2 focus-visible:outline-amber-300">So funktioniert dein Karteikasten</summary><figure className="mx-auto max-w-md"><svg viewBox="0 0 300 108" className="w-full" aria-hidden="true" focusable="false"><path d="M8 40H276L292 54V100H24L8 86Z" fill="#081229" stroke="#F9BF21" strokeWidth="2"/>{LEITNER_INTERVAL_DAYS.map((days,index)=><g key={days} transform={'translate('+ (12+index*54) +',0)'}><rect x="3" y="12" width="40" height="50" rx="3" fill="#1e293b" stroke="#67E8F9"/><rect x="7" y="8" width="40" height="50" rx="3" fill="#081229" stroke="#B794F4"/><path d="M13 21H40M13 28H36" stroke="#67E8F9"/><rect x="5" y="48" width="45" height="47" rx="2" fill="#172033" stroke="#F9BF21"/><text x="27" y="66" textAnchor="middle" fill="#F8FAFC" fontSize="12">Fach {index+1}</text><text x="27" y="83" textAnchor="middle" fill="#F9BF21" fontSize="11">{days} T.</text></g>)}</svg><figcaption className="text-sm text-slate-200">Wiederholungsfächer: {LEITNER_INTERVAL_DAYS.join(', ')} Tage. Richtig bei Fälligkeit: ein Fach weiter (maximal Fach 5). Falsch: zurück in Fach 1. Vorzeitiges richtiges Üben verkürzt das Intervall nicht. Im aktuellen Übungsstapel erscheint ein unbekannter Begriff nach bis zu zwei anderen Karten erneut.</figcaption></figure></details>
     {favorites.error && <p role="alert" className="text-sm text-rose-200">{favorites.error}</p>}
     {term ? <>
       <p aria-live="polite" className="text-sm font-semibold text-amber-200">Karte {deck.length ? (seen % deck.length) + 1 : 0} von {deck.length} · {terms.length} unterschiedliche Begriffe</p>

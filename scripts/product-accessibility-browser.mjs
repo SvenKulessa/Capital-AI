@@ -478,31 +478,21 @@ try {
     if (!centralNews) failures.push('Central News Hub content missing at ' + viewport.width);
     await navigate('/learning');
     if (await evaluate("!!document.querySelector('.hub-navigation a[data-page=news]')")) failures.push('Retired Learning news register visible at ' + viewport.width);
-    // Same actual Chromium/CDP session: all nine remaining original tab artworks, not a static CSS assertion.
+    // Content-first Learning Hub: no promotional links or decorative hero on subpages.
     for (const tab of ['glossar','flashcards','guides','patterns','videos','quiz','quizzes','kontakt','simulator']) {
-      const path = '/learning?tab=' + tab;
+      const path='/learning?tab='+tab;
       await navigate(path);
-      const scene = await evaluate("(() => { const tab = " + JSON.stringify(tab) + "; const host = document.querySelector('[data-learning-universe-tab=\"' + tab + '\"]'); const svg = host?.querySelector('svg.lhu-tab-art'); const button = host?.querySelector('.lhu-tab-overview-link'); const rect = host?.getBoundingClientRect(); return { exists: !!host, heading: !!host?.querySelector('h2#lhu-tab-scene-title'), vector: !!svg && svg.querySelectorAll('path').length > 0, orbits: svg?.querySelectorAll('ellipse').length || 0, iconAlt: host?.querySelector('[role=\"img\"]')?.getAttribute('aria-label') || '', back: !!button, tabLinks: document.querySelectorAll('.hub-navigation[data-hub=\"learning\"] a[href]').length, visible: !!rect && rect.width > 0 && rect.height > 0, overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth) }; })()");
-      pages.push({path,viewport:viewport.width,universeTab:scene});
-      if (!scene.exists || !scene.heading || !scene.vector || scene.orbits !== 2
-        || !scene.iconAlt.startsWith('Originalillustration:') || !scene.back || !scene.visible
-        || scene.tabLinks < 9 || scene.overflow > 2) {
-        failures.push(path + ': original artwork/nav/overflow regression at ' + viewport.width + ': ' + JSON.stringify(scene));
+      let content;
+      for(let attempt=0;attempt<30;attempt++) {
+        content=await evaluate("(() => {const host=document.querySelector('[data-learning-content]');return {tab:host?.getAttribute('data-learning-content'),hero:!!document.querySelector('[data-learning-universe-tab]'),promo:!!document.querySelector('#gumroad-products-title'),gumroad:!!host?.querySelector('a[href*=\"gumroad.com\"]'),links:document.querySelectorAll('.hub-navigation[data-hub=\"learning\"] a[href]').length,overflow:Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth),leitner:!!document.querySelector('[data-leitner-guide]'),search:!!document.querySelector('input[aria-label=\"Vocabulary durchsuchen\"]')};})()");
+        if(content.tab===tab&&(tab!=='flashcards'||content.leitner))break;
+        await pause(100);
       }
-      if (process.env.CAPITAL_AI_BROWSER_EVIDENCE_DIR && [390,1440].includes(viewport.width)) {
-        await mkdir(process.env.CAPITAL_AI_BROWSER_EVIDENCE_DIR, { recursive: true });
-        const screenshot = await send('Page.captureScreenshot', {format:'png',captureBeyondViewport:false});
-        await writeFile(join(process.env.CAPITAL_AI_BROWSER_EVIDENCE_DIR, 'learning-tab-' + tab + '-' + viewport.width + '.png'), Buffer.from(screenshot.data,'base64'));
-      }
-      if (tab === 'glossar') {
-        const focused = await evaluate("(() => { const b=document.querySelector('.lhu-tab-overview-link'); b?.focus(); return document.activeElement===b; })()");
-        if (!focused) failures.push(path + ': return-to-overview keyboard focus lost at ' + viewport.width);
-        await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
-        await send('Input.dispatchKeyEvent',{type:'char',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
-        await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
-        await pause(250);
-        const returned = await evaluate("(() => ({overview: !!document.querySelector('[data-learning-overview=\"v1\"]'), search: window.location.search}))()");
-        if (!returned.overview || !returned.search.includes('tab=overview')) failures.push(path + ': Enter did not navigate back to overview at ' + viewport.width + ': ' + JSON.stringify(returned));
+      pages.push({path,viewport:viewport.width,learningContent:content});
+      if(content.tab!==tab||content.hero||content.promo||content.gumroad||content.links<9||content.overflow>2||(tab==='flashcards'&&!content.leitner)||(tab==='glossar'&&!content.search)) failures.push(path+': content-first regression at '+viewport.width+': '+JSON.stringify(content));
+      if(tab==='flashcards') {
+        const guide=await evaluate("(() => {const s=document.querySelector('[data-leitner-guide] summary'); if(!s)return false;s.focus();return document.activeElement===s && s.getBoundingClientRect().height>=44;})()");
+        if(!guide)failures.push(path+': Leitner guide keyboard/touch target');
       }
     }
   }

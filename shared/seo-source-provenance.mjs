@@ -22,7 +22,7 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
   'shared/public-search-focus.mjs': Object.freeze({ sourceBlobSha: '0998a33879f5d8321fb66bb4857ed4b8aecbce0c', contentSha256: '6af20f5c1e435a3f95826ff712e079790136a7d053c1e6578954a2e82d689646' }),
   'src/features/home/GrowthIntelligenceArticle.tsx': Object.freeze({ sourceBlobSha: '2686aa38d6c693c231d93b791dc25e8cb64be71c', contentSha256: 'c3671011c39c024d438d956bb8d41bc0f7727f87272fae90394b7033d084dd0f' }),
   'src/features/learning/LearningPortalPage.tsx': Object.freeze({
-    sourceBlobSha: 'fd5ae4a7cc0398e863b1f07a3cc286f9fa2cbe23', contentSha256: '931bb3cdb4dad4fef99a80e02c72e47eda625664568d9bebc2f8f11abe055ba1',
+    sourceBlobSha: '9e4f57e3251a4534104fb7b7c4e587f2a1abc672', contentSha256: '7d13547a7ecaa5b61fa701860de9397163cc6d5b330e8e6e7dea1bb98e5a0cc4',
   }),
   'shared/vocabulary-metadata.mjs': Object.freeze({
     sourceBlobSha: '4e5fa745c9fd2ea2a8e8fc8e7da462b3a7be4793',
@@ -66,10 +66,10 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
 
 const SEO_SOURCE_SET_DIGESTS = Object.freeze({
   'src/i18n/landingSectionCopy.ts|src/i18n/messages.ts': '767ad767e207fbdbf9f6d9d5dd874f1c71141c4895c3c52e93bd6f37ef74c7c2',
-  'shared/architecture-governance-vocabulary.mjs|shared/learning-journey.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/components/ContactForm.tsx|src/data/vocabularyOffer.ts|src/features/learning/LearningJourney.tsx|src/features/learning/LearningPortalPage.tsx|src/features/learning/LearningPurchase.tsx': 'abd01d6b82ae816a7c52b8ca35587b3266681d235f8183a377bc305edfad03f9',
+  'shared/architecture-governance-vocabulary.mjs|shared/learning-journey.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/components/ContactForm.tsx|src/data/vocabularyOffer.ts|src/features/learning/LearningJourney.tsx|src/features/learning/LearningPortalPage.tsx|src/features/learning/LearningPurchase.tsx': 'b28c300ba302d4a3eb11628ca68c91c4a5f8af35862a030483cadfcebf795e11',
   'shared/blog-articles.mjs': '38bb352e357569488d490dbd97d0206dac75e9492e82f9e1e437e4c1eee6e331',
   'index.html|shared/public-search-focus.mjs|src/features/home/GrowthIntelligenceArticle.tsx|src/features/home/HomePage.tsx': '065a3ce8c2ca3d98b13d7ce9eee80247cf9c51d0b30bf59c3c81f52c010ac605',
-  'shared/architecture-governance-vocabulary.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/features/learning/LearningPortalPage.tsx': '30ed8be8115c265264a2109fb42fe6b4bfa90ee04512b4951f423243a3d8f0e3',
+  'shared/architecture-governance-vocabulary.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/features/learning/LearningPortalPage.tsx': '3c774dba7b510f1bb2b7c3b7f73ed9128adacb57d0cd06e7680a44235f183370',
   'src/components/LegalAndFaqPages.tsx|src/content/publicLegalContent.ts': '0888210f32ede12edf3d46eb0b77906e48557f5362fe520df23abfb3555a7b0d',
   'shared/license-metadata.mjs|src/components/LicenseInformationPages.tsx': 'b3d4044f7173bf04767a6a56b7b0b22774aacb93bee08ef9b71ae1c4769a3b05',
   'shared/license-metadata.mjs|src/data/providerLicenseReview.ts': '2e375a74392a03b232bb08fe83cee27f418375c7df10c65bb01e4d7d6ac8195e',
