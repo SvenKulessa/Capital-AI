@@ -165,6 +165,33 @@ try {
       await evaluate("document.querySelector('[data-cai-act-onboarding-next]').scrollIntoView({block:'center'})");
       await clickVisible('[data-cai-act-onboarding-next]');
       await until(()=>evaluate("document.querySelector('[data-cai-act-onboarding] [role=status]').textContent.includes('Schritt "+step+" von 4')"),'CAI_ACT_ONBOARDING_STEP_'+step);
+      if(step===2){
+        const labels=['Prompt Intelligence','Enterprise Blueprint','Enterprise Scorer','Action Intelligence','Analytics HUB'];
+        const selector='[data-cai-act-onboarding] fieldset input[type=checkbox]';
+        assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('"+selector+"')).map(e=>e.closest('label').textContent.trim())"),labels);
+        assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('"+selector+"')).map(e=>e.checked)"),[true,false,false,false,false]);
+        for(let index=0;index<labels.length;index++){
+          const target='[data-cai-act-onboarding] fieldset label:nth-of-type('+(index+1)+') input';
+          await callWithValues('function(selector){document.querySelector(selector).scrollIntoView({block:"center"})}',target);
+          const initial=await callWithValues('function(selector){return document.querySelector(selector).checked}',target);
+          await clickVisible(target);
+          assert.equal(await callWithValues('function(selector){return document.querySelector(selector).checked}',target),!initial,labels[index]+' toggle');
+          await clickVisible(target);
+          assert.equal(await callWithValues('function(selector){return document.querySelector(selector).checked}',target),initial,labels[index]+' restore');
+          report.checks.push({name:'cai-act-onboarding-skill-toggle',skill:labels[index],viewport:viewport.width,status:'PASS'});
+        }
+        // Select Analytics and remove default Prompt to verify non-default summary.
+        for(const index of [1,5]){
+          const target='[data-cai-act-onboarding] fieldset label:nth-of-type('+index+') input';
+          await callWithValues('function(selector){document.querySelector(selector).scrollIntoView({block:"center"})}',target);
+          await clickVisible(target);
+        }
+        assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('"+selector+"')).map(e=>e.checked)"),[false,false,false,false,true]);
+      }
+      if(step===4){
+        assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('[data-cai-act-onboarding] li')).map(e=>e.textContent.trim())"),['Analytics HUB']);
+        report.checks.push({name:'cai-act-onboarding-personalized-summary',viewport:viewport.width,status:'PASS'});
+      }
     }
     assert.equal(await evaluate("document.querySelector('[data-cai-act-onboarding]').textContent.includes('keine Lizenzfreischaltung')"),true);
     report.checks.push({name:'cai-act-onboarding-preview',viewport:viewport.width,status:'PASS'});
