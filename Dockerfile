@@ -8,7 +8,7 @@ RUN apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' 'zlib>=1.4-r0'
     'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
     && apk info -v zlib libcrypto3 libssl3 libxml2 busybox busybox-binsh ssl_client
 
-FROM crypto-base AS build
+FROM crypto-base AS build-source
 WORKDIR /app
 RUN npm install --global npm@12.2.0 --ignore-scripts --no-audit --no-fund \
     && rm -rf /usr/local/lib/node_modules/corepack /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn* /usr/local/bin/pnpm* /root/.npm
@@ -216,6 +216,16 @@ COPY scripts/independent-review-manifest.mjs scripts/independent-review-manifest
 # The root npm test suite includes picomatch runtime isolation checks in this build stage.
 COPY scripts/picomatch-runtime-isolation.test.mjs ./scripts/
 COPY scripts/social-hub-navigation.test.mjs ./scripts/
+# Production compilation and evidence are independent of the CI-only regression stage.
+FROM build-source AS build
+# Runtime evidence is generated from this exact offline production build.
+RUN --network=none node scripts/license-evidence.mjs \
+    && node --run build \
+    && node --import tsx scripts/growth/owner-engine-snapshot.mjs > /app/growth-owner-engine-snapshot.json \
+    && node scripts/verify-browser-boundary.mjs \
+    && CAPITAL_AI_BENCHMARK_ENV=isolated-nonproduction node --import tsx scripts/benchmark-scoring-capacity.mjs > /app/scoring-capacity.json
+
+FROM build-source AS ci-validation
 RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mjs server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs \
     && node --test src/components/buddyFrontendPrompt.test.mjs scripts/daily-dependency-watch.test.mjs scripts/static-legal-routes.test.mjs server/google-analytics-readback.test.mjs server/evidence-dashboard-readback.test.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs server/repository-tool-catalog.test.mjs server/tool-update-discovery.test.mjs packages/eif-product/plugin-update-manager.test.mjs server/tool-catalog-assessment.test.mjs \
     && node --test scripts/mail-templates.test.mjs server/mta-sts.test.mjs server/well-known.test.mjs server/auth-security.test.mjs server/account-avatar.test.mjs scripts/supabase-auth-config.test.mjs scripts/seo-content-manifest.test.mjs scripts/seo-source-provenance-drift.test.mjs \
@@ -233,11 +243,9 @@ RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mj
     && CAPITAL_AI_REQUIRE_INSTALLED_LICENSE_EVIDENCE=true node --test scripts/license-evidence.test.mjs \
     && node scripts/license-evidence.mjs \
     && node --import tsx --test scripts/frontend-security.test.mjs \
-    && node --run lint && node --run test && node --run build \
-    && node --import tsx --test server/growth-owner-engine-readback.test.mjs server/openai-provider.test.mjs \
-    && node --import tsx scripts/growth/owner-engine-snapshot.mjs > /app/growth-owner-engine-snapshot.json \
-    && node scripts/verify-browser-boundary.mjs \
-    && CAPITAL_AI_BENCHMARK_ENV=isolated-nonproduction node --import tsx scripts/benchmark-scoring-capacity.mjs > /app/scoring-capacity.json
+    && node --run lint && node --run test
+COPY --from=build /app/dist ./dist
+RUN --network=none node --import tsx --test server/growth-owner-engine-readback.test.mjs server/openai-provider.test.mjs
 
 FROM crypto-base AS production-deps
 WORKDIR /runtime
@@ -264,7 +272,7 @@ RUN --network=none test -f /app/packages/benchmark-core/candidates/cai-act-event
 FROM crypto-base AS runtime
 ENV NODE_ENV=production PORT=10000
 WORKDIR /app
-RUN apk add --no-cache 'sqlite-libs>=3.54.1-r0' 'python3>=3.14.11-r0' 'clamav-daemon=1.4.7-r0' 'freshclam=1.4.7-r0' \
+RUN apk add --no-cache 'sqlite-libs>=3.54.1-r1' 'python3>=3.14.11-r0' 'clamav-daemon=1.4.7-r0' 'freshclam=1.4.7-r0' \
     && mkdir -p /run/clamav /var/lib/clamav \
     && chown -R 1000:1000 /run/clamav /var/lib/clamav \
     && chmod 0700 /run/clamav /var/lib/clamav
@@ -276,7 +284,7 @@ COPY docs/licenses/CAPITAL-AI-VOCABULARY-BADGE-CUSTOMER-LICENSE-1.0.md ./docs/li
 COPY docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md ./docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md
 COPY --from=build /app/scoring-capacity.json ./evidence/scoring-capacity.json
 COPY --from=build /app/growth-owner-engine-snapshot.json ./evidence/growth-owner-engine-snapshot.json
-COPY --from=build /app/packages/eif-product/policy-review.mjs /app/packages/eif-product/cai-act-private-workbench.mjs /app/packages/eif-product/cai-act-private-workbench.assets.mjs /app/packages/eif-product/enterpriseBlueprint.ts /app/packages/eif-product/plugin-update-manager.mjs ./packages/eif-product/
+COPY --from=build /app/packages/eif-product/policy-review.mjs /app/packages/eif-product/cai-act-private-workbench.mjs /app/packages/eif-product/cai-act-private-workbench.assets.mjs /app/packages/eif-product/cai-act-master-skills.mjs /app/packages/eif-product/enterpriseBlueprint.ts /app/packages/eif-product/plugin-update-manager.mjs ./packages/eif-product/
 COPY --from=build /app/src/features/analysis/scorerMethodology.ts ./src/features/analysis/scorerMethodology.ts
 COPY --from=runtime-benchmark /app/packages/benchmark-core ./packages/benchmark-core
 COPY --from=build /app/scripts/pr-queue.mjs /app/scripts/pr-shadow-admission.mjs ./scripts/

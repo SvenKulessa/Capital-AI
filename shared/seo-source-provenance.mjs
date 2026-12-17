@@ -2,7 +2,7 @@ export const SEO_PROVENANCE_GENERATED_AT_MAIN_SHA = '6add02eac321c8b4dfc40fca8f9
 
 export const SEO_SOURCE_ARTIFACTS = Object.freeze({
   'src/i18n/landingSectionCopy.ts': Object.freeze({ sourceBlobSha: '0b845b24a15f710b02bc5740ac5a00a53a8e112b', contentSha256: 'b3ae90f8714804da050cb8e62734b6fd0efc5eb3f0ba0b3050c7a2251407a904' }),
-  'src/i18n/messages.ts': Object.freeze({ sourceBlobSha: 'c97417631ea35350ae7dc2ce4a9ea4203539ff23', contentSha256: '54721cf17444f95ed0ea993280f69a1001ccf6bec824502f8fea7b612ce9dca7' }),
+  'src/i18n/messages.ts': Object.freeze({ sourceBlobSha: '9cb11ec9ad4b48a3269ee9ed0fc5552b93cf5ff9', contentSha256: '91b7d66ee560ee6dc565d4d1f0b8276c2d41bc3361b39faed378244b581e09dc' }),
   'shared/architecture-governance-vocabulary.mjs': Object.freeze({ sourceBlobSha: '4005cab486e682cbcb208754c90c38bb5102db7c', contentSha256: 'e86c976fd15d72d43b5cf306bcd0328af6945b79f81f0d9cdcc722703c64e10e' }),
   'src/components/ContactForm.tsx': Object.freeze({ sourceBlobSha: 'a9253f4c2c8d775bbafa2977a7e62c4b2f8943db', contentSha256: '61ce8299bf918d853a14f054280395f232394a1071a5eae1e6d571adef47dde4' }),
   'shared/researched-vocabulary.json': Object.freeze({ sourceBlobSha: '50146aad9b33fa6b385cc477e1fd359a6fc77c1b', contentSha256: '7c84cc81a4a72c4eb19bee0c749f021b1ee4b0fb13e26fe12a18f43011ebf266' }),
@@ -65,7 +65,7 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
 });
 
 const SEO_SOURCE_SET_DIGESTS = Object.freeze({
-  'src/i18n/landingSectionCopy.ts|src/i18n/messages.ts': '956b156836b41ad84ca738a10d58cef7f7f9f8d5f1a8d3df3275feee0f235b56',
+  'src/i18n/landingSectionCopy.ts|src/i18n/messages.ts': '767ad767e207fbdbf9f6d9d5dd874f1c71141c4895c3c52e93bd6f37ef74c7c2',
   'shared/architecture-governance-vocabulary.mjs|shared/learning-journey.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/components/ContactForm.tsx|src/data/vocabularyOffer.ts|src/features/learning/LearningJourney.tsx|src/features/learning/LearningPortalPage.tsx|src/features/learning/LearningPurchase.tsx': 'abd01d6b82ae816a7c52b8ca35587b3266681d235f8183a377bc305edfad03f9',
   'shared/blog-articles.mjs': '38bb352e357569488d490dbd97d0206dac75e9492e82f9e1e437e4c1eee6e331',
   'index.html|shared/public-search-focus.mjs|src/features/home/GrowthIntelligenceArticle.tsx|src/features/home/HomePage.tsx': '065a3ce8c2ca3d98b13d7ce9eee80247cf9c51d0b30bf59c3c81f52c010ac605',

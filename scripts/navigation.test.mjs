@@ -230,7 +230,7 @@ test('all dedicated Control Center documents retain owner-only server gating and
 });
 
 
-test('Hub navigation entries use native focusable anchors for keyboard and modified clicks', () => {
+test('HUB navigation entries use native focusable anchors for keyboard and modified clicks', () => {
   const panel = readFileSync(new URL('../src/components/HubNavigationPanel.tsx', import.meta.url),'utf8');
   assert.match(panel, /<a key=\{page.id\} href=\{page.path\}/);
   assert.match(panel, /event.metaKey/);
@@ -663,11 +663,11 @@ test('profile menu shares all five private routes on the right and authenticated
   assert.match(footer, /Object\.values\(BRAND_COLORS\)/);
 });
 
-test('sideboard keeps Profile Hub first and canonical hub names and outline tokens', () => {
+test('sideboard keeps Profile HUB first and canonical hub names and outline tokens', () => {
   const header = readFileSync(new URL('../src/components/Header.tsx', import.meta.url), 'utf8');
   const drawer = header.slice(header.indexOf('id="capital-ai-mobile-navigation"'));
   assert.ok(drawer.indexOf('id="drawer-account-toggle"') < drawer.indexOf('<nav aria-label={nav.main}'));
-  assert.match(drawer, />Profile Hub<\/span>/);
+  assert.match(drawer, />Profile HUB<\/span>/);
   assert.match(header, /HUB_BRANDING\.learning/);
   assert.match(header, /HUB_BRANDING\.marketscreener/);
   assert.match(header, /borderColor: brand.color/);
@@ -757,7 +757,7 @@ test('all admitted no-JS static documents share the pinned v4 canvas without pub
 
 test('public static pricing and source downloads omit repository operational references', () => {
   const pricing = readFileSync(new URL('../public/documentation/pricing-models.html', import.meta.url), 'utf8');
-  assert.match(pricing, /Learning Hub Paket/i);
+  assert.match(pricing, /Learning HUB Paket/i);
   assert.doesNotMatch(pricing, /Market Vocabulary|Pricing Catalog|Webhook-E2E/);
 
 });
@@ -776,13 +776,13 @@ test('public presentations do not expose internal operational identifiers and ca
 });
 
 
-test('News Hub reuses the canonical Social news route and existing Universe branding without publishing drafts', () => {
+test('News HUB reuses the canonical Social news route and existing Universe branding without publishing drafts', () => {
   assert.equal(NEWS_HUB_BRANDING.path, '/social/news');
   assert.equal(NEWS_HUB_BRANDING.color, BRAND_COLORS.pink);
   assert.equal(NEWS_HUB_BRANDING.color, HUB_BRANDING.social.color);
   assert.equal(resolveNavigationTarget('/social?tab=news'), NEWS_HUB_BRANDING.path);
   assert.equal(resolveAppRoute(NEWS_HUB_BRANDING.path), '/social');
-  assert.equal(HUB_ROUTES.find(route => route.path === NEWS_HUB_BRANDING.path)?.title, 'News Hub');
+  assert.equal(HUB_ROUTES.find(route => route.path === NEWS_HUB_BRANDING.path)?.title, 'News HUB');
   const header = readFileSync(new URL('../src/components/Header.tsx', import.meta.url), 'utf8');
   const directory = readFileSync(new URL('../src/components/HomeHubDirectory.tsx', import.meta.url), 'utf8');
   const page = readFileSync(new URL('../src/features/social/SocialHubPage.tsx', import.meta.url), 'utf8');

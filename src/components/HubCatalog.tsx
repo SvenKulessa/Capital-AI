@@ -80,8 +80,8 @@ export const MAIN_HUBS_CONFIG: Record<MainHubId, MainHubDefinition> = {
   },
   studio: {
     id: 'studio',
-    name: 'Studio Hub',
-    shortTitle: 'Studio Hub',
+    name: 'Studio HUB',
+    shortTitle: 'Studio HUB',
     color: '#06B6D4',
     glowColor: 'rgba(6, 182, 212, 0.45)',
     accentBg: 'bg-cyan-500/15 border-cyan-400/50 text-cyan-300',
@@ -245,7 +245,7 @@ export const MAIN_HUBS_CONFIG: Record<MainHubId, MainHubDefinition> = {
     description: 'Blueprints, BYOK, Architektur, Lizenzen, Preise und Domain-Aufbau.',
     mainPath: '/dokumentation',
     subpages: [
-      { id: 'hub', name: 'Dokumentations-Hub', icon: <BookOpen className="w-4 h-4 text-violet-300" />,
+      { id: 'hub', name: 'Dokumentations-HUB', icon: <BookOpen className="w-4 h-4 text-violet-300" />,
         shortDesc: 'Alle Präsentationen und Architekturressourcen', path: '/dokumentation' },
       { id: 'analysis-components', name: 'Analyse Komponenten', icon: <Layers className="w-4 h-4 text-violet-300" />,
         shortDesc: 'Fachartikel zu Datenqualität, Scoring und Evidenz', path: ANALYSIS_DOCUMENTATION },
@@ -276,8 +276,8 @@ export const MAIN_HUBS_CONFIG: Record<MainHubId, MainHubDefinition> = {
   },
   social: {
     id: 'social',
-    name: 'Social Hub',
-    shortTitle: 'Social Hub',
+    name: 'Social HUB',
+    shortTitle: 'Social HUB',
     color: '#F9A8D4',
     glowColor: 'rgba(249,168,212,0.45)',
     accentBg: 'bg-pink-400/10 border-pink-300/40 text-pink-200',

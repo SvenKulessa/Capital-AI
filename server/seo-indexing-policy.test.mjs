@@ -356,7 +356,7 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
         assert.match(html, /Verfügbar/);
         assert.match(html, /In Entwicklung/);
         assert.match(html, /Geplant/);
-        assert.match(html, /href="\/learning">Learning Hub öffnen<\/a>/);
+        assert.match(html, /href="\/learning">Learning HUB öffnen<\/a>/);
         assert.match(html, /href="\/pricing">Tarife und Leistungen ansehen<\/a>/);
         assert.match(html, /href="\/login">Anmelden<\/a>/);
       }

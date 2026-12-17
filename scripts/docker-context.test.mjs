@@ -214,7 +214,7 @@ test('runtime market module dependencies are present in the final image and buil
 test('Spot feed lifecycle and its regression test are shipped in the stages that execute them', () => {
   const dockerfile = readFileSync(resolve(root, 'Dockerfile'), 'utf8');
   const runtime = dockerfile.slice(dockerfile.lastIndexOf('\nFROM '));
-  const build = dockerfile.slice(dockerfile.indexOf(' AS build\n'), dockerfile.lastIndexOf('\nFROM '));
+  const build = dockerfile.split(/^FROM .* AS build-source\s*$/m)[1].split(/^FROM /m)[0];
   for (const stage of [build, runtime]) {
     assert.ok(stage.split(/\r?\n/).some(line => line.startsWith('COPY ') &&
       line.includes('server/spot-feed-lifecycle.mjs') && line.trim().endsWith('./server/')),
@@ -271,7 +271,7 @@ test('private YouTube page scripts are copied into the frontend build and shippe
   const page = readFileSync(resolve(root, 'server/social-media/youtube-private-upload.mjs'), 'utf8');
   const dockerfile = readFileSync(resolve(root, 'Dockerfile'), 'utf8');
   const runtime = dockerfile.slice(dockerfile.lastIndexOf('\nFROM '));
-  const build = dockerfile.slice(dockerfile.indexOf(' AS build\n'), dockerfile.lastIndexOf('\nFROM '));
+  const build = dockerfile.split(/^FROM .* AS build-source\s*$/m)[1].split(/^FROM /m)[0];
   const scripts = [...page.matchAll(/<script src="(\/[^"?#]+\.js)"/g)].map(x => x[1]);
   assert.ok(scripts.length > 0, 'Inspect the actual server-rendered page asset references');
   for (const path of scripts) {
@@ -295,7 +295,9 @@ test('shared stable Alpine crypto-base enforces the fixed CVE-2026-4738 zlib flo
   assert.match(dockerfile, /'libssl3>=3\.5\.9-r2'/);
   assert.match(dockerfile, /apk info -v zlib/);
   assert.doesNotMatch(dockerfile, /dl-cdn\.alpinelinux\.org\/alpine\/edge|--repository(?:\s|=)/);
-  for (const stage of ['build', 'production-deps', 'runtime']) {
+  assert.match(dockerfile, /^FROM build-source AS build$/m);
+  assert.match(dockerfile, /^FROM build-source AS ci-validation$/m);
+  for (const stage of ['build-source', 'production-deps', 'runtime']) {
     assert.match(dockerfile, new RegExp('^FROM crypto-base AS ' + stage + '$', 'm'));
   }
 });

@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { MAIN_HUBS_CONFIG } from '../../components/HubCatalog';
 import { ContentEngineConcept } from '../home/ContentEngineConcept';
 import { HubNavigationPanel } from '../../components/HubNavigationPanel';
 import { BRAND_COLORS, NEWS_HUB_BRANDING } from '../../../shared/hub-branding.mjs';
@@ -41,7 +43,7 @@ const EditorialNews = lazy(() => import('../home/HomeEditorialNews').then(module
 /** The fourth public hub entry shares the existing Social route, palette and rights boundary. */
 export function NewsHubPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const [hub,setHub]=useState<'all'|'learning'|'analytics'|'studio'|'social'|'documentation'>('all');
-  const groups=[['all','Alle'],['learning','Learning HUB'],['analytics','Analytics HUB'],['studio','Studio HUB'],['social','Social HUB'],['documentation','Dokumentation']] as const;
+  const groups=[['all','Alle'],['learning','Learning HUB'],['analytics','Analytics HUB'],['studio','Studio HUB'],['social','Social HUB'],['documentation','Dokumentation HUB']] as const;
   const show=(id:string)=>hub==='all'||hub===id;
   const blogs=BLOG_ARTICLES.filter(article=>show(article.id==='datenkonzept-blueprint'?'studio':article.id==='x-api-expansions-kosten'?'analytics':['barrierefreie-finanzcharts','screener-scoring-lernen'].includes(article.id)?'learning':'documentation'));
   return <div lang="de" className="hub-universe hub-universe--news mx-auto w-full min-w-0 max-w-7xl min-h-screen space-y-6 px-3 py-6 text-slate-100 sm:px-6">
@@ -55,13 +57,16 @@ export function NewsHubPage({ onNavigate }: { onNavigate: (path: string) => void
     </header>
     <section aria-labelledby="news-hub-title" className="min-w-0 rounded-3xl border border-pink-300/35 bg-[radial-gradient(ellipse_at_75%_15%,rgba(249,168,212,.19),transparent_55%),linear-gradient(130deg,#071226,#0b0b22)] p-5 sm:p-8">
       <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{color:NEWS_HUB_BRANDING.color}}><Newspaper className="h-4 w-4 shrink-0" aria-hidden="true"/> CAPITAL-AI · Universe 7</p>
-      <h1 id="news-hub-title" className="mt-2 text-3xl font-black sm:text-4xl">News Hub</h1>
+      <h1 id="news-hub-title" className="mt-2 text-3xl font-black sm:text-4xl">News HUB</h1>
       <p className="mt-3 max-w-2xl text-base leading-7 text-slate-200">Redaktionelle Beiträge, Marktnews und nachvollziehbare Quellen an einem Ort. Ein Merge ist noch kein Nachweis eines produktiven Rollouts.</p>
     </section>
-    <div role="group" aria-label="News nach Hub filtern" className="flex flex-wrap gap-2">{groups.map(([id,label])=><button key={id} type="button" data-news-hub={id} aria-pressed={hub===id} onClick={()=>setHub(id)} className={`min-h-11 rounded-xl border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-amber-300 ${hub===id?'border-pink-300 bg-pink-300/15':'border-slate-600'}`}>{label}</button>)}</div>
+    <div className="hub-navigation mx-auto my-2 w-full min-w-0 max-w-5xl"><div className="hub-tab-viewport relative min-w-0"><div role="group" aria-label="News nach HUB filtern" className="hub-tab-strip">{groups.map(([id,label])=>{
+      const config=id==='all'?null:MAIN_HUBS_CONFIG[id==='analytics'?'marketscreener':id];
+      return <button key={id} type="button" data-news-hub={id} aria-pressed={hub===id} onClick={()=>setHub(id)} className="hub-tab" style={{'--tab-accent':config?.color??NEWS_HUB_BRANDING.color} as CSSProperties}><span aria-hidden="true">{config?.icon??<Newspaper className="h-4 w-4"/>}</span>{label}</button>;
+    })}</div></div></div>
     {show("analytics")&&<div data-news-section="analytics" className="space-y-6"><Suspense fallback={<p role="status">Redaktionelle Übersicht wird geladen …</p>}><EditorialNews /></Suspense><AnalyticsNewsOverview /><AnalyticsNewsArchive /></div>}
     {show("learning")&&<div data-news-section="learning"><LearningArticles /></div>}
-    {hub!=="all"&&hub!=="learning"&&hub!=="analytics"&&blogs.length===0&&<p role="status">Keine freigegebenen Beiträge für diesen Hub.</p>}
+    {hub!=="all"&&hub!=="learning"&&hub!=="analytics"&&blogs.length===0&&<p role="status">Keine freigegebenen Beiträge für diesen HUB.</p>}
     {blogs.length>0&&<section aria-labelledby="social-news-title" className="rounded-2xl border border-slate-700 bg-[#0b1527] p-5">
       <h2 id="social-news-title" className="flex items-center gap-2 text-xl font-bold"><Newspaper className="h-5 w-5 text-pink-300" aria-hidden="true" /> News & Blog</h2>
       <p className="mt-2 text-sm text-slate-300">Bestehende eigene redaktionelle Beiträge. Keine ungeprüften Fremdtexte oder automatische Veröffentlichung.</p>
@@ -84,7 +89,7 @@ export function SocialHubPage({ onNavigate }: { onNavigate: (path: string) => vo
   if (page === 'news') return <NewsHubPage onNavigate={onNavigate} />;
   return <main lang="de" className="mx-auto max-w-7xl px-3 pb-12 pt-5 text-slate-100 sm:px-6">
     <header className="rounded-3xl border border-pink-300/35 bg-[radial-gradient(ellipse_at_75%_15%,rgba(249,168,212,.19),transparent_55%),linear-gradient(130deg,#071226,#0b0b22)] p-5 sm:p-8">
-      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-pink-200"><Sparkles className="h-4 w-4" aria-hidden="true" /> Visual Intelligence · Social Hub</p>
+      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-pink-200"><Sparkles className="h-4 w-4" aria-hidden="true" /> Visual Intelligence · Social HUB</p>
       <h1 className="mt-2 text-3xl font-black sm:text-4xl">Engine Asset-Konzept</h1>
       <p className="mt-2 max-w-2xl text-base text-slate-200">Visuals mit System. Wirkung mit Vertrauen. Social Content Engine, eigene Visual Assets und nachweisbare Lizenzierung in einer Oberfläche.</p>
       <p className="mt-3 text-xs text-slate-300">Responsive Konzeptübersicht nach der bereitgestellten Designvorlage · kein Nachweis produktiv freigegebener Publishing-Rechte.</p>
