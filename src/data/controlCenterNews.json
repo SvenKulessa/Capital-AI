@@ -1,11 +1,11 @@
 {
   "schema": "CAPITAL_AI_CONTROL_CENTER_NEWS@1",
   "state": "DRAFT_NOT_PUBLISHED",
-  "lastBatchPr": 1322,
-  "mergeCount": 1000,
-  "fromPr": 1303,
-  "sourceSha": "c1dc0fca4d9e8c9c4813f3ec7ed1b95c67d6e2dc",
-  "generatedAt": "2026-12-16T15:53:10.538Z",
+  "lastBatchPr": 1339,
+  "mergeCount": 1020,
+  "fromPr": 1323,
+  "sourceSha": "fb0b7cb6f8e8f39cffbe26d1c33f561e7e3b14b9",
+  "generatedAt": "2026-12-17T07:39:54.988Z",
   "title": "Action Intelligence Center: Wissen, Workflows und überprüfbare Entscheidungen",
   "editorialCandidate": {
     "state": "DRAFT_ONLY",
@@ -114,7 +114,7 @@
           "campaign": {
             "campaignId": "capital-ai-milestone-editorial",
             "productId": "capital-ai",
-            "sourceSha": "9ef68c67d48d9c3e16e5fb71b36cb1291c66a7126a02ce8b6927c104363353a8",
+            "sourceSha": "2b8401d7cfd8c34114ad95d0b892b815a3bf62e0872e9e0950b082e6946d9827",
             "canonicalUrl": "https://capital-ai.online/",
             "locale": "de-DE",
             "objective": "LangGraph strukturiert Abläufe, RAG ergänzt Quellen, und Entscheidungen bleiben an überprüfbare Grenzen gebunden.",
@@ -262,14 +262,14 @@
           "contractVersion": "CAPITAL_AI_CONTENT_SOCIAL_PACKAGE@1",
           "campaignId": "capital-ai-milestone-editorial",
           "contentId": "CAP-GROW-008",
-          "sourceSha": "9ef68c67d48d9c3e16e5fb71b36cb1291c66a7126a02ce8b6927c104363353a8",
+          "sourceSha": "2b8401d7cfd8c34114ad95d0b892b815a3bf62e0872e9e0950b082e6946d9827",
           "canonicalUrl": "https://capital-ai.online/",
           "locale": "de-DE",
           "publicationAuthority": "SOCIAL_MEDIA_ENGINE_ONLY",
           "campaign": {
             "campaignId": "capital-ai-milestone-editorial",
             "productId": "capital-ai",
-            "sourceSha": "9ef68c67d48d9c3e16e5fb71b36cb1291c66a7126a02ce8b6927c104363353a8",
+            "sourceSha": "2b8401d7cfd8c34114ad95d0b892b815a3bf62e0872e9e0950b082e6946d9827",
             "canonicalUrl": "https://capital-ai.online/",
             "locale": "de-DE",
             "objective": "LangGraph strukturiert Abläufe, RAG ergänzt Quellen, und Entscheidungen bleiben an überprüfbare Grenzen gebunden.",
@@ -326,7 +326,7 @@
               "sha256": "ef56bc88f35b8698131e35e7c3dea6e7718d580ce8d3a6dfb85736ca5d930084",
               "mimeType": "text/plain",
               "evidenceRef": "scripts/merge-milestone.mjs#CAP-GROW-008",
-              "sourceSha": "9ef68c67d48d9c3e16e5fb71b36cb1291c66a7126a02ce8b6927c104363353a8"
+              "sourceSha": "2b8401d7cfd8c34114ad95d0b892b815a3bf62e0872e9e0950b082e6946d9827"
             }
           ],
           "approvals": [],
@@ -340,7 +340,7 @@
         "visualScene": {
           "contentId": "CAP-GROW-008",
           "channel": "YOUTUBE",
-          "sourceSha": "9ef68c67d48d9c3e16e5fb71b36cb1291c66a7126a02ce8b6927c104363353a8",
+          "sourceSha": "2b8401d7cfd8c34114ad95d0b892b815a3bf62e0872e9e0950b082e6946d9827",
           "scene": {
             "kind": "flow",
             "nodes": [
@@ -372,7 +372,7 @@
             ],
             "description": "Redaktioneller 3D-Entwurf. Abstände und Höhen sind keine Messwerte, keine Live-Marktdaten."
           },
-          "sceneSha256": "900706ed56a311f6fb22bfdc0c381d0e4920aaeb6d4dc0ae7103f23814ea9c00",
+          "sceneSha256": "e44eb711a140359f40d1129f708738b2ebf912f6ff9682cc2a21235e191e1b75",
           "renderer": "ArticleSceneRenderer",
           "dataMode": "SCHEMATIC",
           "state": "REVIEW_REQUIRED",
@@ -386,92 +386,92 @@
   "article": "# Action Intelligence Center: Wissen, Workflows und überprüfbare Entscheidungen\n\n> **Entwurf – nicht veröffentlicht.** Schematische Erklärung, keine Zusage produktiver Verfügbarkeit.\n\nEin Intelligence Center verbindet Aufgabenübersicht, Priorisierung und nachvollziehbare Ergebnisse. Ein Action Center kann daraus konkrete Arbeitsaufträge ableiten; eine Empfehlung allein erteilt keine Berechtigung.\n\nLangGraph modelliert Arbeitsabläufe als Zustände, Knoten und Übergänge. Checkpoints können eine kontrollierte Wiederaufnahme unterstützen. Die Wiederaufnahme ersetzt keine aktuelle Autorisierungsprüfung.\n\nRetrieval-Augmented Generation (RAG) ergänzt Antworten durch abgerufene Quellen. Quellenqualität, Aktualität und Kontextgrenzen müssen geprüft werden; abgerufener Text ist keine Handlungsanweisung.\n\nEin Beispiel: Aufgabe verstehen, geeignete Quellen auswählen, Ergebnis prüfen und erst nach gültiger Freigabe handeln. Technische Testergebnisse, Produktverfügbarkeit und kommerzielle Reife bleiben getrennt.\n\n## Vom Lernpfad zum verantwortlichen Arbeitsablauf\n\nLernpfade und Begriffskarten können technische Zusammenhänge verständlich machen. Eine Entscheidungsübersicht hilft, Aufgaben und Abhängigkeiten zu ordnen; freiwillige, zweckgebundene Messungen können später zur Bewertung dienen. Messwerte benötigen einen nachvollziehbaren Ursprung, eine klare Bezugsgröße und Schutz vor Doppelzählung. Fehlende Messungen sind keine Nullwerte.\n\n## Von der Idee zum überprüfbaren Blueprint\n\nEin Blueprint beschreibt Ziele, Schnittstellen und Prüfkriterien. Ein abgegrenzter Arbeitsauftrag verbindet diese Beschreibung mit überprüfbaren Ergebnissen. Sichere Übergaben benötigen eine authentifizierte Identität und eine eindeutige Rückmeldung. Wiederholte Anfragen dürfen nicht zu doppelten Wirkungen führen. Entwicklungsrechte und Freigabe zur Veröffentlichung oder Ausführung bleiben getrennt.\n\nAuch Wartung gehört zum Produktlebenszyklus: Abhängigkeiten prüfen, veraltete Komponenten kontrolliert ablösen, Änderungen auf einer überprüfbaren Basis testen und bei Bedarf zurücknehmen. Eine erfolgreich geprüfte Änderung ist noch keine Freigabe für Betrieb, Vertrieb oder Datenverarbeitung. Lernangebote, wirtschaftliche Hypothesen und tatsächliche Kundenergebnisse werden getrennt bewertet.\n\nFachquellen: https://docs.langchain.com/oss/javascript/langgraph/thinking-in-langgraph und https://docs.langchain.com/oss/python/learn\n\nRedaktion, Medienrechte und Veröffentlichungsfreigabe stehen aus.\n",
   "sourcePrs": [
     {
-      "number": 1303,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1303"
+      "number": 1323,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1323"
     },
     {
-      "number": 1305,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1305"
+      "number": 1324,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1324"
     },
     {
-      "number": 1307,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1307"
+      "number": 1325,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1325"
     },
     {
-      "number": 1308,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1308"
+      "number": 1191,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1191"
     },
     {
-      "number": 1216,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1216"
+      "number": 1206,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1206"
     },
     {
-      "number": 1219,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1219"
+      "number": 1048,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1048"
     },
     {
-      "number": 1311,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1311"
+      "number": 1327,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1327"
     },
     {
-      "number": 1310,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1310"
+      "number": 1328,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1328"
     },
     {
-      "number": 1309,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1309"
+      "number": 1329,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1329"
     },
     {
-      "number": 1313,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1313"
+      "number": 1330,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1330"
     },
     {
-      "number": 1315,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1315"
+      "number": 1209,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1209"
     },
     {
-      "number": 1316,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1316"
+      "number": 1331,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1331"
     },
     {
-      "number": 1314,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1314"
+      "number": 1332,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1332"
     },
     {
-      "number": 1312,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1312"
+      "number": 1241,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1241"
     },
     {
-      "number": 1318,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1318"
+      "number": 1059,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1059"
     },
     {
-      "number": 1317,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1317"
+      "number": 1334,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1334"
     },
     {
-      "number": 1319,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1319"
+      "number": 1335,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1335"
     },
     {
-      "number": 1321,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1321"
+      "number": 1337,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1337"
     },
     {
-      "number": 1169,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1169"
+      "number": 1340,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1340"
     },
     {
-      "number": 1322,
-      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1322"
+      "number": 1339,
+      "url": "https://github.com/SvenKulessa/Capital-AI/pull/1339"
     }
   ],
   "contentEnginePlan": {
     "contractVersion": "CAPITAL_AI_CONTENT_ENGINE@1",
     "campaign": {
-      "campaignId": "capital-ai-repository-pr-1322",
+      "campaignId": "capital-ai-repository-pr-1339",
       "productId": "capital-ai-web",
-      "sourceSha": "c1dc0fca4d9e8c9c4813f3ec7ed1b95c67d6e2dc",
+      "sourceSha": "fb0b7cb6f8e8f39cffbe26d1c33f561e7e3b14b9",
       "canonicalUrl": "https://capital-ai.online/",
       "locale": "de-DE",
       "objective": "Redaktioneller Erklärentwurf zu Intelligence, Lernpfaden, Blueprints und überprüfbaren Entscheidungen.",
