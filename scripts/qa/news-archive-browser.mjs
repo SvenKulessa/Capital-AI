@@ -123,7 +123,7 @@ try{
       assert.equal(news.heading,'News Hub');
       assert.ok(news.logo,'Original web mark not loaded');
       assert.equal(news.accent,'249 168 212');
-      assert.equal(news.active,'page');
+      assert.equal(news.active,undefined,'Redundant Social news register must be absent');
       assert.equal(news.nestedMain,false);
       assert.equal(news.releaseLinks,0,'Unreviewed release exposed');
       assert.ok(news.archive,'Existing market-news projection missing');
@@ -138,13 +138,20 @@ try{
       await response.text();
       await evaluate("window.scrollTo(0,0)");
       await writeFile(join(output,'news-hub-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false})).data,'base64'));
-      assert.ok(await evaluate("(() => {const a=document.querySelector('.hub-navigation a[data-page=overview]');a?.focus();if(!a||document.activeElement!==a)return false;a.click();return true;})()"));
-      await until("location.pathname==='/social/uebersicht'&&!document.getElementById('news-hub-title')",'NEWS_TO_OVERVIEW');
-      assert.ok(await evaluate("(() => {const a=document.querySelector('.hub-navigation a[data-page=news]');a?.click();return !!a;})()"));
-      await until("location.pathname==='/social/news'&&!!document.getElementById('news-hub-title')",'OVERVIEW_TO_NEWS');
-      report.checks.push({width,newsHub:news,newsNavigation:'PASS'});
+      await navigate('/social/uebersicht','social-pipeline-title');
+      assert.ok(await evaluate("!document.querySelector('.hub-navigation a[data-page=news]')"));
+      await navigate('/social/news','news-hub-title');
+      await evaluate("document.querySelector('[data-news-hub=learning]').click()");
+      await until("!!document.querySelector('[data-news-section=learning]')&&!document.querySelector('[data-news-section=analytics]')",'LEARNING_FILTER');
+      await evaluate("document.querySelector('[data-news-hub=analytics]').click()");
+      await until("!!document.querySelector('[data-news-section=analytics]')&&!document.querySelector('[data-news-section=learning]')",'ANALYTICS_FILTER');
+      await evaluate("document.querySelector('[data-news-hub=all]').click()");
+      await until("!!document.querySelector('[data-news-section=analytics]')&&!!document.querySelector('[data-news-section=learning]')",'ALL_FILTER');
+      report.checks.push({width,newsHub:news,newsNavigation:'PASS',hubFilters:'PASS'});
     }
-    await navigate('/marketscreener/uebersicht','analytics-news-overview');
+    await navigate('/marketscreener/uebersicht','analytics-article-title');
+    assert.ok(await evaluate("!document.querySelector('.hub-navigation a[data-page=newsArchive], .hub-navigation a[data-page=whales], #analytics-news-overview')"));
+    await navigate('/social/news','analytics-news-overview');
     await closeCookiePanel();
     const overview=await inspect('analytics-news-overview',width,'overview');
     assert.equal(overview.heading,'Frühere Marktnews');
@@ -154,9 +161,8 @@ try{
       assert.ok(overview.text.includes('Synthetic Ledger Overview'));
       assert.ok(!overview.text.includes('Synthetic Unapproved Hidden'));
     }else assert.equal(overview.cards,0,'Default public index should stay empty');
-    assert.equal(await evaluate("document.querySelector('#analytics-news-overview').closest('section').querySelector('a[href*=news-archiv]')?.getAttribute('href')"),'/marketscreener/news-archiv');
-    assert.equal(await evaluate("(() => {const a=document.querySelector('.hub-navigation a[data-page=newsArchive]');a?.focus();return !!a&&document.activeElement===a&&a.textContent.includes('News-Archiv');})()"),true,'Hub navigation not keyboard focusable');
-    await navigate('/marketscreener/news-archiv','analytics-news-archive');
+    assert.equal(await evaluate("document.querySelector('#analytics-news-overview').closest('section').querySelector('a[href*=news-archiv]')?.getAttribute('href')"),'/social/news#analytics-news-archive');
+    await navigate('/social/news#analytics-news-archive','analytics-news-archive');
     await closeCookiePanel();
     const archive=await inspect('analytics-news-archive',width,'archive');
     assert.equal(archive.heading,'News-Archiv');

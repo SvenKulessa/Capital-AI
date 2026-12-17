@@ -94,14 +94,23 @@ async function checkPage(path, viewport) {
     homeLab = await evaluate("(() => {const m=window.__caiPublicHomeLab;const n=performance.getEntriesByType('navigation')[0];return m?{lcpMs:m.lcpMs,cls:m.cls,ttfbMs:n&&n.responseStart>0?n.responseStart:null,observationMs:performance.now(),inpMs:null}:null;})()");
   }
   if (path === '/' || path.startsWith('/blog/')) {
-    await evaluate(`(() => {
-      const panel = document.querySelector('[aria-labelledby="cookie-consent-v3-title"]');
-      const reject = panel?.querySelector('button[data-consent-choice="necessary"]');
-      reject?.click();
-    })()`);
-    await pause(200);
-    const consent = await evaluate(`({ panelOpen: !!document.querySelector('[aria-labelledby="cookie-consent-v3-title"]'), analyticsLoaded: !!document.querySelector('#capital-ai-ga4') })`);
-    if (consent.panelOpen || consent.analyticsLoaded) failures.push(path + ': necessary-only choice must close banner without GA4');
+    // Wait for the real saved denial, not a fixed hydration delay. Never write consent from the test.
+    let consentVerified=false, analyticsObserved=false;
+    for(let attempt=0;attempt<30;attempt++){
+      const consent=await evaluate(`(() => {
+        const panel=document.querySelector('[aria-labelledby="cookie-consent-v3-title"]');
+        const analyticsLoaded=!!document.querySelector('#capital-ai-ga4');
+        let denied=false;
+        try {const choice=JSON.parse(localStorage.getItem('capital-ai-cookie-consent-v3')||'null');denied=choice?.analytics===false&&choice?.marketing===false;}catch{}
+        if(panel)panel.querySelector('button[data-consent-choice="necessary"]')?.click();
+        return {panelOpen:!!panel,analyticsLoaded,denied};
+      })()`);
+      analyticsObserved ||= consent.analyticsLoaded;
+      if(analyticsObserved)break;
+      if(!consent.panelOpen&&consent.denied){consentVerified=true;break;}
+      await pause(100);
+    }
+    if (!consentVerified || analyticsObserved) failures.push(path + ': necessary-only choice must close banner without GA4');
   }
   const dom = await evaluate(domExpression);
   const ax = await send('Accessibility.getFullAXTree');
@@ -438,15 +447,46 @@ try {
   for (const viewport of [{width:320,height:800,mobile:true},{width:390,height:844,mobile:true},{width:768,height:1024,mobile:true},{width:1440,height:900,mobile:false}]) {
     for (const path of (productionHome?['/']:['/', '/learning', '/learning?tab=glossar', '/learning/simulator', '/login', '/blog/datenkonzept-blueprint', '/blog/screener-scoring-lernen'])) await checkPage(path,viewport);
     if(productionHome)continue;
-    // Same actual Chromium/CDP session: all ten original tab artworks, not a static CSS assertion.
-    for (const tab of ['glossar','flashcards','guides','patterns','videos','quiz','quizzes','news','kontakt','simulator']) {
+    if ([390, 1440].includes(viewport.width)) {
+      // Both links must use real browser navigation to the standalone § 5.
+      for (const id of ['legal-nav-widerruf', 'footer-nav-widerruf']) {
+        await navigate('/legal');
+        const ready = await evaluate(`(() => {
+          const link = document.getElementById(${JSON.stringify(id)});
+          if (!(link instanceof HTMLAnchorElement) || link.getAttribute('href') !== '/agb#widerruf') return false;
+          link.focus();
+          return document.activeElement === link && link.getClientRects().length > 0;
+        })()`);
+        if (ready) {
+          const enter = {key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13};
+          await send('Input.dispatchKeyEvent', {type:'rawKeyDown', ...enter});
+          await send('Input.dispatchKeyEvent', {type:'keyUp', ...enter});
+        }
+        let landed = false;
+        for (let attempt = 0; ready && !landed && attempt < 30; attempt++) {
+          await pause(100);
+          try {
+            landed = await evaluate("['/agb', '/agb/'].includes(location.pathname) && location.hash === '#widerruf' && document.querySelectorAll('#widerruf').length === 1 && document.querySelector('#widerruf h2')?.textContent.includes('§ 5 Widerruf')");
+          } catch { /* navigating to the standalone document */ }
+        }
+        pages.push({path:'/legal',viewport:viewport.width,withdrawalLink:id,landed});
+        if (!landed) failures.push(id + ': Enter did not reach § 5 at ' + viewport.width);
+      }
+    }
+    await navigate('/social/news');
+    const centralNews = await evaluate("!!document.getElementById('news-hub-title') && !!document.getElementById('public-learning-articles') && !!document.getElementById('analytics-news-archive')");
+    if (!centralNews) failures.push('Central News Hub content missing at ' + viewport.width);
+    await navigate('/learning');
+    if (await evaluate("!!document.querySelector('.hub-navigation a[data-page=news]')")) failures.push('Retired Learning news register visible at ' + viewport.width);
+    // Same actual Chromium/CDP session: all nine remaining original tab artworks, not a static CSS assertion.
+    for (const tab of ['glossar','flashcards','guides','patterns','videos','quiz','quizzes','kontakt','simulator']) {
       const path = '/learning?tab=' + tab;
       await navigate(path);
       const scene = await evaluate("(() => { const tab = " + JSON.stringify(tab) + "; const host = document.querySelector('[data-learning-universe-tab=\"' + tab + '\"]'); const svg = host?.querySelector('svg.lhu-tab-art'); const button = host?.querySelector('.lhu-tab-overview-link'); const rect = host?.getBoundingClientRect(); return { exists: !!host, heading: !!host?.querySelector('h2#lhu-tab-scene-title'), vector: !!svg && svg.querySelectorAll('path').length > 0, orbits: svg?.querySelectorAll('ellipse').length || 0, iconAlt: host?.querySelector('[role=\"img\"]')?.getAttribute('aria-label') || '', back: !!button, tabLinks: document.querySelectorAll('.hub-navigation[data-hub=\"learning\"] a[href]').length, visible: !!rect && rect.width > 0 && rect.height > 0, overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth) }; })()");
       pages.push({path,viewport:viewport.width,universeTab:scene});
       if (!scene.exists || !scene.heading || !scene.vector || scene.orbits !== 2
         || !scene.iconAlt.startsWith('Originalillustration:') || !scene.back || !scene.visible
-        || scene.tabLinks < 10 || scene.overflow > 2) {
+        || scene.tabLinks < 9 || scene.overflow > 2) {
         failures.push(path + ': original artwork/nav/overflow regression at ' + viewport.width + ': ' + JSON.stringify(scene));
       }
       if (process.env.CAPITAL_AI_BROWSER_EVIDENCE_DIR && [390,1440].includes(viewport.width)) {

@@ -1,6 +1,7 @@
 import '../../scripts/analytics/workstream-e/handoff.test.mjs';
 import './portfolio-dashboard.test.mjs';
 import './chat-portfolio.test.mjs';
+import './cai-act-receipt-intelligence.test.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import './chat-timing.test.mjs';

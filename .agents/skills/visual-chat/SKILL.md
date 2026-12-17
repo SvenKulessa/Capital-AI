@@ -36,6 +36,16 @@ description: "Use for clear, evidence-based visual communication in chat across 
 - Present authorized scope-specific hygiene findings and versioned changes to prompts, routing, docs, instructions, folders and naming conventions; distinguish proposed changes from applied and independently read back changes. Reuse existing LangGraph/RAG and contracts; no compulsory full scan or additional gate. Only claim private dashboard synchronization, persistence or live data when actually verified.
 - Do not expose private evidence or chat raw data. Preserve the status snippets and 1–3 actionable copyable next steps under AGENTS.md.
 
+## Mandatory PR change overview (GLOBAL_PR_CHANGE_VISUAL@1)
+
+Before final PR acceptance in any chat (including merge admission and post-merge acceptance), render the actual current PR changes first, then the final verdict and existing status snippets. Applies to all domain chats, workstreams, specialists, PR Steward and Sunny when presenting a PR acceptance. Root `AGENTS.md` governs.
+
+- **Header:** PR number, verified base/head SHA, actual merge SHA when applicable, source links and observation context.
+- **Change overview:** group the entire verified PR diff by functional impact and affected files/modules; distinguish added, modified, removed and protected unchanged boundaries. Show before/after when useful. Clearly mark proposed or unverified work and incomplete diff coverage.
+- **Evidence:** show relevant tests, security checks, risks and blockers; separate implementation, CI, merge, deployment and live readback. Use actual counts only; no fabricated progress percentages, no skipped test labeled PASS.
+- **Presentation:** compact native cards, accessible status matrix or diagram if actually supported; otherwise a Markdown table with concise text. Use mobile-readable labels and never rely on color alone. Reuse existing evidence links and redact secrets/private data. Refresh only invalidated evidence after a HEAD change.
+- **Boundaries:** this is a required presentation step for final PR acceptance, not a new CI check, merge admission, permission, second review or runtime capability. Simple questions and intermediate updates do not need a full PR matrix. No automatic chat synchronization is implied.
+
 ## Domain usage
 
 | Domain | High-value visual patterns |

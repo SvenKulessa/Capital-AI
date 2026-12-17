@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {assessAnalytics,REFRESH_MS} from './analytics-freshness.mjs';
+const base={snapshot:{ownerScope:'synthetic-owner',kind:'VERIFIED_OBSERVATION',observedAtMs:100},ownerScope:'synthetic-owner',expectedOwnerScope:'synthetic-owner',sourceVerified:true,now:100};
+const run=(o={})=>assessAnalytics({...base,...o});
+test('current before four hours',()=>assert.equal(run({now:100+REFRESH_MS-1}).state,'CURRENT'));
+test('refresh due exactly at four hours',()=>assert.equal(run({now:100+REFRESH_MS}).refreshDue,true));
+test('future rejected',()=>assert.equal(run({now:99}).state,'NOT_PROVEN'));
+test('demo rejected',()=>assert.equal(run({snapshot:{...base.snapshot,kind:'DEMO'}}).state,'NOT_PROVEN'));
+test('unverified source rejected',()=>assert.equal(run({sourceVerified:false}).state,'NOT_PROVEN'));
+test('cross-owner rejected',()=>assert.equal(run({ownerScope:'other'}).state,'ACCESS_NOT_PROVEN'));
+test('cross-owner snapshot rejected',()=>assert.equal(run({snapshot:{...base.snapshot,ownerScope:'other'}}).state,'NOT_PROVEN'));
+test('missing owner rejected',()=>assert.equal(assessAnalytics().state,'ACCESS_NOT_PROVEN'));

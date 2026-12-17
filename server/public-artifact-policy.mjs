@@ -1,5 +1,6 @@
-import { readdir, unlink } from 'node:fs/promises';
+import { readdir, unlink, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 export const INFORMATION_CLASSES = Object.freeze([
   'PUBLIC', 'AUTHENTICATED', 'CUSTOMER_PRIVATE', 'OWNER_ONLY', 'INTERNAL', 'SECRET',
@@ -145,6 +146,7 @@ const STATIC_SOURCE_BASELINE = new Set([
   "branding/badges/vault.svg",
   "branding/badges/vocabulary.svg",
   "branding/capital-ai-logo.jpg",
+  "branding/products/terminalcopy.webp",
   "branding/content/content-autopilot-security-1200x630.svg",
   "branding/content/score-architecture-1200x630.svg",
   "branding/learning-universe/flashcards.svg",
@@ -395,6 +397,14 @@ const STATIC_SOURCE_BASELINE = new Set([
   "youtube-private-upload.js"
 ]);
 
+async function verifyPinnedProductAsset(root, file) {
+  if (file !== 'branding/products/terminalcopy.webp') return;
+  const path = join(root, ...file.split('/'));
+  if ((await stat(path)).size !== 100016) throw Error('TerminalCopy asset size mismatch');
+  const bytes = await readFile(path);
+  if (bytes.length !== 100016 || createHash('sha256').update(bytes).digest('hex') !== '1976c1c81d66497b90b17c603f31a9286f71b509a8ee8b5b7a307e5c017c28d9') throw Error('TerminalCopy asset SHA256 mismatch');
+}
+
 async function artifactFiles(root) {
   const files = [];
   async function visit(parts) {
@@ -413,6 +423,7 @@ export async function assertKnownPublicSourceInventory(root) {
   const files = await artifactFiles(root);
   for (const file of files) {
     if (!STATIC_SOURCE_BASELINE.has(file)) throw new Error('Unadmitted public source artifact: ' + file);
+    await verifyPinnedProductAsset(root, file);
   }
   return files.length;
 }
@@ -427,6 +438,7 @@ export async function enforcePublicBuildInventory(root, generatedPaths) {
       excluded.push(file);
       continue;
     }
+    await verifyPinnedProductAsset(root, file);
     const known = STATIC_SOURCE_BASELINE.has(file) || generated.has(file);
     const classification = known && !isBlockedPublicArtifactPath('/' + file) ? 'PUBLIC' : 'UNKNOWN';
     if (!mayPublishInformation(classification)) throw new Error('Unadmitted build artifact: ' + file);

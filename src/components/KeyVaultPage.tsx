@@ -6,7 +6,6 @@ import {
   KeyRound,
   Loader2,
   LockKeyhole,
-  RefreshCw,
   Server,
   Trash2,
 } from 'lucide-react';
@@ -54,7 +53,7 @@ async function readJson(response: Response) {
 }
 
 export function KeyVaultPage({ onNavigate }: { onNavigate: (path: string) => void }) {
-  const [provider, setProvider] = useState<ProviderId>('kraken');
+  const [provider, setProvider] = useState<ProviderId>('binance');
   const [connections, setConnections] = useState<ProviderConnection[]>([]);
   const [credentialFamily, setCredentialFamily] = useState<'spot' | 'futures'>('spot');
   const [allowTrading, setAllowTrading] = useState(false);
@@ -66,7 +65,6 @@ export function KeyVaultPage({ onNavigate }: { onNavigate: (path: string) => voi
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [loadingVault, setLoadingVault] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [testing, setTesting] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
 
@@ -155,33 +153,6 @@ export function KeyVaultPage({ onNavigate }: { onNavigate: (path: string) => voi
       );
     } finally {
       setSaving(false);
-    }
-  };
-
-  const refresh = async () => {
-    setTesting(true);
-    setError('');
-    setFeedback('');
-    try {
-      if (isMassive) { await loadConnections(); setFeedback('Vault-Status aktualisiert. Snapshot-Berechtigungen werden beim jeweiligen Abruf geprüft.'); return; }
-      const response = await fetch(`/api/profile/provider-connections/${provider}/balance`, {
-        credentials: 'same-origin',
-        cache: 'no-store',
-        headers: { Accept: 'application/json' },
-      });
-      const body = await readJson(response);
-      if (!response.ok) throw new Error(body?.code || body?.error || 'PROVIDER_READ_FAILED');
-      setHoldings(Array.isArray(body?.holdings) ? body.holdings : []);
-      setFeedback(
-        body?.portfolioAvailable === true
-          ? 'Spot-Credential und Funds-Readback erfolgreich geprüft.'
-          : 'Spot-Credential erfolgreich geprüft. Dieser Key besitzt kein Query-Funds-Recht; deshalb wird kein Portfolio gelesen.',
-      );
-      await loadConnections();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Verbindung konnte nicht geprüft werden.');
-    } finally {
-      setTesting(false);
     }
   };
 
@@ -448,15 +419,6 @@ export function KeyVaultPage({ onNavigate }: { onNavigate: (path: string) => voi
                 </dl>
 
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {provider === 'kraken' && <button
-                    type="button"
-                    disabled={testing}
-                    onClick={() => void refresh()}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 disabled:opacity-50"
-                  >
-                    {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                    Spot Funds prüfen
-                  </button>}
                   <button
                     type="button"
                     disabled={saving}
@@ -488,10 +450,10 @@ export function KeyVaultPage({ onNavigate }: { onNavigate: (path: string) => voi
           <section className="rounded-2xl border border-slate-800 bg-[#070b19]/70 p-4 text-[11px] leading-relaxed text-slate-400">
             <h2 className="font-black text-white">Credential-Grenze</h2>
             <p className="mt-2">
-              Die aktiven Kraken- und Binance-Vault-Slots enthalten getrennte Spot- und Futures/Perps-Credential-Familien. API-Key und Secret werden gemeinsam als versionierter Payload im serverseitigen privaten Schlüsselspeicher gespeichert. Die Website liest ausschließlich Metadaten/Fingerprint zurück; ein Futures-Key wird nicht als Spot-Key umgedeutet.
+              Die Binance-Vault-Slots enthalten getrennte Spot- und Futures/Perps-Credential-Familien. API-Key und Secret werden gemeinsam als versionierter Payload im serverseitigen privaten Schlüsselspeicher gespeichert. Die Website liest ausschließlich Metadaten/Fingerprint zurück; ein Futures-Key wird nicht als Spot-Key umgedeutet.
             </p>
             <p className="mt-2 text-amber-200">
-              Nur Kraken und Binance sind heute als private Konto-Adapter verifiziert implementiert. Die weiteren 18 Katalogeinträge nehmen noch keine Credentials an. Trading-Rechte können für aktive Provider explizit zugelassen werden. Funding, Transfers und Withdrawals bleiben abgewiesen. Die erkannte Order-Capability bereitet den späteren MarketScreener für Market-/Limit-Orders vor; Live-Execution ist bis zu separaten Risk-, Confirmation- und Production-Gates deaktiviert.
+              Binance unterstützt private Kontoverbindungen; Massive unterstützt private Marktdaten. Geplante Katalogeinträge nehmen keine Credentials an. Trading-Rechte können für aktive Provider explizit zugelassen werden. Funding, Transfers und Withdrawals bleiben abgewiesen. Die erkannte Order-Capability bereitet den späteren MarketScreener für Market-/Limit-Orders vor; Live-Execution ist bis zu separaten Risk-, Confirmation- und Production-Gates deaktiviert.
             </p>
           </section>
         </div>

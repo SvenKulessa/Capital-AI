@@ -60,17 +60,17 @@ export const FIRST_ACTIVATION_COHORT = [
   {
     componentId: 'market_integrity_gate',
     requiredCommercialUseCases: ['internal_analysis', 'derived_scoring_research'],
-    providerDependencies: ['binance', 'kraken', 'coinbase', 'twelvedata'],
+    providerDependencies: ['binance', 'coinbase', 'twelvedata'],
   },
   {
     componentId: 'data_quality_scorer',
     requiredCommercialUseCases: ['internal_analysis', 'derived_scoring_research'],
-    providerDependencies: ['binance', 'kraken', 'twelvedata', 'alphavantage'],
+    providerDependencies: ['binance', 'twelvedata', 'alphavantage'],
   },
   {
     componentId: 'liquidity_eligibility_scorer',
     requiredCommercialUseCases: ['internal_analysis', 'derived_scoring_research'],
-    providerDependencies: ['binance', 'kraken', 'twelvedata'],
+    providerDependencies: ['binance', 'twelvedata'],
   },
 ] as const satisfies readonly {
   componentId: string;

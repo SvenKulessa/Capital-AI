@@ -249,11 +249,11 @@ export function createPrivateProviderQuery({ env = process.env, auth, vault, sta
   });
 
   function queryEnabled() {
-    return env.MARKET_BROKER_PAUSED === 'false' && env.PRIVATE_PROVIDER_BRIDGE_ENABLED === 'true';
+    return false; // Permanently retired NATS transport.
   }
 
   function probeEnabled() {
-    return env.MARKET_BROKER_PAUSED === 'false' && (queryEnabled() || env.PRIVATE_PROVIDER_BRIDGE_PROBE_ENABLED === 'true');
+    return false; // No legacy diagnostic reactivation.
   }
 
   async function respond(message, payload) {

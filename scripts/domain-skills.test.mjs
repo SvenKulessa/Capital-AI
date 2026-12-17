@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import '../packages/benchmark-core/orchester-role-recovery.test.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const registry = JSON.parse(read('.agents/skills/registry.json'));
@@ -149,9 +150,12 @@ test('machine-readable domain prompts are source-bound, scoped and discoverable'
   assert.equal(app.authority.permissionExpansion, false);
   assert.deepEqual(app.domainPrompts, registry.promptContracts.domains);
   assert.equal(app.multiAgent.singlePermissionContext, true);
-  assert.equal(app.multiAgent.serializedWrites, false);
+  assert.equal(app.multiAgent.serializedWrites, true);
   assert.equal(app.projectExecution.serializedWritesPerRepository, false);
-  assert.equal(app.projectExecution.developmentConcurrency, 'INDEPENDENT_BRANCHES');
+  assert.equal(app.projectExecution.developmentConcurrency, 'DUAL_REPOSITORY_WRITER');
+  assert.equal(app.projectExecution.maxConcurrentWriters, 2);
+  assert.equal(app.projectExecution.writerCoordinationRequired, true);
+  assert.equal(app.projectExecution.writerRuntimeEnforcement, 'NOT_PROVEN');
   assert.equal(app.projectExecution.oneWriterPerSharedTarget, true);
   assert.equal(app.metrics.noInventedGains, true);
   assert.ok(app.constraints.includes('NO_RULESET_BYPASS'));
@@ -402,4 +406,73 @@ test('Universe-7 presentation and adaptive profile are bounded, source-bound pro
   assert.equal(a.runtimeActivation,'NOT_PROVEN');
   assert.equal(p.targets.android,'NOT_PROVEN');
   assert.match(read('.agents/skills/visual-chat/SKILL.md'), /promptContracts\.presentation/);
+});
+
+test('universal branding projects all five kits from the existing authorities without permission expansion', async () => {
+  const {buildUniverseBrandProjection, BRAND_COLORS}=await import('../shared/hub-branding.mjs');
+  const profile=registry.promptContracts.presentation;
+  const assets=JSON.parse(read('public/branding/asset-pack/meta/asset-manifest.json'));
+  const tokens=JSON.parse(read('public/branding/asset-pack/meta/social-render-tokens.json'));
+  const targets=['web','android','chatgpt','google','microsoft','game','social','product','document','profile'];
+  const kits=new Set();
+  for(const target of targets){
+    const v=buildUniverseBrandProjection(target,profile,assets,tokens);
+    kits.add(v.kit);
+    assert.deepEqual(v.palette,BRAND_COLORS);
+    assert.equal(v.signature.length,7);
+    assert.equal(v.publishAllowed,false);
+    assert.equal(v.commercialAllowed,false);
+    assert.equal(v.permissionExpansion,false);
+    assert.equal(v.providerCalls,0);
+    assert.equal(v.rights,'REVIEW_REQUIRED');
+    if(['android','chatgpt','google','microsoft'].includes(target)) {
+      assert.equal(v.style.hostTheme,true);
+      assert.equal(v.style.background,null);
+      assert.equal(v.output.cssVariables,false);
+    }
+  }
+  assert.equal(kits.size,5);
+  assert.throws(()=>buildUniverseBrandProjection('__proto__',profile,assets,tokens));
+  assert.throws(()=>buildUniverseBrandProjection('web',{...profile,permissionExpansion:true},assets,tokens));
+  assert.throws(()=>buildUniverseBrandProjection('web',profile,{...assets,publishReady:true},tokens));
+  assert.throws(()=>buildUniverseBrandProjection('web',profile,assets,{...tokens,publishReady:true}));
+  assert.throws(()=>buildUniverseBrandProjection('web',profile,{...assets,assets:[]},tokens));
+  assert.throws(()=>buildUniverseBrandProjection('web',{...profile,palette:{...profile.palette,cyan:'#ffffff'}},assets,tokens));
+});
+
+test('brand OS consumer descriptors and native draft templates preserve host and rights boundaries', async () => {
+ const {buildUniverseBrandTemplates,brandKitDescriptor,buildUniverseBrandProjection}=await import('../shared/hub-branding.mjs');
+ const p=registry.promptContracts.presentation;
+ const a=JSON.parse(read('public/branding/asset-pack/meta/asset-manifest.json'));
+ const t=JSON.parse(read('public/branding/asset-pack/meta/social-render-tokens.json'));
+ const v=buildUniverseBrandTemplates();
+ assert.equal(v.targets.length,10);
+ assert.equal(new Set(v.targets.map(x=>x.kit)).size,5);
+ for(const row of v.targets){
+   assert.equal(row.publicationAllowed,false);assert.equal(row.assetBytesVerified,false);
+   assert.equal(row.permissionExpansion,false);assert.equal(row.commercialAllowed,false);
+   assert.equal(row.providerCalls,0);assert.equal(row.signature.length,7);
+   assert.ok(a.assets.some(x=>'public/branding/asset-pack/'+x.path===row.assetRef));
+ }
+ assert.deepEqual(v.exports.tokenJson,p.palette);
+ for(const k of p.signature){assert.ok(v.exports.css.includes('--u7-'+k));assert.ok(v.exports.androidXml.includes('u7_'+k));}
+ assert.equal(v.providerTemplates.chatgpt.systemColorOverrides,false);
+ assert.equal(v.providerTemplates.google.oauthMutationAllowed,false);
+ assert.equal(v.providerTemplates.microsoft.card.type,'AdaptiveCard');
+ assert.equal(v.providerTemplates.microsoft.iconFilesProduced,false);
+ assert.throws(()=>brandKitDescriptor('__proto__'));
+ assert.throws(()=>buildUniverseBrandProjection('web',{...p,logo:{...p.logo,path:'other.jpg'}},a,t));
+ assert.throws(()=>buildUniverseBrandProjection('web',p,{...a,source:{...a.source,rightsReference:'unknown'}},t));
+ assert.throws(()=>buildUniverseBrandProjection('web',p,{...a,derivation:{...a.derivation,thirdPartyVisualAssetsAdded:true}},t));
+});
+
+test('Universe identity ring is deterministic, seven-color, bounded and non-authorizing', async()=>{
+ const {brandIdentityGeometry,brandIdentitySvg,BRAND_COLORS}=await import('../shared/hub-branding.mjs');
+ const g=brandIdentityGeometry(),svg=brandIdentitySvg();
+ assert.deepEqual(g.map(p=>p.color),Object.values(BRAND_COLORS));
+ assert.equal(new Set(g.map(p=>p.family)).size,7);
+ assert.ok(g.every(p=>p.x>=10&&p.x<=90&&p.y>=10&&p.y<=90));
+ assert.equal(svg,brandIdentitySvg());
+ assert.doesNotMatch(svg,/<(?:script|image|use)\b|href=/i);
+ assert.equal((svg.match(/<circle/g)||[]).length,8);
 });

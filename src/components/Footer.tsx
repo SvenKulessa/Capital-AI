@@ -85,6 +85,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           {t('terms')}
         </a>
         <span className="text-slate-600">•</span>
+        <a id="footer-nav-widerruf" href="/agb#widerruf"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-white transition-colors text-slate-100 font-medium focus-visible:outline-2 focus-visible:outline-offset-4">
+          {locale === 'de' ? 'Widerruf' : 'Withdrawal'}
+        </a>
+        <span className="text-slate-600">•</span>
         <a
           id="footer-nav-datenschutz"
           href="/datenschutz"

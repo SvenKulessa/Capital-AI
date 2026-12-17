@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {createHash} from 'node:crypto';
+import {buildPrivateWorkbench,createPrivateWorkbenchHandler} from '../../packages/eif-product/cai-act-private-workbench.mjs';
+import { spawn } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const profile = await mkdtemp(join(tmpdir(), 'cai-act-workbench-'));
+const failures = [], evidence = [];
+let browser, socket, sequence = 0;
+const pending = new Map(), runtimeErrors = [];
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++sequence;
+  const timeout = setTimeout(() => { pending.delete(id); reject(Error('CDP_TIMEOUT_' + method)); }, 15000);
+  pending.set(id, { resolve, reject, timeout });
+  socket.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async expression => {
+  const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (result.exceptionDetails) throw Error('CDP_EVALUATION_FAILED');
+  return result.result?.value;
+};
+
+const widget=buildPrivateWorkbench();
+const requests=[];
+const server=createServer((req,res)=>{
+ requests.push(req.url);
+ if(req.url!=='/widget'){res.writeHead(404);res.end();return;}
+ res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(widget.html);
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const url='http://127.0.0.1:'+server.address().port+'/widget';
+try {
+  browser = spawn(process.env.CAPITAL_AI_CHROME_BIN || 'chromium', [
+    '--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
+    '--disable-extensions', '--remote-debugging-port=0',
+    '--user-data-dir=' + profile, 'about:blank',
+  ], { stdio: 'ignore' });
+  browser.on('error', () => {});
+  let port;
+  for (let i = 0; i < 300; i++) {
+    try {
+      port = Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
+      if (port) break;
+    } catch {}
+    if (browser.exitCode !== null || browser.signalCode !== null) throw Error('CHROMIUM_EXITED');
+    await pause(100);
+  }
+  if (!port) throw Error('CHROMIUM_NOT_READY');
+  const tabs = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
+  const tab = tabs.find(x => x.type === 'page');
+  if (!tab?.webSocketDebuggerUrl) throw Error('CDP_PAGE_MISSING');
+  socket = new WebSocket(tab.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(Error('CDP_CONNECTION')); });
+  socket.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.method === 'Runtime.exceptionThrown') {
+      const e = m.params?.exceptionDetails;
+      runtimeErrors.push({ kind: 'exception', text: String(e?.text || '').slice(0, 120),
+        frames: (e?.stackTrace?.callFrames || []).slice(0, 5).map(f => ({
+          name: f.functionName, script: String(f.url || '').split(/[?#]/)[0],
+          line: f.lineNumber, column: f.columnNumber,
+        })) });
+    }
+    if (m.method === 'Runtime.consoleAPICalled' && m.params?.type === 'error') {
+      runtimeErrors.push({ kind: 'console.error',
+        frames: (m.params?.stackTrace?.callFrames || []).slice(0, 5).map(f => ({
+          name: f.functionName, script: String(f.url || '').split(/[?#]/)[0],
+          line: f.lineNumber, column: f.columnNumber,
+        })) });
+    }
+    const p = pending.get(m.id);
+    if (!p) return;
+    pending.delete(m.id); clearTimeout(p.timeout);
+    if (m.error) p.reject(Error(m.error.message || 'CDP_ERROR')); else p.resolve(m.result);
+  };
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Log.enable');
+
+
+  await send('Network.enable');
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  for(const width of [320,360,390]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:2,mobile:true});
+    await send('Page.navigate',{url});
+    let ready=false;
+    for(let i=0;i<100;i++){try{ready=await evaluate("document.readyState==='complete' && !!document.querySelector('[data-tab]') && !!document.querySelector('#update-version').textContent");if(ready)break;}catch{}await pause(100);}
+    assert.ok(ready,'widget ready '+width);
+    const result=await evaluate(String.raw`(()=>{
+      const buttons=[...document.querySelectorAll('[data-tab]')], ids=['prompt','blueprint','actions','updates','score'];
+      const visible=e=>e.getClientRects().length>0;
+      const rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(Number);
+      const lum=c=>rgb(c).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+      const contrast=e=>{const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+      let overflow=0,touch=true,nav=true,labels=true,ratio=Infinity,scorer=false;
+      for(const b of buttons){b.click();if(b.dataset.tab==='actions'){document.querySelector('#score details').open=true;scorer=visible(document.querySelector('#sf'));}
+        overflow=Math.max(overflow,document.documentElement.scrollWidth-document.documentElement.clientWidth);
+        touch&&=[...document.querySelectorAll('button,summary')].filter(visible).every(e=>e.getBoundingClientRect().height>=44);
+        nav&&=ids.every(id=>document.getElementById(id).hidden===(id==='score'?b.dataset.tab!=='actions':id!==b.dataset.tab))&&buttons.filter(x=>x.getAttribute('aria-pressed')==='true').length===1;
+        labels&&=[...document.querySelectorAll('input,textarea,select')].filter(visible).every(e=>e.labels?.length);
+        ratio=Math.min(ratio,...buttons.map(contrast));
+      }
+      buttons[0].click();buttons[0].focus();
+      return {overflow,touch,nav,scorer,labels,ratio,count:buttons.length,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches&&getComputedStyle(buttons[0]).animationName==='none'};
+    })()`);
+    assert.equal(result.overflow,0,'M01');assert.ok(result.touch,'M02');assert.ok(result.nav&&result.count===4,'M03');assert.ok(result.scorer,'M04');
+    await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+    assert.ok(await evaluate("document.activeElement===document.querySelectorAll('[data-tab]')[1] && document.activeElement.matches(':focus-visible') && parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=2"),'M05');
+    assert.ok(result.ratio>=4.5&&result.labels,'M06 navigation contrast and labels');assert.ok(result.reduced,'M07');
+    assert.equal(await evaluate("fetch('/blocked').then(()=>false,()=>true)"),true,'M08 CSP fetch denied');
+    assert.ok(!requests.includes('/blocked'),'M08 no request reached server');
+    assert.equal(widget.sha256,createHash('sha256').update(widget.html).digest('hex'),'M09');
+    assert.ok(widget.uri.endsWith(widget.sha256+'.html'),'M09');
+    const h=createPrivateWorkbenchHandler();const call=(method,params)=>h({jsonrpc:'2.0',id:1,method,params});
+    call('initialize',{protocolVersion:'2025-11-25',clientInfo:{name:'qa',version:'1'},capabilities:{}});h({jsonrpc:'2.0',method:'notifications/initialized'});
+    assert.ok(call('resources/read',{uri:widget.uri+'.stale'}).error,'M10 stale URI rejected');
+    assert.equal(call('resources/read',{uri:widget.uri}).result.contents[0].text,widget.html,'M10 exact resource');
+    assert.equal((await fetch(url)).headers.get('cache-control'),'no-store','M10 fixture cache');
+    assert.equal(runtimeErrors.filter(e=>e.kind==='exception').length,0,'runtime exceptions');
+    console.log(JSON.stringify({width,result,status:'PASS',scope:'LOCAL_CHROMIUM_NOT_HOST'}));
+  }
+} catch (error) {
+  console.error('NOT_PROVEN: ' + String(error?.message || error));
+  process.exitCode = 2;
+} finally {
+  try { socket?.close(); } catch {}
+  if (browser && browser.exitCode === null && browser.signalCode === null) {
+    await new Promise(resolve => {
+      browser.once('close', resolve);
+      try { browser.kill('SIGTERM'); } catch { resolve(); }
+      setTimeout(() => { try { browser.kill('SIGKILL'); } catch {} resolve(); }, 3000).unref();
+    });
+  }
+  await new Promise(resolve=>server.close(resolve));
+  await rm(profile, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 });
+}

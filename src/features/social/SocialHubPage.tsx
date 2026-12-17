@@ -2,8 +2,9 @@ import { ContentEngineConcept } from '../home/ContentEngineConcept';
 import { HubNavigationPanel } from '../../components/HubNavigationPanel';
 import { BRAND_COLORS, NEWS_HUB_BRANDING } from '../../../shared/hub-branding.mjs';
 import { BrandLogo } from '../../components/BrandLogo';
-import { AnalyticsNewsOverview } from '../analysis/AnalyticsNews';
-import { lazy, Suspense } from 'react';
+import { LearningArticles } from '../learning/LearningArticles';
+import { AnalyticsNewsOverview, AnalyticsNewsArchive } from '../analysis/AnalyticsNews';
+import { lazy, Suspense, useState } from 'react';
 import { useHubTab } from '../../hooks/useHubTab';
 import { BLOG_ARTICLES } from '../../../shared/blog-articles.mjs';
 import { ArrowRight, BookOpen, FileCheck2, Image, Layers3, Newspaper, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
@@ -39,6 +40,10 @@ const EditorialNews = lazy(() => import('../home/HomeEditorialNews').then(module
 
 /** The fourth public hub entry shares the existing Social route, palette and rights boundary. */
 export function NewsHubPage({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const [hub,setHub]=useState<'all'|'learning'|'analytics'|'studio'|'social'|'documentation'>('all');
+  const groups=[['all','Alle'],['learning','Learning HUB'],['analytics','Analytics HUB'],['studio','Studio HUB'],['social','Social HUB'],['documentation','Dokumentation']] as const;
+  const show=(id:string)=>hub==='all'||hub===id;
+  const blogs=BLOG_ARTICLES.filter(article=>show(article.id==='datenkonzept-blueprint'?'studio':article.id==='x-api-expansions-kosten'?'analytics':['barrierefreie-finanzcharts','screener-scoring-lernen'].includes(article.id)?'learning':'documentation'));
   return <div lang="de" className="hub-universe hub-universe--news mx-auto w-full min-w-0 max-w-7xl min-h-screen space-y-6 px-3 py-6 text-slate-100 sm:px-6">
     <header className="flex flex-col gap-3 border-b border-slate-800 pb-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-center gap-2 text-xs font-mono text-slate-400">
@@ -53,22 +58,23 @@ export function NewsHubPage({ onNavigate }: { onNavigate: (path: string) => void
       <h1 id="news-hub-title" className="mt-2 text-3xl font-black sm:text-4xl">News Hub</h1>
       <p className="mt-3 max-w-2xl text-base leading-7 text-slate-200">Redaktionelle Beiträge, Marktnews und nachvollziehbare Quellen an einem Ort. Ein Merge ist noch kein Nachweis eines produktiven Rollouts.</p>
     </section>
-    <HubNavigationPanel hubId="social" onNavigate={onNavigate} />
-    <Suspense fallback={<p role="status" className="text-sm text-slate-300">Redaktionelle Übersicht wird geladen …</p>}><EditorialNews /></Suspense>
-    <AnalyticsNewsOverview />
-    <section aria-labelledby="social-news-title" className="rounded-2xl border border-slate-700 bg-[#0b1527] p-5">
+    <div role="group" aria-label="News nach Hub filtern" className="flex flex-wrap gap-2">{groups.map(([id,label])=><button key={id} type="button" data-news-hub={id} aria-pressed={hub===id} onClick={()=>setHub(id)} className={`min-h-11 rounded-xl border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-amber-300 ${hub===id?'border-pink-300 bg-pink-300/15':'border-slate-600'}`}>{label}</button>)}</div>
+    {show("analytics")&&<div data-news-section="analytics" className="space-y-6"><Suspense fallback={<p role="status">Redaktionelle Übersicht wird geladen …</p>}><EditorialNews /></Suspense><AnalyticsNewsOverview /><AnalyticsNewsArchive /></div>}
+    {show("learning")&&<div data-news-section="learning"><LearningArticles /></div>}
+    {hub!=="all"&&hub!=="learning"&&hub!=="analytics"&&blogs.length===0&&<p role="status">Keine freigegebenen Beiträge für diesen Hub.</p>}
+    {blogs.length>0&&<section aria-labelledby="social-news-title" className="rounded-2xl border border-slate-700 bg-[#0b1527] p-5">
       <h2 id="social-news-title" className="flex items-center gap-2 text-xl font-bold"><Newspaper className="h-5 w-5 text-pink-300" aria-hidden="true" /> News & Blog</h2>
       <p className="mt-2 text-sm text-slate-300">Bestehende eigene redaktionelle Beiträge. Keine ungeprüften Fremdtexte oder automatische Veröffentlichung.</p>
-      <div className="mt-5 grid gap-4 md:grid-cols-2">{BLOG_ARTICLES.map(article => <article key={article.id} className="rounded-xl border border-pink-300/20 p-4">
+      <div className="mt-5 grid gap-4 md:grid-cols-2">{blogs.map(article => <article key={article.id} className="rounded-xl border border-pink-300/20 p-4">
         <p className="text-xs text-slate-400"><time dateTime={article.date}>{article.date}</time> · Eigene Redaktion</p>
         <h3 className="mt-2 text-base font-bold"><a href={article.path} className="underline-offset-4 hover:underline">{article.title}</a></h3>
         <p className="mt-2 text-sm text-slate-300">{article.description}</p>
       </article>)}</div>
-    </section>
-    <section aria-labelledby="news-hub-release-title" className="min-w-0 rounded-2xl border border-pink-300/25 bg-slate-950/60 p-5 sm:p-7">
+    </section>}
+    {hub==="all"&&<section aria-labelledby="news-hub-release-title" className="min-w-0 rounded-2xl border border-pink-300/25 bg-slate-950/60 p-5 sm:p-7">
       <h2 id="news-hub-release-title" className="text-xl font-bold text-white">Release-Berichte & Roadbooks</h2>
       <p role="status" className="mt-2 text-sm leading-6 text-slate-300">Neue Berichte und Downloads werden erst nach dokumentierter Quellen-, Medienrechte- und redaktioneller Prüfung bereitgestellt. Repository-Änderungen und bestätigte Produktionsstände bleiben getrennt.</p>
-    </section>
+    </section>}
   </div>;
 }
 

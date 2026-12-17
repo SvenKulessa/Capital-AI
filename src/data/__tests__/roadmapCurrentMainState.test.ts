@@ -80,14 +80,17 @@ test('CADS monetization is active but GitHub Marketplace remains an open authori
   assert.ok(marketplace.evidenceRefs.includes('apps/cads-github-app/marketplace-plans.production.json'));
 });
 
-test('MARKET production package reflects the merged private-provider read-only bridge', () => {
+test('MARKET production package preserves provider retirement and runtime admission', () => {
   const market = WORK_PACKAGES.find(item => item.id === 'PRODUCTION-WEB-01-MARKET');
   assert.ok(market);
   assert.equal(market.status, 'aktiv');
   assert.equal(market.evidenceState, 'OFFEN');
   assert.ok(market.evidenceRefs.includes('server/private-provider-query.mjs'));
   assert.ok(market.evidenceRefs.includes('services/provider-bridge-rs/src/main.rs'));
-  assert.match(market.nextStep, /Kraken\/Binance Read-only Private-Provider-Pfad/);
+  assert.doesNotMatch(market.nextStep, /Kraken/i);
+  assert.match(market.nextStep, /separater Runtime-Freigabe/);
+  assert.match(market.nextStep, /Mutierende Orders/);
+  assert.match(market.nextStep, /separate Gates/);
 });
 
 test('chat-to-main delta contract is scoped, versioned and references existing roadmap packages', () => {

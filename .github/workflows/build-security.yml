@@ -132,12 +132,20 @@ jobs:
       - name: Lizenz- und Regressionstests direkt in GitHub ausführen
         run: |
           node --test \
+            packages/orchester-site/worker/index.test.js \
+            packages/orchester-site/worker/dashboard.test.js \
             scripts/domain-skills.test.mjs \
             scripts/public-source-downloads.test.mjs \
             scripts/solo-maintainer-flow.test.mjs \
             scripts/platform/acode-shared-delivery.test.mjs \
             scripts/platform/drive-artifact-router.test.mjs \
             scripts/platform/drive-artifact-delivery.test.mjs \
+            scripts/platform/elf-needed.test.mjs \
+            scripts/platform/ghcr-render-cutover-plan.test.mjs \
+            scripts/platform/runtime-font-provenance.test.mjs \
+            scripts/platform/runtime-license-coverage.test.mjs \
+            scripts/platform/runtime-native-linkage.test.mjs \
+            scripts/platform/runtime-unrar-files.test.mjs \
             scripts/skill-routing.test.mjs \
             scripts/docker-context.test.mjs \
             scripts/docker-build-cache-policy.test.mjs \
@@ -146,6 +154,7 @@ jobs:
             scripts/container-evidence-identity.test.mjs \
             scripts/os-source-inventory.test.mjs \
             scripts/verify-os-source-mirror.test.mjs \
+            scripts/fetch-os-distfiles.test.mjs \
             scripts/registry-manifest-evidence.test.mjs \
             scripts/github-analysis-policy.test.mjs \
             scripts/verify-main-ruleset-origin.test.mjs \
@@ -156,6 +165,8 @@ jobs:
             scripts/write-runtime-identity.test.mjs \
             scripts/post-merge-followup.test.mjs \
             scripts/post-merge-correlation.test.mjs \
+            scripts/pr-queue.test.mjs \
+            scripts/pr-queue-reader.test.mjs \
             scripts/license-evidence.test.mjs \
             scripts/summarize-trivy.test.mjs \
             scripts/publish-security-summary.test.mjs \
@@ -176,6 +187,8 @@ jobs:
             scripts/billing-catalog.test.mjs \
             server/cads-observability.test.mjs \
             server/cads-commerce.test.mjs \
+            server/smartclip-sandbox-commerce.test.mjs \
+            server/smartclip-image-local.test.mjs \
             scripts/font-distribution.test.mjs \
             server/ecb-reference-rates.test.mjs \
             server/user-provider-vault.test.mjs \
@@ -199,6 +212,11 @@ jobs:
           npm run validate:all
           git diff --exit-code -- generated/SKILL-INVENTORY.md generated/SKILL-READINESS.md generated/CAPITAL-AI-SKILL-EXPANSION-REPORT.md generated/ARCHITECTURE-GAP-ANALYSIS.md
           node scripts/license-evidence.mjs
+      - name: TerminalCopy PostgreSQL 17 concurrency and authorization (isolated)
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1301 && github.event.pull_request.head.repo.full_name == 'SvenKulessa/Capital-AI'
+        run: |
+          bash -n scripts/trust/smartclip-postgres-concurrency.sh
+          bash scripts/trust/smartclip-postgres-concurrency.sh
       - name: Gepinnte Sicherheitswerkzeuge bauen
         run: |
           docker build --file Dockerfile.security --tag capital-ai-security .
@@ -212,6 +230,39 @@ jobs:
       - name: Dockerfile linten
         run: |
           docker run --rm --entrypoint hadolint -v "$PWD:/work:ro" capital-ai-security /work/Dockerfile
+      - name: Hadolint-Pilot für LangGraph und Rusti HTTP (informativ)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$(mktemp)"
+          trap 'rm -f -- "$report"' EXIT
+          printf '\n### Hadolint-Pilot (nicht blockierend)\n\n' >> "$GITHUB_STEP_SUMMARY"
+          for file in deploy/Dockerfile.langgraph-worker deploy/Dockerfile.rusti-http.candidate; do
+            started=$SECONDS
+            rc=0
+            timeout 20s docker run --rm --pull never --network none -i --entrypoint hadolint \
+              capital-ai-security --format json - < "$file" > "$report" 2>/dev/null || rc=$?
+            node --input-type=module - "$report" "$file" "$rc" "$((SECONDS - started))" <<'NODE' | tee -a "$GITHUB_STEP_SUMMARY"
+          import { readFileSync } from 'node:fs';
+          const [report, file, rc, seconds] = process.argv.slice(2);
+          let status = 'TOOL_ERROR';
+          let findings = [];
+          try {
+            const result = JSON.parse(readFileSync(report, 'utf8'));
+            if (!Array.isArray(result) || !result.every((item) =>
+              item && typeof item.code === 'string' && /^[A-Z][A-Z0-9]{0,15}$/.test(item.code) &&
+              Number.isSafeInteger(item.line) && item.line >= 1)) throw new Error('Invalid diagnostic');
+            if (rc === '0' || (rc === '1' && result.length > 0)) {
+              findings = result;
+              status = findings.length ? 'FINDINGS' : 'PASS';
+            }
+          } catch { /* Missing or malformed output is never a pass. */ }
+          console.log(`- \`${file}\`: **${status}** · ${seconds} s · exit ${rc}`);
+          for (const { code, line } of findings) console.log(`  - \`${code}\` (Zeile ${line})`);
+          NODE
+          done
       - name: NATS-Pruefumfang aus PR-Diff bestimmen
         id: nats_scope
         shell: bash

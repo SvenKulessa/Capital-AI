@@ -94,3 +94,6 @@ test('GA4 MCP Docker image contract requires a resolver-consistent patched OTel 
 
 // Exercises the complete owner-only TinyFish readback fixture inside the existing security gate.
 import './tinyfish-owner-readback.test.mjs';
+
+// Opt-in CAI-ACT MCP Apps candidate: same public source, no remote server.
+import '../packages/eif-product/cai-act-app.test.mjs';
