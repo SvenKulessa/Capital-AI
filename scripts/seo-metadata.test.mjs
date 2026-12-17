@@ -27,6 +27,11 @@ test('Search logo is an admitted square image and static and dynamic publisher s
   const publisher = seoJsonLdForPath('/')['@graph'].find(item => item['@id'].endsWith('#project'));
   assert.deepEqual(publisher['@type'], ['Organization', 'Project']);
   assert.deepEqual(staticSchema['@graph'].find(item => item['@id'] === publisher['@id']), publisher);
+  const home = seoJsonLdForPath('/')['@graph'].find(item => item['@id'].endsWith('#primary'));
+  const staticHome = staticSchema['@graph'].find(item => item['@id'] === home['@id']);
+  assert.equal(staticHome.name, home.name);
+  assert.equal(staticHome.description, home.description);
+  assert.equal(publisher.description, home.description);
   const imagePath = new URL(publisher.logo.url).pathname;
   assert.equal(isSeoPublicImage(imagePath), true);
   const image = await readSourceOrDist('../public' + imagePath, '../dist' + imagePath);
@@ -199,7 +204,7 @@ test('only the explicitly requested Masterclass pair may share a category', () =
 
 test('News Hub metadata projection has a canonical application path; HTTP SEO-00 strips promotion metadata', () => {
   const metadata=seoMetadataForPath('/social/news');
-  assert.equal(metadata.title,'News Hub | CAPITAL-AI');
+  assert.equal(metadata.title,'News HUB | CAPITAL-AI');
   assert.equal(metadata.canonical,'https://capital-ai.online/social/news');
   assert.equal(metadata.robots,'noindex, follow');
   assert.equal(metadata.jsonLd['@type'],'WebPage');

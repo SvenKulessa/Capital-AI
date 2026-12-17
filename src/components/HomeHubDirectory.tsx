@@ -5,7 +5,7 @@ import { MAIN_HUBS_CONFIG, type MainHubId } from './HubCatalog';
 interface Props { onNavigate:(path:string)=>void; onOpenModule:(id:string)=>void; onOpenSectorAnalysis:()=>void; onOpenPriceAlerts:()=>void; }
 const labels: Record<'learning' | 'marketscreener' | 'studio' | 'documentation' | 'social', string> = {
   learning: 'Lerninhalte erkunden', marketscreener: 'Marktanalysen erkunden',
-  studio: 'Studio und Werkzeuge', documentation: 'Fachliche Dokumentation', social: 'Social Hub',
+  studio: 'Studio und Werkzeuge', documentation: 'Fachliche Dokumentation', social: 'Social HUB',
 };
 export function HomeHubDirectory({onNavigate}:Props) {
  return <section lang="de" id="hub-directory" aria-labelledby="hub-directory-heading" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">

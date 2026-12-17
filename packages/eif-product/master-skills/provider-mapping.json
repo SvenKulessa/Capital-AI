@@ -1,0 +1,2605 @@
+{
+  "version": "1.1.0",
+  "source": "chat-discovery snapshot",
+  "routing": "Task-specific overrides with provider-domain fallback; planning only; semantic review incomplete",
+  "entries": [
+    {
+      "provider": "stripe",
+      "skill": "connect-recommend",
+      "master": "monetization",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "finance"
+      ]
+    },
+    {
+      "provider": "stripe",
+      "skill": "connect-required-verification-information",
+      "master": "governance",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "monetization",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "stripe",
+      "skill": "metronome",
+      "master": "monetization",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "finance"
+      ]
+    },
+    {
+      "provider": "stripe",
+      "skill": "stripe-apps",
+      "master": "monetization",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "finance"
+      ]
+    },
+    {
+      "provider": "stripe",
+      "skill": "stripe-best-practices",
+      "master": "monetization",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "finance"
+      ]
+    },
+    {
+      "provider": "stripe",
+      "skill": "stripe-bfcm-dashboard",
+      "master": "monetization",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "finance"
+      ]
+    },
+    {
+      "provider": "stripe",
+      "skill": "stripe-directory",
+      "master": "monetization",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "finance"
+      ]
+    },
+    {
+      "provider": "stripe",
+      "skill": "stripe-docs",
+      "master": "monetization",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "finance"
+      ]
+    },
+    {
+      "provider": "stripe",
+      "skill": "stripe-implementation-planner",
+      "master": "monetization",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "finance"
+      ]
+    },
+    {
+      "provider": "stripe",
+      "skill": "stripe-pay",
+      "master": "monetization",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "finance"
+      ]
+    },
+    {
+      "provider": "stripe",
+      "skill": "stripe-projects",
+      "master": "monetization",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "finance"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-background-workers",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-blueprints",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-cli",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-cron-jobs",
+      "master": "automation",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "cloud",
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-debug",
+      "master": "operations",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "cloud",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-deploy",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-disks",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-docker",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-domains",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-env-vars",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-keyvalue",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-mcp",
+      "master": "mcp",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "cloud",
+        "security"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-migrate-from-heroku",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-monitor",
+      "master": "operations",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "cloud",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-networking",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-postgres",
+      "master": "database",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "cloud",
+        "security"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-private-services",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-sandboxes",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-scaling",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-static-sites",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-web-services",
+      "master": "cloud",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "operations"
+      ]
+    },
+    {
+      "provider": "app-6a624c56bfe081918f7544f7d58f6faf",
+      "skill": "render-workflows",
+      "master": "automation",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "cloud",
+        "operations"
+      ]
+    },
+    {
+      "provider": "trylle",
+      "skill": "trylle-cli",
+      "master": "engineering",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "nvidia",
+      "skill": "nvidia-skill-finder",
+      "master": "engineering",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "product-design",
+      "skill": "audit",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "product-design",
+      "skill": "design-qa",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "product-design",
+      "skill": "get-context",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "product-design",
+      "skill": "ideate",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "product-design",
+      "skill": "image-to-code",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "product-design",
+      "skill": "index",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "product-design",
+      "skill": "research",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "product-design",
+      "skill": "share",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "product-design",
+      "skill": "url-to-code",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "product-design",
+      "skill": "user-context",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "app-6a5a888639c88191bdce50fdcf90c1b5",
+      "skill": "rhythm-personalization",
+      "master": "prompt",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "analyze-data-quality",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "build-dashboard",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "build-report",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "convert-to-doc",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data",
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "convert-to-slides",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data",
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "create-data-context",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "design-kpis",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "gather-business-context",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "index",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "jupyter-notebooks",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "kpi-reporting",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "market-sizing",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "metric-diagnostics",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "product-business-analysis",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "publish-artifact-to-sites",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "report-to-pdf",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data",
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "schedule-refresh-jobs",
+      "master": "automation",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data",
+        "operations"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "share-artifact-summary",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "validate-data",
+      "master": "quality",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "data-analytics",
+      "skill": "visualize-data",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "analyze-account-signals",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "build-business-case",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "build-competitive-brief",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "demo-exec-and-seller-dash",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "enrich-company-and-contact-data",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "find-customer-quotes",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "find-key-internal-sources",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "follow-up-after-call",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "get-rep-call-feedback",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "index",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "plan-deal-strategy",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "prepare-for-meeting",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "review-forecast",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "review-rep-call-trends",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "sales-company-research",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "sales-leadership-dashboard",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "sales-presentations",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "sales",
+      "skill": "seller-account-dashboard",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "ad-creative-performance",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "b2b-pipeline-analysis",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "budget-pacing-allocation",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market",
+        "data"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "campaign-management",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "campaign-performance-review",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "ecommerce-roas-analysis",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "event-and-webinar-roi",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market",
+        "data"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "executive-marketing-report",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "funnel-and-tracking-audit",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "get-started",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "live-dashboards",
+      "master": "data",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "marketing-data-queries",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "seo-and-content-performance",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-69a1247fceb88191a0fde719fd50920d",
+      "skill": "wasted-spend-audit",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "brand-identity",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "business-contact-research",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "design",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "enrich-lead",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "fantasy-sports",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "find-leads",
+      "master": "sales",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "firecrawl",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "firecrawl-deep-research",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "flights-and-hotels",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "get-started",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "job-postings",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "local-businesses",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "markets-and-filings",
+      "master": "finance",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "news-coverage",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "prices-and-plans",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "property-listings",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "read-docs",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "seo-audit",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a314a73f8ac819195b0d55e36b9c609",
+      "skill": "video-transcripts",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market",
+        "legal"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-account-admin",
+      "master": "governance",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "marketing",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-actionable-review",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-ad-creation",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-business-agent-setup",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-conversions",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-delivery-recovery",
+      "master": "operations",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "marketing",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-entity-management",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-feed-setup",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-help",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-insights",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-onboarding",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-review",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-setup",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-start-agent",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "ads-manager-starter-campaign",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "ads-manager",
+      "skill": "draft-business-agent",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    },
+    {
+      "provider": "accounting",
+      "skill": "accounting",
+      "master": "finance",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "website-maker",
+      "skill": "ai-website-maker",
+      "master": "web",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "website-maker",
+      "skill": "website-code",
+      "master": "web",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "website-maker",
+      "skill": "website-copy",
+      "master": "web",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "website-maker",
+      "skill": "website-review",
+      "master": "web",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-69ea4ed2cf7c8191b742ef3622479ddd",
+      "skill": "exa-agent",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-69ea4ed2cf7c8191b742ef3622479ddd",
+      "skill": "search",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-audit",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-chapters",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-comment",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-edit",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-package",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-plan",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-retention",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-script",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-seo",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-shorts",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "youtube-agent",
+      "skill": "yt-viral",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-comment-insights",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-competitor-watchlist",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-get-started",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-new-upload-review",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-packaging-studio",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-publishing",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-retention-analysis",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-shorts-inspiration",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-trend-radar",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-video-breakdown",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-video-metadata",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69dd11f3e50c8191b1ca48d03cf7e2ad",
+      "skill": "vidiq-youtube-seo",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "presentation-builder",
+      "skill": "ai-presentation-maker",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "presentation-builder",
+      "skill": "deck-review",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "presentation-builder",
+      "skill": "gamma-prompt",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "presentation-builder",
+      "skill": "pptx-file",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "presentation-builder",
+      "skill": "presentation-next-step",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "canva",
+      "skill": "canva-apply-brand",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "canva",
+      "skill": "canva-instagram-post",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "canva",
+      "skill": "canva-social-media-campaign",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "canva",
+      "skill": "canva-thumbnail-maker",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "1social-scheduler",
+      "skill": "pinterest-posting",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-6943c531f50c8191b40bcd2ca978c780",
+      "skill": "invideo",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-6943c531f50c8191b40bcd2ca978c780",
+      "skill": "invideo-design",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-6943c531f50c8191b40bcd2ca978c780",
+      "skill": "invideo-editor",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-6943c531f50c8191b40bcd2ca978c780",
+      "skill": "invideo-generate",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-6943c531f50c8191b40bcd2ca978c780",
+      "skill": "invideo-media",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-6943c531f50c8191b40bcd2ca978c780",
+      "skill": "invideo-motion",
+      "master": "media",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "legal"
+      ]
+    },
+    {
+      "provider": "app-69b31dc2110c8191b8b47dc98fe5a052",
+      "skill": "clean-up-dropbox-content",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "governance"
+      ]
+    },
+    {
+      "provider": "app-69b31dc2110c8191b8b47dc98fe5a052",
+      "skill": "collect-files-with-request",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market",
+        "governance"
+      ]
+    },
+    {
+      "provider": "app-69b31dc2110c8191b8b47dc98fe5a052",
+      "skill": "find-dropbox-content",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "governance"
+      ]
+    },
+    {
+      "provider": "app-69b31dc2110c8191b8b47dc98fe5a052",
+      "skill": "inspect-dropbox-file",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "governance"
+      ]
+    },
+    {
+      "provider": "app-69b31dc2110c8191b8b47dc98fe5a052",
+      "skill": "organize-dropbox-folder",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "governance"
+      ]
+    },
+    {
+      "provider": "app-69b31dc2110c8191b8b47dc98fe5a052",
+      "skill": "share-dropbox-content",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "governance"
+      ]
+    },
+    {
+      "provider": "app-69b31dc2110c8191b8b47dc98fe5a052",
+      "skill": "upload-to-dropbox",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "governance"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-build-my-engineering-wiki",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-create-my-team-handbook",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-database-designer",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-knowledge-capture",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-meeting-prep",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-organize-my-semester",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-plan-marketing-campaigns",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge",
+        "data"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-research-documentation",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-set-up-my-project",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-setup",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-spec-to-implementation",
+      "master": "engineering",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge",
+        "quality"
+      ]
+    },
+    {
+      "provider": "notion",
+      "skill": "notion-weekly-project-digest",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "supabase",
+      "skill": "supabase",
+      "master": "database",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "security"
+      ]
+    },
+    {
+      "provider": "supabase",
+      "skill": "supabase-postgres-best-practices",
+      "master": "database",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "security"
+      ]
+    },
+    {
+      "provider": "app-69f271663a288191ac98f46bed7cb032",
+      "skill": "tavily-search",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-69f271663a288191ac98f46bed7cb032",
+      "skill": "tavily-entity",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-69f271663a288191ac98f46bed7cb032",
+      "skill": "tavily-list",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-69f271663a288191ac98f46bed7cb032",
+      "skill": "tavily-monitor",
+      "master": "operations",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-69f271663a288191ac98f46bed7cb032",
+      "skill": "tavily-research",
+      "master": "market",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-69f271663a288191ac98f46bed7cb032",
+      "skill": "tavily-sdk",
+      "master": "mcp",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "market",
+        "security"
+      ]
+    },
+    {
+      "provider": "app-6a09fca2104c8191b160df27196228dd",
+      "skill": "cross-border-comparison",
+      "master": "legal",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a09fca2104c8191b160df27196228dd",
+      "skill": "legal-citations",
+      "master": "legal",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a09fca2104c8191b160df27196228dd",
+      "skill": "legal-research",
+      "master": "legal",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a09fca2104c8191b160df27196228dd",
+      "skill": "legal-risk-assessment",
+      "master": "legal",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a09fca2104c8191b160df27196228dd",
+      "skill": "multi-issue-memo",
+      "master": "legal",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a09fca2104c8191b160df27196228dd",
+      "skill": "resolve-citation",
+      "master": "legal",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a6d31df2f848191acf2daa68c6ab8fb",
+      "skill": "ai-visibility",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a6d31df2f848191acf2daa68c6ab8fb",
+      "skill": "domain-verification",
+      "master": "web",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a6d31df2f848191acf2daa68c6ab8fb",
+      "skill": "fix-and-retest",
+      "master": "web",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a6d31df2f848191acf2daa68c6ab8fb",
+      "skill": "pre-launch-check",
+      "master": "web",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "app-6a6d31df2f848191acf2daa68c6ab8fb",
+      "skill": "website-audit",
+      "master": "web",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "ai-prompt-research",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "ai-visibility-audit",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "competitive-landscape",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "competitor-analysis",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "keyword-clustering",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "keyword-research",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "link-prospecting",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "local-seo",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "seo-audit",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "seo-coach",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "seo-project-setup",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openseo",
+      "skill": "seo-report",
+      "master": "seo",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-analytics-dashboard",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-business-review",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-design-report",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-experiment-analysis",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-financial-budget",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-investment-committee-memo",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-legal-memorandum",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-market-trends-report",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-minimal-letterhead",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-operating-calendar",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-operating-review",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-project-kickoff",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-project-tracker",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-sales-pipeline",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-simple-dark-mode",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-simple-light-mode",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-strategy-memorandum",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-system-design",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-team-alignment",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "openai-templates",
+      "skill": "artifact-template-three-statement-forecast",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "template-creator",
+      "skill": "template-creator",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "pages",
+      "skill": "maintain-space",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "pages",
+      "skill": "manage-schedules",
+      "master": "automation",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge",
+        "operations"
+      ]
+    },
+    {
+      "provider": "pages",
+      "skill": "organize-space",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "pages",
+      "skill": "page-comments",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "pages",
+      "skill": "write-page",
+      "master": "knowledge",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "evidence"
+      ]
+    },
+    {
+      "provider": "presentations-router",
+      "skill": "presentation",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "writing-style",
+      "skill": "write-like-me",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "pdf-router",
+      "skill": "pdf",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "documents-router",
+      "skill": "document",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "google-drive",
+      "skill": "google-docs",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "workspace",
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "google-drive",
+      "skill": "google-drive",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "governance"
+      ]
+    },
+    {
+      "provider": "google-drive",
+      "skill": "google-drive-comments",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "governance"
+      ]
+    },
+    {
+      "provider": "google-drive",
+      "skill": "google-sheets",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "governance"
+      ]
+    },
+    {
+      "provider": "google-drive",
+      "skill": "google-slides",
+      "master": "document",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "workspace",
+        "knowledge"
+      ]
+    },
+    {
+      "provider": "spreadsheets-router",
+      "skill": "spreadsheet",
+      "master": "workspace",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "governance"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-3d-transforms",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-add-prototyping",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-code-connect",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-code-workflows",
+      "master": "engineering",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "design",
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-create-new-file",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-design-to-code",
+      "master": "engineering",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "design",
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-generate-design",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-generate-diagram",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-generate-library",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-generative-plugins",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-implement-motion",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-shaders",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-spec",
+      "master": "blueprint",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "design",
+        "evidence"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-swiftui",
+      "master": "engineering",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "design",
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-use",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-use-figjam",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-use-motion",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-use-slides",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "figma",
+      "skill": "figma-weave-workflows",
+      "master": "design",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "quality"
+      ]
+    },
+    {
+      "provider": "openai-ads-conversions",
+      "skill": "openai-ads-conversions-setup",
+      "master": "marketing",
+      "availability": "NOT_PROVEN",
+      "supporting": [
+        "data"
+      ]
+    }
+  ]
+}

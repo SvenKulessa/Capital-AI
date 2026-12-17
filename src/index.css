@@ -145,7 +145,7 @@
   background: color-mix(in srgb, var(--color-brand-marketing) 15%, var(--color-brand-canvas));
   box-shadow: 0 0 12px color-mix(in srgb, var(--color-brand-marketing) 35%, transparent);
 }
-.hub-tab[aria-current="page"], .hub-tab[aria-selected="true"] {
+.hub-tab[aria-current="page"], .hub-tab[aria-pressed="true"], .hub-tab[aria-selected="true"] {
   color: var(--color-brand-gold);
   border-color: var(--color-brand-gold);
   background: color-mix(in srgb, var(--color-brand-ai) 18%, var(--color-brand-canvas));
@@ -153,7 +153,7 @@
 }
 .hub-tab:focus-visible {outline: 2px solid var(--color-brand-gold);outline-offset: 2px;}
 
-/* Hub role colours: same identity in header, directory, page and subnavigation. */
+/* HUB role colours: same identity in header, directory, page and subnavigation. */
 :root { --hub-accent: #F9BF21; }
 [data-hub="marketscreener"] { --hub-accent: #B794F4; }
 [data-hub="studio"] { --hub-accent: #4ADE80; }
@@ -163,7 +163,7 @@
 [data-hub="legal"] { --hub-accent: #67E8F9; }
 .hub-tab-strip { border-color: color-mix(in srgb, var(--hub-accent) 40%, #334155); scrollbar-color: var(--hub-accent) #071126; max-width:100%; }
 .hub-tab-strip svg, .hub-switch svg { color:var(--hub-accent); }
-.hub-tab:hover, .hub-tab:focus-visible, .hub-tab[aria-current="page"], .hub-tab[aria-selected="true"], .hub-directory-card:hover {
+.hub-tab:hover, .hub-tab:focus-visible, .hub-tab[aria-current="page"], .hub-tab[aria-pressed="true"], .hub-tab[aria-selected="true"], .hub-directory-card:hover {
   color:var(--hub-accent); border-color:var(--hub-accent);
   background:color-mix(in srgb, var(--hub-accent) 12%, #071126);
   box-shadow:0 0 14px color-mix(in srgb, var(--hub-accent) 28%, transparent);
@@ -189,7 +189,7 @@
 .hub-tab-strip .hub-tab:hover,
 .hub-tab-strip .hub-tab:focus-visible,
 .hub-tab-strip .hub-tab[aria-current="page"],
-.hub-tab-strip .hub-tab[aria-selected="true"] {
+.hub-tab-strip .hub-tab[aria-pressed="true"], .hub-tab[aria-selected="true"] {
   color: var(--effective-tab-accent);
   border-color: var(--effective-tab-accent);
   background: color-mix(in srgb, var(--effective-tab-accent) 15%, #071126);

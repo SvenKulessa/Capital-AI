@@ -1,4 +1,4 @@
-/** Isolated Chromium QA for Analytics Hub News; never approves or publishes news. */
+/** Isolated Chromium QA for Analytics HUB News; never approves or publishes news. */
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdtemp,mkdir,readFile,rm,writeFile} from 'node:fs/promises';
@@ -119,8 +119,8 @@ try{
           robots:document.querySelector('meta[name=robots]')?.content};
       })()`);
       assert.equal(news.width,width);
-      assert.ok(news.overflow<=2,'News Hub horizontal overflow');
-      assert.equal(news.heading,'News Hub');
+      assert.ok(news.overflow<=2,'News HUB horizontal overflow');
+      assert.equal(news.heading,'News HUB');
       assert.ok(news.logo,'Original web mark not loaded');
       assert.equal(news.accent,'249 168 212');
       assert.equal(news.active,undefined,'Redundant Social news register must be absent');

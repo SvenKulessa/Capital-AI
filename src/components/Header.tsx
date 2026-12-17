@@ -473,7 +473,7 @@ export const Header: React.FC<HeaderProps> = ({
                         className="flex min-h-14 w-full items-center justify-between gap-2 rounded-xl px-2 py-2 text-left hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                       >
                         <span className="min-w-0 flex-1">
-                          <span className="mb-1 block text-xs font-semibold text-slate-200">Profile Hub</span>
+                          <span className="mb-1 block text-xs font-semibold text-slate-200">Profile HUB</span>
                           <span className="flex items-center gap-2">
                             <ProfileAvatar url={authSession.user?.avatarUrl} privateUrl={privateAvatarUrl} owner={isOwner} />
                             <span className={`min-w-0 truncate text-xs font-black ${isOwner ? "text-red-100" : "text-emerald-100"}`}>{authSession.user?.name || 'Konto'}</span>

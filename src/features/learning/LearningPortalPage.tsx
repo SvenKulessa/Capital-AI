@@ -17,6 +17,7 @@ import { QuizzesTab } from './QuizzesTab';
 
 import { VocabularyCard } from './VocabularyCard';
 import { LearningJourney } from './LearningJourney';
+import { GumroadProductsSection } from '../../components/GumroadProductsSection';
 import { LearningUniverseOverview } from './LearningUniverseOverview';
 import { LearningUniverseTabScene } from './LearningUniverseTabScene';
 import { ContactForm } from '../../components/ContactForm';
@@ -370,6 +371,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
 
       <HubNavigationPanel hubId="learning" onNavigate={path => { if (onNavigateTab) onNavigateTab(path); else window.location.assign(path); }} />
       <LearningUniverseTabScene tab={activeTab} onOpen={setActiveTab} />
+      <GumroadProductsSection />
 
       {activeTab === 'overview' && <LearningUniverseOverview onOpen={setActiveTab}
         favoritesAvailable={favorites.authenticated}

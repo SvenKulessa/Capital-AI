@@ -6,12 +6,14 @@ import http from 'node:http';
 import { createEventsEndpoint } from '../shared/cai-act-events.mjs';
 import { createPublicCaiActEndpoint, publicMcpPath } from '../shared/cai-act-public.mjs';
 import { createOAuthAdmissionFromEnvironment } from './cai-act-oauth-admission.mjs';
+import { createPrivateWorkbenchCatalog } from '../packages/eif-product/cai-act-private-workbench.mjs';
 import { BLOG_ARTICLES, blogArticleForPath } from '../shared/blog-articles.mjs';
 import { readFile, stat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetCatalog, assetValues, quote, health, startStreams } from './market.mjs';
 import { createAuth } from './auth.mjs';
+import { bindKpiRuntime } from './kpi-to-roi-runtime.mjs';
 import { createProfileAvatarUpload } from './profile-avatar-upload.mjs';
 import { createProfileProviderAvatar } from './profile-provider-avatar.mjs';
 import { startProfileAvatarClamav } from './profile-avatar-clamav.mjs';
@@ -100,6 +102,7 @@ import { createRepositoryToolCatalog } from './repository-tool-catalog.mjs';
 import { createSkillRoutingCatalog } from './skill-routing-catalog.mjs';
 import { inspectChatBuddyKeys } from './chat-buddy-keys.mjs';
 import { createBuddyGeminiByok } from './buddy-gemini-byok.mjs';
+import { createCompanion } from '../shared/vocabulary-companion/gateway.mjs';
 import { learnStatus } from './chat-buddy-learn.mjs';
 
 const moduleRoot = path.dirname(fileURLToPath(import.meta.url));
@@ -523,7 +526,14 @@ export function createApp(root = defaultRoot, options = {}) {
   const marketEvidenceLimit = createLimiter(60);
   const runtimeEnv = options.env || process.env;
   const publicCaiAct = createPublicCaiActEndpoint(runtimeEnv);
+  let privateWorkbench;
+  if (runtimeEnv.CAI_ACT_PRIVATE_WORKBENCH_ENABLED === 'true') {
+    try {
+      privateWorkbench = createPrivateWorkbenchCatalog({ hosted: true });
+    } catch { /* Fail closed without disabling existing OAuth diagnostics. */ }
+  }
   const eventsEndpoint = createEventsEndpoint(runtimeEnv, {
+    privateWorkbench,
     admitOAuth: createOAuthAdmissionFromEnvironment(runtimeEnv, { fetchImpl: options.fetchImpl || fetch }),
   });
   const apiRateGate = options.apiRateGate || createApiRateGate();
@@ -550,6 +560,7 @@ export function createApp(root = defaultRoot, options = {}) {
   const agentOperationsPilot = createAgentOperationsPilot({ auth, env: runtimeEnv });
   const profileProviderAvatar = createProfileProviderAvatar({auth,fetchImpl:options.fetchImpl||fetch});
   const buddyGeminiByok = createBuddyGeminiByok({auth,env:runtimeEnv,fetchImpl:options.fetchImpl||fetch});
+  const companion = createCompanion({auth,env:runtimeEnv,send:options.fetchImpl||fetch});
   const server = http.createServer({ maxHeaderSize: 8192, requestTimeout: 10000, headersTimeout: 10000, keepAliveTimeout: 5000 }, async (req, res) => {
   let url;
   const requestContext = beginRequest(req);
@@ -597,6 +608,7 @@ export function createApp(root = defaultRoot, options = {}) {
   if (await xUrlContext.handle(req, res, url, json)) return;
   if (await socialPublishOAuthCallback.handle(req, res, url, json)) return;
   if (await socialOAuthCallback.handle(req, res, url, json)) return;
+  if (await companion(req, res, url, json)) return;
   if (await buddyGeminiByok.handle(req, res, url, json)) return;
   if (await userProviderVault.handle(req, res, url, json)) return;
   if (await userAnalysisBindings.handle(req, res, url, json)) return;
@@ -912,6 +924,7 @@ export function createApp(root = defaultRoot, options = {}) {
   server.once('close', eventsEndpoint.close);
   server.maxConnections = 256;
   server.once('close', () => { cadsMarketplace.close(); void privateProviderQuery.close(); });
+  bindKpiRuntime(server, { auth, ga4Readback: googleAnalyticsReadback, env: runtimeEnv, fetchImpl: options.fetchImpl || fetch, authority: options.kpiRuntimeAuthority });
   return server;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
