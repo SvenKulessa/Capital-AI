@@ -20,6 +20,7 @@ import {VocabularyCard,VOCABULARY_CATEGORY_COLORS} from './VocabularyCard';
 import {chartQuestion} from './ChartRecognitionQuiz';
 import {ChartLessonGraphic} from './ChartLessonGraphic';
 import {LearningVideos, FintechMasterclass, LEARNING_VIDEOS, visibleLearningVideos, type LearningVideo} from './LearningVideos';
+import { SkillSuiteVideoSection } from '../home/SkillSuiteVideoSection';
 import { EXPECTED_YOUTUBE_CHANNEL_ID } from '../../../shared/seo-video.mjs';
 
 test('course CTA opens a dedicated inquiry without relabelling generic support', () => {
@@ -359,4 +360,16 @@ test('initial quiz navigation keeps inactive question catalogs deferred', () => 
   assert.match(html, /id="quizzes-tab-portfolio"/);
   assert.match(html, /id="quizzes-panel-growth"[^>]*hidden/);
   assert.doesNotMatch(html, /id="growth-quiz-title"|id="portfolio-quiz-title"|Quiz wird geladen/);
+});
+
+test('product video is click-to-load, architecture links out using the local cover', () => {
+  const homepage = renderToStaticMarkup(<SkillSuiteVideoSection />);
+  assert.match(homepage, /Vier neue CAPITAL-AI Produkte/);
+  assert.match(homepage, /watch\?v=rYTwC4RPYbM/);
+  assert.match(homepage, /YouTube-Video laden/);
+  assert.doesNotMatch(homepage, /<iframe|youtube-nocookie\.com|<video/);
+  const learning = renderToStaticMarkup(<LearningVideos />);
+  assert.match(learning, /architektur-pipeline-filter\.webp/);
+  assert.match(learning, /watch\?v=BLwe64Jf9XM/);
+  assert.doesNotMatch(learning, /<iframe|youtube-nocookie\.com/);
 });
