@@ -279,7 +279,7 @@ try{
     assert.equal(await evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches&&getComputedStyle(document.querySelector('.vocabulary-turn-inner')).transitionDuration.split(',').every(value=>{const seconds=Number.parseFloat(value);return Number.isFinite(seconds)&&seconds>=0&&seconds<=0.00001})"),true,'reduced motion: every transition at most .01ms');
     await screenshot('earned-'+width);
     await navigate('/deck',width);
-    await until(()=>hasText('#learning-vocabulary-title','Karteikasten'),'public deck');
+    await until(()=>hasText('#learning-vocabulary-title','Vocabulary - System'),'public deck');
     await until(()=>requests.some(r=>r.path==='/api/learning/favorites'&&r.user==='qa-alice'&&r.status===200&&r.expected===null),'deck session receipt');
     await pause(200);
     const reviewStart=writes.length;
