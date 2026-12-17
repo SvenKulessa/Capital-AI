@@ -734,7 +734,7 @@ test('SO05 real server route denies legacy activation and enrollment with signed
   }
 });
 
-import {evaluateCaiActCommercialCandidate} from './subscription-entitlements.mjs';
+import {evaluateCaiActCommercialCandidate,reduceCaiActSandboxEvent,caiActSandboxPriceTier} from './subscription-entitlements.mjs';
 test('CAI-ACT commercial candidate binds genuine OAuth subject and owner exemption',async()=>{
  const owner=await make({privateOwnerId:userId})(token());
  assert.equal((await evaluateCaiActCommercialCandidate(owner,{now:()=>time*1000,readSubscription:()=>assert.fail('owner has no billing dependency')})).tier,'OWNER');
@@ -745,12 +745,44 @@ test('CAI-ACT commercial candidate binds genuine OAuth subject and owner exempti
 });
 test('CAI-ACT sandbox subscription cannot cross subject or product or grant public authority',async()=>{
  const customer=await make()(token());
- const row={userId,productId:'CAI_ACT',source:'SERVER_VERIFIED_STRIPE_SANDBOX',livemode:false,revoked:false,refunded:false,tier:'pro',status:'active',currentPeriodEnd:new Date(Date.now()+3600000).toISOString()};
- const evaluate=delta=>evaluateCaiActCommercialCandidate(customer,{now:()=>time*1000,readSubscription:async input=>{assert.equal(input.userId,userId);assert.equal(input.productId,'CAI_ACT');assert.ok(input.signal instanceof AbortSignal);return {...row,...delta};}});
+ const sandboxPrices={productId:'CAI_ACT',livemode:false,professionalMonthly:'price_fixtureProM',professionalAnnual:'price_fixtureProY',businessMonthly:'price_fixtureBizM',businessAnnual:'price_fixtureBizY'};
+ const row={priceId:sandboxPrices.professionalMonthly,userId,productId:'CAI_ACT',source:'SERVER_VERIFIED_STRIPE_SANDBOX',livemode:false,revoked:false,refunded:false,tier:'pro',status:'active',currentPeriodEnd:new Date(Date.now()+3600000).toISOString()};
+ const evaluate=delta=>evaluateCaiActCommercialCandidate(customer,{sandboxPrices,now:()=>time*1000,readSubscription:async input=>{assert.equal(input.userId,userId);assert.equal(input.productId,'CAI_ACT');assert.ok(input.signal instanceof AbortSignal);return {...row,...delta};}});
  const paid=await evaluate({});assert.equal(paid.tier,'PROFESSIONAL');assert.equal(paid.publicAccess,false);assert.equal(paid.privateWorkbench,false);
- assert.equal((await evaluate({tier:'enterprise'})).tier,'BUSINESS');
+ assert.equal((await evaluate({tier:'enterprise',priceId:sandboxPrices.businessMonthly})).tier,'BUSINESS');
  for(const delta of [{userId:clientId},{productId:'VOCABULARY'},{livemode:true},{source:'CALLER'}])assert.equal((await evaluate(delta)).tier,'NONE');
  for(const delta of [{revoked:true},{refunded:true},{status:'canceled'},{currentPeriodEnd:new Date(Date.now()-1000).toISOString()}])assert.equal((await evaluate(delta)).tier,'FREE');
  assert.equal((await evaluateCaiActCommercialCandidate(customer,{now:()=> (time+61)*1000})).tier,'NONE');
  assert.equal((await evaluateCaiActCommercialCandidate(customer,{now:()=>time*1000,readSubscription:async()=>{throw Error('offline');}})).tier,'NONE');
+});
+
+import {createHmac} from 'node:crypto';
+test('sandbox price catalog is product-specific and rejects ambiguous or live prices',()=>{
+ const p={productId:'CAI_ACT',livemode:false,professionalMonthly:'price_fixtureProM',professionalAnnual:'price_fixtureProY',businessMonthly:'price_fixtureBizM',businessAnnual:'price_fixtureBizY'};
+ assert.equal(caiActSandboxPriceTier(p.professionalMonthly,p),'PROFESSIONAL');
+ assert.equal(caiActSandboxPriceTier(p.businessAnnual,p),'BUSINESS');
+ for(const config of [null,{...p,livemode:true},{...p,productId:'OTHER'},{...p,businessMonthly:p.professionalMonthly}])assert.equal(caiActSandboxPriceTier(p.professionalMonthly,config),null);
+ assert.equal(caiActSandboxPriceTier('price_unknown',p),null);
+});
+test('sandbox webhook rejects tamper, replay, foreign objects and latches refunds/revocations',()=>{
+ const nowMs=2000000000000,ts=nowMs/1000,secret='synthetic_webhook_fixture_only';
+ const prices={productId:'CAI_ACT',livemode:false,professionalMonthly:'price_fixtureProM',professionalAnnual:'price_fixtureProY',businessMonthly:'price_fixtureBizM',businessAnnual:'price_fixtureBizY'};
+ const binding={userId,productId:'CAI_ACT',livemode:false,customerId:'cus_fixture',subscriptionId:'sub_fixture',chargeId:'ch_fixture',stripeProductId:'prod_fixture'};
+ const state={...binding,seen:[],lastCreated:-1,tier:'FREE',refunded:false,revoked:false};
+ const sub={id:binding.subscriptionId,customer:binding.customerId,livemode:false,status:'active',current_period_end:ts+3600,items:{data:[{price:{id:prices.professionalMonthly,livemode:false,currency:'eur',product:binding.stripeProductId}}]}};
+ const event=(id,type,object,created=ts)=>({id,object:'event',livemode:false,created,type,data:{object}});
+ const invoke=(e,s=state,delta={})=>{const raw=Buffer.from(JSON.stringify(e));const sig=createHmac('sha256',secret).update(String(ts)+'.').update(raw).digest('hex');return reduceCaiActSandboxEvent({raw,header:'t='+ts+',v1='+sig,secret,nowMs,binding,prices,state:s,...delta});};
+ const initial=event('evt_fixture1','customer.subscription.updated',sub);
+ const paid=invoke(initial);assert.equal(paid.state.tier,'PROFESSIONAL');assert.equal(paid.publicAccess,false);
+ assert.equal(invoke(initial,paid.state).decision,'DUPLICATE');
+ assert.equal(invoke(initial,state,{header:'t='+ts+',v1='+'0'.repeat(64)}).decision,'INVALID_EVENT');
+ assert.equal(invoke(initial,state,{nowMs:nowMs+301000}).decision,'INVALID_EVENT');
+ assert.equal(invoke({...initial,livemode:true}).decision,'INVALID_EVENT');
+ assert.equal(invoke(event('evt_fixture2','customer.subscription.updated',{...sub,customer:'cus_foreign'})).decision,'FOREIGN_OBJECT');
+ assert.equal(invoke(event('evt_fixture2','customer.subscription.updated',sub,ts-1),paid.state).decision,'STALE_OR_AMBIGUOUS');
+ const refund=invoke(event('evt_fixture3','charge.refunded',{id:binding.chargeId,customer:binding.customerId,livemode:false},ts-1),paid.state);
+ assert.equal(refund.state.tier,'FREE');assert.equal(refund.state.refunded,true);
+ assert.equal(invoke(event('evt_fixture4','customer.subscription.updated',sub,ts+1),refund.state).decision,'REVOCATION_LATCHED');
+ const deleted=invoke(event('evt_fixture5','customer.subscription.deleted',sub),paid.state);assert.equal(deleted.state.revoked,true);assert.equal(deleted.state.tier,'FREE');
+ assert.equal(invoke(initial,{...state,userId:clientId}).decision,'INVALID_STATE');
 });

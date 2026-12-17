@@ -10,3 +10,6 @@ Verified account-specific product price IDs; authenticated Stripe sandbox webhoo
 
 ## Rollback
 Revert PR. No live state changes. Native OAuth and lifecycle test suites cover the candidate; actual customer access remains HOLD.
+
+## E02 sandbox hardening
+Product-specific four-price allowlist excludes existing billing catalog prices. Raw HMAC verification, 300-second timestamp tolerance, duplicate event rejection, conservative stale-event denial and refund/revocation latch are pure synthetic fixture controls. The reducer is not a webhook endpoint; no durable transaction, real Stripe event, authoritative provider readback or sandbox catalog has been proven. Live account untouched. Partial refunds conservatively revoke the candidate; production policy requires review.

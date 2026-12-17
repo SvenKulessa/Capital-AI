@@ -161,7 +161,17 @@
       "priceIds": "NOT_CONFIGURED",
       "webhook": "SIGNATURE_AND_ACCOUNT_BINDING_REQUIRED",
       "checkout": "EXTERNAL_SAAS_ONLY",
-      "liveActivation": false
+      "liveActivation": false,
+      "fixtureControls": [
+        "PRODUCT_SPECIFIC_PRICE_ALLOWLIST",
+        "RAW_HMAC_SHA256",
+        "300_SECOND_TOLERANCE",
+        "DUPLICATE_EVENT_REJECTION",
+        "REFUND_REVOCATION_LATCH",
+        "OUT_OF_ORDER_REJECTION"
+      ],
+      "accountInventory": "SANDBOX_NOT_AVAILABLE_VIA_CONNECTOR",
+      "durableEventLedger": "NOT_PROVEN"
     },
     "marketplace": {
       "publicSubmission": "HOLD",
