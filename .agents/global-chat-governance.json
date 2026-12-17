@@ -66,7 +66,22 @@
       "eligibleContexts": [
         "ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"
       ],
-      "authorityFromRole": false
+      "authorityFromRole": false,
+      "permanentDelegationException": {
+        "authority": "LIVE_ROOT_AGENTS_MD",
+        "type": "NON_AUTHORIZING_CONTEXT",
+        "TRUST": "ALL_FIVE_DOMAINS",
+        "PRODUCT": "AUTHORIZED_PRODUCT_DEVELOPMENT_PRS",
+        "validity": "UNTIL_OWNER_REVOCATION",
+        "perPrOwnerMergeApproval": false,
+        "activeAuthorizedTaskRequired": true,
+        "trustedDomainAndOwnerBindingRequired": true,
+        "revocationCheckRequired": true,
+        "unknown": "DENY",
+        "nativeAutoMerge": false,
+        "background": false,
+        "activation": "ROOT_MERGE_REQUIRED"
+      }
     },
     "automation": {
       "agent": "Sunny",
