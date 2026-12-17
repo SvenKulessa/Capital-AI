@@ -1,0 +1,131 @@
+{
+  "schema": "CAPITAL_AI_CAI_ACT_COMMERCIAL_PRODUCT@1",
+  "version": "1.0.0",
+  "productId": "CAI_ACT",
+  "extends": [
+    "CAPITAL_AI_ADAPTIVE_PRODUCT_LIFECYCLE@1",
+    "CAPITAL_AI_INTELLIGENCE_PRODUCT@1",
+    "CAPITAL_AI_CAI_ACT_COMMERCIAL_TRANSPORT@1-CANDIDATE"
+  ],
+  "mode": "ADVISORY_NON_AUTHORIZING",
+  "products": {
+    "CAI_ACT": {
+      "modules": [
+        "prompt-intelligence",
+        "enterprise-blueprint",
+        "enterprise-scorer",
+        "action-intelligence",
+        "master-skills"
+      ],
+      "existingSource": "packages/eif-product/cai-act-private-workbench.mjs",
+      "customerMode": "READ_ONLY",
+      "availability": "NOT_PROVEN"
+    },
+    "ANALYTICS_HUB": {
+      "modules": [
+        "market-screener",
+        "asset-intelligence",
+        "asset-scorer",
+        "portfolio-intelligence",
+        "quant-research",
+        "news-intelligence",
+        "business-analytics",
+        "data-evidence"
+      ],
+      "existingSource": "src/features/account/CustomerAnalyticsHub.tsx",
+      "customerMode": "READ_ONLY",
+      "availability": "NOT_PROVEN"
+    }
+  },
+  "engines": {
+    "EIF": "trust-and-quality",
+    "GIE": "market-and-economics",
+    "VIE": "universe-7-and-accessibility",
+    "SPE": "implementation-and-release"
+  },
+  "roadmap": [
+    {
+      "version": "0.2.3",
+      "scope": "persistent-workbench",
+      "status": "NOT_PROVEN"
+    },
+    {
+      "version": "0.3.0",
+      "scope": "analytics-mcp-inventory",
+      "status": "NOT_PROVEN"
+    },
+    {
+      "version": "0.3.1",
+      "scope": "asset-intelligence",
+      "status": "NOT_PROVEN"
+    },
+    {
+      "version": "0.3.2",
+      "scope": "portfolio-and-quant",
+      "status": "NOT_PROVEN"
+    },
+    {
+      "version": "0.3.3",
+      "scope": "customer-onboarding",
+      "status": "NOT_PROVEN"
+    },
+    {
+      "version": "0.4.0",
+      "scope": "commercial-entitlements",
+      "status": "NOT_PROVEN"
+    },
+    {
+      "version": "0.5.0",
+      "scope": "trust-and-data-rights",
+      "status": "NOT_PROVEN"
+    },
+    {
+      "version": "0.6.0",
+      "scope": "external-go-to-market",
+      "status": "NOT_PROVEN"
+    },
+    {
+      "version": "0.9.0",
+      "scope": "isolated-customer-pilot",
+      "status": "NOT_PROVEN"
+    },
+    {
+      "version": "1.0.0",
+      "scope": "commercial-release",
+      "status": "NOT_PROVEN"
+    }
+  ],
+  "gates": [
+    "customer-validation",
+    "unit-economics",
+    "host-accessibility",
+    "mcp-tool-inventory",
+    "customer-isolation",
+    "server-entitlements",
+    "provider-commercial-rights",
+    "billing-and-refunds",
+    "privacy-and-license",
+    "platform-review",
+    "pilot-uat",
+    "owner-release"
+  ],
+  "delivery": {
+    "domain": "capital-ai.online",
+    "billing": "EXISTING_EXTERNAL_SAAS_ONLY",
+    "catalogRefresh": "MANUAL_ONLY",
+    "ownerIsolation": "REQUIRED",
+    "dataAccess": "READ_ONLY",
+    "tradeExecution": false,
+    "pluginCheckout": false,
+    "pluginAdvertising": false,
+    "telemetry": false,
+    "newInfrastructure": false,
+    "permissionExpansion": false,
+    "additionalBudgetEUR": 0
+  },
+  "activation": {
+    "publication": false,
+    "billing": false,
+    "deployment": false
+  }
+}

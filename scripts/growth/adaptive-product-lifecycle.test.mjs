@@ -53,3 +53,28 @@ rejectIntelligence('missing skill', x => {x.skills.pop();});
 rejectIntelligence('missing nested field', x => {delete x.activation.billing;});
 rejectIntelligence('wrong scalar type', x => {x.delivery.additionalBudgetEUR = '0';});
 rejectIntelligence('prototype key in JSON input', x => {Object.defineProperty(x,'__proto__',{value:{admin:true},enumerable:true});});
+
+import {evaluateCommercialProduct} from './adaptive-product-lifecycle.mjs';
+const commercial = readContract('../../contracts/product/CAI_ACT_COMMERCIAL_PRODUCT@1.json');
+test('CAI-ACT and Analytics HUB reuse the existing lifecycle and preserve launch HOLD',()=>{
+  assert.ok(commercial.extends.includes(readContract('../../contracts/growth/ADAPTIVE_PRODUCT_LIFECYCLE@1.json').schema));
+  for(const id of ['CAI_ACT','ANALYTICS_HUB']){
+    const r=evaluateCommercialProduct(id,{economics:{price:10,variableCost:4,fixedCost:60,cac:5,ltv:20}});
+    assert.equal(r.breakEvenUnits,10);assert.equal(r.productId,id);assert.equal(r.customerMode,'READ_ONLY');
+    assert.equal(r.recommendation,'HOLD');assert.equal(r.authorityGranted,false);assert.equal(r.publicationAllowed,false);
+    assert.equal(r.gates.length,12);assert.ok(r.gates.every(g=>g.status==='NOT_PROVEN'));
+  }
+});
+test('commercial evidence cannot self-authorize, even with fabricated PASS',()=>{
+  const r=evaluateCommercialProduct('ANALYTICS_HUB',{gates:commercial.gates.map(id=>({id,status:'PASS'})),authorityGranted:true,publicationAllowed:true});
+  assert.equal(r.authorityGranted,false);assert.equal(r.publicationAllowed,false);assert.ok(r.gates.every(g=>g.status==='NOT_PROVEN'));
+});
+test('unknown and prototype product keys fail closed',()=>{
+  for(const id of ['__proto__','constructor','toString','UNKNOWN',null,{}]){const r=evaluateCommercialProduct(id);assert.equal(r.productStatus,'UNKNOWN_PRODUCT');assert.equal(r.authorityGranted,false);assert.equal(r.recommendation,'HOLD');}
+});
+test('commercial roadmap and delivery are non-activating',()=>{
+  assert.deepEqual(commercial.activation,{publication:false,billing:false,deployment:false});
+  for(const k of ['tradeExecution','pluginCheckout','pluginAdvertising','telemetry','newInfrastructure','permissionExpansion'])assert.equal(commercial.delivery[k],false);
+  assert.equal(commercial.delivery.additionalBudgetEUR,0);assert.equal(commercial.delivery.catalogRefresh,'MANUAL_ONLY');
+  assert.equal(commercial.roadmap.at(-1).version,'1.0.0');assert.ok(commercial.roadmap.every(r=>r.status==='NOT_PROVEN'));
+});
