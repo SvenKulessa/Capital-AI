@@ -88,10 +88,10 @@ try {
     await send('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:2,mobile:true});
     await send('Page.navigate',{url});
     let ready=false;
-    for(let i=0;i<100;i++){try{ready=await evaluate("document.readyState==='complete' && !!document.querySelector('[data-tab]') && !!document.querySelector('#update-version').textContent");if(ready)break;}catch{}await pause(100);}
+    for(let i=0;i<100;i++){try{ready=await evaluate("document.readyState==='complete' && !!document.querySelector('[data-tab]') && !!document.querySelector('#skill-options input')");if(ready)break;}catch{}await pause(100);}
     assert.ok(ready,'widget ready '+width);
     const result=await evaluate(String.raw`(()=>{
-      const buttons=[...document.querySelectorAll('[data-tab]')], ids=['prompt','blueprint','actions','updates','score'];
+      const buttons=[...document.querySelectorAll('[data-tab]')], ids=['prompt','blueprint','actions','score'];
       const visible=e=>e.getClientRects().length>0;
       const rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(Number);
       const lum=c=>rgb(c).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
@@ -107,7 +107,7 @@ try {
       buttons[0].click();buttons[0].focus();
       return {overflow,touch,nav,scorer,labels,ratio,count:buttons.length,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches&&getComputedStyle(buttons[0]).animationName==='none'};
     })()`);
-    assert.equal(result.overflow,0,'M01');assert.ok(result.touch,'M02');assert.ok(result.nav&&result.count===4,'M03');assert.ok(result.scorer,'M04');
+    assert.equal(result.overflow,0,'M01');assert.ok(result.touch,'M02');assert.ok(result.nav&&result.count===3,'M03');assert.ok(result.scorer,'M04');
     await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
     assert.ok(await evaluate("document.activeElement===document.querySelectorAll('[data-tab]')[1] && document.activeElement.matches(':focus-visible') && parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=2"),'M05');
@@ -121,6 +121,9 @@ try {
     assert.ok(call('resources/read',{uri:widget.uri+'.stale'}).error,'M10 stale URI rejected');
     assert.equal(call('resources/read',{uri:widget.uri}).result.contents[0].text,widget.html,'M10 exact resource');
     assert.equal((await fetch(url)).headers.get('cache-control'),'no-store','M10 fixture cache');
+    const disclosure=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id),row=q('skill-options').firstElementChild,i=row.querySelector('input'),d=row.querySelector('.skill-description');const initial=d.hidden&&!d.textContent;i.click();const selected=!d.hidden&&!!d.textContent;i.click();const deselected=d.hidden&&!d.textContent;q('skill-primary').value=i.closest('.skill-row').querySelector('.skill-description').id.replace('skill-description-','');q('skill-primary').dispatchEvent(new Event('change',{bubbles:true}));const primary=!q('skill-primary-description').hidden;q('skill-primary').value='';q('skill-primary').dispatchEvent(new Event('change',{bubbles:true}));return {initial,selected,deselected,primary,cleared:q('skill-primary-description').hidden,manual:!q('updates')&&!document.querySelector('[data-tab="updates"]'),palette:['#67E8F9','#B794F4','#F9BF21','#F9A8D4','#F87171','#60A5FA','#4ADE80'].every(x=>document.querySelector('style').textContent.includes(x))};})()`); 
+    for(const [key,value] of Object.entries(disclosure))assert.equal(value,true,'U7 '+key);
+    console.log(JSON.stringify({width,disclosure}));
     const promptQA=await evaluate(String.raw`(()=>{
       const q=id=>document.getElementById(id), f=q('pf');
       const set=(name,value)=>{f.elements[name].value=value;f.elements[name].dispatchEvent(new Event('input',{bubbles:true}));};
