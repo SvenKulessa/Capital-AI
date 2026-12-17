@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+const commercialProduct = JSON.parse(readFileSync(new URL('../../contracts/product/CAI_ACT_COMMERCIAL_PRODUCT@1.json', import.meta.url), 'utf8'));
 // Offline advisory calculation; source references do not authenticate evidence.
 export function evaluateLifecycle(input = {}) {
   const {market, economics, previous} = input;
@@ -9,4 +11,17 @@ export function evaluateLifecycle(input = {}) {
   const recorded = ['DPMA','EUIPO','WIPO'].every(k=>typeof market?.registers?.[k]?.reference==='string' && market.registers[k].reference.trim().length>0);
   const classes = Array.isArray(market?.niceClasses) && [9,35,41,42].every(k=>market.niceClasses.includes(k));
   return {schema:'PRODUCT_LIFECYCLE_RECEIPT@1',evidenceStatus:'NOT_PROVEN',trademarkReferencesRecorded:recorded&&classes,legalClearance:false,contributionMargin:margin,breakEvenUnits:Number.isFinite(breakEven)?breakEven:null,ltvCac:Number.isFinite(ratio)?ratio:null,previousMargin:finite(previous?.contributionMargin)?previous.contributionMargin:null,marginDelta:finite(previous?.contributionMargin)&&finite(margin)&&finite(margin-previous.contributionMargin)?margin-previous.contributionMargin:null,recommendation:'HOLD',automaticChanges:false,publicationAllowed:false};
+}
+
+// Product-specific projection of the existing evaluator. Caller evidence is not authenticated.
+export function evaluateCommercialProduct(productId, input = {}) {
+  const receipt = evaluateLifecycle(input);
+  if (typeof productId !== 'string' || !Object.hasOwn(commercialProduct.products, productId)) {
+    return { ...receipt, productId: null, productStatus: 'UNKNOWN_PRODUCT', gates: [], nextRelease: null, authorityGranted: false };
+  }
+  return { ...receipt, productId, productStatus: 'NOT_PROVEN',
+    modules: [...commercialProduct.products[productId].modules],
+    gates: commercialProduct.gates.map(id => ({ id, status: 'NOT_PROVEN' })),
+    nextRelease: commercialProduct.roadmap[0].version,
+    customerMode: 'READ_ONLY', authorityGranted: false };
 }
