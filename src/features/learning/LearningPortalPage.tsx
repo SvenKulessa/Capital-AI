@@ -98,6 +98,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
   const termFromLink = initialVocabularyTermId ?? (typeof window === 'undefined' ? undefined : new URLSearchParams(window.location.search).get('term') ?? undefined);
   const favorites = useLearningFavorites();
   const [atlasEntitled, setAtlasEntitled] = useState(false);
+  const [purchaseOpen, setPurchaseOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#learning-offer');
   const [chartQuizEntitled, setChartQuizEntitled] = useState(false);
   // Preserve previously distributed course links while keeping generic support distinct.
   const [courseInquiry, setCourseInquiry] = useState(() => typeof window !== 'undefined' && window.location.hash === '#learning-inquiry');
@@ -141,8 +142,9 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
 
   useEffect(() => {
     const id = window.location.hash.slice(1);
+    if (id === 'learning-offer') setPurchaseOpen(true);
     if (id === 'learning-offer' || id === 'learning-inquiry') document.getElementById(id)?.scrollIntoView();
-  }, [activeTab, entitled]);
+  }, [activeTab, entitled, purchaseOpen]);
 
   useEffect(() => {
     if (!termFromLink) {
@@ -389,7 +391,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
       {activeTab === 'overview' && <LearningUniverseOverview onOpen={setActiveTab}
         favoritesAvailable={favorites.authenticated}
         favoritesCount={favorites.loaded ? favorites.ids.length : null} />}
-      {activeTab === 'overview' && <><GumroadProductsSection compact />{!entitled ? <details open={typeof window !== 'undefined' && window.location.hash === '#learning-offer' ? true : undefined} className="my-3 rounded-xl border border-amber-400/30 p-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-300">Lernzugang und Kaufoption</summary><LearningPurchase onLogin={onNavigateLogin} /></details> : <p id="learning-offer" className="text-sm text-slate-200">Dein Lernzugang ist aktiv. <a href="/profile/rights" className="underline text-amber-200">Zugang und Rechte ansehen</a></p>}</>}
+      {activeTab === 'overview' && <><GumroadProductsSection compact />{!entitled ? <details open={purchaseOpen} onToggle={event => setPurchaseOpen(event.currentTarget.open)} className="my-3 rounded-xl border border-amber-400/30 p-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-300">Lernzugang und Kaufoption</summary>{purchaseOpen && <LearningPurchase onLogin={onNavigateLogin} />}</details> : <p id="learning-offer" className="text-sm text-slate-200">Dein Lernzugang ist aktiv. <a href="/profile/rights" className="underline text-amber-200">Zugang und Rechte ansehen</a></p>}</>}
 
       {activeTab === 'kontakt' && <ContactForm key={courseInquiry ? 'learning' : 'contact'} purpose={courseInquiry ? 'learning' : 'contact'} />}
 
