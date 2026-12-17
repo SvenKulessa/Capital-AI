@@ -161,6 +161,14 @@ try {
     assert.equal(await evaluate("Array.from(document.querySelectorAll('[data-cai-act-purchase]')).every(b=>b.disabled)"),true);
     assert.equal(await evaluate("(()=>{const e=document.querySelector('[data-cai-act-pricing]');return e.scrollWidth<=e.clientWidth+1})()"),true);
     report.checks.push({name:'cai-act-pricing-candidate',viewport:viewport.width,status:'PASS'});
+    for(const step of [2,3,4]){
+      await evaluate("document.querySelector('[data-cai-act-onboarding-next]').scrollIntoView({block:'center'})");
+      await clickVisible('[data-cai-act-onboarding-next]');
+      await until(()=>evaluate("document.querySelector('[data-cai-act-onboarding] [role=status]').textContent.includes('Schritt "+step+" von 4')"),'CAI_ACT_ONBOARDING_STEP_'+step);
+    }
+    assert.equal(await evaluate("document.querySelector('[data-cai-act-onboarding]').textContent.includes('keine Lizenzfreischaltung')"),true);
+    report.checks.push({name:'cai-act-onboarding-preview',viewport:viewport.width,status:'PASS'});
+
     await navigate();
     assert.ok((await evaluate("getComputedStyle(document.querySelector('.universe-space'),'::before').backgroundImage")).includes('/branding/universe/owner-nebula-v4.webp'), 'Home uses the global v4 background');
     await until(() => evaluate("document.querySelector('.brand-globe-poster').complete && document.querySelector('.brand-globe-poster').naturalWidth === 1254"), 'POSTER');

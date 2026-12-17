@@ -233,6 +233,14 @@
       "consumer-legal-tax-review",
       "market-price-validation"
     ],
-    "publicationAllowed": false
+    "publicationAllowed": false,
+    "onboarding": {
+      "status": "CANDIDATE_ONLY",
+      "identity": "EXISTING_VERIFIED_OAUTH_SUBJECT",
+      "preferences": "SESSION_LOCAL_PREVIEW",
+      "serverPlan": "NO_AUTHORITY_NO_PERSISTENCE",
+      "analytics": "EDUCATIONAL_INTRODUCTION",
+      "publication": false
+    }
   }
 }

@@ -805,3 +805,15 @@ test('CAI-ACT external sandbox checkout planner binds verified user, exact recur
  assert.equal(planCaiActSandboxPortal(customer,{...args,customerBinding:{...customerBinding,userId:clientId}}).state,'HOLD');
  assert.equal(planCaiActSandboxPortal(customer,{...args,channel:'PUBLIC_PLUGIN'}).state,'HOLD');
 });
+
+import {planCaiActCustomerOnboarding} from './subscription-entitlements.mjs';
+test('CAI-ACT onboarding uses genuine OAuth and never grants access from preferences',async()=>{
+ const customer=await make()(token());const owner=await make({privateOwnerId:userId})(token());
+ const args={skills:['PROMPT_INTELLIGENCE','ANALYTICS_HUB'],now:()=>time*1000};
+ const plan=await planCaiActCustomerOnboarding(customer,args);
+ assert.equal(plan.state,'ONBOARDING_PLAN_ONLY');assert.equal(plan.tier,'FREE');assert.equal(plan.identityBound,true);assert.equal(plan.analyticsIntroduction,true);assert.equal(plan.authorityGranted,false);assert.equal(plan.publicAccess,false);assert.equal(plan.persistence,false);assert.equal(Object.hasOwn(plan,'userId'),false);
+ assert.equal((await planCaiActCustomerOnboarding(owner,args)).tier,'OWNER');
+ for(const invalid of [{...customer},null])assert.equal((await planCaiActCustomerOnboarding(invalid,args)).state,'HOLD');
+ for(const skills of [['OWNER'],['ANALYTICS_HUB','ANALYTICS_HUB'],['__proto__'],null])assert.equal((await planCaiActCustomerOnboarding(customer,{...args,skills})).state,'HOLD');
+ assert.equal((await planCaiActCustomerOnboarding(customer,{...args,now:()=>(time+61)*1000})).state,'HOLD');
+});

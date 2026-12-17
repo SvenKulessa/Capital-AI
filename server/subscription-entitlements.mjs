@@ -177,3 +177,17 @@ export function planCaiActSandboxPortal(admission,{channel,customerBinding,nowMs
  if(customerBinding?.userId!==subject.userId||customerBinding?.productId!=='CAI_ACT'||customerBinding?.livemode!==false||!candidateId(customerBinding?.customerId,'cus_'))return deny('CUSTOMER_BINDING');
  return Object.freeze({state:'SANDBOX_REQUEST_PLAN_ONLY',request:Object.freeze({customer:customerBinding.customerId,return_url:'https://capital-ai.online/account'}),providerWrite:false,authorityGranted:false,publicAccess:false});
 }
+
+// Non-activating, server-only onboarding plan. Preferences are not entitlements.
+const onboardingSkillIds = new Set(["PROMPT_INTELLIGENCE","ENTERPRISE_BLUEPRINT","ENTERPRISE_SCORER","ACTION_INTELLIGENCE","ANALYTICS_HUB"]);
+export async function planCaiActCustomerOnboarding(admission,{skills=[],now=Date.now}={}) {
+ const deny=()=>Object.freeze({state:'HOLD',authorityGranted:false,publicAccess:false,persistence:false});
+ if(!Array.isArray(skills)||skills.length>onboardingSkillIds.size||skills.some(x=>typeof x!=='string'||!onboardingSkillIds.has(x))||new Set(skills).size!==skills.length)return deny();
+ const subject=readCommercialSubject(admission,now());
+ if(!subject)return deny();
+ const selected=Object.freeze([...skills]);
+ const entitlement=await evaluateCaiActCommercialCandidate(admission,{now});
+ const current=readCommercialSubject(admission,now());
+ if(!current||current.userId!==subject.userId||entitlement.tier==='NONE')return deny();
+ return Object.freeze({state:'ONBOARDING_PLAN_ONLY',tier:entitlement.tier,identityBound:true,skills:selected,analyticsIntroduction:selected.includes('ANALYTICS_HUB'),authorityGranted:false,publicAccess:false,persistence:false});
+}
