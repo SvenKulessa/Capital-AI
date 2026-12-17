@@ -96,3 +96,20 @@ test('TerminalCopy source and build admission requires exact owner asset bytes',
   await writeFile(file,bytes);await writeFile(join(dir,'unknown.webp'),bytes);
   await assert.rejects(assertKnownPublicSourceInventory(root),/Unadmitted public source artifact/);
 });
+
+test('Skill Suite source and generated build reject modified poster and video bytes', async t => {
+  for (const [file, size] of [
+    ['capital-ai-skill-suite-cover.jpg', 578664],
+    ['capital-ai-skill-suite-video.mp4', 1412996],
+  ]) {
+    const root = await mkdtemp(join(tmpdir(), 'cai-skill-suite-'));
+    t.after(() => rm(root, {recursive: true, force: true}));
+    const target = join(root, 'assets', file);
+    await mkdir(join(root, 'assets'));
+    await writeFile(target, Buffer.alloc(size));
+    await assert.rejects(assertKnownPublicSourceInventory(root), /Skill Suite asset SHA256 mismatch/);
+    await assert.rejects(enforcePublicBuildInventory(root, []), /Skill Suite asset SHA256 mismatch/);
+    await writeFile(target, Buffer.alloc(size - 1));
+    await assert.rejects(assertKnownPublicSourceInventory(root), /Skill Suite asset size mismatch/);
+  }
+});
