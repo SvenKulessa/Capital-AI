@@ -390,6 +390,16 @@ jobs:
           # Buildx v0.39.0 breaks local BuildKit context transfer for >490 .dockerignore patterns.
           # Track upstream docker/buildx#4209; keep the full allowlist and all image scans intact.
           version: v0.38.2
+      - name: Lean Build Stage Contract
+        run: node --test scripts/lean-production-build.test.mjs
+      - name: Vollständige CI-Validation-Stage bauen
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: ci-validation
+          pull: true
+          push: false
+          cache-from: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'type=gha,scope=capital-ai-verified-build' || '' }}
       - name: Build-Stufe ohne Installationswerkzeug bauen
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -432,7 +442,7 @@ jobs:
           if [ "${build_gate_status:-0}" -ne 0 ]; then exit "$build_gate_status"; fi
           docker run --rm -v "$RUNNER_TEMP/trivy-cache:/tmp/trivy" -v "$PWD/security-reports:/reports" capital-ai-security image --input /reports/build.tar --ignorefile /dev/null --scanners license --license-full --format json --output /reports/build-image-licenses.json --exit-code 0
           rm security-reports/build.tar
-      - name: Image mit Tests und isoliertem Frontend-Build bauen
+      - name: Produktionsimage mit isoliertem Frontend-Build bauen
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
