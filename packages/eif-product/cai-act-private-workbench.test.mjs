@@ -191,15 +191,17 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
   let onMessage, observerStopped=false;
   const window={parent,addEventListener:(type,fn)=>{assert.equal(type,'message');onMessage=fn;},
     removeEventListener:(type,fn)=>{assert.equal(type,'message');assert.equal(fn,onMessage);}};
-  vm.runInNewContext(hostLifecycle,{window,document:{body:{getBoundingClientRect:()=>({height:411})}},
+  vm.runInNewContext(hostLifecycle,{window,URL,document:{referrer:'https://sandbox.example/host',body:{getBoundingClientRect:()=>({height:411})}},
     ResizeObserver:class {observe(){} disconnect(){observerStopped=true;}}});
-  assert.equal(sent[0].target,'*');
+  assert.equal(sent[0].target,'https://sandbox.example');
   assert.equal(sent[0].payload.method,'ui/initialize');
   assert.equal(sent[0].payload.params.protocolVersion,'2026-01-26');
   const response={jsonrpc:'2.0',id:sent[0].payload.id,result:{
     protocolVersion:'2026-01-26',hostInfo:{name:'fixture',version:'1'}}};
   const origin='https://sandbox.example';
   onMessage({source:{},origin,data:response});
+  onMessage({source:parent,origin:'https://foreign.example',data:response});
+  onMessage({source:parent,origin:'null',data:response});
   assert.equal(sent.length,1);
   onMessage({source:parent,origin,data:response});
   assert.deepEqual(sent.slice(1).map(x=>[x.target,x.payload.method]),[
@@ -265,12 +267,23 @@ test('native prompt profiles, evidence reuse and diff remain planning only',()=>
  const sent=[],buttons=['inline','pip','fullscreen'].map(mode=>({dataset:{display:mode},setAttribute(){},focus(){this.focused=true;}}));
  let listener;const parent={postMessage:(m)=>sent.push(m)};const main={setAttribute(){}};
  const window={parent,addEventListener:(type,fn)=>listener=fn,removeEventListener(){}};
- vm.runInNewContext(hostLifecycle,{window,document:{querySelector:()=>main,querySelectorAll:s=>s==='[data-display]'?buttons:[],getElementById:()=>null,body:{getBoundingClientRect:()=>({height:300})}},setTimeout:()=>1,clearTimeout(){}});
+ vm.runInNewContext(hostLifecycle,{window,URL,document:{referrer:'https://host.example/embed',querySelector:()=>main,querySelectorAll:s=>s==='[data-display]'?buttons:[],getElementById:()=>null,body:{getBoundingClientRect:()=>({height:300})}},setTimeout:()=>1,clearTimeout(){}});
  const deliver=(data,source=parent,origin='https://host.example')=>listener({source,origin,data:{jsonrpc:'2.0',...data}});
  deliver({id:'cai-act-init',result:{protocolVersion:'2026-01-26',hostInfo:{name:'fixture'},hostContext:{availableDisplayModes:['inline','pip'],displayMode:'inline'}}});
  assert.equal(buttons[2].hidden,true);buttons[2].onclick();assert.equal(sent.length,3);
  buttons[1].onclick();const req=sent.at(-1);assert.equal(req.method,'ui/request-display-mode');assert.equal(req.params.mode,'pip');
  deliver({id:req.id,result:{mode:'fullscreen'}},{ });assert.equal(buttons[1].disabled,true);
+ deliver({id:req.id,result:{mode:'fullscreen'}},parent,'https://foreign.example');assert.equal(buttons[1].disabled,true);
+ deliver({id:req.id,result:{mode:'fullscreen'}},parent,'null');assert.equal(buttons[1].disabled,true);
  deliver({id:req.id,result:{mode:'inline'}});assert.equal(buttons[1].disabled,false);assert.equal(buttons[1].focused,true);
  deliver({method:'ui/notifications/host-context-changed',params:{availableDisplayModes:['inline','fullscreen'],displayMode:'fullscreen'}});assert.equal(buttons[1].hidden,true);assert.equal(buttons[2].hidden,false);
  });
+
+test('opaque or unverifiable embedding origin keeps local inline and sends no host messages',async()=>{
+ const {hostLifecycle}=await import('./cai-act-private-workbench.assets.mjs');
+ for(const referrer of ['', 'null','data:text/html,test','http://foreign.example/']){
+  const parent={postMessage(){assert.fail('unbound host message');}};
+  const window={parent,addEventListener(){assert.fail('unbound host listener');}};
+  vm.runInNewContext(hostLifecycle,{window,URL,document:{referrer}});
+ }
+});

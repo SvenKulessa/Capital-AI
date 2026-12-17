@@ -23,8 +23,17 @@ export const hostLifecycle = String.raw`
   if (window.parent === window) return;
   const parent=window.parent, id='cai-act-init', version='2026-01-26';
   const modes=['inline','pip','fullscreen'];
-  let hostOrigin,observer,lastHeight,available=[],actual='inline',pending=null,seq=0,timer;
-  const send=(payload,target=hostOrigin)=>parent.postMessage({jsonrpc:'2.0',...payload},target);
+  // Bind to the browser-provided embedding origin, not to an origin claimed
+  // by a message. An opaque or unavailable parent falls back to local inline.
+  let hostOrigin;
+  try {
+    const embeddingOrigin=window.location?.ancestorOrigins?.[0] || document.referrer;
+    const origin=new URL(embeddingOrigin);
+    if(origin.protocol==='https:' || (origin.protocol==='http:' && ['localhost','127.0.0.1','[::1]'].includes(origin.hostname)))hostOrigin=origin.origin;
+  } catch { /* No trustworthy non-opaque embedding origin. */ }
+  if(!hostOrigin)return;
+  let initialized=false,observer,lastHeight,available=[],actual='inline',pending=null,seq=0,timer;
+  const send=payload=>parent.postMessage({jsonrpc:'2.0',...payload},hostOrigin);
   const measure=()=>{
     const height=Math.ceil(document.body.getBoundingClientRect().height);
     if(!Number.isFinite(height)||height<=0||height===lastHeight)return;
@@ -52,24 +61,23 @@ export const hostLifecycle = String.raw`
   }
   for(const button of controls)button.onclick=()=>{
     const mode=button.dataset.display;
-    if(hostOrigin===undefined||pending||!available.includes(mode)||mode===actual)return;
+    if(!initialized||pending||!available.includes(mode)||mode===actual)return;
     pending={id:'cai-act-display-'+(++seq),button};
     render('Ansichtswechsel angefragt.');
     send({id:pending.id,method:'ui/request-display-mode',params:{mode}});
     timer=setTimeout(()=>finish('Host hat nicht geantwortet. Aktuelle Ansicht bleibt erhalten.'),5000);
   };
   function onMessage(event){
-    if(event.source!==parent||!event.data||event.data.jsonrpc!=='2.0')return;
+    if(event.source!==parent||event.origin!==hostOrigin||!event.data||event.data.jsonrpc!=='2.0')return;
     const message=event.data;
-    if(hostOrigin===undefined){
+    if(!initialized){
       if(message.id!==id||Object.hasOwn(message,'method')||message.error||message.result?.protocolVersion!==version||typeof message.result?.hostInfo?.name!=='string')return;
-      hostOrigin=event.origin==='null'?'*':event.origin;
+      initialized=true;
       apply(message.result.hostContext);
       send({method:'ui/notifications/initialized'});
       if(typeof ResizeObserver==='function'){observer=new ResizeObserver(measure);observer.observe(document.body);}
       measure();return;
     }
-    if(hostOrigin!=='*'&&event.origin!==hostOrigin)return;
     if(pending&&message.id===pending.id&&!Object.hasOwn(message,'method')){
       if(!message.error&&modes.includes(message.result?.mode)){actual=message.result.mode;finish();}
       else finish('Host hat den Ansichtswechsel nicht bestätigt.');
@@ -82,6 +90,6 @@ export const hostLifecycle = String.raw`
     }
   }
   window.addEventListener('message',onMessage);
-  send({id,method:'ui/initialize',params:{appInfo:{name:'CAI-ACT Private Workbench',version:'0.2.3'},protocolVersion:version,appCapabilities:{availableDisplayModes:modes}}},'*');
+  send({id,method:'ui/initialize',params:{appInfo:{name:'CAI-ACT Private Workbench',version:'0.2.3'},protocolVersion:version,appCapabilities:{availableDisplayModes:modes}}});
 })();
 `;
