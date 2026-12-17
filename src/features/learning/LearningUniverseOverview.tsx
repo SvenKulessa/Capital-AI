@@ -24,7 +24,7 @@ const PATHS: ReadonlyArray<{ label: string; description: string; tab: LearningPo
 
 const FORMATS: ReadonlyArray<{ label: string; detail: string; tab: LearningPortalTab; icon: typeof BookOpen }> = [
   { label: 'Glossar', detail: 'Begriffe nachschlagen', tab: 'glossar', icon: BookOpen },
-  { label: 'Karteikarten', detail: 'Wissen festigen', tab: 'flashcards', icon: Layers },
+  { label: 'Vocabulary - System', detail: 'Wissen festigen', tab: 'flashcards', icon: Layers },
   { label: 'Quiz', detail: 'Wissen testen', tab: 'quizzes', icon: GraduationCap },
   { label: 'Simulator', detail: 'Szenarien vergleichen', tab: 'simulator', icon: Compass },
   { label: 'Lernvideos', detail: 'Visuell verstehen', tab: 'videos', icon: PlayCircle },
