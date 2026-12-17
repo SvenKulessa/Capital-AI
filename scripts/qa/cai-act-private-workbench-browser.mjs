@@ -132,23 +132,28 @@ try {
     const promptQA=await evaluate(String.raw`(()=>{
       const q=id=>document.getElementById(id), f=q('pf');
       const set=(name,value)=>{f.elements[name].value=value;f.elements[name].dispatchEvent(new Event('input',{bubbles:true}));};
-      set('goal','docker security');set('format','Bericht');set('limits','Nur Planung');
+      set('format','Bericht');set('limits','Nur Planung');
+      // Equal signals must leave the primary choice open rather than guess.
+      set('goal','docker security');q('skill-recommend').click();f.requestSubmit();
+      const ambiguity=!q('skill-primary').value&&!q('draft').textContent.includes('Primärskill:');
+      // Two Cloud Infrastructure signals outweigh the single Security signal.
+      set('goal','docker render security');
       const profiles={};
       for(const mode of ['standard','self','enterprise']){set('skillMode',mode);f.requestSubmit();profiles[mode]=q('draft').textContent.includes(({standard:'Direkter Entwurf',self:'READBACK',enterprise:'Autorisierung'})[mode]);}
       q('skill-recommend').click();f.requestSubmit();
-      const primary=!!q('skill-primary').value&&q('draft').textContent.includes('Primärskill:');
+      const primary=q('skill-primary').value==='cloud'&&q('draft').textContent.includes('Primärskill:');
       const supporting=q('draft').textContent.includes('Ergänzende Skills');
       const favorite=q('skill-options').querySelector('button');favorite.click();
       const favorites=q('skill-options').querySelector('button').textContent==='Favorit entfernen';
-      set('goal','docker security revised');const invalidated=!q('draft').textContent;f.requestSubmit();
+      set('goal','docker render security revised');const invalidated=!q('draft').textContent;f.requestSubmit();
       q('skill-evidence').value='QA synthetic SHA';q('skill-reflect').click();
-      const diff=q('skill-diff').textContent.includes('+ docker security revised')&&q('skill-diff').textContent.includes('UNVERIFIED_INPUT');
+      const diff=q('skill-diff').textContent.includes('+ docker render security revised')&&q('skill-diff').textContent.includes('UNVERIFIED_INPUT');
       q('skill-reuse').click();f.requestSubmit();
       const reuse=q('draft').textContent.includes('QA synthetic SHA')&&q('draft').textContent.includes('UNVERIFIED_INPUT');
-      return {profiles,primary,supporting,favorites,invalidated,diff,reuse};
+      return {profiles,ambiguity,primary,supporting,favorites,invalidated,diff,reuse};
     })()`);
     assert.ok(Object.values(promptQA.profiles).every(Boolean),'P01 profiles');
-    for(const key of ['primary','supporting','favorites','invalidated','diff','reuse'])assert.equal(promptQA[key],true,'P02 '+key);
+    for(const key of ['ambiguity','primary','supporting','favorites','invalidated','diff','reuse'])assert.equal(promptQA[key],true,'P02 '+key);
     console.log(JSON.stringify({width,promptQA,scope:'LOCAL_CHROMIUM_NOT_HOST'}));
     const adaptiveQA=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id);const off=q('adaptive-panel').hidden;q('intelligence-active').click();q('skill-mode').value='adaptive';q('skill-mode').dispatchEvent(new Event('change',{bubbles:true}));const buttons=q('adaptive-options').querySelectorAll('button');const count=buttons.length;buttons[0].click();const output=q('adaptive-output').textContent.includes('Auftrag:');const unknown=q('adaptive-estimate').textContent.includes('NOT_PROVEN');q('adaptive-context').value='QA checkpoint';q('adaptive-context').dispatchEvent(new Event('input'));q('adaptive-options').querySelector('button').click();const context=q('adaptive-output').textContent.includes('QA checkpoint');q('adaptive-reset').click();const reset=q('adaptive-context').value==='';q('intelligence-active').click();return {off,count,output,unknown,context,reset,disabled:q('adaptive-panel').hidden};})()`);assert.equal(adaptiveQA.count,3);for(const k of ['off','output','unknown','context','reset','disabled'])assert.equal(adaptiveQA[k],true,'adaptive '+k);
     assert.equal(runtimeErrors.filter(e=>e.kind==='exception').length,0,'runtime exceptions');
