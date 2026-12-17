@@ -64,7 +64,7 @@ import {
 } from '../../data/vocabularyData';
 import { useHubTab } from '../../hooks/useHubTab';
 import { updatePageSEO, trackVerifiedLearningPurchase } from '../../utils/analytics';
-import { VOCABULARY_GRANT_KEY, formatVocabularyPrice } from '../../data/vocabularyOffer';
+import { VOCABULARY_GRANT_KEY } from '../../data/vocabularyOffer';
 
 // The simulator and its chart runtime are only needed on the simulator tab.
 const FinancialLearningSimulator = React.lazy(() =>
@@ -389,7 +389,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
       {activeTab === 'overview' && <LearningUniverseOverview onOpen={setActiveTab}
         favoritesAvailable={favorites.authenticated}
         favoritesCount={favorites.loaded ? favorites.ids.length : null} />}
-      {activeTab === 'overview' && <><GumroadProductsSection compact />{!entitled ? <details className="my-3 rounded-xl border border-amber-400/30 p-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-300">Lernzugang und Kaufoption</summary><LearningPurchase onLogin={onNavigateLogin} /></details> : <p id="learning-offer" className="text-sm text-slate-200">Dein Lernzugang ist aktiv. <a href="/profile/rights" className="underline text-amber-200">Zugang und Rechte ansehen</a></p>}</>}
+      {activeTab === 'overview' && <><GumroadProductsSection compact />{!entitled ? <details open={typeof window !== 'undefined' && window.location.hash === '#learning-offer' ? true : undefined} className="my-3 rounded-xl border border-amber-400/30 p-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-300">Lernzugang und Kaufoption</summary><LearningPurchase onLogin={onNavigateLogin} /></details> : <p id="learning-offer" className="text-sm text-slate-200">Dein Lernzugang ist aktiv. <a href="/profile/rights" className="underline text-amber-200">Zugang und Rechte ansehen</a></p>}</>}
 
       {activeTab === 'kontakt' && <ContactForm key={courseInquiry ? 'learning' : 'contact'} purpose={courseInquiry ? 'learning' : 'contact'} />}
 
@@ -684,7 +684,7 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
               <Award className="w-12 h-12 text-amber-400 mx-auto" />
               <h3 className="text-xl font-bold text-white">Tagesfrage bereits verwendet</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Die nächste kostenlose Frage steht morgen bereit. Learning Hub bietet vollständige Quizzes für {formatVocabularyPrice()} einmalig.
+                Die nächste kostenlose Frage steht morgen bereit.
               </p>
               <button type="button" onClick={() => setActiveTab('glossar')} className="px-4 py-2 rounded-xl bg-amber-400 text-black font-bold text-xs hover:bg-amber-300 cursor-pointer">
                 Learning Hub ansehen
@@ -838,10 +838,10 @@ export const LearningPortalPage: React.FC<LearningPortalPageProps> = ({
               ) : (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('glossar')}
+                  onClick={() => setActiveTab('overview')}
                   className="px-4 py-2 rounded-xl bg-amber-400 text-black font-bold text-xs hover:bg-amber-300 cursor-pointer"
                 >
-                  Learning Hub für {formatVocabularyPrice()} ansehen
+                  Zur Learning-Übersicht
                 </button>
               )}
             </div>
