@@ -65,6 +65,31 @@ export function CaiActPricingPreview({cycle,onCycleChange}:{cycle:BillingCycle;o
   </section>;
 }
 
+const onboardingSkills = [["PROMPT_INTELLIGENCE","Prompt Intelligence"],["ENTERPRISE_BLUEPRINT","Enterprise Blueprint"],["ENTERPRISE_SCORER","Enterprise Scorer"],["ACTION_INTELLIGENCE","Action Intelligence"],["ANALYTICS_HUB","Analytics HUB"]] as const;
+type OnboardingSkill = typeof onboardingSkills[number][0];
+
+// Local educational preview, not account enrollment or an entitlement grant.
+export function CaiActOnboardingPreview() {
+  const [step,setStep]=useState(0);
+  const [skills,setSkills]=useState<OnboardingSkill[]>(['PROMPT_INTELLIGENCE']);
+  const heading=useRef<HTMLHeadingElement>(null);
+  const [started,setStarted]=useState(false);
+  useEffect(()=>{if(started)heading.current?.focus();},[step,started]);
+  const move=(next:number)=>{setStarted(true);setStep(next);};
+  return <section data-cai-act-onboarding="PREVIEW_ONLY" aria-labelledby="cai-act-onboarding-title" className="mt-4 rounded-2xl border border-violet-300/40 bg-[#070e22] p-4 text-slate-100">
+    <h3 id="cai-act-onboarding-title" tabIndex={-1} ref={heading} className="text-lg font-bold text-violet-200 focus-visible:outline focus-visible:outline-cyan-300">CAI-ACT · Dein Einstieg</h3>
+    <p role="status" className="mt-2 text-sm text-cyan-200">Schritt {step+1} von 4 · Vorschau ohne Kontoaktivierung</p>
+    {step===0&&<div className="mt-3 space-y-2"><h4 className="font-bold">Free-Tier · 0 € geplant</h4><p>Eine spätere Lizenz wird serverseitig an dein verifiziertes Konto gebunden, nicht an dein Gerät. Diese Vorschau prüft keine CAI-ACT-Identität und legt kein Konto an.</p></div>}
+    {step===1&&<fieldset className="mt-3 space-y-2"><legend className="font-bold">Welche Funktionen interessieren dich?</legend>{onboardingSkills.map(([id,label])=><label key={id} className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={skills.includes(id)} onChange={event=>setSkills(previous=>event.target.checked?[...previous,id]:previous.filter(value=>value!==id))}/>{label}</label>)}<p className="text-xs">Auswahl ist eine Lernpräferenz, keine Berechtigung.</p></fieldset>}
+    {step===2&&<div className="mt-3 space-y-2"><h4 className="font-bold">Analytics HUB</h4><p>Geplante Einführung in Markt-, Asset- und Portfolioanalyse sowie Evidence-Qualität. Keine Live-Marktdaten, Trades, Providerverbindungen oder Freischaltung in dieser Vorschau.</p><p className="text-cyan-200">Lernpfad: Datenquelle → Analyse → Scoring → Evidence.</p></div>}
+    {step===3&&<div className="mt-3 space-y-2"><h4 className="font-bold">Dein Lernpfad</h4><p>Free-Tier-Kandidat · {skills.length} gewählte Interessen</p><ul>{onboardingSkills.filter(([id])=>skills.includes(id)).map(([id,label])=><li key={id}>{label}</li>)}</ul><p>Keine Registrierung, keine gespeicherten Profildaten und keine Lizenzfreischaltung. Eine spätere Kontoaktivierung erfordert separate serverseitige Admission.</p></div>}
+    <div className="mt-4 flex flex-wrap gap-2">
+      {step>0&&<button type="button" onClick={()=>move(step-1)} className="min-h-11 rounded-lg border border-slate-500 px-4 focus-visible:outline focus-visible:outline-cyan-300">Zurück</button>}
+      {step<3?<button type="button" data-cai-act-onboarding-next="true" onClick={()=>move(step+1)} className="min-h-11 rounded-lg bg-cyan-300 px-4 font-bold text-slate-950 focus-visible:outline focus-visible:outline-white">Weiter</button>:<button type="button" onClick={()=>{setSkills(['PROMPT_INTELLIGENCE']);move(0);}} className="min-h-11 rounded-lg border border-cyan-300 px-4 focus-visible:outline focus-visible:outline-white">Neu beginnen</button>}
+    </div>
+  </section>;
+}
+
 export const MonetizationModal: React.FC<MonetizationModalProps> = ({
   isOpen,
   onClose,
@@ -418,7 +443,7 @@ export const MonetizationModal: React.FC<MonetizationModalProps> = ({
           </div>
         )}
 
-        {activeTab === 'cai-act' && <div className="mt-5"><CaiActPricingPreview cycle={candidateCycle} onCycleChange={setCandidateCycle} /></div>}
+        {activeTab === 'cai-act' && <div className="mt-5"><CaiActPricingPreview cycle={candidateCycle} onCycleChange={setCandidateCycle} /><CaiActOnboardingPreview /></div>}
 
         {activeTab === 'products' && (
           <div className="mt-5 space-y-4">

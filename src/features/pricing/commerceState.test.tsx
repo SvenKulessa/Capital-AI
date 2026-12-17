@@ -171,3 +171,9 @@ test('CAI-ACT preview shows separate monthly and annual hypotheses with no enabl
   assert.doesNotMatch(html,/href=|<form|price_[A-Za-z0-9]/);
  }
 });
+
+import {CaiActOnboardingPreview} from './MonetizationModal';
+test('CAI-ACT onboarding preview is explicitly non activating',()=>{
+ const html=renderToStaticMarkup(<CaiActOnboardingPreview/>);
+ assert.match(html,/PREVIEW_ONLY/);assert.match(html,/Schritt 1 von 4/);assert.match(html,/Free-Tier/);assert.match(html,/legt kein Konto an/);assert.doesNotMatch(html,/<form|href=|price_[A-Za-z0-9]/);
+});
