@@ -6,7 +6,7 @@ export function SkillSuiteVideoSection() {
       <div className="grid items-center gap-8 rounded-3xl border border-slate-700 bg-slate-950 p-5 sm:p-8 md:grid-cols-2">
         <div className="min-w-0 space-y-3">
           <h2 id="skill-suite-video-title" className="text-xl font-bold text-white sm:text-2xl">Vier neue CAPITAL-AI Produkte im Video</h2>
-          <YouTubePreview youtubeId="rYTwC4RPYbM" title="Vier neue CAPITAL-AI Produkte: Masterclass, Vocabulary, Arbeitsheft und Skill Suite" />
+          <YouTubePreview youtubeId="rYTwC4RPYbM" title="Vier neue CAPITAL-AI Produkte: Masterclass, Vocabulary, Arbeitsheft und Skill Suite" cover={{ src: "/assets/capital-ai-products-video-cover.webp", width: 1280, height: 720 }} />
         </div>
         <div>
           <p className="text-sm font-semibold text-amber-300">🤖 Neu für KI-Builder</p>
