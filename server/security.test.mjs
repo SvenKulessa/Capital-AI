@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, writeFile, symlink, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile, symlink, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createApp } from './index.mjs';
@@ -68,7 +68,8 @@ test('HTTP security boundaries and static-file isolation', async () => {
 test('only the exact public email-logo PNG permits cross-origin embedding', async () => {
   const logo = '/branding/asset-pack/avatars/capital-ai-avatar-120x120.png';
   const neighbor = logo.replace('120x120', '128x128');
-  const bytes = await readFile(new URL('../public' + logo, import.meta.url));
+  // Keep the 1×1 RGB PNG fixture self-contained in the runtime test image.
+  const bytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4s9cNAASIAfCEPU1LAAAAAElFTkSuQmCC', 'base64');
   const root = await mkdtemp(path.join(tmpdir(), 'capital-mail-logo-'));
   await mkdir(path.dirname(path.join(root, logo)), { recursive: true });
   await writeFile(path.join(root, logo), bytes);
