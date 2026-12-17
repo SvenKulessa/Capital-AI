@@ -1,0 +1,61 @@
+{
+  "schema": "CAI_CINEMATIC_CANDIDATES@1",
+  "state": "RESEARCH_ONLY",
+  "sourceMain": "21ddf1960401298ef5e9a25b76018b38f8e4c327",
+  "productionEligible": false,
+  "distributionAllowed": false,
+  "publicationAllowed": false,
+  "sbomStatus": "NOT_BUILT",
+  "components": [
+    {
+      "id": "ffmpeg",
+      "version": "9.0.2",
+      "license": "LGPL-2.1-or-later",
+      "sourceSha256": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e",
+      "pinStatus": "EXISTING_REPOSITORY_PIN_NOT_INDEPENDENTLY_VERIFIED",
+      "profile": "deploy/social-media/ffmpeg-build-profile.json",
+      "admitted": false,
+      "installed": false
+    },
+    {
+      "id": "opentimelineio",
+      "license": "Apache-2.0",
+      "version": null,
+      "sourceSha256": null,
+      "admitted": false,
+      "installed": false
+    },
+    {
+      "id": "whisper",
+      "license": "MIT",
+      "version": null,
+      "sourceSha256": null,
+      "admitted": false,
+      "installed": false,
+      "historicalOwnerRuntimeHold": true,
+      "admissionState": "NOT_SELECTED_NOT_ADMITTED"
+    },
+    {
+      "id": "qwen3-tts",
+      "license": "Apache-2.0",
+      "version": null,
+      "sourceSha256": null,
+      "admitted": false,
+      "installed": false,
+      "historicalOwnerRuntimeHold": true,
+      "admissionState": "NOT_SELECTED_NOT_ADMITTED"
+    },
+    {
+      "id": "chatterbox",
+      "license": "MIT",
+      "version": null,
+      "sourceSha256": null,
+      "admitted": false,
+      "installed": false,
+      "historicalOwnerRuntimeHold": true,
+      "admissionState": "NOT_SELECTED_NOT_ADMITTED"
+    }
+  ],
+  "audioCandidateRegistry": "vie-audio-registry.json",
+  "ownerDecision": "AUDIO_HOLD_REVOCATION"
+}

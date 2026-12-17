@@ -1,4 +1,6 @@
-# CADS Package Acceptance — Capital-AI Staging Gate
+# CAIDS Package Acceptance — Capital-AI Staging Gate
+
+Der sichtbare Checkname wurde von CADS auf CAIDS korrigiert. Technische CADS-IDs, Testbefehle und Exportverträge bleiben kompatibel.
 
 Status: **SOURCE PACKAGE VALIDATION / STANDALONE TARGET EXISTS**
 

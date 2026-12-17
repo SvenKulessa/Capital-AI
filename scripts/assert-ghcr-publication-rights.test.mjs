@@ -64,7 +64,7 @@ test('publication guard precedes GHCR login and push only in main dispatch job',
   const handoff = workflow.indexOf('\n  production_handoff:');
   assert.ok(candidate > 0 && handoff > candidate);
   const publish = workflow.slice(candidate, handoff);
-  const guard = publish.indexOf('node scripts/assert-ghcr-publication-rights.mjs');
+  const guard = publish.indexOf('bash scripts/read-ghcr-detached-rights.sh');
   const login = publish.indexOf('docker/login-action@');
   const push = publish.indexOf('docker push "$candidate_tag"');
   assert.ok(guard > 0 && login > guard && push > login);
@@ -106,4 +106,19 @@ test('fully documented synthetic fixture matches only the input contract, never 
   assert.equal(assessed.status, 'EVIDENCE_CONTRACT_MATCHED');
   assert.deepEqual(assessed.blockers, []);
   assert.equal(assessed.pinnedBaseImage, pinned);
+});
+
+
+test('PR913 ticker badges and Cryptofeed metadata retain fail-closed rights boundaries', () => {
+  const component = readFileSync(new URL('../src/components/AssetLogo.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(component, /<svg\b|<img\b|<path\b|<polygon\b|<circle\b/);
+  assert.match(component, /role="img"/);
+  assert.match(component, /aria-label=/);
+  assert.match(component, /cleanSymbol\.slice\(0, 4\)/);
+  const inventory = readFileSync(new URL('../src/data/externalComponentInventory.ts', import.meta.url), 'utf8');
+  const rows = inventory.split('\n').filter(line => line.includes("name: 'Cryptofeed'"));
+  assert.ok(rows.length > 0);
+  for (const row of rows) assert.ok(row.includes("license: 'AGPL-3.0-or-later'"));
+  const review = JSON.parse(readFileSync(new URL('../docs/licenses/oss-market-stack/commercial-review-20261003.json', import.meta.url), 'utf8'));
+  assert.equal(review.candidates.find(candidate => candidate.id === 'cryptofeed').productAdmission, 'BLOCKED');
 });

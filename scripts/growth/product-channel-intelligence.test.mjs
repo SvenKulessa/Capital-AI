@@ -91,3 +91,9 @@ test('SaaS marketplace candidates preserve manual submission, review and zero au
   assert.equal(handoff.providerCalls,0);
   assert.equal(handoff.campaignSpend,0);
 });
+
+test('game products cannot re-enter the CAPITAL-AI commercial projection from a stale registry',()=>{for(const id of ['AGENT-RACE','NEXAFORGE','FIND-PIPPI']){assert.throws(()=>projectProductChannels(sample(id)),/GAME_PRODUCT_OUT_OF_SCOPE/);assert.throws(()=>parseProductRegistry(sample(id)),/GAME_PRODUCT_OUT_OF_SCOPE/);}assert.equal(projectProductChannels(sample('EIF')).products.find(p=>p.id==='eif').profile,'engineering');});
+
+test('TerminalCopy retains historical commerce identity without live sales authority',()=>{const p=buildProductChannelIntelligence().products.find(x=>x.id==='smartclip');assert.equal(p.name,'TerminalCopy');assert.equal(buildProductChannelIntelligence().liveSalesAllowed,false);});
+
+test('TerminalCopy branding references exact owner asset without publication authority',()=>{const p=buildProductChannelIntelligence().products.find(x=>x.id==='smartclip');assert.equal(p.name,'TerminalCopy');assert.equal(p.branding.assetRef,'/branding/products/terminalcopy.webp');assert.equal(p.branding.sha256,'1976c1c81d66497b90b17c603f31a9286f71b509a8ee8b5b7a307e5c017c28d9');assert.equal(p.branding.publicationAllowed,false);assert.equal(p.branding.commercialAllowed,false);});

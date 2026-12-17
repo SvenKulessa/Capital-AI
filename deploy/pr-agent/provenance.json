@@ -26,7 +26,7 @@
       "2026.10.23"
     ],
     "filelock": [
-      "4.2.5"
+      "4.3.3"
     ],
     "gitpython": [
       "3.2.1"
@@ -51,7 +51,7 @@
     ]
   },
   "sha256": {
-    "uv.lock": "91a9c7bd5b0a0e15be3d02ad510eac5680e0286d296030003afb8669043fd50d",
+    "uv.lock": "cf42a351053d3836b0dbadbc75bd22e7cabd28af35efb71e7b0e0c5ce17b50fa",
     "pyproject.toml": "5dbc0984c04fb82b29946e6356561395963cd9b13d94c9c3b9bd3ce286cb330c",
     "UPSTREAM-LICENSE.txt": "ea19f3b6bfd70ce0bf8d60fc5b15cdb789fcf86a63c0d6542977f888519f5788",
     "smoke.py": "4e9990c93537d65dae0db1524cd18d7f40fae89a228cb6b7a8d02b09bf1ce371"

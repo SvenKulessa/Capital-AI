@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { buildGrowthIntelligenceContentDrafts } from '../../src/contracts/growthIntelligenceContent.ts';
+import { buildGrowthIntelligenceContentDrafts, GROWTH_INTELLIGENCE_PLAN_PATH } from '../../src/contracts/growthIntelligenceContent.ts';
 import { planContentCampaign } from '../../src/contracts/contentEngine.ts';
 import { buildDraftContentSocialPackage } from '../../src/contracts/contentSocialPackage.ts';
 import { planOriginalGraphicLicense } from '../../src/contracts/originalGraphicLicense.ts';
@@ -10,7 +10,7 @@ import { buildSocialPublisherHandoff } from '../../src/contracts/socialPublisher
 import { renderEditorialStatusGraphic, EDITORIAL_STATUS_RENDERER_VERSION } from '../../src/platform/SocialMediaEngine/Branding/EditorialStatusGraphicRenderer.mjs';
 
 // Source-bound, first-party, offline graphics. Never invokes a publisher or external provider.
-export const SOURCE = 'CAPITAL-AI-GROWTH/growth-intelligence/content-plan-v1.json';
+export const SOURCE = GROWTH_INTELLIGENCE_PLAN_PATH;
 export const SOURCE_SHA256 = 'd08aa8e7f831dea7cb15010f46374f8fbdecaee1408619af1a4fb857460c1234';
 export const OUTPUT = 'docs/growth/drafts/growth-intelligence-images-20261121';
 const sha256 = input => createHash('sha256').update(input).digest('hex');
@@ -48,11 +48,16 @@ export async function buildGrowthImageDrafts() {
   const sourceBytes = await readFile(new URL('../../' + SOURCE, import.meta.url));
   const sourceDigest = sha256(sourceBytes);
   if (sourceDigest !== SOURCE_SHA256) throw Error('GROWTH_IMAGE_SOURCE_CHANGED_REVALIDATE');
-  const originals = buildGrowthIntelligenceContentDrafts(JSON.parse(sourceBytes.toString('utf8')));
-  const drafts = [];
-  for (const recipe of RECIPES) {
-    const prior = originals.find(row => row.contentId === recipe.id);
+  const originals = new Map(buildGrowthIntelligenceContentDrafts(
+    JSON.parse(sourceBytes.toString('utf8')), RECIPES.map(recipe => recipe.id),
+  ).map(row => [row.contentId, row]));
+  const inputs = RECIPES.map(recipe => {
+    const prior = originals.get(recipe.id);
     if (!prior || prior.channel !== recipe.channel) throw Error('GROWTH_IMAGE_CHANNEL_MISMATCH');
+    return { recipe, prior };
+  });
+  const drafts = [];
+  for (const { recipe, prior } of inputs) {
     const rendered = await renderEditorialStatusGraphic(recipe);
     const width = recipe.channel === 'X' ? 1440 : 1080;
     const height = recipe.channel === 'X' ? 960 : 1350;

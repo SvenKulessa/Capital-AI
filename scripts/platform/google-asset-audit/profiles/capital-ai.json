@@ -1,0 +1,47 @@
+{
+  "schema": "GOOGLE_ASSET_AUDIT@1",
+  "repo": "SvenKulessa/Capital-AI",
+  "repo_id": "1293009324",
+  "branch": "main",
+  "project_id": "aifinancial-500208",
+  "project_number": "542877602707",
+  "operator": "capital-ai-cloud-operator@aifinancial-500208.iam.gserviceaccount.com",
+  "channel_id": "UCqaBNJwcfu2cZL3GgG9TLgA",
+  "required_services": [
+    "youtube.googleapis.com",
+    "drive.googleapis.com"
+  ],
+  "clients": [
+    {
+      "name": "youtube-server",
+      "client_id": "",
+      "scopes": [
+        "https://www.googleapis.com/auth/youtube.readonly",
+        "https://www.googleapis.com/auth/youtube.upload"
+      ],
+      "source_paths": [
+        "server/social-media/youtube-oauth-start.mjs"
+      ]
+    },
+    {
+      "name": "acode-drive-desktop",
+      "client_id": "",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive.readonly"
+      ],
+      "source_paths": []
+    }
+  ],
+  "assets": [],
+  "max_workflow_runs": 0,
+  "authorization": {
+    "owner_authorized": true,
+    "evidence": "Owner instruction in this conversation, 2026-12-04: implement necessary administrative services, workflows and evidence for the YouTube/Drive verification task. Does not constitute Google approval, consumer consent or a binding legal statement.",
+    "operations": [
+      "services.enable",
+      "service_account.ensure",
+      "iam.viewer.bind",
+      "workflow.readback"
+    ]
+  }
+}

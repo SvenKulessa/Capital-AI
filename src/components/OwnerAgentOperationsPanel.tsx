@@ -8,6 +8,7 @@ import {
 import { OwnerOperationsVisualOverview } from './OwnerOperationsVisualOverview';
 import { readGa4ConfigResult, type Ga4ConfigResult } from './ownerGa4ConfigModel';
 import { OwnerGa4ConfigView } from './OwnerGa4ConfigView';
+import { OwnerWorkPackageAnalytics } from './OwnerWorkPackageAnalytics';
 import { OwnerCommercialRoadmap } from './OwnerCommercialRoadmap';
 
 const ENDPOINT = '/api/profile/evidence-dashboard-readback';
@@ -15,7 +16,7 @@ const GA4_CONFIG_ENDPOINT = '/api/profile/google-analytics-config-diagnostic';
 const VIEWS: { id: OperationsView; label: string }[] = [
   { id: 'overview', label: 'Übersicht' }, { id: 'github', label: 'GitHub & CI' },
   { id: 'render', label: 'Deployments' }, { id: 'analytics', label: 'Analytics' },
-  { id: 'evidence', label: 'Evidence' },
+  { id: 'evidence', label: 'Evidence' }, { id: 'workpackages', label: 'Work Packages 3D' },
 ];
 function tint(status: string) {
   if (status === 'VERIFIED' || status === 'success' || status === 'live') return 'text-emerald-300';
@@ -192,6 +193,7 @@ export function OwnerAgentOperationsPanel({ userId }: { userId: string }) {
           {item.label}
         </button>)}
       </div>
+      {view === 'workpackages' && <div role="tabpanel"><OwnerWorkPackageAnalytics source={snapshot.issueIntelligence}/></div>}
       {(view === 'overview' || view === 'github') && <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="agent-ops-filter" className="text-xs text-slate-300">PR-Agenten-Domain</label>
         <select id="agent-ops-filter" value={agent} onChange={event => setAgent(event.target.value as AgentRole | 'ALL')}

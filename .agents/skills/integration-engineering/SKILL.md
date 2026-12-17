@@ -36,3 +36,7 @@ Vertragstest für Erfolgspfad, Cross-Tenant-Ablehnung, Replay, Duplikate, Widerr
 
 ## Acceptance Criteria
 Reproduzierbare Positiv- und Negativfälle mit Belegen, klarer Rücknahme und ausgewiesenen offenen Punkten.
+
+## Git-Development-Adapter
+
+Für autorisierte Git-Tree-/Commit-/Ref-Operationen das vorhandene [native Development-Verfahren](../platform-engineering/SKILL.md#native-git-tree-commit-ref-integration-cai_eif_native_writer1) im PLATFORM-Skill wiederverwenden. Vorhandene GitHub-Tools und ihre realen Scopes verwenden; keine zusätzliche Writer-Admission, kein LangGraph-/PR1099-Zwang und keine zweite Orchestrierung. Vollständigkeit des Tree-Readbacks, geordnete Parents, erwarteter Ref und Fast-forward-Schutz sind Teil der dortigen Validierung. Eine deklarierte Lease oder eine erfolgreiche API-Antwort allein beweist weder atomare Konkurrenzkontrolle noch Merge-Autorität.

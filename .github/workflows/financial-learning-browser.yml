@@ -24,12 +24,29 @@ on:
       - 'scripts/qa/ecosystem-roadmap-browser.mjs'
       - 'scripts/qa/chat-followup-browser.mjs'
       - 'src/components/ChatNextStepActions.tsx'
+      - 'src/features/pricing/BlueprintGeneratorPreview.tsx'
+      - 'src/features/pricing/BlueprintPreviewSurface.tsx'
+      - 'src/features/pricing/cai-act-widget.css'
+      - 'packages/eif-product/cai-act-*.mjs'
+      - 'src/features/pricing/BlueprintOfferPage.tsx'
+      - 'packages/eif-product/enterpriseBlueprint.ts'
       - 'src/contracts/chatNextStepPrompts.ts'
       - 'scripts/qa/screener-blueprint-reset-browser.mjs'
+      - 'scripts/qa/cai-act-private-workbench-browser.mjs'
       - 'server/learning-simulator.mjs'
       - 'server/auth.test.mjs'
       - 'shared/hub-routes.mjs'
       - 'scripts/product-accessibility-browser.mjs'
+      - 'scripts/qa/analytics-hub-browser.mjs'
+      - 'src/features/account/AnalyticsHubPanel.tsx'
+      - 'src/features/account/analyticsHubModel.ts'
+      - 'scripts/qa/vocabulary-session-browser.mjs'
+      - 'src/features/account/PrivateDashboardPage.tsx'
+      - 'src/features/account/privateNoteCardModel.ts'
+      - 'src/features/account/NotesConflictPanel.tsx'
+      - 'src/components/VocabularyFlashcards.tsx'
+      - 'server/vocabulary-game.mjs'
+      - 'server/vocabulary-checkout.mjs'
       - 'scripts/qa/course-inquiry-browser.mjs'
       - 'scripts/qa/news-archive-browser.mjs'
       - 'scripts/qa/news-archive-ci-fixture.mjs'
@@ -51,7 +68,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.10.0'
           cache: npm
@@ -59,6 +76,14 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
+      - name: CAI-ACT reproducible private candidate packaging and MCP build
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1216 && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          python3 scripts/qa/cai-act-package-repro.py
+          node --import tsx --test packages/eif-product/cai-act-build.test.mjs
+          node --test packages/eif-product/plugin-update-manager.test.mjs packages/eif-product/analytics-freshness.test.mjs
+          node --import tsx --test src/features/account/analyticsHubModel.test.ts
       - name: Universe Media CADS and asset identity regression
         run: |
           node --import tsx --test \
@@ -66,6 +91,13 @@ jobs:
             scripts/media/screener-blueprint-badges.test.mjs \
             scripts/cads-growth-quality.test.mjs
 
+      - name: CAI-ACT private Workbench native unit and mobile Chromium QA
+        run: |
+          set -euo pipefail
+          node --import tsx --test packages/eif-product/cai-act-private-workbench.test.mjs
+          CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
+          test -n "$CHROME_BIN"
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node --import tsx scripts/qa/cai-act-private-workbench-browser.mjs | tee cai-act-workbench-browser-result.jsonl
       - name: Start isolated BFF without external services
         env:
           PORT: '17871'
@@ -116,6 +148,22 @@ jobs:
           "$CHROME_BIN" --version
           CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/product-accessibility-browser.mjs http://127.0.0.1:17871 \
             | tee artifacts-browser-result.json
+      - name: Vocabulary session isolation, stale responses, keyboard and Leitner QA
+        env:
+          CAPITAL_AI_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
+          test -n "$CHROME_BIN"
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/vocabulary-session-browser.mjs
+      - name: Analytics HUB owner session and freshness browser QA 320/390/1440
+        env:
+          CAPITAL_AI_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
+          test -n "$CHROME_BIN"
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/analytics-hub-browser.mjs
       - name: Universe Content Studio mobile and desktop visual QA
         run: |
           set -euo pipefail
@@ -160,17 +208,23 @@ jobs:
           test -n "$CHROME_BIN"
           CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/ecosystem-roadmap-browser.mjs | tee ecosystem-roadmap-browser-result.json
       - name: Chat-Folgeprompts 320/390/1440, Clipboard und Fallback
+        env:
+          CAPITAL_AI_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)
           test -n "$CHROME_BIN"
-          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/chat-followup-browser.mjs
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/chat-followup-browser.mjs http://127.0.0.1:17871
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
         if: always()
         with:
           name: financial-learning-browser-qa
           path: |
             artifacts/simulator-browser/*.png
+            artifacts/analytics-hub-browser/result.json
+            artifacts/analytics-hub-browser/*.png
+            artifacts/vocabulary-browser/result.json
+            artifacts/vocabulary-browser/*.png
             artifacts/chat-followup-browser/*.png
             artifacts/chat-followup-browser/result.json
             artifacts/scorer-browser/*.png
@@ -178,6 +232,7 @@ jobs:
             artifacts/scorer-browser/result.json
             artifacts-browser-result.json
             screener-reset-browser-result.json
+            cai-act-workbench-browser-result.jsonl
             ecosystem-roadmap-browser-result.json
             artifacts/globe-browser/*.png
             artifacts/globe-browser/result.json

@@ -125,12 +125,29 @@ def serve(
                 # READY is not merge admission. execute_one must revalidate.
                 try:
                     result = adapter.execute_one(candidate)
+                    if result == "WAIT":
+                        # Admission contention is not a completed candidate or a
+                        # repair. Re-read CI, then let the executor revalidate its
+                        # current scope/authority after the existing stoppable wait.
+                        if not _sleep_or_stop(POLL_SECONDS, stop_requested, sleep):
+                            break
+                        continue
                     if result not in {"VERIFIED", "MERGED", "READ_ONLY_COMPLETE", "BLOCKED", "NOT_PROVEN"}:
                         result = "NOT_PROVEN"
                 except Exception:
                     result = "NOT_PROVEN"
+            elif state == "FAILED":
+                # A failed check is routing evidence, never write authority.
+                # Only a trusted host adapter may offer a durable repair cycle.
+                repair = getattr(adapter, "repair_one", None)
+                try:
+                    result = repair(candidate) if callable(repair) else "BLOCKED"
+                except Exception:
+                    result = "NOT_PROVEN"
+                if result not in {"BLOCKED", "NOT_PROVEN", "REPAIR_ROUTED"}:
+                    result = "NOT_PROVEN"
             else:
-                result = "BLOCKED" if state == "FAILED" else "NOT_PROVEN"
+                result = "NOT_PROVEN"
             break
         if stop_requested():
             break

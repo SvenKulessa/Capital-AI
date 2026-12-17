@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Workstream E offline handoff envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "repository",
+    "workstream",
+    "runId",
+    "sourceSha",
+    "tenantDigest",
+    "receiptDigest",
+    "metrics"
+  ],
+  "properties": {
+    "schema": {
+      "const": "CAPITAL_AI_WORKSTREAM_E_HANDOFF@1-CANDIDATE"
+    },
+    "repository": {
+      "const": "SvenKulessa/Capital-AI"
+    },
+    "workstream": {
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "Sunny"
+      ]
+    },
+    "runId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "sourceSha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "tenantDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "receiptDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "metrics": {
+      "type": "object",
+      "description": "Runtime validator enforces exact canonical metric-specific keys and delegates values to existing portfolio core."
+    }
+  }
+}

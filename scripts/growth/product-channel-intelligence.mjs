@@ -1,3 +1,4 @@
+import { TERMINALCOPY_BRANDING } from '../../shared/hub-branding.mjs';
 // Existing Growth Intelligence draft-only product/channel projection. No network or publication.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -126,7 +127,6 @@ const channels = {
   }
 };
 const profiles = {
-  "agentRace": {"audience":"KI-Lernende, Entwickler und technische Teams","groups":[["website","youtube","linkedin"],["x","tiktok","redditShowcase","devto"],["productHunt"]],"queries":["prompt competition benchmark demand","agent evaluation willingness to pay"],"asset":"First-party tier-based challenge storyboard; no live claims."},
   "saas": {
     "audience": "B2B-SaaS-Kunden und technische Entscheider",
     "groups": [
@@ -293,7 +293,7 @@ const extras = [
   },
   {
     "id": "smartclip",
-    "name": "SmartClip",
+    "name": "TerminalCopy",
     "sourceStatus": "SEPARATE_PRIVATE_COMMERCE_CANDIDATE",
     "profile": "mobile"
   },
@@ -346,6 +346,8 @@ export function parseProductRegistry(markdown) {
     const m=/^\|\s*\[CAPITAL-AI-(?:MARKET|PRODUCT)\]([A-Z0-9-]{1,80})\s*\|/.exec(line);
     if(!m)throw Error("PRODUCT_REGISTRY_ROW_INVALID");
     const id=m[1].toLowerCase();
+    // Game products are owned by NEXAFORGE, not the CAPITAL-AI GIE catalog.
+    if(['agent-race','nexaforge','find-pippi'].includes(id))throw Error('GAME_PRODUCT_OUT_OF_SCOPE');
     if(seen.has(id)||result.length>=128)throw Error("PRODUCT_REGISTRY_DUPLICATE_OR_LIMIT");
     seen.add(id);result.push({id,name:m[1],sourceStatus:"REGISTRY_LISTED_NOT_CURRENT_VERIFIED"});
   }
@@ -353,7 +355,6 @@ export function parseProductRegistry(markdown) {
   return result;
 }
 function profileFor(id) {
-  if(id==='agent-race')return 'agentRace';
   if(["saas-membership","b2b-data-api","sentiment-api","white-label-widgets","enterprise-scorer"].includes(id))return "saas";
   if(id==="hero-buddy-support")return "integration";
   if(id==="ai-smartcopy"||id==="smartclip")return "mobile";
@@ -371,7 +372,7 @@ export function projectProductChannels(markdown) {
     contractVersion:"CAPITAL_AI_PRODUCT_CHANNEL_INTELLIGENCE@1",publicationState:"DRAFT_ONLY",publicPublishAllowed:false,liveSalesAllowed:false,providerCalls:0,campaignSpend:0,scoreBasis:"EDITORIAL_HYPOTHESIS_NOT_MEASURED",channelSourceReviewDate:"2026-11-28",
     products:rows.map(p=>{
       const profile=profiles[profileFor(p.id)];
-      return {...p,profile:profileFor(p.id),currentCommercialReadiness:"NOT_PROVEN",audience:profile?.audience??null,
+      return {...p,...(p.id==="smartclip"?{name:"TerminalCopy",branding:{...TERMINALCOPY_BRANDING}}:{}),profile:profileFor(p.id),currentCommercialReadiness:"NOT_PROVEN",audience:profile?.audience??null,
         researchStatus:profile?"CANDIDATES_REVIEW_REQUIRED":"UNMAPPED_RESEARCH_REQUIRED",
         discoveryQueries:profile?.queries??[p.id+" target users distribution channels",p.id+" official marketplace requirements"],
         assetBrief:profile?.asset??null,

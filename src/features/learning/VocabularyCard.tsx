@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { businessLearningProfile, speakBusinessTerm } from '../../../shared/business-process-learning.mjs';
 import { Copy, Star, Check, BookOpen, X } from 'lucide-react';
 import { vocabularySkillLevel, type VocabularyCategory, type VocabularyTerm } from '../../data/vocabularyData';
 
@@ -26,6 +27,14 @@ export function VocabularyCard({term,flashcard=false,initialExpanded=false,saved
  const [expanded,setExpanded]=useState(initialExpanded);
  const [copied,setCopied]=useState(false);
  const [error,setError]=useState('');
+ const [speechStatus,setSpeechStatus]=useState<{id:string;message:string} | null>(null);
+ const lesson=businessLearningProfile(term.id);
+ function pronounce() {
+   const id=term.id;
+   const fallback=()=>setSpeechStatus({id,message:'Keine lokale Stimme verfügbar. Nutze die Aussprachehilfe in Textform.'});
+   if (typeof window==='undefined' || !speakBusinessTerm(id,window.speechSynthesis,window.SpeechSynthesisUtterance,fallback)) fallback();
+   else setSpeechStatus(null);
+ }
  const palette=VOCABULARY_CATEGORY_COLORS[term.category];
  async function copy() {
    try {await navigator.clipboard.writeText(`${term.term}\n${term.shortDefinition}`);setCopied(true);setError('');}
@@ -54,6 +63,22 @@ export function VocabularyCard({term,flashcard=false,initialExpanded=false,saved
      {term.formulaOrRule&&<div className="rounded-xl bg-black/20 p-3"><h4 className="font-bold" style={{color:palette.accent}}>Regel / Formel</h4><p className="break-words">{term.formulaOrRule}</p></div>}
      {term.practicalExample&&<div><h4 className="font-bold" style={{color:palette.accent}}>Praxisbeispiel</h4><p>{term.practicalExample}</p></div>}
      <div><h4 className="font-bold" style={{color:palette.accent}}>Merksatz</h4><p>{term.keyTakeaway}</p></div>
+   </div>}
+   {lesson&&(!flashcard||expanded)&&<div className="mt-4 space-y-3 rounded-xl border border-white/20 p-3 text-sm text-slate-100">
+     <p><strong>Praxis-Lernpfad · {lesson.skill}</strong></p>
+     {lesson.phases.length>0&&<p>{lesson.phases.map(phase=>phase.id+' '+phase.name).join(' · ')}</p>}
+     <p>Aussprache: {lesson.pronunciation}</p>
+     <button type="button" onClick={pronounce} className="min-h-11 rounded-lg border border-white/20 px-3 text-cyan-100 focus-visible:outline-2 focus-visible:outline-amber-200">Begriff vorlesen (lokal)</button>
+     {speechStatus?.id===term.id&&<p role="status">{speechStatus.message}</p>}
+     <details>
+       <summary className="cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-amber-200">Praxisfrage öffnen</summary>
+       <p className="mt-2">{lesson.question}</p>
+       <details>
+         <summary className="cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-amber-200">Beispielantwort anzeigen</summary>
+         <p className="mt-2">{lesson.answer}</p>
+       </details>
+     </details>
+     <a className="inline-flex min-h-11 items-center underline" href={lesson.source.url} target="_blank" rel="noreferrer">{lesson.source.title} (kostenfrei lesen)</a>
    </div>}
    {(!flashcard||expanded)&&term.sources?.length&&<ul aria-label="Fachquellen" className="mt-3 text-sm text-cyan-200">{term.sources.map(source=><li key={source.url}><a className="inline-flex min-h-11 items-center underline" href={source.url} target="_blank" rel="noreferrer">{source.title}</a></li>)}</ul>}
    <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/15 pt-4">

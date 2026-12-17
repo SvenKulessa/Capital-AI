@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CAP-146 bounded non-authorizing projection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "authority_granted",
+    "activation",
+    "repository",
+    "source",
+    "rollback",
+    "parts",
+    "limits",
+    "workstreams",
+    "watchdog",
+    "issue_states",
+    "stop_conditions",
+    "emergency_controls",
+    "capabilities",
+    "invariants",
+    "projection_status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "CAPITAL_AI_AUTONOMOUS_OPERATING_CONTRACT@1"
+    },
+    "version": {
+      "const": 1
+    },
+    "authority_granted": {
+      "const": false
+    },
+    "activation": {
+      "const": false
+    },
+    "repository": {
+      "const": "SvenKulessa/Capital-AI"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_sha",
+        "root_blob",
+        "app_blob",
+        "trust_blob"
+      ],
+      "properties": {
+        "base_sha": {
+          "const": "2d92f563d718a051a49501a9a0e3113c7dd42563"
+        },
+        "root_blob": {
+          "const": "32dc64b734973693e66728633fbc5c5088e50302"
+        },
+        "app_blob": {
+          "const": "7eac9a53af2370fb6f945a942ec541dbffa14254"
+        },
+        "trust_blob": {
+          "const": "2e8f21daca92a1a786b4818957d6c74071f1a53a"
+        }
+      }
+    },
+    "rollback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "baseline_sha"
+      ],
+      "properties": {
+        "mode": {
+          "const": "disable_candidate_and_restore_reviewed_baseline"
+        },
+        "baseline_sha": {
+          "const": "2d92f563d718a051a49501a9a0e3113c7dd42563"
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "const": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessions",
+        "repository_writers",
+        "repairs",
+        "minutes",
+        "budget_delta_eur"
+      ],
+      "properties": {
+        "sessions": {
+          "const": 3
+        },
+        "repository_writers": {
+          "const": 1
+        },
+        "repairs": {
+          "const": 2
+        },
+        "minutes": {
+          "const": 30
+        },
+        "budget_delta_eur": {
+          "const": 0
+        }
+      }
+    },
+    "workstreams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "properties": {
+        "A": {
+          "const": "PLATFORM"
+        },
+        "B": {
+          "const": "TRUST"
+        },
+        "C": {
+          "const": "PRODUCT"
+        },
+        "D": {
+          "const": "PR_STEWARD"
+        }
+      }
+    },
+    "watchdog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "advisory_only"
+      ],
+      "properties": {
+        "name": {
+          "const": "SUNNY"
+        },
+        "advisory_only": {
+          "const": true
+        }
+      }
+    },
+    "issue_states": {
+      "type": "array",
+      "const": [
+        "DISCOVERED",
+        "ANALYZED",
+        "READY",
+        "IMPLEMENTING",
+        "IMPLEMENTED",
+        "TESTED",
+        "CI_VERIFIED",
+        "REVIEW_READY",
+        "MERGE_READY",
+        "MERGED",
+        "DEPLOYED",
+        "PRODUCTION_VERIFIED",
+        "HOLD",
+        "BLOCKED",
+        "BLOCKED_AUTHORITY",
+        "BLOCKED_EXTERNAL",
+        "NOT_PROVEN",
+        "SUPERSEDED",
+        "ARCHIVED"
+      ]
+    },
+    "stop_conditions": {
+      "type": "array",
+      "const": [
+        "SESSION_BUDGET_BOUNDARY",
+        "COMPLETE_MISSION",
+        "NO_EXECUTABLE_WORK",
+        "ALL_REMAINING_WORK_BOUNDED",
+        "BLOCK_EXTERNAL_WITH_NO_INDEPENDENT_WORK",
+        "BLOCK_ENVIRONMENT_WITH_NO_INDEPENDENT_WORK",
+        "FAIL_TERMINAL"
+      ]
+    },
+    "emergency_controls": {
+      "type": "array",
+      "const": [
+        "disable_autonomous_continuation",
+        "force_read_only",
+        "disable_remote_mutation",
+        "disable_pr_merging",
+        "disable_product_commercial_activation",
+        "disable_trust_auto_evolution",
+        "disable_sunny_dispatch",
+        "pin_operating_contract_version"
+      ]
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "properties": {
+        "A": {
+          "type": "array",
+          "const": [
+            "146",
+            "147",
+            "149",
+            "010",
+            "011",
+            "012",
+            "150",
+            "080",
+            "081",
+            "140",
+            "141",
+            "142",
+            "143",
+            "144",
+            "145"
+          ]
+        },
+        "B": {
+          "type": "array",
+          "const": [
+            "130",
+            "131",
+            "132",
+            "133",
+            "134",
+            "040",
+            "041",
+            "042",
+            "043",
+            "090",
+            "091",
+            "092"
+          ]
+        },
+        "C": {
+          "type": "array",
+          "const": [
+            "121",
+            "124",
+            "122",
+            "123",
+            "120"
+          ]
+        },
+        "D": {
+          "type": "array",
+          "const": [
+            "001",
+            "002",
+            "003",
+            "032",
+            "033",
+            "102",
+            "150"
+          ]
+        }
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "const": [
+        "issue_first",
+        "read_after_write",
+        "existing_orchestrator_only",
+        "development_merge_separation",
+        "current_authority_revalidation",
+        "no_authority_from_evidence",
+        "no_synthetic_evidence",
+        "no_protected_main_bypass",
+        "no_automatic_activation",
+        "no_new_scheduler",
+        "no_paid_calls",
+        "github_pr_only",
+        "no_local_fallback"
+      ]
+    },
+    "projection_status": {
+      "const": "PARTIAL_REQUIREMENTS_PROJECTION"
+    }
+  }
+}

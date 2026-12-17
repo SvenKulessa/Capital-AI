@@ -4890,5 +4890,44 @@
       }
     ],
     "reviewedAt": "2026-11-29"
+  },
+  {
+    "id": "learning-elf-parser",
+    "term": "ELF-Parser",
+    "abbreviation": "ELF – Executable and Linkable Format",
+    "category": "SECURITY_COMPLIANCE",
+    "categoryLabel": "Security & Compliance",
+    "level": "Fortgeschritten",
+    "shortDefinition": "Ein ELF-Parser liest und interpretiert die Struktur von ELF-Binärdateien, ohne das darin enthaltene Programm auszuführen.",
+    "detailedExplanation": "ELF (Executable and Linkable Format) ist ein Format für ausführbare Programme, Objektdateien und Bibliotheken unter anderem auf Linux und Android. Der Parser wertet Dateikopf, Architektur, Byte-Reihenfolge, Programm- und gegebenenfalls Sektionsheader sowie dynamische Einträge wie DT_NEEDED aus. Eingabegrenzen und Dateioffsets müssen gegen die tatsächliche Dateigröße validiert werden. Fehlende dynamische Abhängigkeiten beweisen nicht die vollständige Herkunft statisch eingebundener Bibliotheken.",
+    "formulaOrRule": "Dateibytes → Format und Grenzen prüfen → Header und Linkage auslesen → SHA-256 und Befund binden; Binary niemals zur Analyse ausführen.",
+    "practicalExample": "Synthetische Demo: Ein Linux-Rust-Binary und eine native Android-Bibliothek werden mit readelf -h -l -d untersucht. Architektur, Segment-Ausrichtung und benötigte dynamische Bibliotheken werden gegen die erwartete Build-Konfiguration geprüft. Ein separates SBOM- und Herkunftsaudit ergänzt die Analyse.",
+    "keyTakeaway": "Ein ELF-Parser liefert statische Struktur-Evidence, aber keine pauschale Sicherheits-, Lizenz- oder Runtime-Freigabe.",
+    "searchTags": [
+      "ELF-Parser",
+      "ELF Parser",
+      "Executable and Linkable Format",
+      "ELF-Dateianalyse",
+      "ELF-Strukturparser",
+      "ELF-Dateianalysator",
+      "readelf",
+      "ELF Binary"
+    ],
+    "thesaurus": [
+      "ELF-Dateianalyse",
+      "ELF-Strukturparser",
+      "ELF-Dateianalysator"
+    ],
+    "sources": [
+      {
+        "title": "GNU Binutils – readelf",
+        "url": "https://sourceware.org/binutils/docs/binutils/readelf.html"
+      },
+      {
+        "title": "LLVM – ELF constants and structures",
+        "url": "https://github.com/llvm/llvm-project/blob/main/llvm/include/llvm/BinaryFormat/ELF.h"
+      }
+    ],
+    "reviewedAt": "2026-12-05"
   }
 ]

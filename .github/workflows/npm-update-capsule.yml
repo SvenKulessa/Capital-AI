@@ -46,7 +46,7 @@ jobs:
           git cat-file -e "$BASE_SHA:deploy/runtime/package.json"
           git cat-file -e "$BASE_SHA:deploy/runtime/package-lock.json"
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           cache: npm
@@ -108,12 +108,28 @@ jobs:
           writeFileSync('security-reports/npm-update/direct-integrity-readback.json',JSON.stringify(evidence,null,2)+'\n');
           NODE
 
-      - name: Installations- und Funktionsprüfung
+      - name: Installationsbasis für Lizenz-Evidence vorbereiten
         shell: bash
         run: |
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
+          node --input-type=module -e "await import('spdx-expression-parse')"
+          git diff --exit-code -- package.json package-lock.json
+
+      - name: Lockfile und Lizenznachweise früh abgleichen
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test scripts/nodemailer-lock-evidence.test.mjs
+          node scripts/nodemailer-lock-evidence.mjs
+          node --test --test-name-pattern='inventory must match lockfiles' scripts/verify-release-readiness.test.mjs
+
+      - name: Installations- und Funktionsprüfung
+        shell: bash
+        run: |
+          set -euo pipefail
           npm ci --prefix deploy/runtime --ignore-scripts --no-audit --no-fund
+          node scripts/nodemailer-lock-evidence.mjs --installed
           npm run lint
           npm test
           npm run build
@@ -147,13 +163,13 @@ jobs:
           else
             audit_all_status=$?
           fi
-          if node scripts/license-engine.mjs > security-reports/npm-update/license-report.txt; then
+          if node scripts/license-engine.mjs > security-reports/npm-update/license-report.txt 2> security-reports/npm-update/license-errors.txt; then
             license_status=0
           else
             license_status=$?
           fi
           jq -n             --argjson auditProduction "$audit_status"             --argjson auditAll "$audit_all_status"             --argjson license "$license_status"             '{auditProductionExit:$auditProduction,auditAllExit:$auditAll,licenseExit:$license}'             > security-reports/npm-update/tool-exit-status.json
-          exit 0
+          test "$license_status" -eq 0
 
       - name: Candidate-Artefakte sichern
         if: always()

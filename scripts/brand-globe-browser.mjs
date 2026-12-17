@@ -56,8 +56,17 @@ async function clickVisible(selector) {
     previous = point;
     return stableSamples >= 3;
   }, 'VISIBLE_STABLE_CLICK_' + selector);
-  await send('Input.dispatchMouseEvent', {type:'mousePressed', ...point, button:'left', clickCount:1});
-  await send('Input.dispatchMouseEvent', {type:'mouseReleased', ...point, button:'left', clickCount:1});
+  await evaluate(`(() => {
+    const target = document.querySelector(${JSON.stringify(selector)});
+    window.__qaClickTarget = false;
+    document.addEventListener('click', event => {
+      window.__qaClickTarget = !!target && event.composedPath().includes(target);
+    }, {capture:true, once:true});
+  })()`);
+  await send('Input.dispatchMouseEvent', {type:'mouseMoved', ...point, button:'none', buttons:0, pointerType:'mouse'});
+  await send('Input.dispatchMouseEvent', {type:'mousePressed', ...point, button:'left', buttons:1, clickCount:1, pointerType:'mouse'});
+  await send('Input.dispatchMouseEvent', {type:'mouseReleased', ...point, button:'left', buttons:0, clickCount:1, pointerType:'mouse'});
+  await until(() => evaluate('window.__qaClickTarget === true'), 'CLICK_TARGET_' + selector);
 }
 async function navigate() {
   loaded = false;
@@ -129,8 +138,8 @@ try {
       });
     })()`);
     assert.deepEqual(hubLinks.map(({label,border,style})=>({label,border,style})), [
-      {label:'Learning Hub',border:'rgb(249, 191, 33)',style:'solid'},
-      {label:'Analytics Hub',border:'rgb(183, 148, 244)',style:'solid'},
+      {label:'Learning HUB',border:'rgb(249, 191, 33)',style:'solid'},
+      {label:'Analytics HUB',border:'rgb(183, 148, 244)',style:'solid'},
     ]);
     assert.ok(hubLinks.every(link=>link.height>=44), 'Hub touch target below 44px');
     await clickVisible('#close-menu-btn');
@@ -165,7 +174,9 @@ try {
     assert.equal(learningCta.primary, true, 'Learning Hub must be the emphasized action');
     assert.ok(learningCta.top >= 0 && learningCta.bottom <= viewport.height, 'Learning CTA below the initial viewport');
     assert.ok(learningCta.height >= 44 && learningCta.clickable, 'Learning CTA target is too small or obstructed');
-    assert.equal(await evaluate(`[...document.querySelectorAll('.hero-copy a')].some(a => a.getAttribute('href') === '/marketscreener/scorer')`), true, 'Methodology link missing');
+    const heroLinks = await evaluate(`[...document.querySelectorAll('.hero-copy a')].map(a => a.getAttribute('href'))`);
+    assert.ok(heroLinks.includes('/marketscreener/dokumentation'), 'Analytics documentation link missing');
+    assert.ok(!heroLinks.includes('/marketscreener/scorer'), 'Retired scorer linked from hero');
     await evaluate("document.querySelector('.capital-ai-hero').scrollIntoView()");
     const layout = await evaluate(`(() => {
       const logo=document.querySelector('.hero-brand-logo'), copy=document.querySelector('.hero-copy'), globe=document.querySelector('.hero-globe-background');
@@ -295,7 +306,7 @@ try {
 
     // Verify the isolated Analytics overview with the existing browser session.
     loaded=false;
-    await send('Page.navigate',{url:origin+'/marketscreener?tab=overview'});
+    await send('Page.navigate',{url:origin+'/marketscreener/uebersicht'});
     await until(()=>loaded,'ANALYTICS_PAGE_LOAD');
     await until(()=>evaluate("!!document.getElementById('analytics-hub-universe-article')"),'ANALYTICS_ARTICLE');
     await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});

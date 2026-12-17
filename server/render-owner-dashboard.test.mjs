@@ -91,3 +91,12 @@ test('read-only preview enforces origin, allowlist, credential header and thrott
     { provider: 'massive', symbol: 'AAPL' })).status, 429);
   assert.equal(h.externalCalls(), 1);
 });
+
+ test('DEC03: retired Kraken owner probe cannot read credentials or call provider', async () => {
+  const h = harness();
+  const result = await h.request();
+  assert.equal(result.body.providers.find(p => p.id === 'kraken').status, 'PERMANENTLY_DISABLED');
+  assert.equal(result.body.providers.find(p => p.id === 'kraken').verificationAvailable, false);
+  assert.equal((await h.request('/api/profile/render-owner-dashboard/probe', 'POST', { provider: 'kraken' })).status, 422);
+  assert.equal(h.externalCalls(), 0);
+});

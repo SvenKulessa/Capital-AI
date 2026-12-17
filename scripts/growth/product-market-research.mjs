@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {validateMarketplaceCatalog,validateHistoricalMarketplaceCatalog} from '../../server/growth-owner-engine-readback.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const sha=/^[a-f0-9]{64}$/;
 const id=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(v);
@@ -123,4 +124,110 @@ export function reconcileSmartcopyConversionCandidates(raw, scope) {
     if(!r.disputed)net+=r.paidCents-r.refundedCents;
   }
   return {contractVersion:'CAPITAL_AI_SMARTCOPY_CONVERSION_CANDIDATES@1',productId:'ai-smartcopy',campaignId:scope.campaignId,asOf:raw.asOf,status:'SOURCE_RECORDED_NOT_AUTHENTICATED',candidatePayments:eligible||null,candidateActiveLicenses:eligible?active:null,candidateFullRefunds:eligible?refunded:null,candidatePartialRefunds:eligible?partial:null,candidateDisputes:eligible?disputed:null,candidateNetPaidCents:eligible?net:null,verifiedMetrics:{paidLicenses:null,revenueCents:null,refunds:null},providerAuthentication:'NOT_PROVEN',publicPublishAllowed:false,liveSalesAllowed:false,automaticChanges:false,providerCalls:0,campaignSpend:0};
+}
+
+
+// Reference-only delta over the canonical marketplace catalog; never an import/activation authority.
+// A caller-provided previous snapshot is an untrusted, digest-checked historical candidate.
+const rowFields=['url','source','automation','feeNote','feeSource','products','distributionMode','productTypes','reviewedOn','nextReviewOn','policyNote'];
+const reviewFields=new Set(['reviewedOn','nextReviewOn']);
+const canonicalField=(row,key)=>['products','productTypes'].includes(key)?[...row[key]].sort():row[key];
+const rowDigest=row=>hash([row.id,...rowFields.map(key=>canonicalField(row,key))]);
+const gitSha=v=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v);
+const priorityResources=Object.freeze({
+  'learning-portal':['src/features/learning/LearningPurchase.tsx','server/vocabulary-checkout.mjs'],
+  smartclip:[], // The private SmartClip artifact/PR is NOT AI-Smartcopy's main-branch implementation.
+  'cads-benchmark-engine':['server/cads-marketplace.mjs','server/cads-commerce.mjs','packages/benchmark-core/index.mjs'],
+  eif:['packages/eif-product/index.mjs','packages/eif-product/cli.mjs','packages/eif-product/mcp.mjs','packages/eif-product/stdio.mjs','packages/benchmark-core/document-hygiene.mjs'],
+});
+function correlateInventory(catalog,inventory,expectedMainSha){
+  const found=new Map();
+  if(inventory===null){if(expectedMainSha!==null)throw Error('DISTRIBUTION_INVENTORY_SCOPE');}
+  else{
+    if(!gitSha(expectedMainSha)||inventory?.schema!=='CAPITAL_AI_REPOSITORY_TOOL_CATALOG@1'||inventory.repository!=='SvenKulessa/Capital-AI'||inventory.branch!=='main'||inventory.sourceSha!==expectedMainSha||!['LIVE','CACHED'].includes(inventory.freshness)||!Array.isArray(inventory.entries)||inventory.entries.length>850||inventory.total!==inventory.entries.length)throw Error('DISTRIBUTION_INVENTORY_SCOPE');
+    const allowed=new Set(Object.values(priorityResources).flat());
+    for(const entry of inventory.entries){
+      if(!entry||typeof entry.path!=='string')throw Error('DISTRIBUTION_INVENTORY_ENTRY');
+      if(!allowed.has(entry.path))continue;
+      // Only first-party file identities, no external integration aliases or arbitrary text.
+      if(entry.id!=='file:'+entry.path)continue;
+      if(found.has(entry.path)||!(entry.sourceBlobSha===null||gitSha(entry.sourceBlobSha)))throw Error('DISTRIBUTION_INVENTORY_ENTRY');
+      found.set(entry.path,entry.sourceBlobSha);
+    }
+  }
+  return Object.entries(priorityResources).map(([productId,paths])=>({
+    productId,channels:catalog.rows.filter(row=>row.products.includes(productId)).map(row=>row.id),
+    resources:paths.map(path=>({path,sourceBlobSha:found.get(path)??null,status:found.get(path)?'SOURCE_REFERENCE_RECORDED':'NOT_PROVEN'})),
+    sourceSha:inventory===null?null:expectedMainSha,sourceAuthentication:'NOT_PROVEN',
+    privateArtifactReadback:productId==='smartclip'?'NOT_PROVEN':'NOT_APPLICABLE',
+    dependencies:'NOT_PROVEN',maintenance:'NOT_PROVEN',rights:'NOT_PROVEN',security:'NOT_PROVEN',
+    productReadiness:'NOT_PROVEN',commercialGate:'HOLD',
+  }));
+}
+export function projectDistributionReview({previousCatalog,currentCatalog,asOf,inventory=null,expectedMainSha=null}){
+  if(!date(asOf))throw Error('DISTRIBUTION_AS_OF_INVALID');
+  const current=validateMarketplaceCatalog(currentCatalog);
+  const previous=previousCatalog===null?null:validateHistoricalMarketplaceCatalog(previousCatalog);
+  const old=new Map((previous?.rows??[]).map(row=>[row.id,row]));
+  const next=new Map(current.rows.map(row=>[row.id,row]));
+  const revisions=[],researchQueue=[];
+  let dated=0,fresh=0,unchanged=0,reviewOnly=0,changed=0,added=0,removed=0;
+  for(const row of current.rows){
+    const prior=old.get(row.id);
+    const fields=prior?rowFields.filter(key=>JSON.stringify(canonicalField(prior,key))!==JSON.stringify(canonicalField(row,key))):rowFields;
+    if(!prior)added++;
+    else if(!fields.length)unchanged++;
+    else if(fields.every(key=>reviewFields.has(key)))reviewOnly++;
+    else changed++;
+    if(fields.length)revisions.push({channelId:row.id,status:!prior?'ADDED':fields.every(key=>reviewFields.has(key))?'REVIEW_DATE_ONLY':'CHANGED',fields,previousRowSha256:prior?rowDigest(prior):null,currentRowSha256:rowDigest(row)});
+    if(row.reviewedOn!==null)dated++;
+    const freshness=row.reviewedOn===null?'NOT_PROVEN':row.reviewedOn>asOf?'FUTURE_DATE':row.nextReviewOn<=asOf?'REVIEW_DUE':'WITHIN_RECORDED_WINDOW';
+    if(freshness==='WITHIN_RECORDED_WINDOW')fresh++;
+    const reasons=[];
+    if(freshness!=='WITHIN_RECORDED_WINDOW')reasons.push(freshness);
+    if(!prior)reasons.push('NO_BASELINE_ROW');
+    else if(fields.some(key=>!reviewFields.has(key)))reasons.push('CATALOG_CHANGE');
+    if(reasons.length)researchQueue.push({channelId:row.id,reasons,source:row.source,feeSource:row.feeSource,productIds:[...row.products].sort(),rights:'NOT_PROVEN',costAdmission:'NOT_PROVEN'});
+  }
+  for(const row of previous?.rows??[])if(!next.has(row.id)){removed++;revisions.push({channelId:row.id,status:'REMOVED',fields:[],previousRowSha256:rowDigest(row),currentRowSha256:null});}
+  const products=correlateInventory(current,inventory,expectedMainSha);
+  const result={schema:'CAPITAL_AI_DISTRIBUTION_REVIEW@1',state:'DRAFT_ONLY',asOf,
+    previousCatalogSha256:previous?.catalogSha256??null,currentCatalogSha256:current.catalogSha256,
+    sourceSha256:current.sourceSha256,previousSourceSha256:previous?.sourceSha256??null,
+    baselineStatus:previous?'CANDIDATE_HISTORY':'NOT_PROVEN_NO_BASELINE',
+    revisions,researchQueue,products,
+    metrics:{channels:current.rows.length,dated,fresh,unchanged,reviewOnly,changed,added,removed,
+      reviewQueue:researchQueue.length,sourceCoveragePercent:Math.round(dated*10000/current.rows.length)/100,
+      freshnessCoveragePercent:Math.round(fresh*10000/current.rows.length)/100,
+      duplicateChannelIds:0,inventoryPathsRecorded:products.flatMap(p=>p.resources).filter(p=>p.sourceBlobSha!==null).length,
+      inventoryPathsExpected:products.flatMap(p=>p.resources).length,externalResearchDurationMs:null,externalResearchCostEur:null},
+    sourceAuthentication:'NOT_PROVEN',historyPersistence:'NOT_PROVEN',automaticChanges:false,publicPublishAllowed:false,liveSalesAllowed:false,providerCalls:0,campaignSpend:0};
+  return {...result,reviewSha256:hash(result)};
+}
+
+
+// Advisory-only naming rubric. No provider, trademark clearance, CAIDS measurement or publishing authority.
+export function rankBrandCandidates(candidates) {
+  const weights = Object.freeze({fit:30,distinctiveness:25,recall:20,extensibility:15,searchIntent:10});
+  const fields = Object.keys(weights);
+  const exact = (x,keys) => x !== null && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length === keys.length && keys.every(k=>Object.hasOwn(x,k));
+  const isDate = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && Number.isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0,10) === x;
+  const isPublicReference = x => {
+    try {
+      if (!exact(x,['sourceUrl','observedOn']) || !isDate(x.observedOn) || typeof x.sourceUrl !== 'string' || x.sourceUrl.length > 500) return false;
+      const u = new URL(x.sourceUrl);
+      return u.protocol === 'https:' && !u.username && !u.password && !u.port && !u.search && !u.hash && /^[a-z][a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname) && !u.hostname.endsWith('.local');
+    } catch { return false; }
+  };
+  if (!Array.isArray(candidates) || candidates.length < 1 || candidates.length > 100) throw Error('BRAND_CANDIDATES_INVALID');
+  const ids = new Set(), names = new Set();
+  const ranking = candidates.map(c => {
+    if (!exact(c,['id','name','ratings','collision','references']) || typeof c.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(c.id) || typeof c.name !== 'string' || c.name.length < 1 || c.name.length > 80 || c.name !== c.name.trim() || /[\x00-\x1f\x7f<>]/.test(c.name) || !exact(c.ratings,fields) || !fields.every(k=>Number.isInteger(c.ratings[k]) && c.ratings[k]>=0 && c.ratings[k]<=10) || !['CONFLICT_OBSERVED','NO_CONFLICT_OBSERVED','NOT_PROVEN'].includes(c.collision) || !Array.isArray(c.references) || c.references.length > 12 || !c.references.every(isPublicReference) || (c.collision !== 'NOT_PROVEN' && c.references.length === 0)) throw Error('BRAND_CANDIDATE_INVALID');
+    const key = c.name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+    if (!key || ids.has(c.id) || names.has(key)) throw Error('BRAND_CANDIDATE_DUPLICATE');
+    ids.add(c.id); names.add(key);
+    const score = fields.reduce((n,k)=>n+c.ratings[k]*weights[k],0)/10;
+    return {id:c.id,name:c.name,ratings:Object.fromEntries(fields.map(k=>[k,c.ratings[k]])),score,collision:c.collision,references:c.references.map(r=>({...r})),recommendation:c.collision==='CONFLICT_OBSERVED'?'HOLD_COLLISION':'VALIDATE',trademarkClearance:false};
+  }).sort((a,b)=>b.score-a.score||(a.id<b.id?-1:a.id>b.id?1:0));
+  return {contractVersion:'CAPITAL_AI_BRAND_NAME_ADVISORY@1',method:'CALLER_RUBRIC_NOT_INDEPENDENTLY_VERIFIED',weights,ranking,caidsMetric:false,decisionEligible:false,publicPublishAllowed:false,liveSalesAllowed:false,providerCalls:0,campaignSpend:0};
 }

@@ -87,3 +87,38 @@ Der Owner hat die folgenden **Designanforderungen**, nicht die Freigabe neuer Ma
 
 ## Hero Globe Zero · owner-approved private reference (2026-11-28)
 Canonical asset ID `CAI-HERO-GLOBE-ZERO@1`; aliases 🌎, Globe, hero Globe Zero, globus only. Exact normalized alias matching in the GIE brand-kit renderer; original PNG RGBA 1254×1254, 1511469 bytes, SHA-256 `a6e3e53cad39d8b2a136c068a6de94b888cadca9d3aa2829aaab9de86dfa99a7`. Owner-provided and verified against a Drive redownload. Distinct from the existing animated Hero globe, Analytics artwork and logo master. No CA lettering, atoms, orbit rings, charts or background added to the original. The original stays in private storage; no Drive IDs or original bytes in the public repository. Existing offline `buildBrandedGrowthDraft({channel,heroGlobe:{alias,bytes}})` / PNG draft path accepts only caller-supplied, hash-verified exact PNG bytes; unknown, missing or tampered inputs fail closed. Authenticated private byte delivery remains a separate caller responsibility; no public endpoint, arbitrary path, provider fetch, automatic publication, commercial permission or production claim. Existing no-globe rendering remains unchanged. CI and runtime not proven until readback.
+
+## Universe 7 · kontextgebundene Medien und Drive-Quellen · 02.12.2026
+
+Für CAPITAL-AI-PDFs, Cover, Präsentationen, Grafiken und weitere visuelle
+Anschauungsmedien gilt das Universe-7-Design als Standard. Wähle **einen**
+Leitplaneten nach dem redaktionellen Hauptthema und setze das registrierte
+CAPITAL-AI-Original-Logo als separate Dachmarke ein. Die Siebenfarben-Signatur
+bleibt dezent; Lesbarkeit und Kontrast gehen vor. Übersichtsmedien dürfen alle
+sieben zeigen. Das zentrale Hero-Globe-Motiv ist weder ein achter Kontextplanet
+noch ein Ersatz für das Corporate-Logo.
+
+Die [Zuordnung mit Dateinamen und SHA-256](../branding/universe7-media-routing.json)
+wird beim Medienbriefing gelesen. Die Kontext-Tags dienen nur dem Design und
+ändern keine technischen Repository-Domains, RAG-Autorisierung, Produktrechte
+oder CI-Gates. Rusti, Tokio, Render-Disk und GitHub-Wartung: **01 Plattform &
+Technologie** plus Corporate-Logo; beiläufiges LangGraph/RAG ändert die
+Zuordnung nicht. Bei einem eigenständigen Agenten-/RAG-Workflow als Hauptthema:
+**02 KI & Automatisierung**.
+
+**Private Drive-Auflösung:** `PRODUCT_BRANDING` → `CAPITAL-AI/10_Product/Branding`.
+Im autorisierten Connector den Projektanker, vollständigen Parent-Pfad,
+eindeutigen exakten Dateinamen, Zugriff und SHA-256 des gelieferten Originals
+prüfen. Bei fehlender Übereinstimmung `NOT_PROVEN` vermerken, keine Ersatzgrafik
+als Original ausgeben. Die planetaren PNGs wurden gegen die vorhandene
+Manifest-Evidence abgeglichen. Der Logo-Hash ist der registrierte Originalwert;
+die Mediennutzung ist keine pauschale Weitergabe- oder Veröffentlichungsfreigabe.
+Die öffentliche Repo-Version enthält weder private Drive-IDs noch die privaten
+Dateibytes. Berechtigten Direktlinks nur im privaten Arbeitskontext auflösen.
+
+**Ablage ist nicht die Asset-Quelle:** Wenn eine Drive-Ablage ausdrücklich
+autorisiert ist, das fertige Artefakt über das bestehende
+[Drive-Routing](../platform/DRIVE-ARTIFACT-ROUTING.md) thematisch ablegen.
+Rusti-/Render-Betriebsmedien verwenden `PLATFORM_RENDER`, Branding-Originale
+`PRODUCT_BRANDING`, separate Rechtebelege `LEGAL_LICENSES`. Keine Änderung
+an Freigaben, bestehenden Masterdateien, Scheduler oder Produktionsbetrieb.

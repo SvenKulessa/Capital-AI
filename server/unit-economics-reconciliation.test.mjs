@@ -266,3 +266,19 @@ test('one Stripe balance transaction cannot be deducted or booked twice across o
   const s=setup({events:{[REF]:overlapping}});
   await assert.rejects(s.instance.reconcile(request({agentRunIds:[]})),/RECONCILIATION_UNAVAILABLE/);
 });
+
+for (const make of [payment,refund,dispute]) {
+  const original=make();
+  test(`R04-03 ${original.kind} rejects conflicting balance IDs in either order without partial projection`,async()=>{
+    const duplicate={...original,eventId:'evt_balanceConflict123',payloadSha256:hash('1'),objectReadbackSha256:hash('2')};
+    const ids=[original.eventId,duplicate.eventId];
+    const other=original.kind==='PAYMENT'?REF:PAY;
+    for (const [first,second] of [[original.balanceTransactionId,'txn_conflict123456'],['txn_conflict123456',original.balanceTransactionId]]) {
+      const s=setup({events:{[original.eventId]:{...original,balanceTransactionId:first},[duplicate.eventId]:{...duplicate,balanceTransactionId:second}}});
+      for (const stripeEventIds of [[other,...ids],[...ids].reverse().concat(other)]) {
+        await assert.rejects(s.instance.reconcile(request({stripeEventIds,agentRunIds:[RUN_A]})),
+          err=>err?.message==='UNIT_ECONOMICS_RECONCILIATION_UNAVAILABLE');
+      }
+    }
+  });
+}

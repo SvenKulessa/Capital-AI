@@ -54,7 +54,7 @@ test('synthetic spread, review and no auto-publish are explicit', () => {
   assert.equal(INSTAGRAM_PILOT_STATUS.scheduled,false);
   const studio=readFileSync(new URL('../../features/studio/ContentStudioPanel.tsx',import.meta.url),'utf8');
   const panel=readFileSync(new URL('../../features/studio/InstagramLearningPilot.tsx',import.meta.url),'utf8');
-  assert.match(studio,/<InstagramLearningPilot\s*\/>/);
+  assert.doesNotMatch(studio, /InstagramLearningPilot/);
   assert.match(panel,/readOnly rows=\{10\}/);
   assert.match(panel,/PNG herunterladen/);
   assert.doesNotMatch(panel,/provider-publish|publishPost|fetch\(/);

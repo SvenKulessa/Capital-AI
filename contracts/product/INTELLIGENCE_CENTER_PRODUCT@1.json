@@ -1,0 +1,68 @@
+{
+  "schema": "CAPITAL_AI_INTELLIGENCE_PRODUCT@1",
+  "version": "1.0.0",
+  "productId": "capital-ai-intelligence-center",
+  "lifecycle": "CAPITAL_AI_ADAPTIVE_PRODUCT_LIFECYCLE@1",
+  "mode": "ADVISORY_NON_AUTHORIZING",
+  "issues": [
+    895,
+    1154
+  ],
+  "editions": {
+    "internal": {
+      "audience": "OWNER",
+      "authority": "EXISTING_RUNTIME_ONLY"
+    },
+    "commercial": {
+      "audience": "B2B",
+      "initialMode": "READ_ONLY",
+      "tenantIsolation": "REQUIRED",
+      "autopilot": "DISABLED_UNTIL_VERIFIED"
+    }
+  },
+  "branding": {
+    "profile": "CAPITAL_AI_AGENT_BRAND_PROFILE@1",
+    "paletteRef": ".agents/skills/registry.json#promptContracts.presentation.palette"
+  },
+  "skills": [
+    "product-advisory",
+    "product-engineering",
+    "market-advisory",
+    "market-engineering",
+    "sales-enterprise",
+    "analytics-intelligence"
+  ],
+  "discovery": {
+    "primaryICP": "IT consultants and small software agencies",
+    "jtbd": [
+      "Monitor multiple authorized repositories",
+      "Identify CI and security blockers",
+      "Correlate engineering evidence with portfolio decisions"
+    ],
+    "status": "HYPOTHESIS",
+    "competitors": [
+      "LinearB",
+      "Swarmia",
+      "Jellyfish",
+      "GitHub Copilot"
+    ],
+    "marketSize": "NOT_PROVEN"
+  },
+  "commercialEvidence": {
+    "customerValidation": "NOT_PROVEN",
+    "paymentValidation": "NOT_PROVEN",
+    "pricing": "HYPOTHESIS",
+    "rights": "NOT_PROVEN"
+  },
+  "delivery": {
+    "mode": "GITHUB_PR_ONLY",
+    "existingOrchestration": true,
+    "permissionExpansion": false,
+    "additionalBudgetEUR": 0
+  },
+  "activation": {
+    "publication": false,
+    "billing": false,
+    "deployment": false
+  }
+}

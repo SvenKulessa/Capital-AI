@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {strictJson} from './receipt-normalization.mjs';
+import {payloadDigest} from './handoff.mjs';
+const f=JSON.parse(readFileSync(new URL('./golden-vectors.json',import.meta.url),'utf8'));
+const hash=s=>createHash('sha256').update(s).digest('hex');
+test('T26 shared canonical bytes and SHA256',()=>{for(const v of f.vectors)assert.equal(payloadDigest(strictJson(v.raw)),hash(v.canonical),v.id);});
+test('T27 deterministic object ordering',()=>assert.equal(payloadDigest(strictJson('{"b":2,"a":1}')),payloadDigest(strictJson('{"a":1,"b":2}'))));
+test('T28 Unicode scalar values only',()=>{for(const v of f.invalid.filter(x=>x.includes('ud')))assert.throws(()=>strictJson(v));});
+test('T29 canonical integer boundaries',()=>{for(const v of ['1e0','-0','1.0','9007199254740992'])assert.throws(()=>strictJson(v));});
+test('T30 duplicate and invalid keys',()=>{for(const v of f.invalid)assert.throws(()=>strictJson(v),undefined,v);});

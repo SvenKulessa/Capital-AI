@@ -1,0 +1,121 @@
+{
+  "schema": "CAPITAL_AI_UNIVERSE7_MEDIA_ROUTING@1",
+  "purpose": "Visual branding for CAPITAL-AI PDFs and media; contextual image selection only, not an engineering domain or publication gate.",
+  "source": {
+    "route": "PRODUCT_BRANDING",
+    "path": "CAPITAL-AI/10_Product/Branding",
+    "visibility": "PRIVATE_RESOLVE_AT_RUNTIME",
+    "manifestFilename": "2026-12-02_PRODUCT_UNIVERSE7_manifest_with_evidence.json",
+    "manifestSha256": "664c0c40c76295437f1dd1f26eb0f03e4e2f481295cef2a2a74f38250c7eda82"
+  },
+  "dna": {
+    "paletteRef": "public/branding/asset-pack/meta/social-render-tokens.json",
+    "spectrum": "all_seven_discreetly",
+    "selection": "primary_editorial_context_not_keywords",
+    "missingSource": "NOT_PROVEN_DO_NOT_SUBSTITUTE"
+  },
+  "logo": {
+    "filename": "Original-Logo-CAI-v1.webp",
+    "sha256": "61bc0831b4868544b3982787dde4f1911583e27c993a89e8b46c514e07ea0993",
+    "role": "corporate_mark_separate_from_planet_and_hero_globe",
+    "usage": "only_within_confirmed_asset_and_audience_scope"
+  },
+  "planets": [
+    {
+      "context": "PLATFORM",
+      "label": "Plattform & Technologie",
+      "topics": [
+        "Infrastruktur",
+        "Rusti",
+        "Tokio",
+        "Render",
+        "Disk-Wartung",
+        "technische Architektur",
+        "GitHub-Betrieb"
+      ],
+      "filename": "2026-12-02_PRODUCT_UNIVERSE7_01_plattform_technologie.png",
+      "sha256": "91d2fe48fa81115effd4fed9f834bda538c0527ea016ff7a4f54629723838684"
+    },
+    {
+      "context": "AI_AUTOMATION",
+      "label": "KI & Automatisierung",
+      "topics": [
+        "KI-Workflows",
+        "Agenten",
+        "LangGraph/RAG als Hauptthema",
+        "Automatisierung"
+      ],
+      "filename": "2026-12-02_PRODUCT_UNIVERSE7_02_ki_automatisierung.png",
+      "sha256": "192634ef64c789395c053584b27ece9e021cb269c1606b05713ff4b6a4215a91"
+    },
+    {
+      "context": "PRODUCT_SALES",
+      "label": "Produkte & Vertrieb",
+      "topics": [
+        "Produktfunktionen",
+        "Pakete",
+        "Vertrieb",
+        "Marktplätze"
+      ],
+      "filename": "2026-12-02_PRODUCT_UNIVERSE7_03_produkte_vertrieb.png",
+      "sha256": "30961cf25f09dac3ceaad83f314bcb4226798bdca8f0dba72965fe3ca5e7c7d7"
+    },
+    {
+      "context": "CREATIVITY_COMMUNITY",
+      "label": "Kreativität & Community",
+      "topics": [
+        "Kreativarbeit",
+        "Medienproduktion",
+        "Community"
+      ],
+      "filename": "2026-12-02_PRODUCT_UNIVERSE7_04_kreativitaet_community.png",
+      "sha256": "160db4bb2a34938f583f6164420fa3ae9790e0e0ad12546c8f90b86913db6603"
+    },
+    {
+      "context": "TRUST",
+      "label": "Sicherheit & Vertrauen",
+      "topics": [
+        "Security",
+        "Privacy",
+        "Governance",
+        "Nachweise"
+      ],
+      "filename": "2026-12-02_PRODUCT_UNIVERSE7_05_sicherheit_vertrauen.png",
+      "sha256": "8bf0d9ebc276f110f0eb153f1fe4a06ac754e7c8586e34702ee3fb0c91a20988"
+    },
+    {
+      "context": "LEARNING",
+      "label": "Wissen & Lernen",
+      "topics": [
+        "Lerninhalte",
+        "Trainings",
+        "Erklärmaterial mit Lernfokus"
+      ],
+      "filename": "2026-12-02_PRODUCT_UNIVERSE7_06_wissen_lernen.png",
+      "sha256": "0176e3b8d7361a0323c5333521b5dae1434c31dcdf756d7ca3be460a0721e515"
+    },
+    {
+      "context": "GROWTH",
+      "label": "Wachstum & Fortschritt",
+      "topics": [
+        "Growth",
+        "Marketing",
+        "Messung von Fortschritt"
+      ],
+      "filename": "2026-12-02_PRODUCT_UNIVERSE7_07_wachstum_fortschritt.png",
+      "sha256": "56256f75c8da486acd3851a4d3091769d237ee99fc95dfa48d7fb7f8631000fe"
+    }
+  ],
+  "examples": [
+    {
+      "topic": "Rusti / Tokio / Render-Disk / GitHub-Wartung, mit LangGraph/RAG als Nebenthema",
+      "context": "PLATFORM",
+      "deliveryRouteIfAuthorized": "PLATFORM_RENDER"
+    },
+    {
+      "topic": "LangGraph Agenten und RAG als eigenständiges Hauptthema",
+      "context": "AI_AUTOMATION"
+    }
+  ],
+  "rightsEvidenceRoute": "LEGAL_LICENSES"
+}

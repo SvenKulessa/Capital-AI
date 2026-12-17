@@ -1,24 +1,24 @@
 {
   "schema": "CAPITAL_AI_ROADMAP_MERGE_AUDIT@1",
   "state": "RECONCILED_CODE_AND_DOCUMENTS",
-  "lastReconciledPr": 929,
-  "mergeCount": 740,
-  "fromPr": 922,
-  "toPr": 929,
-  "sourceSha": "8dd8138b54c38c43d04d6fbbf9b1f3290d1ac44a",
-  "reconciledAt": "2026-11-24T02:45:37.213Z",
+  "lastReconciledPr": 1330,
+  "mergeCount": 1010,
+  "fromPr": 1323,
+  "toPr": 1330,
+  "sourceSha": "28264913f48e0d5531e2895981a7d09074543f50",
+  "reconciledAt": "2026-12-17T01:50:13.635Z",
   "sourceDigests": [
     {
       "path": "src/data/roadmapData.ts",
-      "sha256": "c2252cc31db3d6e8318afa3a8d088733b771f61e0c5a2c3cee5f75a6f2d2201e"
+      "sha256": "6bbbf5c1f907533a86a7be4fa8b06c07f6691aa53892a8d163cd224b54e08509"
     },
     {
       "path": "src/data/roadmapCurrentMainState.ts",
-      "sha256": "288bd9f5416a99a62101f4e0a07d8f71ba5d99a650d706a43ff0e9e1a0d3ef72"
+      "sha256": "db92aa9ef58f2bd151c47ec149a56604220dfa834b82376cf3f3923b63e5f1af"
     },
     {
       "path": "src/data/productionWebsiteWorkPackage.ts",
-      "sha256": "6e4bc67a9bd78d3b40d93c8401cb3827d6945b5ac8a3835d5ea37a127428bbc1"
+      "sha256": "3bab9297fc3b3c2b760ee0704aed679ceae5fc407d3e71986b59386d9b5ea93f"
     },
     {
       "path": "src/data/socialContentRoadmap.ts",
@@ -30,7 +30,7 @@
     },
     {
       "path": "src/components/RoadmapPanel.tsx",
-      "sha256": "a09d1997d81a978b14ac62cf3d42ec1588e193020788f93e6cd051b81aa30b25"
+      "sha256": "d9ac221b68088492016d45b09065d2306b4dcce2ea139725e537a6143a578342"
     }
   ],
   "packages": [
@@ -690,7 +690,6 @@
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
         "src/data/pricingCatalog.ts",
-        "docs/architecture/KRAKEN-CREDENTIAL-FAMILY-DECISION-20261006.md",
         "server/user-provider-vault.test.mjs",
         "src/components/KeyVaultPage.tsx",
         "server/auth-security.test.mjs",
@@ -1458,9 +1457,7 @@
       "owner": "MARKET",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
-        "server/kraken-order-dry-run.mjs",
-        "server/uniswap-trading.mjs",
-        "docs/architecture/KRAKEN-CREDENTIAL-FAMILY-DECISION-20261006.md"
+        "server/uniswap-trading.mjs"
       ],
       "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],

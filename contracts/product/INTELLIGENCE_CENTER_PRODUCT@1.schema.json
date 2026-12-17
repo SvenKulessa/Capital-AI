@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:capital-ai:intelligence-product:1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "CAPITAL_AI_INTELLIGENCE_PRODUCT@1"
+    },
+    "version": {
+      "const": "1.0.0"
+    },
+    "productId": {
+      "const": "capital-ai-intelligence-center"
+    },
+    "lifecycle": {
+      "const": "CAPITAL_AI_ADAPTIVE_PRODUCT_LIFECYCLE@1"
+    },
+    "mode": {
+      "const": "ADVISORY_NON_AUTHORIZING"
+    },
+    "issues": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": 895
+        },
+        {
+          "const": 1154
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": false
+    },
+    "editions": {
+      "type": "object",
+      "properties": {
+        "internal": {
+          "type": "object",
+          "properties": {
+            "audience": {
+              "const": "OWNER"
+            },
+            "authority": {
+              "const": "EXISTING_RUNTIME_ONLY"
+            }
+          },
+          "required": [
+            "audience",
+            "authority"
+          ],
+          "additionalProperties": false
+        },
+        "commercial": {
+          "type": "object",
+          "properties": {
+            "audience": {
+              "const": "B2B"
+            },
+            "initialMode": {
+              "const": "READ_ONLY"
+            },
+            "tenantIsolation": {
+              "const": "REQUIRED"
+            },
+            "autopilot": {
+              "const": "DISABLED_UNTIL_VERIFIED"
+            }
+          },
+          "required": [
+            "audience",
+            "initialMode",
+            "tenantIsolation",
+            "autopilot"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "internal",
+        "commercial"
+      ],
+      "additionalProperties": false
+    },
+    "branding": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "CAPITAL_AI_AGENT_BRAND_PROFILE@1"
+        },
+        "paletteRef": {
+          "const": ".agents/skills/registry.json#promptContracts.presentation.palette"
+        }
+      },
+      "required": [
+        "profile",
+        "paletteRef"
+      ],
+      "additionalProperties": false
+    },
+    "skills": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "product-advisory"
+        },
+        {
+          "const": "product-engineering"
+        },
+        {
+          "const": "market-advisory"
+        },
+        {
+          "const": "market-engineering"
+        },
+        {
+          "const": "sales-enterprise"
+        },
+        {
+          "const": "analytics-intelligence"
+        }
+      ],
+      "minItems": 6,
+      "maxItems": 6,
+      "items": false
+    },
+    "discovery": {
+      "type": "object",
+      "properties": {
+        "primaryICP": {
+          "const": "IT consultants and small software agencies"
+        },
+        "jtbd": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "Monitor multiple authorized repositories"
+            },
+            {
+              "const": "Identify CI and security blockers"
+            },
+            {
+              "const": "Correlate engineering evidence with portfolio decisions"
+            }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        "status": {
+          "const": "HYPOTHESIS"
+        },
+        "competitors": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "LinearB"
+            },
+            {
+              "const": "Swarmia"
+            },
+            {
+              "const": "Jellyfish"
+            },
+            {
+              "const": "GitHub Copilot"
+            }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        "marketSize": {
+          "const": "NOT_PROVEN"
+        }
+      },
+      "required": [
+        "primaryICP",
+        "jtbd",
+        "status",
+        "competitors",
+        "marketSize"
+      ],
+      "additionalProperties": false
+    },
+    "commercialEvidence": {
+      "type": "object",
+      "properties": {
+        "customerValidation": {
+          "const": "NOT_PROVEN"
+        },
+        "paymentValidation": {
+          "const": "NOT_PROVEN"
+        },
+        "pricing": {
+          "const": "HYPOTHESIS"
+        },
+        "rights": {
+          "const": "NOT_PROVEN"
+        }
+      },
+      "required": [
+        "customerValidation",
+        "paymentValidation",
+        "pricing",
+        "rights"
+      ],
+      "additionalProperties": false
+    },
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "const": "GITHUB_PR_ONLY"
+        },
+        "existingOrchestration": {
+          "const": true
+        },
+        "permissionExpansion": {
+          "const": false
+        },
+        "additionalBudgetEUR": {
+          "const": 0
+        }
+      },
+      "required": [
+        "mode",
+        "existingOrchestration",
+        "permissionExpansion",
+        "additionalBudgetEUR"
+      ],
+      "additionalProperties": false
+    },
+    "activation": {
+      "type": "object",
+      "properties": {
+        "publication": {
+          "const": false
+        },
+        "billing": {
+          "const": false
+        },
+        "deployment": {
+          "const": false
+        }
+      },
+      "required": [
+        "publication",
+        "billing",
+        "deployment"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema",
+    "version",
+    "productId",
+    "lifecycle",
+    "mode",
+    "issues",
+    "editions",
+    "branding",
+    "skills",
+    "discovery",
+    "commercialEvidence",
+    "delivery",
+    "activation"
+  ],
+  "additionalProperties": false
+}

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'scripts/platform/drive-create-lease.sql'
+      - 'scripts/platform/drive-create-lease-preflight.sql'
       - 'scripts/platform/drive-create-lease-pg17-test.sh'
       - 'scripts/platform/backup-reader-contract-test.sh'
       - 'scripts/platform/backup-reader-inventory.sql'

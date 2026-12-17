@@ -97,8 +97,8 @@ const staticEntries = [
   contentEntry({
     path: '/',
     slug: 'home',
-    title: 'Capital-AI | Learning Hub, Blueprints & Screener-Scoring',
-    description: 'Finanzwissen im Learning Hub lernen, Blueprints für Datenkonzepte erkunden und Screener-Scoring verstehen: mit nachvollziehbaren Methoden und Demo-Beispielen.',
+    title: 'CAPITAL-AI | FinTech- & KI-Fachsprache einfach erklärt',
+    description: 'Finanzmärkte und KI verstehen statt raten: 507 Fachbegriffe, kostenlose Lernschritte, Masterclass, Karteikasten und Arbeitsheft. Keine Anlageberatung.',
     contentType: 'landing',
     domain: 'PRODUCT',
     structuredDataType: 'WebApplication',
@@ -109,8 +109,8 @@ const staticEntries = [
   contentEntry({
     path: '/learning',
     slug: 'learning',
-    title: 'Finanzwissen & Scoring lernen: Beispiele und Lernangebot | Capital-AI',
-    description: `Finanzwissen und Marktanalyse lernen: Spread, Normalisierung, gewichtete Scores, Volatilität und Backtesting mit synthetischen Beispielen. Kostenlose Inhalte und Lernangebote unterscheiden.`,
+    title: 'Learning Hub | Chartanalyse & Finanzwissen lernen | CAPITAL-AI',
+    description: 'Sechs kostenlose Lernschritte, 507 Fachbegriffe und synthetische Chartbeispiele. Weiter mit Masterclass, Vocabulary-Karteikasten und Arbeitsheft.',
     contentType: 'learning',
     domain: 'GROWTH',
     structuredDataType: 'CollectionPage',
@@ -121,8 +121,8 @@ const staticEntries = [
   contentEntry({
     path: '/vocabulary',
     slug: 'vocabulary',
-    title: `Capital-AI Vocabulary | ${VOCABULARY_PUBLIC_COUNT} Fachbegriffe & Thesaurus`,
-    description: `${VOCABULARY_PUBLIC_COUNT} konsolidierte Capital-AI Fachbegriffe mit Definitionen und jeweils drei Thesaurus-Begriffen aus Marktanalyse, Scoring, Daten, Plattform, Security, Produkt, Governance und Mobile Runtime.`,
+    title: `${VOCABULARY_PUBLIC_COUNT} FinTech- & KI-Fachbegriffe einfach erklärt | CAPITAL-AI`,
+    description: `${VOCABULARY_PUBLIC_COUNT} Fachbegriffe zu FinTech, KI Development, Datenqualität und Trading, einfach erklärt mit Thesaurus. Als Karteikasten für Anki und PDF erhältlich.`,
     contentType: 'vocabulary',
     domain: 'GROWTH',
     structuredDataType: 'DefinedTermSet',

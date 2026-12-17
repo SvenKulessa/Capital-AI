@@ -1,4 +1,4 @@
-/** Isolated Chromium QA for Analytics Hub News; never approves or publishes news. */
+/** Isolated Chromium QA for Analytics HUB News; never approves or publishes news. */
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdtemp,mkdir,readFile,rm,writeFile} from 'node:fs/promises';
@@ -93,11 +93,65 @@ try{
     if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails.text);
   };
   await send('Page.enable');await send('Runtime.enable');await send('Accessibility.enable');
-  for(const width of [320,390,1440]){
+  for(const width of [320,390,768,1440]){
     await send('Emulation.setDeviceMetricsOverride',{width,height:width===320?800:width===390?844:900,
       deviceScaleFactor:1,mobile:width<768});
     await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-    await navigate('/marketscreener/uebersicht','analytics-news-overview');
+    if(!fixtureMode){
+      await navigate('/social/news','news-hub-title');
+      await closeCookiePanel();
+      await until(`(() => { const i=document.querySelector('.hub-universe--news img[src="/branding/universe/capital-ai-mark-v4.webp"]');return !!i&&i.complete&&i.naturalWidth>0;})()`,'NEWS_LOGO');
+      const news=await evaluate(`(() => {
+        const root=document.querySelector('.hub-universe--news');
+        const image=root.querySelector('img[src="/branding/universe/capital-ai-mark-v4.webp"]');
+        const nav=root.querySelector('.hub-navigation a[data-page=news]');
+        const release=document.getElementById('news-hub-release-title').closest('section');
+        return {width:innerWidth,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
+          heading:document.getElementById('news-hub-title').textContent.trim(),
+          logo:!!image&&image.complete&&image.naturalWidth>0,
+          accent:getComputedStyle(root).getPropertyValue('--hub-rgb').trim(),
+          active:nav?.getAttribute('aria-current'),nestedMain:!!root.closest('main main'),
+          releaseLinks:release.querySelectorAll('a,button').length,
+          archive:!!root.querySelector('#analytics-news-overview'),
+          canonical:document.querySelector('link[rel=canonical]')?.href??null,
+          ogUrl:!!document.querySelector('meta[property="og:url"]'),
+          jsonLd:!!document.querySelector('script[type="application/ld+json"]'),
+          robots:document.querySelector('meta[name=robots]')?.content};
+      })()`);
+      assert.equal(news.width,width);
+      assert.ok(news.overflow<=2,'News HUB horizontal overflow');
+      assert.equal(news.heading,'News HUB');
+      assert.ok(news.logo,'Original web mark not loaded');
+      assert.equal(news.accent,'249 168 212');
+      assert.equal(news.active,undefined,'Redundant Social news register must be absent');
+      assert.equal(news.nestedMain,false);
+      assert.equal(news.releaseLinks,0,'Unreviewed release exposed');
+      assert.ok(news.archive,'Existing market-news projection missing');
+      // SEO-00 deliberately strips search promotion metadata from every NOINDEX route.
+      assert.equal(news.canonical,null,'NOINDEX route must not advertise a canonical');
+      assert.equal(news.ogUrl,false,'NOINDEX route must not advertise an OG URL');
+      assert.equal(news.jsonLd,false,'NOINDEX route must not expose structured search claims');
+      assert.equal(news.robots,'noindex, nofollow');
+      const response=await fetch(origin+'/social/news',{redirect:'manual'});
+      assert.equal(response.status,200,'Canonical application path unavailable');
+      assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');
+      await response.text();
+      await evaluate("window.scrollTo(0,0)");
+      await writeFile(join(output,'news-hub-'+width+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false})).data,'base64'));
+      await navigate('/social/uebersicht','social-pipeline-title');
+      assert.ok(await evaluate("!document.querySelector('.hub-navigation a[data-page=news]')"));
+      await navigate('/social/news','news-hub-title');
+      await evaluate("document.querySelector('[data-news-hub=learning]').click()");
+      await until("!!document.querySelector('[data-news-section=learning]')&&!document.querySelector('[data-news-section=analytics]')",'LEARNING_FILTER');
+      await evaluate("document.querySelector('[data-news-hub=analytics]').click()");
+      await until("!!document.querySelector('[data-news-section=analytics]')&&!document.querySelector('[data-news-section=learning]')",'ANALYTICS_FILTER');
+      await evaluate("document.querySelector('[data-news-hub=all]').click()");
+      await until("!!document.querySelector('[data-news-section=analytics]')&&!!document.querySelector('[data-news-section=learning]')",'ALL_FILTER');
+      report.checks.push({width,newsHub:news,newsNavigation:'PASS',hubFilters:'PASS'});
+    }
+    await navigate('/marketscreener/uebersicht','analytics-article-title');
+    assert.ok(await evaluate("!document.querySelector('.hub-navigation a[data-page=newsArchive], .hub-navigation a[data-page=whales], #analytics-news-overview')"));
+    await navigate('/social/news','analytics-news-overview');
     await closeCookiePanel();
     const overview=await inspect('analytics-news-overview',width,'overview');
     assert.equal(overview.heading,'Frühere Marktnews');
@@ -107,9 +161,8 @@ try{
       assert.ok(overview.text.includes('Synthetic Ledger Overview'));
       assert.ok(!overview.text.includes('Synthetic Unapproved Hidden'));
     }else assert.equal(overview.cards,0,'Default public index should stay empty');
-    assert.equal(await evaluate("document.querySelector('#analytics-news-overview').closest('section').querySelector('a[href*=news-archiv]')?.getAttribute('href')"),'/marketscreener/news-archiv');
-    assert.equal(await evaluate("(() => {const a=document.querySelector('.hub-navigation a[data-page=newsArchive]');a?.focus();return !!a&&document.activeElement===a&&a.textContent.includes('News-Archiv');})()"),true,'Hub navigation not keyboard focusable');
-    await navigate('/marketscreener/news-archiv','analytics-news-archive');
+    assert.equal(await evaluate("document.querySelector('#analytics-news-overview').closest('section').querySelector('a[href*=news-archiv]')?.getAttribute('href')"),'/social/news#analytics-news-archive');
+    await navigate('/social/news#analytics-news-archive','analytics-news-archive');
     await closeCookiePanel();
     const archive=await inspect('analytics-news-archive',width,'archive');
     assert.equal(archive.heading,'News-Archiv');

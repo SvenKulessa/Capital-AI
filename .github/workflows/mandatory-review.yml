@@ -15,5 +15,5 @@ jobs:
     steps:
       - name: Hinweis
         run: |
-          echo "Periodische Pflichtreviews sind durch SOLO_MAINTAINER_FLOW@1 deaktiviert."
-          echo "Security-, Dependency- und Runtime-Monitoring bleiben Evidence, aber kein Entwicklungs- oder Release-Gate."
+          echo "SOLO_MAINTAINER_FLOW@2: Keine zusätzlichen periodischen Pflichtreviews."
+          echo "Bestehende GitHub-Rulesets, Required Checks und anwendbare Security- und Quality-Gates bleiben verbindlich. Dieser optionale Hinweis erteilt keine Freigabe."

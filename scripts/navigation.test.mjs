@@ -1,5 +1,5 @@
 import { HUB_ROUTES } from '../shared/hub-routes.mjs';
-import { BRAND_COLORS, HUB_BRANDING, ASSET_BRANDING, hubTabAccent, legalPageAccent } from '../shared/hub-branding.mjs';
+import { BRAND_COLORS, HUB_BRANDING, NEWS_HUB_BRANDING, ASSET_BRANDING, hubTabAccent, legalPageAccent } from '../shared/hub-branding.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -230,7 +230,7 @@ test('all dedicated Control Center documents retain owner-only server gating and
 });
 
 
-test('Hub navigation entries use native focusable anchors for keyboard and modified clicks', () => {
+test('HUB navigation entries use native focusable anchors for keyboard and modified clicks', () => {
   const panel = readFileSync(new URL('../src/components/HubNavigationPanel.tsx', import.meta.url),'utf8');
   assert.match(panel, /<a key=\{page.id\} href=\{page.path\}/);
   assert.match(panel, /event.metaKey/);
@@ -505,8 +505,8 @@ test('compact navigation halves chrome spacing but keeps readable typography and
 test('brand catalog exposes agreed hub names and leaves native responsive keyboard scroll implementation intact', () => {
   const catalog = readFileSync(new URL('../src/components/HubCatalog.tsx',import.meta.url),'utf8');
   const nav = readFileSync(new URL('../src/components/HubNavigationPanel.tsx',import.meta.url),'utf8');
-  assert.match(catalog,/name: 'Analytics Hub'/);
-  assert.match(catalog,/name: 'Learning Hub'/);
+  assert.match(catalog,/name: 'Analytics HUB'/);
+  assert.match(catalog,/name: 'Learning HUB'/);
   assert.match(catalog,/name: 'Dokumentation'/);
   assert.match(nav,/ResizeObserver/);
   assert.match(nav,/hub-tab-strip/);
@@ -537,13 +537,21 @@ test('signed-in drawer contains all non-duplicated account routes with localized
 
 test('private dashboard separates unsaved editor text from last acknowledged notes', () => {
   const dashboard = readFileSync(new URL('../src/features/account/PrivateDashboardPage.tsx', import.meta.url), 'utf8');
-  for (const tab of ['learning', 'notes', 'saved']) {
+  for (const tab of ['learning', 'notes']) {
     assert.ok(dashboard.includes("id: '" + tab + "'"), tab);
     assert.ok(dashboard.includes('id="dashboard-' + tab + '"'), tab);
   }
+  // The merged notes tab renders acknowledged cards, not the editor draft.
+  assert.doesNotMatch(dashboard, /id: 'saved'|id="dashboard-saved"/);
   assert.match(dashboard, /Gespeicherte Notizen/);
   assert.match(dashboard, /setSavedText\(body\.notes\)/);
-  assert.match(dashboard, /savedText\.trim\(\)/);
+  assert.match(dashboard, /decodeNoteCards\(savedText\)\.map\(card/);
+  assert.doesNotMatch(dashboard, /decodeNoteCards\(text\)/);
+  assert.match(dashboard, /value=\{text\}/);
+  assert.match(dashboard, /changeNoteCard\(savedText, card\.id,/);
+  assert.match(dashboard, /notes: savedText, revision/);
+  assert.match(dashboard, /setSavedText\(result\.snapshot\.notes\)/);
+  assert.match(dashboard, /setSavedText\(conflict\.serverNotes\)/);
   assert.match(dashboard, /key=\{session\.user!\.id\}/);
   // OCC v2 validates both the server revision and the acknowledged snapshot.
   assert.match(dashboard, /readNotes\(userId, controller\.signal\)/);
@@ -623,7 +631,7 @@ test('homepage leads with public intent, trust, approved learning and pricing', 
   assert.ok(offsets.every((offset, index) => offset >= 0 && (index === 0 || offset > offsets[index - 1])), String(offsets));
   assert.match(directory, /keine verifizierten Live-Kurse oder Handlungssignale/);
   assert.match(homepage, /href="\/learning"/);
-  assert.match(homepage, /href="\/marketscreener\/scorer"/);
+  assert.doesNotMatch(homepage, /href="\/marketscreener\/scorer"/);
   assert.doesNotMatch(homepage, /<CoreModules|<MarketOverview|<SectorAnalysis|<MarketSentiment|<ContentEngine/);
 });
 
@@ -655,18 +663,18 @@ test('profile menu shares all five private routes on the right and authenticated
   assert.match(footer, /Object\.values\(BRAND_COLORS\)/);
 });
 
-test('sideboard keeps Profile Hub first and canonical hub names and outline tokens', () => {
+test('sideboard keeps Profile HUB first and canonical hub names and outline tokens', () => {
   const header = readFileSync(new URL('../src/components/Header.tsx', import.meta.url), 'utf8');
   const drawer = header.slice(header.indexOf('id="capital-ai-mobile-navigation"'));
   assert.ok(drawer.indexOf('id="drawer-account-toggle"') < drawer.indexOf('<nav aria-label={nav.main}'));
-  assert.match(drawer, />Profile Hub<\/span>/);
+  assert.match(drawer, />Profile HUB<\/span>/);
   assert.match(header, /HUB_BRANDING\.learning/);
   assert.match(header, /HUB_BRANDING\.marketscreener/);
   assert.match(header, /borderColor: brand.color/);
   assert.match(header, /brand\?\.name \?\? primaryLabels\[index\]/);
-  assert.equal(HUB_BRANDING.learning.name, 'Learning Hub');
+  assert.equal(HUB_BRANDING.learning.name, 'Learning HUB');
   assert.equal(HUB_BRANDING.learning.color, BRAND_COLORS.gold);
-  assert.equal(HUB_BRANDING.marketscreener.name, 'Analytics Hub');
+  assert.equal(HUB_BRANDING.marketscreener.name, 'Analytics HUB');
   assert.equal(HUB_BRANDING.marketscreener.color, BRAND_COLORS.violet);
 });
 
@@ -676,7 +684,7 @@ test('analytics overview stays scoped to six analysis processes and labels stati
   const hub = readFileSync(new URL('../src/features/analysis/EnterpriseAnalysisHub.tsx', import.meta.url), 'utf8');
   assert.match(hub, /active === 'overview' && <AnalyticsHubArticle \/>/);
   for (const label of ['Quellen','Datenqualität','Scoring','Risiko','Evidenz','Marktnews']) assert.ok(article.includes(label));
-  assert.doesNotMatch(article, /Learning Hub|Lernpfad|href="\/learning/);
+  assert.doesNotMatch(article, /Learning HUB|Lernpfad|href="\/learning/);
   assert.match(article, /DEMO · Statische Beispieldaten/);
   assert.match(article, /data-analytics-orbit-star/);
   assert.match(article, /AnalyticsProcessFlow key=\{selected\}/);
@@ -749,7 +757,7 @@ test('all admitted no-JS static documents share the pinned v4 canvas without pub
 
 test('public static pricing and source downloads omit repository operational references', () => {
   const pricing = readFileSync(new URL('../public/documentation/pricing-models.html', import.meta.url), 'utf8');
-  assert.match(pricing, /Learning Hub Paket/);
+  assert.match(pricing, /Learning HUB Paket/i);
   assert.doesNotMatch(pricing, /Market Vocabulary|Pricing Catalog|Webhook-E2E/);
 
 });
@@ -766,3 +774,54 @@ test('public presentations do not expose internal operational identifiers and ca
     assert.match(css, /clip-path: ellipse\(20% 25% at 20% 25%\)/);
   }
 });
+
+
+test('News HUB reuses the canonical Social news route and existing Universe branding without publishing drafts', () => {
+  assert.equal(NEWS_HUB_BRANDING.path, '/social/news');
+  assert.equal(NEWS_HUB_BRANDING.color, BRAND_COLORS.pink);
+  assert.equal(NEWS_HUB_BRANDING.color, HUB_BRANDING.social.color);
+  assert.equal(resolveNavigationTarget('/social?tab=news'), NEWS_HUB_BRANDING.path);
+  assert.equal(resolveAppRoute(NEWS_HUB_BRANDING.path), '/social');
+  assert.equal(HUB_ROUTES.find(route => route.path === NEWS_HUB_BRANDING.path)?.title, 'News HUB');
+  const header = readFileSync(new URL('../src/components/Header.tsx', import.meta.url), 'utf8');
+  const directory = readFileSync(new URL('../src/components/HomeHubDirectory.tsx', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../src/features/social/SocialHubPage.tsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(header.includes("'/marketscreener', '/learning', '/', NEWS_HUB_BRANDING.path"));
+  assert.ok(directory.includes('href={NEWS_HUB_BRANDING.path}'));
+  assert.ok(page.includes("if (page === 'news') return <NewsHubPage"));
+  assert.ok(page.includes("useHubTab(SOCIAL_TABS, 'overview')"));
+  assert.ok(header.includes("useHubTab(NEWS_NAV_TABS, 'overview')"));
+  assert.ok(page.includes("page === 'licenses'"));
+  assert.ok(!page.includes('window.location.pathname.split'));
+  assert.ok(!page.includes('<main lang="de" className="hub-universe hub-universe--news'));
+  assert.ok(page.includes('<BrandLogo variant="vendor"'));
+  assert.ok(page.includes('<AnalyticsNewsOverview />'));
+  assert.ok(page.includes('<EditorialNews />'));
+  assert.ok(page.includes('BLOG_ARTICLES.filter('));
+  assert.ok(page.includes('blogs.map('));
+  assert.ok(page.includes('data-news-hub={id}'));
+  assert.ok(page.includes('aria-pressed={hub===id}'));
+  assert.ok(page.includes('hub-universe--news'));
+  assert.ok(css.includes('.hub-universe--news { --hub-rgb: 249 168 212; }'));
+  assert.ok(!page.includes('Roadmap.pdf'));
+  assert.ok(!page.includes('news-release-pr-'));
+  assert.ok(!page.includes('HOME_PUBLIC_DISPLAY_REVIEWS'));
+});
+
+
+test('central news hub retires duplicate news and whale registers while preserving old links', () => {
+  assert.equal(resolveNavigationTarget('/marketscreener?tab=newsArchive'), '/social/news#analytics-news-archive');
+  assert.equal(resolveNavigationTarget('/marketscreener/news-archiv'), '/social/news#analytics-news-archive');
+  assert.equal(resolveNavigationTarget('/learning?tab=news#lesson'), '/social/news#lesson');
+  assert.equal(resolveNavigationTarget('/learning/lernimpulse'), '/social/news#public-learning-articles');
+  assert.equal(resolveNavigationTarget('/marketscreener?tab=whales'), '/marketscreener/uebersicht');
+  assert.equal(resolveNavigationTarget('/marketscreener/whale-radar'), '/marketscreener/uebersicht');
+  const catalog=readFileSync(new URL('../src/components/HubCatalog.tsx',import.meta.url),'utf8');
+  assert.doesNotMatch(catalog,/\{\s*id:\s*'(newsArchive|whales|news)'/);
+  const social=readFileSync(new URL('../src/features/social/SocialHubPage.tsx',import.meta.url),'utf8');
+  assert.ok(social.includes('<AnalyticsNewsArchive />'));
+  assert.ok(social.includes('<LearningArticles />'));
+});
+
+test('retired analytics routes resolve to overview',()=>{for(const path of ['/marketscreener/scorer','/marketscreener/terminal','/marketscreener/krypto','/marketscreener?tab=binance'])assert.equal(resolveNavigationTarget(path),'/marketscreener/uebersicht');});

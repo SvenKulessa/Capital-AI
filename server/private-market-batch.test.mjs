@@ -69,28 +69,18 @@ test('Massive commodity futures bind product class, active contract and exact pr
   assert.ok(value.assets.every(x => x.instrumentType === 'commodity_future' && x.productCode === 'CL'));
   assert.equal(new Set(value.assets.map(x => x.productCode)).size, 1, '50 contracts do not mean 50 commodities');
 });
-test('Kraken discovers 50 unique currency bases, fetches one Ticker batch and never invents exchange time', async () => {
-  const pairs = Object.fromEntries(Array.from({ length: 60 }, (_, i) => ['K' + i,
-    { base: 'COIN' + i, quote: 'ZUSD', altname: 'COIN' + i + 'USD', wsname: 'COIN' + i + '/USD',
-      aclass_base: 'currency', status: 'online' }]));
-  pairs.DUP = { ...pairs.K0 }; pairs.EQUITY = { ...pairs.K1, base: 'AAPLX', aclass_base: 'tokenized_asset' };
-  pairs.FIAT = { ...pairs.K1, base: 'ZEUR' };
-  let call = 0;
-  const value = await fetchKrakenClass({ category: 'KRYPTO', now: () => NOW,
-    fetchImpl: async url => {
-      call++;
-      if (call === 1) { assert.equal(new URL(url).searchParams.get('aclass_base'), 'currency');
-        return json({ error: [], result: pairs }); }
-      assert.equal(new URL(url).searchParams.get('pair').split(',').length, 50);
-      return json({ error: [], result: Object.fromEntries(Object.keys(pairs).map(k => [k, { c: ['123', '1'] }])) });
-    } });
-  assert.equal(call, 2); assert.equal(value.returned, 50);
-  assert.ok(value.assets.every(x => x.observedAt === null && x.timestampSource === 'receipt_only'));
-  assert.ok(!value.assets.some(x => x.symbol === 'AAPLX/USD' || x.symbol === 'EUR/USD'));
+test('DEC03: Kraken batch denies before quota consumption or provider I/O', async () => {
+  let calls = 0;
+  for (const category of ['KRYPTO', 'AKTIEN']) {
+    await assert.rejects(fetchKrakenClass({ category, consume: async () => { calls++; },
+      fetchImpl: async () => { calls++; throw Error('unexpected'); } }), /KRAKEN_PERMANENTLY_DISABLED/);
+  }
+  assert.equal(calls, 0);
 });
+
 test('unsupported class, invalid key, entitlement, quota, malformed and oversized responses fail closed', async () => {
   await assert.rejects(fetchMassiveClass({ category: 'KRYPTO', token }), /CLASS_UNSUPPORTED/);
-  await assert.rejects(fetchKrakenClass({ category: 'AKTIEN' }), /CLASS_UNSUPPORTED/);
+  await assert.rejects(fetchKrakenClass({ category: 'AKTIEN' }), /KRAKEN_PERMANENTLY_DISABLED/);
   await assert.rejects(verifyMassiveKey({ token: 'bad\nkey' }), /INVALID_KEY/);
   for (const [status, body, pattern] of [[403, '{}', /ENTITLEMENT/], [429, '{}', /RATE_LIMITED/],
     [200, 'not-json', /UPSTREAM_INVALID/], [200, 'x'.repeat(524289), /UPSTREAM_INVALID/]]) {

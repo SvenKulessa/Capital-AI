@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Universe 7 · Roadmap-Panorama</title><style>
+*{box-sizing:border-box}body{margin:0;background:#02050e;color:#f8fafc;font:17px/1.55 system-ui}main{max-width:1180px;margin:auto;padding:32px clamp(18px,5vw,68px)}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header,footer{border-block-end:1px solid #394357;padding-bottom:15px}small,label,.meta{font:13px/1.6 monospace;letter-spacing:.06em;color:#a9bbce}.meta{color:#f9bf21}h1,h2{font:normal clamp(38px,6vw,76px)/1.07 Georgia,serif;letter-spacing:-.04em;margin:22px 0}h2{font-size:clamp(29px,4vw,47px)}nav{display:flex;gap:7px;flex-wrap:wrap;margin:27px 0}button,select{background:#10182b;border:1px solid #64748b;border-radius:4px;padding:8px 12px;color:#f8fafc;font:inherit;cursor:pointer}button[aria-pressed=true]{color:#02050e;background:#67e8f9;border-color:#67e8f9}button:focus-visible,select:focus-visible,[contenteditable]:focus-visible{outline:3px solid #f9bf21;outline-offset:3px}article{border-top:3px solid var(--c,#67e8f9);padding:24px 0;min-height:290px}.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:32px}strong{color:#67e8f9}p{margin:9px 0 18px}a{color:#67e8f9}footer{margin-top:24px;border-top:1px solid #394357;padding:15px 0;border-bottom:0}section{margin-top:35px}#card{position:relative;overflow:hidden;padding:32px;background:#0a1225;border-left:5px solid var(--c,#f9bf21)}#card h2{max-width:850px}#card p{max-width:720px}.edit{color:#b4c3d6}@media(max-width:620px){.cols{grid-template-columns:1fr;gap:4px}main{padding-top:18px}button{font-size:15px}#card{padding:18px}}
+</style><main><header><b>CAPITAL–AI　/　UNIVERSE 7</b><small>Redaktionsprototyp · Ausgabe 01</small></header>
+<h1>80 Tage unter Beweis</h1><p>Sechs Etappen vom ersten Checkout bis zur öffentlichen Probe. Wähle eine Etappe für Versuch, Abnahme und redaktionelle Vorschau.</p>
+<nav aria-label="Etappe wählen" id="nav"></nav><article aria-live="polite"><div class="meta" id="when"></div><h2 id="question"></h2><div class="cols"><div><strong>Versuch</strong><p id="action"></p></div><div><strong>Abnahme</strong><p id="proof"></p></div></div></article>
+<section><div class="row"><label for="format">BERICHTSVORLAGE</label><select id="format"><option>News Hub</option><option>Meilenstein-PR</option><option>News-Katalog</option></select></div><p class="edit">Titel und Text lassen sich für einen eigenen Entwurf direkt bearbeiten. Ein Vorlagenwechsel lädt das jeweilige Muster.</p><div id="card"><small id="rubric"></small><h2 id="headline" contenteditable="true" aria-label="Titel bearbeiten"></h2><p id="copy" contenteditable="true" aria-label="Text bearbeiten"></p><small id="foot"></small></div></section>
+<footer><a href="Roadmap.pdf">Roadbook (PDF)</a><a href="Lifecycle.mp4">Lifecycle-Film</a><a href="Konferenz.md">Podcast-Manuskript</a></footer></main>
+<script id="data" type="application/json">[
+  ["01–10","Einstieg","Wie lange bis zum ersten eigenen Ergebnis?","Eine neue Entwicklerin klont das Projekt und startet den Beispielpfad. Wir halten den ersten Stolperstein und die Zeit bis zur korrekten Ausgabe fest.","Ein reproduzierbarer Startbefehl und ein datierter Lauf aus einem frischen Checkout.","Plattform"],
+  ["11–25","Wiederanlauf","Was passiert, wenn die Antwort verloren geht?","Ein PR-Ereignis trifft zweimal ein. Der LangGraph-Checkpoint und der Readback sollen zeigen, ob die erste Aktion bereits wirksam war.","Ein Replay mit derselben Ereignis-ID erzeugt genau eine bestätigte Änderung.","KI & Automatisierung"],
+  ["26–40","Lieferkette","Welches Image hat den Test bestanden?","Ein Build verknüpft Quellstand, Image und Prüfung. Die Statusansicht führt von der Meldung zum konkreten Lauf.","Ein zweiter Entwickler ordnet Commit und Image-Digest zu. Laufzeit und Runnerverbrauch sind messbar.","Vertrauen"],
+  ["41–55","Paper Trading","Überlebt die Idee Gebühren und Slippage?","Ein eingefrorener Datensatz speist einen zeitlich getrennten Replay. Ein Google-Recherchebeleg dokumentiert Herkunft und Nutzungsrechte. Für CAI prüfen wir, welchen Zweck ein Token im Vergleich zu einem signierten Beleg erfüllt.","Ein zweiter Lauf reproduziert das Nettoergebnis. Tokenrechte und offene Rechtsfragen stehen im Forschungsbericht.","Produkt & Vertrieb"],
+  ["56–70","Nachrichtenfluss","Wie alt ist eine Meldung nach einem Ausfall?","Der Ticker zeigt Quellenzeit, Eingang und Anzeige. Ein isolierter NATS-Replay prüft Rückstau. EIF, GIF/GIE und VIE werden anhand der Registry zugeordnet. PocketDefend erprobt MDM-Widerruf auf einem zugelassenen Testgerät.","Replay, Rechteprüfung und Rückbau sind dokumentiert. Die Content Engine erzeugt einen prüfbaren Kanalentwurf.","Plattform"],
+  ["71–80","Öffentliche Probe","Welcher Beleg ändert eine Entscheidung?","News Hub und Katalog bündeln den Entwicklerpfad, einen reproduzierbaren Fehlschlag und die offene Frage. Sponsoring und Forschungskooperation erhalten eigene Entscheidungskriterien.","Eine neue Person kann Demo und Gegenprobe wiederholen und die Herkunft jeder publizierten Aussage finden.","Wachstum"]
+]
+</script>
+<script>
+const phases=JSON.parse(document.querySelector('#data').textContent);
+const colors=['#67e8f9','#b794f4','#f9bf21','#f9a8d4','#f87171','#60a5fa'];
+const get=id=>document.getElementById(id);
+let active=0;
+function render(){
+  const [days,title,q,action,proof,role]=phases[active];
+  get('when').textContent='TAG '+days+'   /   '+role.toUpperCase();
+  get('question').textContent=q;get('action').textContent=action;get('proof').textContent=proof;
+  document.documentElement.style.setProperty('--c',colors[active]);
+  [...get('nav').children].forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===active)));
+  const format=get('format').value;
+  get('rubric').textContent='UNIVERSE 7   /   '+format.toUpperCase();
+  get('headline').textContent=format==='News Hub'?q:format==='Meilenstein-PR'?'Abnahme: '+title:title+' · Forschungsbericht';
+  get('copy').textContent=format==='Meilenstein-PR'?proof:action;
+  get('foot').textContent=format==='Meilenstein-PR'?'Planung · Nachweis im PR ergänzen':format==='News Hub'?'Zur Diskussion · Tag '+days:'Katalogentwurf · '+role+' · Tag '+days;
+}
+phases.forEach((phase,i)=>{const b=document.createElement('button');b.textContent=phase[0]+' · '+phase[1];b.onclick=()=>{active=i;render()};get('nav').append(b)});
+get('format').onchange=render;render();
+</script></html>

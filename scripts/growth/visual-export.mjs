@@ -11,7 +11,7 @@ export const VISUAL_EXPORT_VERSION = 'CAPITAL_AI_VISUAL_EXPORT@1';
 export function loadPinnedSharp() {
   const require = createRequire(new URL('../../deploy/runtime/package.json', import.meta.url));
   const sharp = require('sharp');
-  if (sharp.versions.sharp !== '0.35.5') throw Error('VISUAL_SHARP_PIN_MISMATCH');
+  if (sharp.versions.sharp !== '0.35.6') throw Error('VISUAL_SHARP_PIN_MISMATCH');
   return sharp;
 }
 

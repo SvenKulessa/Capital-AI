@@ -1,3 +1,4 @@
+import './cai-act-oauth-admission.test.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -283,4 +284,33 @@ test('malformed or orphaned multi-client callback bindings fail before provider 
       assert.equal(h.calls.length, 0);
     } finally { await h.close(); }
   }
+});
+
+test('consent form uses strict-origin while errors and redirects retain no-referrer', async () => {
+  const h = await harness();
+  try {
+    const form = await h.request('/oauth/consent?authorization_id=' + id);
+    assert.equal(form.status, 200);
+    assert.equal(form.headers.get('referrer-policy'), 'strict-origin');
+    assert.match(await form.text(), /<form method="POST" action="\/oauth\/consent">/);
+    const bad = await h.request('/oauth/consent');
+    assert.equal(bad.headers.get('referrer-policy'), 'no-referrer');
+    const good = await h.request('/oauth/consent', {method:'POST',
+      headers:{origin:baseEnv.PUBLIC_APP_ORIGIN,'content-type':'application/x-www-form-urlencoded'},
+      body:'authorization_id='+id+'&decision=approve'});
+    assert.equal(good.status,303);
+    assert.equal(good.headers.get('referrer-policy'),'no-referrer');
+  } finally { await h.close(); }
+});
+test('CSRF regression: null, absent, foreign and lookalike origins or wrong media type stay denied', async () => {
+  const h = await harness();
+  try {
+    for (const [origin, type] of [['null','application/x-www-form-urlencoded'],[undefined,'application/x-www-form-urlencoded'],['https://evil.example','application/x-www-form-urlencoded'],['https://capital-ai.online.evil.example','application/x-www-form-urlencoded'],[baseEnv.PUBLIC_APP_ORIGIN,'application/json']]) {
+      const headers = {'content-type':type};
+      if(origin!==undefined) headers.origin=origin;
+      const response=await h.request('/oauth/consent',{method:'POST',headers,body:'authorization_id='+id+'&decision=approve'});
+      assert.equal(response.status,403);
+      assert.equal(h.calls.length,0);
+    }
+  } finally { await h.close(); }
 });

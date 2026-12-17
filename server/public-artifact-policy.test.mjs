@@ -83,3 +83,16 @@ test('TRUST: legacy internal metadata and runtime evidence are not public assets
   assert.deepEqual(await enforcePublicBuildInventory(root,[]),{admitted:1,excluded:files.length});
   for(const file of files)await assert.rejects(access(join(root,...file.split('/'))));await access(join(root,...publicLicense.split('/')));
 });
+
+test('TerminalCopy source and build admission requires exact owner asset bytes', async t => {
+  const root=await mkdtemp(join(tmpdir(),'cai-terminalcopy-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const dir=join(root,'branding','products');await mkdir(dir,{recursive:true});
+  const file=join(dir,'terminalcopy.webp');const bytes=readFileSync(new URL('../public/branding/products/terminalcopy.webp',import.meta.url));
+  await writeFile(file,bytes);assert.equal(await assertKnownPublicSourceInventory(root),1);
+  assert.deepEqual(await enforcePublicBuildInventory(root,[]),{admitted:1,excluded:0});
+  const altered=Buffer.from(bytes);altered[100]^=1;await writeFile(file,altered);
+  await assert.rejects(assertKnownPublicSourceInventory(root),/SHA256 mismatch/);
+  await assert.rejects(enforcePublicBuildInventory(root,[]),/SHA256 mismatch/);
+  await writeFile(file,bytes);await writeFile(join(dir,'unknown.webp'),bytes);
+  await assert.rejects(assertKnownPublicSourceInventory(root),/Unadmitted public source artifact/);
+});

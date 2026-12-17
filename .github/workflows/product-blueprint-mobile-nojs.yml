@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'server/index.mjs'
+      - 'server/oauth-consent.mjs'
+      - 'server/oauth-consent.test.mjs'
+      - 'scripts/qa/oauth-consent-origin-browser.mjs'
       - 'server/seo-indexing-policy.test.mjs'
       - 'scripts/qa/blueprint-mobile-nojs.mjs'
       - 'scripts/qa/buddy-mobile-touch-browser.mjs'
@@ -26,7 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.10.0'
           cache: npm
@@ -34,6 +37,12 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
+      - name: Verify native OAuth form Origin and referrer privacy
+        run: |
+          set -euo pipefail
+          CHROME_BIN="$(command -v google-chrome-stable || command -v google-chrome || command -v chromium || true)"
+          test -n "$CHROME_BIN"
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/oauth-consent-origin-browser.mjs
       - name: Start isolated local BFF
         env:
           PORT: '17871'

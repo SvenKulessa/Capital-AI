@@ -122,3 +122,28 @@ row and reconcile it before removing the three RPCs and dedicated schema.
 ### Durable reconciliation identity and host entry point
 
 The staged lock persists the exact target folder ID, generated filename and SHA-256 before the external call. All three are retained across database restart and ambiguous upload. Do not log owner tokens or private target metadata. A trusted host may use `createLeasedDriveWriter(existingDriveProvider,{enabled:true,env})` and call its `deliver({request,bytes,authorization})` entry point; per-request provider overrides are ignored. The host must still supply its independently authenticated Drive ports, and must not expose the raw provider separately. An existing LangGraph action may invoke this host-owned callback, but checkpoints must not contain credentials or owner tokens. On HOLD, stop automatic retries and reconcile recorded intent before separately authorized recovery. No new graph, scheduler, HTTP route or provider credential is introduced here.
+
+### Read-only installation preflight
+
+Use `scripts/platform/drive-create-lease-preflight.sql` as a SELECT-only
+operator catalog check in the verified database. It returns counts and
+booleans, not private registry contents, owner tokens or write-intent rows.
+
+- `CATALOG_ABSENT`: the staged lock schema/table and named RPCs are absent.
+  Do not auto-apply the staged SQL. Existing recovery and scoped authorization
+  requirements still govern the migration.
+- `CATALOG_DRIFT`: partial installation, unexpected overload, RPC security
+  mode/return type/search path or relevant effective ACL/RLS mismatch. Stop
+  the dependent writer; do not repair live privileges from this diagnostic.
+- `CATALOG_MATCH_ONLY`: the checked catalog shape matches. This does not
+  attest function bodies, lock availability, provider REST authorization,
+  source identity, actual host integration, backup/restore or a Drive write.
+
+The existing isolated PostgreSQL 17 suite tests absent, matching and drifted
+catalogs before its established contention and restart tests. No new required
+check, automatic migration or runtime credential is introduced. An authorized
+host must still independently establish the live lease and Drive capabilities.
+A private Orchester target registry is not a PUBLIC or REDACTED artifact merely
+because its folder is private. Keep private bytes in the approved private
+storage path; use the existing registry CAS separately from create-only
+archive delivery. Never substitute archive creation for canonical version CAS.

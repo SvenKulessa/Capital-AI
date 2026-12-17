@@ -205,13 +205,32 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
       assert.match(response.headers.get('content-type'), mirror.endsWith('.txt') ? /^text\/plain/ : /^text\/markdown/);
       assert.equal(response.headers.get('link'), '<https://capital-ai.online/>; rel="canonical"');
       const text = await response.text();
-      assert.match(text, /Learning Hub, Blueprints & Screener-Scoring/);
+      assert.match(text, /^title: "CAPITAL-AI \| FinTech- & KI-Fachsprache einfach erklärt"$/m);
+      assert.match(text, /^# CAPITAL-AI: FinTech- & KI-Fachsprache einfach erklärt$/m);
       assert.match(text, /## Sitemap/);
+      assert.match(text, /^description: .+/m);
+      assert.match(text, /^last_updated: "2026-10-14"$/m);
+      assert.ok(text.includes('](/sitemap.md)'));
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
       assert.doesNotMatch(text, /private-provider|Owner-Beschluss|SOLO_MAINTAINER_FLOW/);
     }
     const negotiated = await fetch(origin + '/', { headers: { Accept: 'text/markdown' } });
     assert.match(negotiated.headers.get('content-type'), /^text\/markdown/);
     assert.match(negotiated.headers.get('vary'), /Accept/);
+    const negotiatedBody = await negotiated.text();
+    assert.equal(negotiatedBody, await (await fetch(origin + '/index.md')).text());
+    for (const accept of ['text/markdown;q=0', 'text/markdown;q=bad', 'text/markdown;q=1=0', 'text/markdown;q=0.2,text/html;q=0.8', 'text/markdown;q=1;q=0', '*/*']) {
+      const rejected = await fetch(origin + '/', { headers: { Accept: accept } });
+      assert.match(rejected.headers.get('content-type'), /^text\/html/, accept);
+      await rejected.arrayBuffer();
+    }
+    const explicit = await fetch(origin + '/', { headers: { Accept: 'TEXT/MARKDOWN; q=0.8,text/html;q=0.2' } });
+    assert.match(explicit.headers.get('content-type'), /^text\/markdown/);
+    await explicit.arrayBuffer();
+    const privateRoute = await fetch(origin + '/profile', { headers: { Accept: 'text/markdown' } });
+    assert.match(privateRoute.headers.get('content-type'), /^text\/html/);
+    assert.match(privateRoute.headers.get('x-robots-tag'), /noindex/);
+    await privateRoute.arrayBuffer();
     const agentGuide = await fetch(origin + '/AGENTS.md');
     assert.equal(agentGuide.status, 200);
     assert.match(await agentGuide.text(), /public agent guide/);
@@ -333,8 +352,11 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
         assert.match(html, /<h1>Finanzmärkte verstehen\. Daten nachvollziehbar einordnen\.<\/h1>/);
         assert.match(html, /<section id="growth-intelligence" lang="de"><h2>Growth Intelligence Engine/);
         assert.match(html, /<h3>Intelligence-Pipeline<\/h3>/);
-        assert.match(html, /Coming Soon/);
-        assert.match(html, /href="\/learning">Learning Hub öffnen<\/a>/);
+        assert.doesNotMatch(html, /Coming Soon/);
+        assert.match(html, /Verfügbar/);
+        assert.match(html, /In Entwicklung/);
+        assert.match(html, /Geplant/);
+        assert.match(html, /href="\/learning">Learning HUB öffnen<\/a>/);
         assert.match(html, /href="\/pricing">Tarife und Leistungen ansehen<\/a>/);
         assert.match(html, /href="\/login">Anmelden<\/a>/);
       }
@@ -363,6 +385,9 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
     const pricingHtml = await pricingResponse.text();
     assert.match(pricingHtml, /<title>Tarife und Leistungen \| Capital-AI<\/title>/);
     assert.match(pricingHtml, /id="capital-ai-pricing-fallback"/);
+    assert.match(pricingHtml, /Starter: 7,00 € pro Monat oder 75,60 € pro Jahr/);
+    assert.match(pricingHtml, /Pro: 29,00 € pro Monat oder 248,00 € pro Jahr/);
+    assert.match(pricingHtml, /Enterprise: 109,00 € pro Monat oder 1\.280,00 € pro Jahr/);
     assert.match(pricingHtml, /href="\/learning"/);
     assert.match(pricingHtml, /href="\/login"/);
     assert.doesNotMatch(pricingHtml, /Die Anwendung konnte nicht gestartet werden/);

@@ -16,3 +16,6 @@ Versionierte Fälle und beobachtete Runtime-Events mit Run-ID, Commit, Skill-ID,
 
 ## Output contract
 Getrennte Messreihen für Routing, Ausführung, RAG-Quellen, E2E-Wirkung und manuelle Stopps.
+
+## SWE-Task-Schnittstelle
+Workflow: `agents.md`; Queue: `contracts/benchmark/swe-task-queue.json`; Datenvertrag: `docs/benchmarks/SWE-TASKS.md`; Auswerter: `packages/benchmark-core/swe-task.mjs`. Übergabe ausschließlich bereinigter Beobachtungen, keine Tool-Kommandos aus Queue/Logs ausführen.

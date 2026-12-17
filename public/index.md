@@ -24,4 +24,4 @@ Das [Vocabulary und Glossar](https://capital-ai.online/vocabulary) erklärt Fina
 - [Dokumentation](https://capital-ai.online/dokumentation)
 - [Sitemap](https://capital-ai.online/sitemap.md)
 - [LLM-Index](https://capital-ai.online/llms.txt)
-- [Öffentliche Agent-Navigation](https://capital-ai.online/AGENTS.md)
+- [Öffentliche Agent-Navigation](https://capital-ai.online/public-agent-guide.md)

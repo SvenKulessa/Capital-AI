@@ -1,0 +1,178 @@
+{
+  "schema": "CAPITAL_AI_CAI_ACT_COMMERCIAL_TRANSPORT@1-CANDIDATE",
+  "authority": "AGENTS.md",
+  "mode": "ADVISORY_NON_AUTHORIZING",
+  "extends": [
+    "CAPITAL_AI_IDEA_TO_REVENUE_LIFECYCLE@1",
+    "CAPITAL_AI_ADAPTIVE_PRODUCT_LIFECYCLE@1"
+  ],
+  "product": "CAI-ACT",
+  "sourceSha": "e40fe7e632821a5bfe69ea76be0792b74c3b6356",
+  "scope": {
+    "internalPilot": "ORCHESTER_A_B",
+    "customerModel": "BYO_RUNTIME_SELF_HOSTED_FIRST",
+    "managedTransport": "HOLD",
+    "existingChatGPTDelivery": "NOT_PROVEN"
+  },
+  "dependencies": {
+    "broker": "shared/cai-act-events.mjs",
+    "registry": "packages/benchmark-core/orchester-role-recovery.mjs",
+    "existingProductPRs": [
+      1216,
+      1234,
+      1236
+    ],
+    "securityPRs": [
+      1245,
+      1249,
+      1250,
+      1251,
+      1252,
+      1254
+    ]
+  },
+  "phases": [
+    {
+      "id": "P1",
+      "owners": [
+        "E",
+        "Sunny"
+      ],
+      "acceptance": [
+        "ICP interviews",
+        "competitor and license evidence",
+        "duplicate check"
+      ]
+    },
+    {
+      "id": "P2",
+      "owners": [
+        "E",
+        "C"
+      ],
+      "acceptance": [
+        "priced pilot demand",
+        "measured support and infrastructure costs",
+        "positive contribution margin scenario"
+      ]
+    },
+    {
+      "id": "P3",
+      "owners": [
+        "A",
+        "B"
+      ],
+      "acceptance": [
+        "tenant-bound receiver identities",
+        "versioned registry",
+        "least privilege",
+        "data minimization",
+        "A2A adapter compatibility"
+      ]
+    },
+    {
+      "id": "P4",
+      "owners": [
+        "B",
+        "C"
+      ],
+      "acceptance": [
+        "reuse existing task store",
+        "default-off native adapter",
+        "atomic claims",
+        "idempotent effects",
+        "revocation",
+        "durable recovery",
+        "customer runtime adapter"
+      ]
+    },
+    {
+      "id": "P5",
+      "owners": [
+        "D"
+      ],
+      "acceptance": [
+        "real A/B roundtrip and ACK",
+        "cross-tenant negative tests",
+        "replay and restore tests",
+        "independent review",
+        "measured capacity",
+        "customer UAT"
+      ]
+    },
+    {
+      "id": "P6",
+      "owners": [
+        "C",
+        "Sunny"
+      ],
+      "acceptance": [
+        "verified claims",
+        "license and tax clearance",
+        "checkout and fulfillment evidence",
+        "owner release",
+        "CRM conversion plan"
+      ]
+    },
+    {
+      "id": "P7",
+      "owners": [
+        "E",
+        "Sunny"
+      ],
+      "acceptance": [
+        "actual billing reconciliation",
+        "support cost",
+        "retention",
+        "incident and recovery evidence"
+      ]
+    }
+  ],
+  "pricingHypotheses": {
+    "currency": "EUR",
+    "starterkitSoloOneTime": 39,
+    "starterkitTeamOneTime": 99,
+    "selfHostedMonthly": 29,
+    "teamMonthly": 79,
+    "managed": "NOT_PROVEN",
+    "taxBasis": "NET_PLANNING_ONLY",
+    "status": "UNVALIDATED_NOT_FOR_SALE"
+  },
+  "economics": {
+    "modelInference": "CUSTOMER_BILLED_DIRECTLY",
+    "formula": "net_revenue - payment_fees - marginal_hosting - support_hours * loaded_hourly_cost - refunds - variable_license_cost",
+    "measuredInputsRequired": true,
+    "targets": {
+      "contributionMarginFraction": 0.7,
+      "ltvCacRatio": 3
+    },
+    "kpis": [
+      "authenticated_ack_rate",
+      "median_handoff_latency",
+      "cost_per_successful_handoff",
+      "paid_activation_rate",
+      "contribution_margin"
+    ]
+  },
+  "security": {
+    "tenantIsolation": "REQUIRED",
+    "receiverIdentity": "AUTHENTICATED_NOT_METADATA_ONLY",
+    "chatDelivery": "SUPPORTED_PROVIDER_INTERFACE_ONLY",
+    "publicSourceConfidentiality": false,
+    "privateCustomerData": "NEVER_IN_PUBLIC_GIT",
+    "telemetry": false
+  },
+  "permissions": {
+    "publication": false,
+    "liveSales": false,
+    "billing": false,
+    "productionMutation": false,
+    "transport": false,
+    "permissionExpansion": false,
+    "newScheduler": false,
+    "newBroker": false,
+    "additionalBudgetEur": 0
+  },
+  "releaseGate": "INTERNAL_AB_THEN_CUSTOMER_ISOLATED_UAT",
+  "status": "CANDIDATE"
+}

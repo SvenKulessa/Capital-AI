@@ -1,0 +1,22 @@
+name: Owner Ruleset PAT Audit
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ruleset-pat-audit.yml'
+      - 'scripts/platform/ruleset_audit.py'
+      - 'scripts/platform/test_ruleset_audit.py'
+permissions:
+  contents: read
+concurrency:
+  group: capital-ai-ruleset-readonly-audit
+  cancel-in-progress: false
+jobs:
+  # Offline regression only. Privileged live PAT execution requires a separately reviewed runtime admission.
+  regression:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/platform -p test_ruleset_audit.py

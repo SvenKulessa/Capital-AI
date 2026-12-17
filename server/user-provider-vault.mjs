@@ -151,7 +151,15 @@ export function nextKrakenNonce() {
   return String(lastKrakenNonce);
 }
 
+function krakenRetired() { return true; }
+function rejectRetiredKraken() {
+  const error = new Error('KRAKEN_PERMANENTLY_DISABLED');
+  error.code = 'KRAKEN_PERMANENTLY_DISABLED';
+  throw error;
+}
+
 async function krakenPrivatePost(fetchImpl, path, { apiKey, apiSecret }, params = {}, timeoutMs = 7000) {
+  if (krakenRetired()) rejectRetiredKraken();
   const nonce = nextKrakenNonce();
   const form = { nonce, ...params };
   const body = new URLSearchParams(form).toString();
@@ -206,6 +214,7 @@ async function krakenBalance(fetchImpl, credentials) {
 }
 
 async function krakenFuturesKeyInfo(fetchImpl, { apiKey, apiSecret }) {
+    if (krakenRetired()) rejectRetiredKraken();
   const nonce = nextKrakenNonce();
   const authent = krakenFuturesSignature(KRAKEN_FUTURES_KEY_INFO_PATH, '', nonce, apiSecret);
   const response = await fetchImpl(new URL(KRAKEN_FUTURES_KEY_INFO_PATH, 'https://futures.kraken.com'), {
@@ -264,6 +273,7 @@ function queryString(params) {
 }
 
 async function krakenFuturesPrivateGet(fetchImpl, path, { apiKey, apiSecret }, params = {}) {
+    if (krakenRetired()) rejectRetiredKraken();
   const nonce = nextKrakenNonce();
   const postData = queryString(params);
   const authent = krakenFuturesSignature(path, postData, nonce, apiSecret);
@@ -465,6 +475,7 @@ export function createUserProviderVault({ env = process.env, fetchImpl = fetch, 
   }
 
   async function readKrakenSpotTradingCredential(userId) {
+    if (krakenRetired()) rejectRetiredKraken();
     if (!config) {
       const error = new Error('PROVIDER_VAULT_NOT_CONFIGURED');
       error.code = 'PROVIDER_VAULT_NOT_CONFIGURED';
@@ -507,6 +518,7 @@ export function createUserProviderVault({ env = process.env, fetchImpl = fetch, 
   }
 
   async function executePrivateQuery(userId, provider, operation, params = {}) {
+    if (provider === 'kraken' && krakenRetired()) rejectRetiredKraken();
     if (!config) {
       const error = new Error('PROVIDER_VAULT_NOT_CONFIGURED');
       error.code = 'PROVIDER_VAULT_NOT_CONFIGURED';
@@ -679,6 +691,13 @@ export function createUserProviderVault({ env = process.env, fetchImpl = fetch, 
 
     const user = await requireUser(req, res, json);
     if (!user) return true;
+
+    // Keep authenticated, same-origin deletion of historical credentials available.
+    if (krakenRetired() && (url.pathname === '/api/profile/provider-connections/kraken/balance' ||
+        (url.pathname === '/api/profile/provider-connections/kraken' && req.method !== 'DELETE'))) {
+      json(res, 410, { error: 'kraken_permanently_disabled' });
+      return true;
+    }
 
     if (url.pathname === '/api/profile/provider-connections') {
       if (req.method !== 'GET') {

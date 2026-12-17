@@ -1,0 +1,26 @@
+# DRAFT_ONLY. Do not sync/apply until locked build, disk access, security and budget proven.
+previews:
+  generation: 'off'
+services:
+  - type: pserv
+    name: capital-ai-rusti-http
+    runtime: docker
+    repo: https://github.com/SvenKulessa/Capital-AI
+    branch: main
+    region: frankfurt
+    plan: 0.5c-512mb
+    numInstances: 1
+    autoDeployTrigger: 'off'
+    dockerfilePath: ./deploy/Dockerfile.rusti-http.candidate
+    dockerContext: .
+    disk:
+      name: rusti-http-data
+      mountPath: /var/lib/capital-ai-agent
+      sizeGB: 5
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: RUSTI_HTTP_MODE
+        value: offline
+      - key: RUSTI_HTTP_TOKEN
+        sync: false

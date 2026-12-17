@@ -21,7 +21,7 @@ function namedStep(name) {
 
 test('BuildKit cache import is main-only and PR scanning still builds local images', () => {
   const build = namedStep('Build-Stufe ohne Installationswerkzeug bauen');
-  const runtime = namedStep('Image mit Tests und isoliertem Frontend-Build bauen');
+  const runtime = namedStep('Produktionsimage mit isoliertem Frontend-Build bauen');
   const setup = namedStep('GitHub-gehosteten BuildKit-Layer-Cache vorbereiten');
   assert.match(setup, /uses: docker\/setup-buildx-action@[0-9a-f]{40}/);
   for (const step of [build, runtime]) {
@@ -32,6 +32,10 @@ test('BuildKit cache import is main-only and PR scanning still builds local imag
     assert.match(step, /push: false/);
     assert.match(step, /cache-from: \$\{\{ github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && 'type=gha,scope=capital-ai-verified-build'/);
   }
+  const validation = namedStep('Vollständige CI-Validation-Stage bauen');
+  assert.match(validation, /target: ci-validation/);
+  assert.match(validation, /push: false/);
+  assert.doesNotMatch(validation, /cache-to:|continue-on-error:/);
   assert.match(build, /target: build/);
   assert.match(build, /tags: capital-ai-build:/);
   assert.match(runtime, /tags: capital-ai:/);
@@ -52,7 +56,7 @@ test('Buildx avoids v0.39.0 context/header regression with long Docker allowlist
 
 test('only trusted main push can export the shared BuildKit cache', () => {
   const build = namedStep('Build-Stufe ohne Installationswerkzeug bauen');
-  const runtime = namedStep('Image mit Tests und isoliertem Frontend-Build bauen');
+  const runtime = namedStep('Produktionsimage mit isoliertem Frontend-Build bauen');
   assert.doesNotMatch(build, /cache-to:/);
   assert.match(runtime, /cache-to: \$\{\{ github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
   assert.doesNotMatch(runtime, /ignore-error=true|cache-mode:\s*write/);

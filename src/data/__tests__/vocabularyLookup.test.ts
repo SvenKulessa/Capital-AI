@@ -44,8 +44,8 @@ test('Hub and modal use normalized tags and the same lookup without substring ev
 });
 test('reviewed additions have complete lessons, unique identities and accessible skill categories across consumers',()=>{
   const additions=researched.filter(t=>t.reviewedAt==='2026-11-06');assert.equal(additions.length,61);
-  assert.equal(VOCABULARY_TERMS.length,506);assert.equal(vocabularyMetadata.length,506);
-  assert.equal(new Set(VOCABULARY_TERMS.map(t=>t.id)).size,506);
+  assert.equal(VOCABULARY_TERMS.length,507);assert.equal(vocabularyMetadata.length,507);
+  assert.equal(new Set(VOCABULARY_TERMS.map(t=>t.id)).size,507);
   assert.deepEqual(vocabularyMetadata.map(t=>t.id).sort(),VOCABULARY_TERMS.map(t=>t.id).sort());
   for(const [id,query] of [
     ['learning-subshell','Subshell'],
@@ -83,7 +83,7 @@ test('Content and Social attach identical dictionary definitions without grantin
     objective:'MiFID II und Firecrawl erklären',audience:['FinTech Teams'],channels:['WEBSITE'] as ['WEBSITE'],outputs:['TEXT'] as ['TEXT'],sourceUrls:[]};
   const plan=planContentCampaign(campaign),social=buildDraftContentSocialPackage({campaign,contentId:'draft',assets:[{assetId:'text',contentId:'draft',sourceSha:campaign.sourceSha,kind:'TEXT',sha256:'b'.repeat(64),mimeType:'text/plain',evidenceRef:'owned:test'}]});
   assert.deepEqual(plan.vocabularyContext,social.vocabularyContext);
-  assert.equal(plan.vocabularyContext!.catalogCount,506);
+  assert.equal(plan.vocabularyContext!.catalogCount,507);
   assert.ok(plan.vocabularyContext!.terms.some(t=>t.id==='mifid-ii'));
   assert.equal(plan.publication.publicPublishAllowed,false);
   assert.deepEqual(social.approvals,[]);assert.deepEqual(social.deliveries,[]);
@@ -94,3 +94,16 @@ test('Content and Social attach identical dictionary definitions without grantin
  assert.equal(additions.length,88);
  for(const term of additions){const ui=VOCABULARY_TERMS.find(t=>t.id===term.id); const seo=vocabularyMetadata.find(t=>t.id===term.id);assert.ok(ui&&seo,term.id);assert.equal(seo.path,'/vocabulary/'+term.id);assert.equal(ui.shortDefinition,term.shortDefinition);assert.equal(new Set(term.thesaurus).size,3);assert.ok(lookupVocabulary(term.term).some(t=>t.id===term.id),term.id);}
  });
+
+test('ELF parser lesson is canonical and available to learning and local explanation', () => {
+  const term = VOCABULARY_TERMS.find(item => item.id === 'learning-elf-parser');
+  assert.ok(term);
+  assert.equal(term.category, 'SECURITY_COMPLIANCE');
+  assert.equal(vocabularySkillLevel(term), 'Enterprise');
+  assert.equal(vocabularyMetadata.find(item => item.id === term.id)?.path, '/vocabulary/learning-elf-parser');
+  assert.equal(matchesVocabularySearch(term, 'ELF Parser'), true);
+  assert.equal(lookupVocabulary('Was ist ein ELF Parser?')[0].id, term.id);
+  assert.ok(answerLocally('Erkläre ELF-Parser', 'de', false).answer.includes(term.shortDefinition));
+  assert.equal(new Set(term.thesaurus).size, 3);
+  assert.ok(term.sources?.length === 2);
+});

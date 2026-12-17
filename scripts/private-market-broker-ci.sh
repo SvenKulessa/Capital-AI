@@ -26,7 +26,7 @@ for attempt in $(seq 1 40); do
 done
 test "$ready" = 1
 docker run -d --name private-market-rust --network host --read-only --cap-drop ALL \
-  --security-opt no-new-privileges -e NATS_URL -e NATS_BRIDGE_USER -e NATS_BRIDGE_PASSWORD "$image" >/dev/null
+  --security-opt no-new-privileges -e CAI_WORKER_MODE=nats -e NATS_URL -e NATS_BRIDGE_USER -e NATS_BRIDGE_PASSWORD "$image" >/dev/null
 ready=0
 for attempt in $(seq 1 40); do
   if docker exec private-market-rust /usr/local/bin/capital-ai-provider-bridge --healthcheck >/dev/null 2>&1; then ready=1; break; fi

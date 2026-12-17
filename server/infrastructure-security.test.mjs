@@ -93,7 +93,7 @@ test('provider request rate and cost gates use atomic Valkey scripts and fail cl
 });
 
 test('missing or ambiguous broker pause never attempts Redis/NATS (including scorer bus)', async () => {
-  for (const value of [undefined, '', 'true', 'TRUE', 'False', '0', ' false ', 'unexpected']) {
+  for (const value of [undefined, '', 'true', 'false', 'TRUE', 'False', '0', ' false ', 'unexpected']) {
     const env = {
       REDIS_URL: 'redis://127.0.0.1:1', NATS_URL: 'nats://127.0.0.1:1',
       NATS_APP_USER: 'fixture', NATS_APP_PASSWORD: 'fixture-password',
