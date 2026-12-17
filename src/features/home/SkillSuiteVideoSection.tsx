@@ -4,11 +4,15 @@ export function SkillSuiteVideoSection() {
   return (
     <section lang="de" aria-labelledby="skill-suite-video-title" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <div className="grid items-center gap-8 rounded-3xl border border-slate-700 bg-slate-950 p-5 sm:p-8 md:grid-cols-2">
+        <div className="min-w-0 space-y-3">
+          <h2 id="skill-suite-video-title" className="text-xl font-bold text-white sm:text-2xl">Vier neue CAPITAL-AI Produkte im Video</h2>
+          <YouTubePreview youtubeId="rYTwC4RPYbM" title="Vier neue CAPITAL-AI Produkte: Masterclass, Vocabulary, Arbeitsheft und Skill Suite" />
+        </div>
         <div>
           <p className="text-sm font-semibold text-amber-300">🤖 Neu für KI-Builder</p>
-          <h2 id="skill-suite-video-title" className="mt-2 text-2xl font-bold text-white sm:text-3xl">
+          <h3 className="mt-2 text-xl font-bold text-white sm:text-2xl">
             CAPITAL-AI Agent Skill Suite
-          </h2>
+          </h3>
           <p className="mt-3 max-w-2xl text-base leading-7 text-slate-300">
             KI-Agenten ohne Regeln? Chaos ist kein Workflow. 30 Governance-first Workflows
             helfen dir zu prüfen ✅, freizugeben 🔐 und Entscheidungen zu belegen 📌 –
@@ -37,10 +41,6 @@ export function SkillSuiteVideoSection() {
             Mehr verstehen statt raten: <a href="https://capital-ai.online" className="text-amber-200 underline underline-offset-4">capital-ai.online</a>.
             Keine Anlageberatung, nur bessere Workflows.
           </p>
-        </div>
-        <div className="min-w-0 space-y-3">
-          <h3 className="font-semibold text-white">Vier neue CAPITAL-AI Produkte im Video</h3>
-          <YouTubePreview youtubeId="rYTwC4RPYbM" title="Vier neue CAPITAL-AI Produkte: Masterclass, Vocabulary, Arbeitsheft und Skill Suite" />
         </div>
       </div>
     </section>

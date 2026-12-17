@@ -626,7 +626,7 @@ test('mobile account drawer collapses by default and preserves authorized action
 test('homepage leads with public intent, trust, approved learning and pricing', () => {
   const homepage = readFileSync(new URL('../src/features/home/HomePage.tsx', import.meta.url), 'utf8');
   const directory = readFileSync(new URL('../src/components/HomeHubDirectory.tsx', import.meta.url), 'utf8');
-  const markers = ['<Hero />', '<HomeSearchFocus />', 'id="public-benefits-title"', '<HomeHubDirectory', 'id="public-trust-title"', '<HomeLatestLearning', '<HomeEditorialNews />', '<CommerceEntrySection', 'id="public-final-cta-title"'];
+  const markers = ['<Hero />', '<SkillSuiteVideoSection />', '<GumroadProductsSection />', '<HomeSearchFocus />', 'id="public-benefits-title"', '<HomeHubDirectory', 'id="public-trust-title"', '<HomeLatestLearning', '<HomeEditorialNews />', '<CommerceEntrySection', 'id="public-final-cta-title"'];
   const offsets = markers.map(marker => homepage.indexOf(marker));
   assert.ok(offsets.every((offset, index) => offset >= 0 && (index === 0 || offset > offsets[index - 1])), String(offsets));
   assert.match(directory, /keine verifizierten Live-Kurse oder Handlungssignale/);

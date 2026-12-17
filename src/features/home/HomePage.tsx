@@ -49,6 +49,8 @@ export function HomePage({ onNavigate, onOpenModule, onOpenSectorAnalysis, onOpe
   return (
     <>
       <Hero />
+      <SkillSuiteVideoSection />
+      <GumroadProductsSection />
       <HomeSearchFocus />
       <section lang="de" aria-labelledby="public-benefits-title" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <h2 id="public-benefits-title" className="text-2xl font-bold text-white sm:text-3xl">Von der Finanzfrage zur nachvollziehbaren Einordnung</h2>
@@ -91,8 +93,6 @@ export function HomePage({ onNavigate, onOpenModule, onOpenSectorAnalysis, onOpe
       <Suspense fallback={null}><HomeEditorialNews /></Suspense>
       <Suspense fallback={null}><CompactSocialNews onNavigate={onNavigate} /></Suspense>
       <CommerceEntrySection onNavigate={onNavigate} />
-      <GumroadProductsSection />
-      <SkillSuiteVideoSection />
       <section lang="de" aria-labelledby="public-final-cta-title" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="rounded-3xl border border-amber-300/30 bg-slate-950 p-6 sm:p-10">
           <h2 id="public-final-cta-title" className="text-2xl font-bold text-white sm:text-3xl">Beginne mit deinem nächsten Lernschritt.</h2>
