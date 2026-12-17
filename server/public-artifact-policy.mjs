@@ -60,6 +60,7 @@ const STATIC_SOURCE_BASELINE = new Set([
   "agb/index.html",
   "assets/jaja-avatar-transparent.webp",
   "assets/jaja-figure.glb",
+  "assets/capital-ai-products-video-cover.webp",
   "assets/capital-ai-skill-suite-cover.jpg",
   "assets/capital-ai-skill-suite-video.mp4",
   "bootstrap-failure.js",
@@ -402,6 +403,7 @@ const STATIC_SOURCE_BASELINE = new Set([
 
 // Only these reviewed source bytes may enter the public build.
 const PINNED_MEDIA_ASSETS = Object.freeze({
+  'assets/capital-ai-products-video-cover.webp': [126038, '63116db086390db2620313922c991f66e797a8263cc459600ded658e72b3a240'],
   'learning/videos/architektur-pipeline-filter.webp': [127666, 'f6540f070d0c1b6ac8259b835e2f73f5ffc4ed2ad8eb842073a3630f817565e0'],
   'assets/capital-ai-skill-suite-cover.jpg': [578664, '3a94f3ea4d7581c7579abaf056decb7157fe2e96bec6fe2a0209844a6894da9e'],
   'assets/capital-ai-skill-suite-video.mp4': [1412996, '68cc27c29673478864fa161abd8d5768cfdf9e95becbfa737c22fb09e8eb90d9'],
