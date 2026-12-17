@@ -1,0 +1,1 @@
+Erste Ausgabe mit persönlichen Karten, fünf Lernfächern, Textauswahl, Teilen und einer optionalen Lernblase.

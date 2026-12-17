@@ -202,7 +202,24 @@ try{
     await until(()=>hasText(quiz,'Einzelspieler starten'),'initial account A');
     await press(quiz+' button');
     await until(()=>evaluate("document.querySelectorAll("+JSON.stringify(buttons)+").length===4"),'four options');
-    assert.deepEqual(await inspectLayout(),{overflow:false,buttons:4,inside:true,touch:true,labels:true});
+    const layout = await inspectLayout();
+    if(layout.overflow){
+      const geometry=await evaluate(`(() => {
+        const viewport=document.documentElement.clientWidth;
+        const round=n=>Math.round(n*100)/100;
+        const rows=Array.from(document.querySelectorAll('body,body *')).map(el=>{
+          const rect=el.getBoundingClientRect(),style=getComputedStyle(el);
+          return {tag:el.tagName.toLowerCase(),classes:typeof el.className==='string'?el.className.replace(/[^a-zA-Z0-9_ :./%#()\\[\\]-]/g,'?').slice(0,200):'',
+            left:round(rect.left),right:round(rect.right),width:round(rect.width),
+            clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,
+            minWidth:style.minWidth,overflowX:style.overflowX,display:style.display,
+            excess:round(Math.max(rect.right-viewport,-rect.left,el.scrollWidth-el.clientWidth))};
+        }).filter(x=>x.excess>1).sort((a,b)=>b.excess-a.excess).slice(0,24);
+        return {viewport,documentScrollWidth:document.documentElement.scrollWidth,rows};
+      })()`);
+      console.log('VOCABULARY_OVERFLOW_DIAGNOSTIC '+JSON.stringify({width,...geometry}));
+    }
+    assert.deepEqual(layout,{overflow:false,buttons:4,inside:true,touch:true,labels:true});
     const ax=(await command('Accessibility.getFullAXTree')).nodes||[];
     assert.ok(ax.some(n=>n.role?.value==='heading'&&n.name?.value?.includes('Wörter-Quiz')));
     assert.equal(state().round.questions.length,2);
