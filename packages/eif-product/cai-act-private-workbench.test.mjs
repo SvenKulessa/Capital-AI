@@ -216,10 +216,10 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
 });
 
 
-test('Universe 7 native resource keeps three primary modules and local scorer',()=>{
+test('Universe 7 native resource keeps four primary modules and local scorer',()=>{
  const {html,update}=buildPrivateWorkbench();
- assert.equal(update.version,'0.2.3');
- assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['prompt','blueprint','actions']);
+ assert.equal(update.version,'0.3.0');
+ assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['prompt','blueprint','actions','analytics']);
  assert.doesNotMatch(html,/<section id="updates"|data-tab="updates"|id="update-version"/);
  assert.match(html,/body::before\{[^}]*opacity:\.4/);
  assert.match(html,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
@@ -228,10 +228,10 @@ test('Universe 7 native resource keeps three primary modules and local scorer',(
  assert.match(html,/id="score" class="card" hidden/);
  const js=html.split('<script>')[1].split('</script>')[0];
  const nodes=new Map();
- const buttons=['prompt','blueprint','actions'].map(tab=>({dataset:{tab},setAttribute(k,v){this[k]=v;}}));
+ const buttons=['prompt','blueprint','actions','analytics'].map(tab=>({dataset:{tab},setAttribute(k,v){this[k]=v;}}));
  const node=()=>({append(){},setAttribute(){},replaceChildren(){},addEventListener(){}});
  vm.runInNewContext(js,{document:{querySelectorAll:()=>buttons,getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},createElement:node}},{timeout:1000});
- for(const button of buttons){button.onclick();for(const id of ['prompt','blueprint','actions','score'])assert.equal(nodes.get(id).hidden,id==='score'?button.dataset.tab!=='actions':id!==button.dataset.tab);assert.equal(button['aria-pressed'],'true');}
+ for(const button of buttons){button.onclick();for(const id of ['prompt','blueprint','actions','score','analytics'])assert.equal(nodes.get(id).hidden,id==='score'?button.dataset.tab!=='actions':id!==button.dataset.tab);assert.equal(button['aria-pressed'],'true');}
 });
 
 test('visible release marker and resource identity agree across catalog and call',()=>{
@@ -243,7 +243,7 @@ test('visible release marker and resource identity agree across catalog and call
  assert.equal(call.resourceUri,tool._meta['openai/outputTemplate']);
  assert.equal(call.resourceUri,resource.uri);
  assert.equal(call.uiDigest,createHash('sha256').update(resource.text).digest('hex'));
- assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.2\.3/);
+ assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0/);
  assert.equal(call.update.reconciliation.automaticHostRefresh,false);
 });
 
@@ -287,3 +287,7 @@ test('opaque or unverifiable embedding origin keeps local inline and sends no ho
   vm.runInNewContext(hostLifecycle,{window,URL,document:{referrer}});
  }
 });
+
+test('Analytics inventory is a read-only source projection, not MCP authorization',()=>{const html=buildPrivateWorkbench().html;const js=html.split('<script>')[1].split('</script>')[0];const nodes=new Map();const node=()=>({append(){},setAttribute(){},replaceChildren(){},addEventListener(){}});const sandbox={document:{querySelectorAll:()=>[],getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},createElement:node}};vm.runInNewContext(js,sandbox,{timeout:1000});assert.equal(vm.runInNewContext("filterAnalytics('').length",sandbox),38);assert.equal(vm.runInNewContext("filterAnalytics('__proto__').length",sandbox),0);assert.equal(vm.runInNewContext("filterAnalytics('crypto').every(r=>r.assets.includes('crypto'))",sandbox),true);assert.equal(vm.runInNewContext("analyticsInventory.some(r=>r.status==='BLOCKED')",sandbox),true);assert.match(html,/MCP: NOT_PROVEN/);assert.deepEqual(request(ready(),'tools/list').result.tools.map(x=>x.name),['cai_act_open_private_workbench']);});
+
+test('adaptive prompt choices are explicit, bounded and non-authorizing',()=>{const js=buildPrivateWorkbench().html.split('<script>')[1].split('</script>')[0];const nodes=new Map();const node=()=>({append(){},setAttribute(){},replaceChildren(){},addEventListener(){}});const sandbox={document:{querySelectorAll:()=>[],getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},createElement:node}};vm.runInNewContext(js,sandbox,{timeout:1000});const run=s=>vm.runInNewContext(s,sandbox);assert.equal(run("adaptiveSuggestions({goal:'docker security'}).choices.length"),0);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker security',mode:'adaptive',ids:['quality'],context:'SHA 1'}).choices.length"),3);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',minutes:20}).estimate.startsWith('NOT_PROVEN')"),true);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',minutes:20,proof:'job 1'}).estimate.includes('15–30 min')"),true);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',mode:'review'}).choices[0].label"),'Evidence und Risiken prüfen');assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',mode:'__proto__'}).authorityGranted"),false);});

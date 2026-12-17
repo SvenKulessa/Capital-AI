@@ -1,0 +1,3 @@
+# CAI-ACT V0.3.0 Analytics inventory
+
+Source baseline: 568d43fb42d40af2923a2a61e57cb93284911c8f. Registry blob: c4bc7f75ad2050fa6767a9863c9d448e32a0159d. 38 entries projected from src/platform/FinanceScoringResearch/AnalysisConnectionRegistry.ts. This is a fixed source snapshot, not runtime availability. The existing private tool and owner admission remain unchanged. No provider calls, no live data, no customer access, no trading, no new privileges. Canonical describes the source contract only. All MCP execution remains NOT_PROVEN. Refresh the snapshot in a reviewed PR when the registry changes. Manual host tool catalog refresh. Rollback by reverting the PR.

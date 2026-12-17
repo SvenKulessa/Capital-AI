@@ -91,7 +91,7 @@ try {
     for(let i=0;i<100;i++){try{ready=await evaluate("document.readyState==='complete' && !!document.querySelector('[data-tab]') && !!document.querySelector('#skill-options input')");if(ready)break;}catch{}await pause(100);}
     assert.ok(ready,'widget ready '+width);
     const result=await evaluate(String.raw`(()=>{
-      const buttons=[...document.querySelectorAll('[data-tab]')], ids=['prompt','blueprint','actions','score'];
+      const buttons=[...document.querySelectorAll('[data-tab]')], ids=['prompt','blueprint','actions','score','analytics'];
       const visible=e=>e.getClientRects().length>0;
       const rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(Number);
       const lum=c=>rgb(c).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
@@ -107,7 +107,7 @@ try {
       buttons[0].click();buttons[0].focus();
       return {overflow,touch,nav,scorer,labels,ratio,count:buttons.length,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches&&getComputedStyle(buttons[0]).animationName==='none'};
     })()`);
-    assert.equal(result.overflow,0,'M01');assert.ok(result.touch,'M02');assert.ok(result.nav&&result.count===3,'M03');assert.ok(result.scorer,'M04');
+    assert.equal(result.overflow,0,'M01');assert.ok(result.touch,'M02');assert.ok(result.nav&&result.count===4,'M03');assert.ok(result.scorer,'M04');
     await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
     assert.ok(await evaluate("document.activeElement===document.querySelectorAll('[data-tab]')[1] && document.activeElement.matches(':focus-visible') && parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=2"),'M05');
@@ -127,6 +127,8 @@ try {
     const compactQA=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id),b=q('compact-toggle');const before=b.getAttribute('aria-expanded')==='true';b.click();const closed=b.getAttribute('aria-expanded')==='false'&&getComputedStyle(q('prompt')).display==='none';document.querySelector('[data-tab="prompt"]').click();return {before,closed,reopened:b.getAttribute('aria-expanded')==='true',icons:[...document.querySelectorAll('[data-tab]')].every(e=>e.querySelector('svg[aria-hidden="true"]')&&e.textContent.trim()),fallback:[...document.querySelectorAll('[data-display]')].every(e=>e.hidden),touch:b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44};})()`);
     for(const [key,value] of Object.entries(compactQA))assert.equal(value,true,'A11-A15 '+key);
     console.log(JSON.stringify({width,compactQA,physicalTalkBack:'NOT_PROVEN',physicalScreenReader:'NOT_PROVEN',hostPiP:'NOT_PROVEN'}));
+    const analyticsQA=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id);document.querySelector('[data-tab="analytics"]').click();const all=q('analytics-list').children.length;q('analytics-asset').value='crypto';q('analytics-asset').dispatchEvent(new Event('change'));const filtered=q('analytics-list').children.length;const noOverflow=document.documentElement.scrollWidth<=document.documentElement.clientWidth;const labels=!!q('analytics-asset').labels.length;document.querySelector('[data-tab="prompt"]').click();return {all,filtered,noOverflow,labels};})()`);
+    assert.equal(analyticsQA.all,38);assert.ok(analyticsQA.filtered>0&&analyticsQA.filtered<38&&analyticsQA.noOverflow&&analyticsQA.labels,'Analytics inventory mobile');
     const promptQA=await evaluate(String.raw`(()=>{
       const q=id=>document.getElementById(id), f=q('pf');
       const set=(name,value)=>{f.elements[name].value=value;f.elements[name].dispatchEvent(new Event('input',{bubbles:true}));};
@@ -148,6 +150,7 @@ try {
     assert.ok(Object.values(promptQA.profiles).every(Boolean),'P01 profiles');
     for(const key of ['primary','supporting','favorites','invalidated','diff','reuse'])assert.equal(promptQA[key],true,'P02 '+key);
     console.log(JSON.stringify({width,promptQA,scope:'LOCAL_CHROMIUM_NOT_HOST'}));
+    const adaptiveQA=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id);const off=q('adaptive-panel').hidden;q('intelligence-active').click();q('skill-mode').value='adaptive';q('skill-mode').dispatchEvent(new Event('change',{bubbles:true}));const buttons=q('adaptive-options').querySelectorAll('button');const count=buttons.length;buttons[0].click();const output=q('adaptive-output').textContent.includes('Auftrag:');const unknown=q('adaptive-estimate').textContent.includes('NOT_PROVEN');q('adaptive-context').value='QA checkpoint';q('adaptive-context').dispatchEvent(new Event('input'));q('adaptive-options').querySelector('button').click();const context=q('adaptive-output').textContent.includes('QA checkpoint');q('adaptive-reset').click();const reset=q('adaptive-context').value==='';q('intelligence-active').click();return {off,count,output,unknown,context,reset,disabled:q('adaptive-panel').hidden};})()`);assert.equal(adaptiveQA.count,3);for(const k of ['off','output','unknown','context','reset','disabled'])assert.equal(adaptiveQA[k],true,'adaptive '+k);
     assert.equal(runtimeErrors.filter(e=>e.kind==='exception').length,0,'runtime exceptions');
     console.log(JSON.stringify({width,result,status:'PASS',scope:'LOCAL_CHROMIUM_NOT_HOST'}));
   }

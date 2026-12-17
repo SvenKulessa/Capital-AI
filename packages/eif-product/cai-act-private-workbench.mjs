@@ -10,7 +10,7 @@ import { template, clientSource, hostLifecycle } from './cai-act-private-workben
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
-const VERSION='0.2.3';
+const VERSION='0.3.0';
 const TOOL='cai_act_open_private_workbench';
 const INPUT_SCHEMA=Object.freeze({type:'object',properties:Object.freeze({}),additionalProperties:false});
 // Closed output contract for the read-only projection; no host authority implied.
@@ -84,7 +84,7 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   });
   const readResource=()=>({contents:[{...resource(),text:html,_meta:{ui:{prefersBorder:true,
         csp:{connectDomains:[],resourceDomains:[],frameDomains:[],baseUriDomains:[]}}}}]});
-  const callTool=()=>({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence. Tool-Katalog ausschließlich manuell aktualisieren. Nicht ausgeführt.'}],
+  const callTool=()=>({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence, Analytics HUB (Inventar). Tool-Katalog ausschließlich manuell aktualisieren. Nicht ausgeführt.'}],
         structuredContent:{resourceUri:uri,uiDigest:sha256,mode:hosted?'PRIVATE_OWNER_PLANNING_ONLY':'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
   return Object.freeze({name:TOOL,uri,tool,resource,readResource,callTool});
 }
