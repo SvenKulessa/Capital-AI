@@ -10,7 +10,15 @@ export function useHubTab<T extends string>(tabs: readonly T[], initialTab: T) {
   const [activeTab, setActiveTab] = useState<T>(read);
 
   useEffect(() => {
-    const sync = () => setActiveTab(read());
+    const sync = () => {
+      const current = window.location.pathname + window.location.search + window.location.hash;
+      const canonical = canonicalHubTarget(current);
+      // Initial HTTP redirects cannot inspect fragments. Recover distributed purchase links client-side.
+      if (window.location.hash === '#learning-offer' && canonical !== current && canonical.startsWith('/learning')) {
+        window.history.replaceState(window.history.state, '', canonical);
+      }
+      setActiveTab(read());
+    };
     sync();
     window.addEventListener('popstate', sync);
     window.addEventListener(APP_NAVIGATION_EVENT, sync);
