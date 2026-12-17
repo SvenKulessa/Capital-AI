@@ -771,3 +771,7 @@
 !packages/eif-product/master-skills/document/SKILL.md
 !packages/eif-product/master-skills/workspace/
 !packages/eif-product/master-skills/workspace/SKILL.md
+
+!packages/eif-product/master-skills/EXAMPLES.md
+!packages/eif-product/master-skills/LICENSE-STATUS.md
+!scripts/platform/export-master-skill-suite.py

@@ -79,6 +79,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Master Skill Suite private review package
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1332 && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          node --test packages/eif-product/cai-act-master-skills.test.mjs
+          python3 scripts/platform/export-master-skill-suite.py "$RUNNER_TEMP/master-skill-suite"
+          python3 scripts/platform/export-master-skill-suite.py "$RUNNER_TEMP/master-skill-suite-repeat"
+          cmp "$RUNNER_TEMP/master-skill-suite/CAPITAL-AI-Master-Skill-Suite.zip" "$RUNNER_TEMP/master-skill-suite-repeat/CAPITAL-AI-Master-Skill-Suite.zip"
+          cd "$RUNNER_TEMP/master-skill-suite"
+          sha256sum -c SHA256SUMS
+      - name: Master Skill Suite private review artifact
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 1332 && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: master-skill-suite-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/master-skill-suite/
+          if-no-files-found: error
+          retention-days: 7
       - name: Signierten Redistributionsbeleg vor dem Build prüfen
         id: candidate_rights
         if: github.event_name == 'workflow_dispatch' && inputs.publish_candidate && github.ref == 'refs/heads/main' && github.repository == 'SvenKulessa/Capital-AI'
