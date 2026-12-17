@@ -121,6 +121,27 @@ try {
     assert.ok(call('resources/read',{uri:widget.uri+'.stale'}).error,'M10 stale URI rejected');
     assert.equal(call('resources/read',{uri:widget.uri}).result.contents[0].text,widget.html,'M10 exact resource');
     assert.equal((await fetch(url)).headers.get('cache-control'),'no-store','M10 fixture cache');
+    const promptQA=await evaluate(String.raw`(()=>{
+      const q=id=>document.getElementById(id), f=q('pf');
+      const set=(name,value)=>{f.elements[name].value=value;f.elements[name].dispatchEvent(new Event('input',{bubbles:true}));};
+      set('goal','docker security');set('format','Bericht');set('limits','Nur Planung');
+      const profiles={};
+      for(const mode of ['standard','self','enterprise']){set('skillMode',mode);f.requestSubmit();profiles[mode]=q('draft').textContent.includes(({standard:'Direkter Entwurf',self:'READBACK',enterprise:'Autorisierung'})[mode]);}
+      q('skill-recommend').click();f.requestSubmit();
+      const primary=!!q('skill-primary').value&&q('draft').textContent.includes('Primärskill:');
+      const supporting=q('draft').textContent.includes('Ergänzende Skills');
+      const favorite=q('skill-options').querySelector('button');favorite.click();
+      const favorites=q('skill-options').querySelector('button').textContent==='Favorit entfernen';
+      set('goal','docker security revised');const invalidated=!q('draft').textContent;f.requestSubmit();
+      q('skill-evidence').value='QA synthetic SHA';q('skill-reflect').click();
+      const diff=q('skill-diff').textContent.includes('+ docker security revised')&&q('skill-diff').textContent.includes('UNVERIFIED_INPUT');
+      q('skill-reuse').click();f.requestSubmit();
+      const reuse=q('draft').textContent.includes('QA synthetic SHA')&&q('draft').textContent.includes('UNVERIFIED_INPUT');
+      return {profiles,primary,supporting,favorites,invalidated,diff,reuse};
+    })()`);
+    assert.ok(Object.values(promptQA.profiles).every(Boolean),'P01 profiles');
+    for(const key of ['primary','supporting','favorites','invalidated','diff','reuse'])assert.equal(promptQA[key],true,'P02 '+key);
+    console.log(JSON.stringify({width,promptQA,scope:'LOCAL_CHROMIUM_NOT_HOST'}));
     assert.equal(runtimeErrors.filter(e=>e.kind==='exception').length,0,'runtime exceptions');
     console.log(JSON.stringify({width,result,status:'PASS',scope:'LOCAL_CHROMIUM_NOT_HOST'}));
   }
