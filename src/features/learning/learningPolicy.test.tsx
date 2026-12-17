@@ -124,8 +124,8 @@ test('Fintech cover opens series cover then admitted episode list; no provider f
   const livePreview = stageMarkup('episodes', LEARNING_VIDEOS);
   assert.match(livePreview, /Masterclass Chartanalyse und Grundlagen/);
   assert.match(livePreview, /Masterclass Realitätscheck/);
-  assert.equal((livePreview.match(/YouTube-Video laden/g) ?? []).length, 2);
-  assert.match(livePreview, /YouTube-Video laden/);
+  assert.equal((livePreview.match(/aria-label="Video abspielen:/g) ?? []).length, 2);
+  assert.match(livePreview, /Video abspielen/);
   assert.doesNotMatch(livePreview, /Noch keine freigegebenen Masterclass-Videos|<iframe|youtube-nocookie\.com\/embed/);
   assert.match(start, /fintech-deepdive-universe\.webp/);
   assert.match(cover, /Fintech Deepdive entdecken/);
@@ -135,7 +135,7 @@ test('Fintech cover opens series cover then admitted episode list; no provider f
   assert.match(empty, /Noch keine freigegebenen Masterclass-Videos/);
   assert.match(blocked, /Noch keine freigegebenen Masterclass-Videos/);
   assert.match(approved, /Synthetic public preview fixture/);
-  assert.match(approved, /YouTube-Video laden/);
+  assert.match(approved, /Video abspielen/);
   assert.match(approved, /Keine Anlageberatung/);
   for (const html of [start, cover, series, empty, approved, blocked]) {
     assert.doesNotMatch(html, /<iframe|youtube-nocookie\.com\/embed/);
@@ -302,7 +302,7 @@ test('Masterclass pair renders two separately consent-gated previews and rejects
   const second = {...first, id: 'synthetic-ep02', title: 'Synthetic episode two fixture', youtubeId: 'AMeuY4P11Gw', externalYouTubeId: 'AMeuY4P11Gw'};
   const third = {...first, id: 'synthetic-third', youtubeId: 'abcdefghijk', externalYouTubeId: 'abcdefghijk'};
   const html = renderToStaticMarkup(<FintechMasterclass stage="episodes" onNavigate={()=>{}} videos={[first, second, third]}/>);
-  assert.equal((html.match(/YouTube-Video laden/g) ?? []).length, 2);
+  assert.equal((html.match(/aria-label="Video abspielen:/g) ?? []).length, 2);
   assert.match(html, /Synthetic episode two fixture/);
   assert.doesNotMatch(html, /<iframe|youtube-nocookie\.com\/embed|abcdefghijk/);
 });
@@ -366,7 +366,8 @@ test('product video is click-to-load, architecture links out using the local cov
   const homepage = renderToStaticMarkup(<SkillSuiteVideoSection />);
   assert.match(homepage, /Vier neue CAPITAL-AI Produkte/);
   assert.match(homepage, /watch\?v=rYTwC4RPYbM/);
-  assert.match(homepage, /YouTube-Video laden/);
+  assert.match(homepage, /Video abspielen/);
+  assert.match(homepage, /<img[^>]+src="\/assets\/capital-ai-products-video-cover\.webp"/);
   assert.doesNotMatch(homepage, /<iframe|youtube-nocookie\.com|<video/);
   const learning = renderToStaticMarkup(<LearningVideos />);
   assert.match(learning, /architektur-pipeline-filter\.webp/);
