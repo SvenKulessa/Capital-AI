@@ -60,6 +60,8 @@ const STATIC_SOURCE_BASELINE = new Set([
   "agb/index.html",
   "assets/jaja-avatar-transparent.webp",
   "assets/jaja-figure.glb",
+  "assets/capital-ai-skill-suite-cover.jpg",
+  "assets/capital-ai-skill-suite-video.mp4",
   "bootstrap-failure.js",
   "branding/asset-pack/README.md",
   "branding/asset-pack/avatars/capital-ai-avatar-1024x1024.png",
@@ -397,7 +399,24 @@ const STATIC_SOURCE_BASELINE = new Set([
   "youtube-private-upload.js"
 ]);
 
+// Only these reviewed source bytes may enter the public build.
+const SKILL_SUITE_ASSETS = Object.freeze({
+  'assets/capital-ai-skill-suite-cover.jpg': [578664, '3a94f3ea4d7581c7579abaf056decb7157fe2e96bec6fe2a0209844a6894da9e'],
+  'assets/capital-ai-skill-suite-video.mp4': [1412996, '68cc27c29673478864fa161abd8d5768cfdf9e95becbfa737c22fb09e8eb90d9'],
+});
+
 async function verifyPinnedProductAsset(root, file) {
+  const skillSuite = Object.hasOwn(SKILL_SUITE_ASSETS, file) ? SKILL_SUITE_ASSETS[file] : null;
+  if (skillSuite) {
+    const path = join(root, ...file.split('/'));
+    const [size, sha256] = skillSuite;
+    if ((await stat(path)).size !== size) throw Error('Skill Suite asset size mismatch: ' + file);
+    const bytes = await readFile(path);
+    if (bytes.length !== size || createHash('sha256').update(bytes).digest('hex') !== sha256) {
+      throw Error('Skill Suite asset SHA256 mismatch: ' + file);
+    }
+    return;
+  }
   if (file !== 'branding/products/terminalcopy.webp') return;
   const path = join(root, ...file.split('/'));
   if ((await stat(path)).size !== 100016) throw Error('TerminalCopy asset size mismatch');
