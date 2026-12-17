@@ -186,7 +186,7 @@ export const MAIN_HUBS_CONFIG: Record<MainHubId, MainHubDefinition> = {
       },
       {
         id: 'glossar',
-        name: 'Market Vocabulary & Glossar',
+        name: 'Glossar',
         icon: <BookOpen className="w-4 h-4 text-amber-400" />,
         badge: 'Glossar',
         shortDesc: 'Konsolidiertes Fachvokabular mit Definitionen und Thesaurus',
@@ -195,7 +195,7 @@ export const MAIN_HUBS_CONFIG: Record<MainHubId, MainHubDefinition> = {
       },
       {
         id: 'flashcards',
-        name: 'Vocabulary Flashcards',
+        name: 'Vocabulary - System',
         icon: <BookOpen className="w-4 h-4 text-amber-400" />,
         badge: 'Lernen',
         shortDesc: 'Interaktive Karteikarten für Finanz- und Technikbegriffe',
