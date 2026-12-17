@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, symlink, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile, symlink, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createApp } from './index.mjs';
@@ -62,6 +62,41 @@ test('HTTP security boundaries and static-file isolation', async () => {
     server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));
     await rm(root, {recursive: true, force: true});
+  }
+});
+
+test('only the exact public email-logo PNG permits cross-origin embedding', async () => {
+  const logo = '/branding/asset-pack/avatars/capital-ai-avatar-120x120.png';
+  const neighbor = logo.replace('120x120', '128x128');
+  const bytes = await readFile(new URL('../public' + logo, import.meta.url));
+  const root = await mkdtemp(path.join(tmpdir(), 'capital-mail-logo-'));
+  await mkdir(path.dirname(path.join(root, logo)), { recursive: true });
+  await writeFile(path.join(root, logo), bytes);
+  await writeFile(path.join(root, neighbor), bytes);
+  const server = createApp(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const response = await fetch(base + logo);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'image/png');
+    assert.equal(response.headers.get('cross-origin-resource-policy'), 'cross-origin');
+    assert.equal(response.headers.get('access-control-allow-origin'), null);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+    const nearby = await fetch(base + neighbor);
+    assert.equal(nearby.status, 200);
+    assert.equal(nearby.headers.get('cross-origin-resource-policy'), 'same-origin');
+    await writeFile(path.join(root, logo), '<html>not an image</html>');
+    const invalid = await fetch(base + logo);
+    assert.equal(invalid.headers.get('cross-origin-resource-policy'), 'same-origin');
+    await rm(path.join(root, logo));
+    const missing = await fetch(base + logo);
+    assert.equal(missing.status, 404);
+    assert.equal(missing.headers.get('cross-origin-resource-policy'), 'same-origin');
+  } finally {
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
   }
 });
 
