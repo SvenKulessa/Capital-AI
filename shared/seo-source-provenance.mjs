@@ -29,12 +29,12 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
     contentSha256: '2688c09a6b0b2c9b2e0de244c7bede8cc449acd18ed8e3f17eb33f1ef7ae3378',
   }),
   'src/components/LegalAndFaqPages.tsx': Object.freeze({
-    sourceBlobSha: '0a552b4287c0d7eebfaa5c50d3ccae104a075810',
-    contentSha256: '8651233811afe3e2ef28d42dd66ad9bf9a7f5ac788a9fce75814e05aae26194a',
+    sourceBlobSha: '51a7fe42378413e6287e18adbd408f080246ddce',
+    contentSha256: '140a6988e4889ca1ef97a22ee00e8bac2bc125f2b05ae873becef16ecd066684',
   }),
   'src/content/publicLegalContent.ts': Object.freeze({
-    sourceBlobSha: '5808e6b571995727ba1f83e1c30ed6c8775b2fb4',
-    contentSha256: '5d737d656a5c3a2fa4a8c3f7c84e9627f3681c63341eec0926d207732378fb2c',
+    sourceBlobSha: 'a793aeb2bdad5cc899a1a405e704e024a8cac869',
+    contentSha256: 'dc30be0bca22d8c9fb0cb34752dcb5c4fa6444bd06d638a363861d6baec8de82',
   }),
   'shared/license-metadata.mjs': Object.freeze({
     sourceBlobSha: 'aa075640e61f8ade72270453d0baa0ec2b667f6f',
@@ -53,7 +53,7 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
     contentSha256: '3ed6075251e3921e33512014d4d3e5665d1bdf3f8ff6788bd1e6d23b30d4f443',
   }),
   'shared/legal-identity.mjs': Object.freeze({
-    sourceBlobSha: '18e7cf7f74f55febed15d25d98ca9aa577ec32ed', contentSha256: '28903a32624326f053f27ad1ffa5e57a3a31d162a4e3f8a5858b92058fabf9c4',
+    sourceBlobSha: 'c2d0032e17301138c73913dd9eb713606bc3cf9d', contentSha256: '8572748458c15e6788cbcb5b9ba48a2885c005273353b2b0629515464eeadb10',
   }),
   'src/privacy/privacyPolicy.ts': Object.freeze({
     sourceBlobSha: '30a819fbbb96fa9238dbfb89cd887d55f6d8a4f5', contentSha256: '6f21804d7ed288274116de38956e7281169cc9e2e3c2d1267fe1ebfbf787ff05',
@@ -70,13 +70,13 @@ const SEO_SOURCE_SET_DIGESTS = Object.freeze({
   'shared/blog-articles.mjs': '38bb352e357569488d490dbd97d0206dac75e9492e82f9e1e437e4c1eee6e331',
   'index.html|shared/public-search-focus.mjs|src/features/home/GrowthIntelligenceArticle.tsx|src/features/home/HomePage.tsx': '065a3ce8c2ca3d98b13d7ce9eee80247cf9c51d0b30bf59c3c81f52c010ac605',
   'shared/architecture-governance-vocabulary.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/features/learning/LearningPortalPage.tsx': '30ed8be8115c265264a2109fb42fe6b4bfa90ee04512b4951f423243a3d8f0e3',
-  'src/components/LegalAndFaqPages.tsx|src/content/publicLegalContent.ts': '5bf0344b421c7400a34ddda8eecd5ccfba93ead0df5e075f61487738f94ae8aa',
+  'src/components/LegalAndFaqPages.tsx|src/content/publicLegalContent.ts': '0888210f32ede12edf3d46eb0b77906e48557f5362fe520df23abfb3555a7b0d',
   'shared/license-metadata.mjs|src/components/LicenseInformationPages.tsx': 'b3d4044f7173bf04767a6a56b7b0b22774aacb93bee08ef9b71ae1c4769a3b05',
   'shared/license-metadata.mjs|src/data/providerLicenseReview.ts': '2e375a74392a03b232bb08fe83cee27f418375c7df10c65bb01e4d7d6ac8195e',
   'OPEN_SOURCE_LICENSES.md|shared/license-metadata.mjs': 'db2cb5f53bcfb48b0fdd17adbeeefc2e69c38da81c11e4eac5ce736aa7654031',
-  'shared/legal-identity.mjs|src/components/LegalAndFaqPages.tsx': 'd25438809e89409144a85bd32c8a526969aa45c4ae85b772fab1e30ed6943b7e',
-  'src/components/LegalAndFaqPages.tsx|src/privacy/privacyPolicy.ts': '98693f11d213fd5fda77bd828d4b2124cca37b658f3a84140ef0f5d1f4d0d2fb',
-  'src/components/LegalAndFaqPages.tsx|src/content/legalDocumentVersions.ts': '44d4e49612259efb106d003cd92c51fea431d56496dbc36d0ca27972118230a4',
+  'shared/legal-identity.mjs|src/components/LegalAndFaqPages.tsx': '65fa63db1ef33682fe3e2b0dae91ad6ca7a4ad8b2cd26e6caf488359a844e225',
+  'src/components/LegalAndFaqPages.tsx|src/privacy/privacyPolicy.ts': 'b728ca8831f65322711555182d425b2da95fc9f280be530721ba8502793dfb1f',
+  'src/components/LegalAndFaqPages.tsx|src/content/legalDocumentVersions.ts': '387d921997e0fd84d67cf2ad79f5bae81699c2bbb22a390d0f65b33824f1069c',
   'shared/architecture-governance-vocabulary.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs': 'df0acc7a0d37a28c85898aefa65827eddd6b6c51119ac9d9b7d058335684e237',
 });
 

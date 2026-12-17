@@ -100,7 +100,7 @@ export const PUBLIC_FAQ_ITEMS: PublicFaqItem[] = [
     category: 'Konto & Abonnement',
     question: 'Wie werden kostenpflichtige Tarife bezahlt?',
     answer:
-      'Der bisherige kostenpflichtige Tarifkatalog ist derzeit archiviert und nicht neu bestellbar. Für bereits bestehende entgeltliche Vertragsverhältnisse steht der im Impressum genannte Kontakt zur Verfügung; bestehende Vertrags-, Kündigungs-, Widerrufs- und Verbraucherrechte bleiben unberührt. Ein zukünftiges Pricing-Modell ist noch nicht festgelegt.',
+      'Die Tarife Starter, Pro und Enterprise werden als Abonnement angeboten; Preise, Leistungsumfang und Laufzeit stehen auf der Preisseite und werden vor der zahlungspflichtigen Bestellung im Bestellprozess angezeigt. Die Zahlungsabwicklung erfolgt über Stripe Checkout. Für bestehende entgeltliche Vertragsverhältnisse steht der im Impressum genannte Kontakt zur Verfügung; bestehende Vertrags-, Kündigungs-, Widerrufs- und Verbraucherrechte bleiben unberührt.',
   },
   {
     id: 'billing-cancellation',
