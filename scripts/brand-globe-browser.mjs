@@ -20,6 +20,21 @@ chrome.on('error', () => {});
 let socket, seq = 0, loaded = false;
 const pending = new Map(), errors = [];
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const unsafeCharMap = {
+  '<': '\\u003C',
+  '>': '\\u003E',
+  '/': '\\u002F',
+  '\\': '\\\\',
+  '\b': '\\b',
+  '\f': '\\f',
+  '\n': '\\n',
+  '\r': '\\r',
+  '\t': '\\t',
+  '\0': '\\0',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029'
+};
+const escapeUnsafeChars = str => str.replace(/[<>\/\\\b\f\n\r\t\0\u2028\u2029]/g, ch => unsafeCharMap[ch]);
 function send(method, params = {}) {
   const id = ++seq;
   return new Promise((resolve, reject) => {
@@ -60,7 +75,7 @@ async function clickVisible(selector) {
     return stableSamples >= 3;
   }, 'VISIBLE_STABLE_CLICK_' + selector);
   await evaluate(`(() => {
-    const target = document.querySelector(${JSON.stringify(selector)});
+    const target = document.querySelector(${escapeUnsafeChars(JSON.stringify(selector))});
     window.__qaClickTarget = false;
     window.__qaClickObserved = false;
     if(window.__qaClickListener)document.removeEventListener('click',window.__qaClickListener,true);
@@ -78,7 +93,7 @@ async function clickVisible(selector) {
     if(await evaluate('window.__qaClickObserved === true'))break;
     await pause(100);
   }
-  const diagnostic=await evaluate(`(() => {const e=document.querySelector(${JSON.stringify(selector)});if(!e)return {present:false};const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {present:true,hitTarget:e.contains(hit),hitTag:hit?.tagName??null,hitId:hit?.id??null,observed:window.__qaClickObserved===true};})()`);
+  const diagnostic=await evaluate(`(() => {const e=document.querySelector(${escapeUnsafeChars(JSON.stringify(selector))});if(!e)return {present:false};const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {present:true,hitTarget:e.contains(hit),hitTag:hit?.tagName??null,hitId:hit?.id??null,observed:window.__qaClickObserved===true};})()`);
   if(attempt===1||diagnostic.observed||!diagnostic.present||!diagnostic.hitTarget)throw Error('CLICK_TARGET_'+selector+' '+JSON.stringify(diagnostic));
   }
 }
