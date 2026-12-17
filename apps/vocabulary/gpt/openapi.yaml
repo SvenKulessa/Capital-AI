@@ -1,0 +1,85 @@
+openapi: 3.1.0
+info:
+  title: Vocabulary – private Karten
+  version: 1.0.0
+  description: Nur eigene Pro-Karten lesen oder ergänzen. Keine Abrechnung oder Provider-Zugriffe.
+servers:
+  - url: https://capital-ai.online/api/vocabulary/v1
+security:
+  - personalKey: []
+paths:
+  /list:
+    post:
+      operationId: listMyCards
+      summary: Bis zu 50 eigene Karten lesen
+      x-openai-isConsequential: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                after: {type: string, format: uuid, description: Nur den Cursor der vorigen Antwort verwenden.}
+      responses:
+        '200':
+          description: Persönliche Karten, sortiert nach ID
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cards, after]
+                properties:
+                  cards: {type: array, items: {$ref: '#/components/schemas/Card'}}
+                  after: {type: [string, 'null']}
+        default: {$ref: '#/components/responses/Failure'}
+  /add:
+    post:
+      operationId: saveMyCard
+      summary: Eigene Karte in Fach 1 anlegen
+      x-openai-isConsequential: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [front, back]
+              properties:
+                front: {type: string, minLength: 1, maxLength: 180}
+                back: {type: string, minLength: 1, maxLength: 1600}
+                deck: {type: string, minLength: 1, maxLength: 60, default: Meine Karten}
+      responses:
+        '200':
+          description: Angelegte oder schon identisch vorhandene Karte
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [card]
+                properties:
+                  card: {$ref: '#/components/schemas/Card'}
+        default: {$ref: '#/components/responses/Failure'}
+components:
+  securitySchemes:
+    personalKey:
+      type: http
+      scheme: bearer
+      description: Persönlicher widerrufbarer Vocabulary-GPT-Schlüssel, nur für einen privaten GPT.
+  responses:
+    Failure:
+      description: 401 Anmeldung, 403 Freischaltung, 409 Konflikt, 429 Limit oder 503 Dienst nicht verfügbar.
+  schemas:
+    Card:
+      type: object
+      required: [id, front, back, deck, box, nextReviewAt, rev]
+      properties:
+        id: {type: string, format: uuid}
+        front: {type: string}
+        back: {type: string}
+        deck: {type: string}
+        box: {type: integer, minimum: 1, maximum: 5}
+        nextReviewAt: {type: integer, format: int64, description: UTC Unix-Millisekunden. Nullwert 0 bedeutet sofort.}
+        rev: {type: integer, minimum: 0}
