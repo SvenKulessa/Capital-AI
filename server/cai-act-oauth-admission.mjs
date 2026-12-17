@@ -5,6 +5,12 @@ const issuer = 'https://ryzywoktpmyhwzxmstyu.supabase.co/auth/v1';
 const audience = 'https://capital-ai-uvsl.onrender.com/api/cai-act/mcp';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const deny = () => Object.freeze({ authenticated:false, authorityGranted:false, transportAllowed:false });
+const commercialSubjects = new WeakMap();
+// Only genuine admissions created in this module can enter the candidate evaluator.
+export function readCommercialSubject(admission, nowMs=Date.now()) {
+  const subject=commercialSubjects.get(admission);
+  return subject && Number.isFinite(nowMs) && nowMs<subject.expiresAtMs ? subject : null;
+}
 const scopes = s => typeof s === 'string' && s.length <= 2048 ? new Set(s.split(/ +/).filter(Boolean)) : new Set();
 function decode(s) {
   if (!/^[A-Za-z0-9_-]+$/.test(s)) throw Error('encoding');
@@ -69,6 +75,7 @@ export function createOAuthAdmission({enabled=false,clientId,requiredScopes=[],r
       })});
       Object.defineProperty(admission,'privateWorkbenchAllowed',{value:ownerSha !== null &&
         ownerSha === createHash('sha256').update(claims.sub.toLowerCase()).digest('hex')});
+      commercialSubjects.set(admission,Object.freeze({userId:claims.sub,expiresAtMs:claims.exp*1000,owner:admission.privateWorkbenchAllowed===true}));
       return Object.freeze(admission);
     } catch { return deny(); }
   };

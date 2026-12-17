@@ -1,3 +1,4 @@
+import { readCommercialSubject } from './cai-act-oauth-admission.mjs';
 import { BILLING_CATALOG } from './billing-catalog.mjs';
 
 const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing']);
@@ -62,4 +63,25 @@ export function normalizeStoredPaidTier(subscription) {
   const expiresAt = Date.parse(periodEnd);
   if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
   return canonicalTier(subscription?.tier);
+}
+
+// Candidate only; never wired to public MCP. No actual entitlement granted.
+// A separate product-specific server reader is mandatory before production admission.
+export async function evaluateCaiActCommercialCandidate(admission,{readSubscription,now=Date.now}={}) {
+  const deny=()=>Object.freeze({tier:'NONE',state:'DENIED',authorityGranted:false,publicAccess:false,privateWorkbench:false});
+  const subject=readCommercialSubject(admission,now());
+  if(!subject)return deny();
+  const result=(tier,state)=>Object.freeze({tier,state,authorityGranted:false,publicAccess:false,privateWorkbench:subject.owner});
+  if(subject.owner)return result('OWNER','OWNER_EXEMPT_CANDIDATE');
+  if(typeof readSubscription!=='function')return result('FREE','CANDIDATE_ONLY');
+  const controller=new AbortController();let timer;
+  try {
+    const row=await Promise.race([Promise.resolve().then(()=>readSubscription({userId:subject.userId,productId:'CAI_ACT',signal:controller.signal})),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('reader_timeout'));},2000);})]);
+    if(!readCommercialSubject(admission,now()))return deny();
+    if(!row)return result('FREE','CANDIDATE_ONLY');
+    if(row.userId!==subject.userId||row.productId!=='CAI_ACT'||row.source!=='SERVER_VERIFIED_STRIPE_SANDBOX'||row.livemode!==false)return deny();
+    if(row.revoked!==false||row.refunded!==false)return result('FREE','CANDIDATE_ONLY');
+    const tier=normalizeStoredPaidTier(row);
+    return result(tier==='pro'?'PROFESSIONAL':tier==='enterprise'?'BUSINESS':'FREE','SANDBOX_CANDIDATE_ONLY');
+  }catch{return deny();}finally{clearTimeout(timer);}
 }

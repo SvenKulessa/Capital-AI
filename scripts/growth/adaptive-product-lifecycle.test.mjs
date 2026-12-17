@@ -78,3 +78,13 @@ test('commercial roadmap and delivery are non-activating',()=>{
   assert.equal(commercial.delivery.additionalBudgetEUR,0);assert.equal(commercial.delivery.catalogRefresh,'MANUAL_ONLY');
   assert.equal(commercial.roadmap.at(-1).version,'1.0.0');assert.ok(commercial.roadmap.every(r=>r.status==='NOT_PROVEN'));
 });
+
+test('CAI-ACT freemium price hypotheses and external channels cannot activate billing',()=>{
+ const x=commercial.freemium;
+ assert.equal(x.priceStatus,'HYPOTHESIS_NOT_FOR_SALE');
+ assert.deepEqual([x.tiers.PROFESSIONAL.monthlyCents,x.tiers.BUSINESS.monthlyCents],[1990,3990]);
+ assert.equal(x.tiers.OWNER.privateOnly,true);assert.equal(x.tiers.OWNER.monthlyCents,0);
+ assert.equal(x.stripe.liveActivation,false);assert.equal(x.stripe.priceIds,'NOT_CONFIGURED');assert.equal(x.marketplace.digitalCheckout,false);assert.equal(x.marketplace.upselling,false);
+ assert.equal(x.publicationAllowed,false);assert.ok(x.channels.some(c=>c.id==='gumroad'&&c.mode.includes('UNCHANGED')));
+ assert.equal(evaluateCommercialProduct('CAI_ACT',{freemium:x}).authorityGranted,false);
+});
