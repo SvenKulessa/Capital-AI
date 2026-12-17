@@ -32,6 +32,17 @@ async function evaluate(expression) {
   assert.ok(!result.exceptionDetails, 'Page evaluation failed: ' + result.exceptionDetails?.text);
   return result.result?.value;
 }
+// CDP passes selector values as data, never as executable JavaScript source.
+async function callWithValues(functionDeclaration, ...values) {
+  const target = await send('Runtime.evaluate', {expression:'globalThis'});
+  assert.ok(target.result?.objectId,'CDP global object unavailable');
+  const result = await send('Runtime.callFunctionOn', {
+    objectId:target.result.objectId,functionDeclaration,
+    arguments:values.map(value=>({value})),returnByValue:true,awaitPromise:true
+  });
+  assert.ok(!result.exceptionDetails,'Page call failed: '+(result.exceptionDetails?.exception?.description??result.exceptionDetails?.text??''));
+  return result.result?.value;
+}
 async function until(fn, label) {
   for (let i = 0; i < 150; i++) { if (await fn()) return; await pause(100); }
   throw Error('TIMEOUT_' + label);
@@ -40,15 +51,18 @@ async function until(fn, label) {
 // falsely trigger JaJa's repeated-click assistance when consent and drawer
 // controls are activated in the same short interval.
 async function clickVisible(selector) {
+  // One bounded retry for a missed pointer event, only while the same target
+  // remains open and hit-testable. Never substitute a synthetic DOM click.
+  for(let attempt=0;attempt<2;attempt++) {
   let point, previous, stableSamples = 0;
   await until(async () => {
-    point = await evaluate(`(() => {
-      const target = document.querySelector(${JSON.stringify(selector)});
+    point = await callWithValues(`function(selector) {
+      const target = document.querySelector(selector);
       if (!target) return null;
       const rect = target.getBoundingClientRect();
       const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
       return target.contains(document.elementFromPoint(x, y)) ? {x,y} : null;
-    })()`);
+    }`,selector);
     // Wait for the target to finish its spring transition, not merely become
     // visible at one moving coordinate. Preserve a real hit-tested pointer click.
     stableSamples = point && previous && Math.abs(point.x - previous.x) <= 0.5 &&
@@ -56,17 +70,28 @@ async function clickVisible(selector) {
     previous = point;
     return stableSamples >= 3;
   }, 'VISIBLE_STABLE_CLICK_' + selector);
-  await evaluate(`(() => {
-    const target = document.querySelector(${JSON.stringify(selector)});
+  await callWithValues(`function(selector) {
+    const target = document.querySelector(selector);
     window.__qaClickTarget = false;
-    document.addEventListener('click', event => {
+    window.__qaClickObserved = false;
+    if(window.__qaClickListener)document.removeEventListener('click',window.__qaClickListener,true);
+    window.__qaClickListener = event => {
+      window.__qaClickObserved = true;
       window.__qaClickTarget = !!target && event.composedPath().includes(target);
-    }, {capture:true, once:true});
-  })()`);
+    };
+    document.addEventListener('click',window.__qaClickListener,{capture:true,once:true});
+  }`,selector);
   await send('Input.dispatchMouseEvent', {type:'mouseMoved', ...point, button:'none', buttons:0, pointerType:'mouse'});
   await send('Input.dispatchMouseEvent', {type:'mousePressed', ...point, button:'left', buttons:1, clickCount:1, pointerType:'mouse'});
   await send('Input.dispatchMouseEvent', {type:'mouseReleased', ...point, button:'left', buttons:0, clickCount:1, pointerType:'mouse'});
-  await until(() => evaluate('window.__qaClickTarget === true'), 'CLICK_TARGET_' + selector);
+  for(let sample=0;sample<10;sample++){
+    if(await evaluate('window.__qaClickTarget === true'))return;
+    if(await evaluate('window.__qaClickObserved === true'))break;
+    await pause(100);
+  }
+  const diagnostic=await callWithValues(`function(selector) {const e=document.querySelector(selector);if(!e)return {present:false};const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {present:true,hitTarget:e.contains(hit),hitTag:hit?.tagName??null,hitId:hit?.id??null,observed:window.__qaClickObserved===true};}`,selector);
+  if(attempt===1||diagnostic.observed||!diagnostic.present||!diagnostic.hitTarget)throw Error('CLICK_TARGET_'+selector+' '+JSON.stringify(diagnostic));
+  }
 }
 async function navigate() {
   loaded = false;
@@ -326,23 +351,23 @@ try {
     assert.equal(layoutAnalytics.defaultStage,1);
     for(let i=0;i<stages.length;i++){
       const selector=articleSelector+' [data-analytics-orbit-star="'+i+'"]';
-      await evaluate('document.querySelector('+JSON.stringify(selector)+').scrollIntoView({block:"center",behavior:"instant"})');
+      await callWithValues('function(selector){document.querySelector(selector).scrollIntoView({block:"center",behavior:"instant"});}',selector);
       await clickVisible(selector);
-      await until(()=>evaluate('document.querySelector('+JSON.stringify(selector)+').getAttribute("aria-pressed")==="true"'),'ANALYTICS_STAR_'+i);
+      await until(()=>callWithValues('function(selector){return document.querySelector(selector).getAttribute("aria-pressed")==="true";}',selector),'ANALYTICS_STAR_'+i);
       assert.equal(await evaluate("document.querySelector('#analytics-hub-universe-article [aria-live=polite] h3').textContent"),stages[i]);
       assert.equal(await evaluate("document.querySelector('#analytics-hub-universe-article [data-analytics-technical-report]')?.querySelectorAll('dt').length"),5);
       const stepSelector=articleSelector+' section[aria-label="Technischer Prozessablauf"] button:nth-child(3)';
-      await evaluate('document.querySelector('+JSON.stringify(stepSelector)+').scrollIntoView({block:"center",behavior:"instant"})');
+      await callWithValues('function(selector){document.querySelector(selector).scrollIntoView({block:"center",behavior:"instant"});}',stepSelector);
       await clickVisible(stepSelector);
-      await until(()=>evaluate('document.querySelector('+JSON.stringify(stepSelector)+').getAttribute("aria-pressed")==="true"'),'ANALYTICS_PROCESS_'+i);
+      await until(()=>callWithValues('function(selector){return document.querySelector(selector).getAttribute("aria-pressed")==="true";}',stepSelector),'ANALYTICS_PROCESS_'+i);
     }
     const keyboardSelector=articleSelector+' [data-analytics-orbit-star="1"]';
-    await evaluate('document.querySelector('+JSON.stringify(keyboardSelector)+').scrollIntoView({block:"center",behavior:"instant"})');
-    await evaluate('document.querySelector('+JSON.stringify(keyboardSelector)+').focus({preventScroll:true})');
-    assert.equal(await evaluate('document.activeElement===document.querySelector('+JSON.stringify(keyboardSelector)+')'),true,'Analytics keyboard focus');
+    await callWithValues('function(selector){document.querySelector(selector).scrollIntoView({block:"center",behavior:"instant"});}',keyboardSelector);
+    await callWithValues('function(selector){document.querySelector(selector).focus({preventScroll:true});}',keyboardSelector);
+    assert.equal(await callWithValues('function(selector){return document.activeElement===document.querySelector(selector);}',keyboardSelector),true,'Analytics keyboard focus');
     await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',windowsVirtualKeyCode:13});
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
-    await until(()=>evaluate('document.querySelector('+JSON.stringify(keyboardSelector)+').getAttribute("aria-pressed")==="true"'),'ANALYTICS_KEYBOARD');
+    await until(()=>callWithValues('function(selector){return document.querySelector(selector).getAttribute("aria-pressed")==="true";}',keyboardSelector),'ANALYTICS_KEYBOARD');
     await evaluate("document.getElementById('analytics-hub-universe-article').scrollIntoView({block:'start',behavior:'instant'})");
     await shot('analytics-overview-'+viewport.width);
     report.checks.push({viewport,analyticsOverview:'PASS',sixStars:'POINTER_PASS',technicalReports:6,processSteps:'PASS',keyboard:'PASS',...layoutAnalytics});
