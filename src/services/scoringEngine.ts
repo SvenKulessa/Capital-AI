@@ -1,4 +1,6 @@
 import { computeSolanaRiskResearch } from './solanaRiskResearch';
+import { inspectQuantResearch } from './quantResearch';
+import type { QuantResearchRequest } from '../contracts/quantResearch';
 import { replaySolanaOffline } from './solanaOfflineReplay';
 import type { SolanaOfflineReplay } from '../contracts/solanaOfflineReplay';
 import type { SolanaRiskResearchInput } from '../contracts/solanaRiskResearch';
@@ -30,6 +32,11 @@ const REQUIRED_COMPONENTS = ['market_integrity_gate', 'data_quality_scorer', 'li
 
 /** Foundation admission: no inference from quotes or ranking without a validated universe. */
 export class ScoringEngineService {
+  /** Research only: no score, trade, alert or provider activation. */
+  public static inspectQuantResearch(input: QuantResearchRequest) {
+    return inspectQuantResearch(input);
+  }
+
   /** Research-only offline ingress; canonical scoring authority remains unchanged. */
   public static inspectSolanaOfflineReplay(input: SolanaOfflineReplay) {
     return replaySolanaOffline(input);

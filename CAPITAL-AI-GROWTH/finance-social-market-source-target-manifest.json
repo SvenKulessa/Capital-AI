@@ -61,7 +61,7 @@
     {
       "id": "TA-SCORING",
       "path": "src/services/scoringEngine.ts",
-      "blobSha": "901cc7c9d8b691978d93bfa172d914a4be8c97a4",
+      "blobSha": "5d57658ac8048bea215744ecc9605a0fca03998b",
       "role": "Current scoring execution boundary",
       "recorrelatedAt": "2026-10-08",
       "recorrelationBaseMain": "e94d47cddde8ae32da749d08bc161daad323b914",
