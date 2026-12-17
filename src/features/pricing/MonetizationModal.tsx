@@ -22,6 +22,7 @@ import { CheckoutPaymentHelp } from './CheckoutPaymentHelp';
 import { BrandLogo } from '../../components/BrandLogo';
 import {
   PRICING_CATALOG,
+  CAI_ACT_PRICING_CANDIDATE,
   annualDiscountPercent,
   displayPriceEur,
 } from '../../data/pricingCatalog';
@@ -39,7 +40,30 @@ interface MonetizationModalProps {
 }
 
 type BillingCycle = 'monthly' | 'annual';
-type PricingTab = 'plans' | 'products';
+type PricingTab = 'plans' | 'products' | 'cai-act';
+
+
+export function CaiActPricingPreview({cycle,onCycleChange}:{cycle:BillingCycle;onCycleChange:(cycle:BillingCycle)=>void}) {
+  const colors = ['border-cyan-300/50 text-cyan-200','border-violet-300/50 text-violet-200','border-amber-300/50 text-amber-200'] as const;
+  return <section data-cai-act-pricing="HYPOTHESIS_NOT_FOR_SALE" aria-labelledby="cai-act-pricing-title" className="relative isolate overflow-hidden rounded-2xl border border-cyan-300/40 bg-[#070e22] p-4 text-slate-100">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[url('/branding/universe/owner-nebula-v4.webp')] bg-cover bg-center opacity-40" />
+    <div aria-hidden="true" className="mb-4 h-1 rounded-full bg-[linear-gradient(90deg,#67E8F9,#B794F4,#F9BF21,#F9A8D4,#F87171,#60A5FA,#4ADE80)]" />
+    <h3 id="cai-act-pricing-title" className="text-lg font-black text-cyan-200">CAI-ACT · Action Intelligence Center</h3>
+    <p className="mt-2 text-sm text-slate-100">Unverbindliche Preishypothesen und geplanter Funktionsumfang. Kein Angebot, keine Bestellung und keine Lizenzfreischaltung.</p>
+    <div role="group" aria-label="CAI-ACT Abrechnung" className="mt-4 flex flex-wrap gap-2">
+      {(['monthly','annual'] as const).map(value=><button key={value} type="button" data-cai-act-cycle={value} aria-pressed={cycle===value} onClick={()=>onCycleChange(value)} className={`min-h-11 rounded-lg border px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 ${cycle===value?'border-cyan-300 bg-cyan-300 text-slate-950':'border-slate-500 bg-slate-950 text-white'}`}>{value==='monthly'?'Monatlich':'Jährlich'}</button>)}
+    </div>
+    <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+      {CAI_ACT_PRICING_CANDIDATE.tiers.map((tier,index)=><article key={tier.id} data-cai-act-tier={tier.id} className={`min-w-0 rounded-xl border bg-[#030716]/95 p-4 ${colors[index]}`}>
+        <h4 className="font-bold">{tier.label}</h4>
+        <p data-cai-act-price="true" className="mt-2 break-words text-xl font-black">{displayPriceEur(cycle==='annual'?tier.annualCents:tier.monthlyCents)} € <span className="text-xs font-normal">/ {cycle==='annual'?'Jahr':'Monat'}</span></p>
+        <ul className="mt-3 space-y-2 text-sm text-slate-100">{tier.features.map(feature=><li key={feature}>{feature}</li>)}</ul>
+        <button type="button" disabled data-cai-act-purchase="true" className="mt-4 min-h-11 w-full rounded-lg border border-slate-500 bg-slate-800 px-2 text-xs font-semibold text-slate-200">Noch nicht verfügbar</button>
+      </article>)}
+    </div>
+    <p className="mt-4 text-xs text-emerald-200">Verkauf gesperrt: Stripe Sandbox Admission und Marketplace-Prüfung ausstehend.</p>
+  </section>;
+}
 
 export const MonetizationModal: React.FC<MonetizationModalProps> = ({
   isOpen,
@@ -48,6 +72,7 @@ export const MonetizationModal: React.FC<MonetizationModalProps> = ({
   onNavigate,
 }) => {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('annual');
+  const [candidateCycle, setCandidateCycle] = useState<BillingCycle>('monthly');
   const [activeTab, setActiveTab] = useState<PricingTab>('plans');
   const [commerce, setCommerce] = useState(INITIAL_COMMERCE_STATE);
   const [statusAttempt, setStatusAttempt] = useState(0);
@@ -234,7 +259,7 @@ export const MonetizationModal: React.FC<MonetizationModalProps> = ({
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-slate-800 bg-[#030716] p-1.5" role="group" aria-label="Preiskatalog">
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-2xl border border-slate-800 bg-[#030716] p-1.5" role="group" aria-label="Preiskatalog">
           <button
             type="button"
             aria-pressed={activeTab === 'plans'}
@@ -250,6 +275,9 @@ export const MonetizationModal: React.FC<MonetizationModalProps> = ({
             className={`rounded-xl px-3 py-2 text-xs font-bold transition-colors ${activeTab === 'products' ? 'bg-violet-400 text-black' : 'text-slate-300 hover:bg-white/5'}`}
           >
             Zusatzprodukte
+          </button>
+          <button type="button" data-cai-act-pricing-tab="true" aria-pressed={activeTab === 'cai-act'} onClick={() => setActiveTab('cai-act')} className={`min-h-11 rounded-xl px-3 py-2 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 ${activeTab === 'cai-act' ? 'bg-cyan-300 text-slate-950' : 'text-slate-300'}`}>
+            CAI-ACT · Vorschau
           </button>
         </div>
 
@@ -389,6 +417,8 @@ export const MonetizationModal: React.FC<MonetizationModalProps> = ({
 
           </div>
         )}
+
+        {activeTab === 'cai-act' && <div className="mt-5"><CaiActPricingPreview cycle={candidateCycle} onCycleChange={setCandidateCycle} /></div>}
 
         {activeTab === 'products' && (
           <div className="mt-5 space-y-4">

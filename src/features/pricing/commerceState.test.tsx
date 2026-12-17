@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readCommerceState } from './commerceState';
-import { MonetizationModal } from './MonetizationModal';
+import { MonetizationModal, CaiActPricingPreview } from './MonetizationModal';
 import { NewsDesignCatalog, LearningUniverseB2BInquirySection, isLearningUniverseInquiryOnlyDraft } from './NewsDesignCatalog';
 import { CommerceEntryContent } from '../home/CommerceEntrySection';
 import { buildLearningUniverseCommercialDraft } from '../../platform/SocialMediaEngine/Branding/learningUniverseCommercialLicenseDrafts.mjs';
@@ -159,4 +159,15 @@ test('Phase A denies missing or contradictory payment, agreement and rights auth
     }
   }
   for (const value of [null, undefined, [], {}, 'DRAFT_ONLY']) assert.equal(isLearningUniverseInquiryOnlyDraft(value), false);
+});
+
+test('CAI-ACT preview shows separate monthly and annual hypotheses with no enabled purchase controls',()=>{
+ for(const [cycle,prices] of [['monthly',['0,00','19,90','39,90']],['annual',['0,00','199,00','399,00']]] as const){
+  const html=renderToStaticMarkup(<CaiActPricingPreview cycle={cycle} onCycleChange={()=>{}}/>);
+  for(const price of prices)assert.ok(html.includes(price));
+  assert.equal((html.match(/disabled="" data-cai-act-purchase="true"/g)||[]).length,3);
+  assert.match(html,/HYPOTHESIS_NOT_FOR_SALE/);
+  assert.match(html,/kein Angebot/i);
+  assert.doesNotMatch(html,/href=|<form|price_[A-Za-z0-9]/);
+ }
 });

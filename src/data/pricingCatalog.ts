@@ -49,3 +49,14 @@ export function annualDiscountPercent(tier: PaidTier) {
 export function displayPriceEur(cents: number) {
   return (cents / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+
+// Non-sale hypotheses; deliberately outside the production Stripe catalog.
+export const CAI_ACT_PRICING_CANDIDATE = {
+  status: 'HYPOTHESIS_NOT_FOR_SALE',
+  checkoutEnabled: false,
+  tiers: [
+    { id: 'FREE', label: 'Free', monthlyCents: 0, annualCents: 0, features: ['Prompt Intelligence', 'Basis-Skills'] },
+    { id: 'PROFESSIONAL', label: 'Professional', monthlyCents: 1990, annualCents: 19900, features: ['Adaptive Prompt Intelligence', 'Master Skills', 'Enterprise Blueprint', 'Enterprise Scorer'] },
+    { id: 'BUSINESS', label: 'Business', monthlyCents: 3990, annualCents: 39900, features: ['Professional-Funktionen', 'Analytics HUB', 'Erweiterte Evidence-Funktionen'] },
+  ],
+} as const;
