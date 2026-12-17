@@ -918,7 +918,12 @@ export function createApp(root = defaultRoot, options = {}) {
     const documentHeaders = path.extname(file) === '.html'
       ? { ...headers, 'Content-Security-Policy': contentSecurityPolicyForHtml(body.toString('utf8')), 'Content-Security-Policy-Report-Only': strictContentSecurityPolicyForHtml(body.toString('utf8')) }
       : headers;
-    res.writeHead(200, { ...documentHeaders, ...(documentLocale ? { 'Content-Language': documentLocale, 'Vary': 'Accept, CF-IPCountry, Accept-Language, Cookie' } : {}), 'Cache-Control': path.extname(file) === '.html' ? 'no-store' : 'public, max-age=3600', 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' }); res.end(body);
+    // Allow existing HTML emails to embed this one public, static branding PNG.
+    const mailLogoHeaders = url.pathname === '/branding/asset-pack/avatars/capital-ai-avatar-120x120.png' &&
+      resolved === asset && body.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+      ? { 'Cross-Origin-Resource-Policy': 'cross-origin' }
+      : {};
+    res.writeHead(200, { ...documentHeaders, ...mailLogoHeaders, ...(documentLocale ? { 'Content-Language': documentLocale, 'Vary': 'Accept, CF-IPCountry, Accept-Language, Cookie' } : {}), 'Cache-Control': path.extname(file) === '.html' ? 'no-store' : 'public, max-age=3600', 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' }); res.end(body);
   } catch { res.writeHead(404, headers); res.end(); }
 });
   server.once('close', eventsEndpoint.close);
