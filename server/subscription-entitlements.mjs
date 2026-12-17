@@ -1,3 +1,5 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { readCommercialSubject } from './cai-act-oauth-admission.mjs';
 import { BILLING_CATALOG } from './billing-catalog.mjs';
 
 const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing']);
@@ -62,4 +64,82 @@ export function normalizeStoredPaidTier(subscription) {
   const expiresAt = Date.parse(periodEnd);
   if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
   return canonicalTier(subscription?.tier);
+}
+
+// Candidate only; never wired to public MCP. No actual entitlement granted.
+// A separate product-specific server reader is mandatory before production admission.
+export async function evaluateCaiActCommercialCandidate(admission,{readSubscription,sandboxPrices,now=Date.now}={}) {
+  const deny=()=>Object.freeze({tier:'NONE',state:'DENIED',authorityGranted:false,publicAccess:false,privateWorkbench:false});
+  const subject=readCommercialSubject(admission,now());
+  if(!subject)return deny();
+  const result=(tier,state)=>Object.freeze({tier,state,authorityGranted:false,publicAccess:false,privateWorkbench:subject.owner});
+  if(subject.owner)return result('OWNER','OWNER_EXEMPT_CANDIDATE');
+  if(typeof readSubscription!=='function')return result('FREE','CANDIDATE_ONLY');
+  const controller=new AbortController();let timer;
+  try {
+    const row=await Promise.race([Promise.resolve().then(()=>readSubscription({userId:subject.userId,productId:'CAI_ACT',signal:controller.signal})),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('reader_timeout'));},2000);})]);
+    if(!readCommercialSubject(admission,now()))return deny();
+    if(!row)return result('FREE','CANDIDATE_ONLY');
+    if(row.userId!==subject.userId||row.productId!=='CAI_ACT'||row.source!=='SERVER_VERIFIED_STRIPE_SANDBOX'||row.livemode!==false)return deny();
+    if(row.revoked!==false||row.refunded!==false)return result('FREE','CANDIDATE_ONLY');
+    const tier=normalizeStoredPaidTier(row);
+    const priceTier=caiActSandboxPriceTier(row.priceId,sandboxPrices);
+    return result(tier==='pro'&&priceTier==='PROFESSIONAL'?'PROFESSIONAL':tier==='enterprise'&&priceTier==='BUSINESS'?'BUSINESS':'FREE','SANDBOX_CANDIDATE_ONLY');
+  }catch{return deny();}finally{clearTimeout(timer);}
+}
+
+// Sandbox candidate helpers. Never mount this as a live webhook endpoint.
+const candidatePriceKeys=['professionalMonthly','professionalAnnual','businessMonthly','businessAnnual'];
+export function caiActSandboxPriceTier(priceId,config){
+  if(!config||config.livemode!==false||config.productId!=='CAI_ACT'||typeof priceId!=='string')return null;
+  const ids=candidatePriceKeys.map(k=>config[k]);
+  if(ids.some(id=>typeof id!=='string'||!/^price_[A-Za-z0-9_]{4,200}$/.test(id)||paidTierForPriceId(id)!==null)||new Set(ids).size!==4)return null;
+  const index=ids.indexOf(priceId);
+  return index<0?null:index<2?'PROFESSIONAL':'BUSINESS';
+}
+export function verifyCaiActSandboxWebhook(raw,header,secret,nowMs=Date.now()){
+  if(!Buffer.isBuffer(raw)||raw.length===0||raw.length>65536||typeof header!=='string'||header.length>4096||typeof secret!=='string'||secret.length<16||!Number.isSafeInteger(nowMs))return null;
+  const fields=header.split(',').map(p=>p.trim().split('='));
+  const stamps=fields.filter(([k])=>k==='t');
+  if(stamps.length!==1||!/^\d{10,12}$/.test(stamps[0][1]??''))return null;
+  const ts=Number(stamps[0][1]);
+  if(Math.abs(Math.floor(nowMs/1000)-ts)>300)return null;
+  const expected=createHmac('sha256',secret).update(String(ts)).update('.').update(raw).digest();
+  if(!fields.some(([k,v])=>k==='v1'&&/^[a-f0-9]{64}$/i.test(v??'')&&timingSafeEqual(expected,Buffer.from(v,'hex'))))return null;
+  try{
+    const event=JSON.parse(raw.toString('utf8'));
+    if(event?.object!=='event'||event.livemode!==false||!/^evt_[A-Za-z0-9_]{4,200}$/.test(event.id??'')||!Number.isSafeInteger(event.created)||event.created<0||event.created>ts+300||!event.data?.object)return null;
+    return event;
+  }catch{return null;}
+}
+// Pure sandbox reducer. State and binding must originate from the trusted server.
+// Atomic durable event ledger and authoritative Stripe readback remain a release gate.
+export function reduceCaiActSandboxEvent({raw,header,secret,nowMs=Date.now(),binding,prices,state}={}){
+  const reject=reason=>({state,decision:reason,authorityGranted:false,publicAccess:false});
+  const e=verifyCaiActSandboxWebhook(raw,header,secret,nowMs);
+  if(!e)return reject('INVALID_EVENT');
+  if(!binding||binding.productId!=='CAI_ACT'||binding.livemode!==false||typeof binding.userId!=='string'||typeof binding.customerId!=='string'||typeof binding.subscriptionId!=='string'||typeof binding.chargeId!=='string')return reject('INVALID_BINDING');
+  if(!state||!Array.isArray(state.seen)||state.seen.length>10000||state.userId!==binding.userId||state.subscriptionId!==binding.subscriptionId||state.customerId!==binding.customerId||state.productId!=='CAI_ACT'||state.livemode!==false)return reject('INVALID_STATE');
+  if(state.seen.includes(e.id))return reject('DUPLICATE');
+  if(state.seen.length===10000)return reject('LEDGER_FULL');
+  const obj=e.data.object;
+  const refund=e.type==='charge.refunded';
+  const deleted=e.type==='customer.subscription.deleted';
+  const updated=e.type==='customer.subscription.updated'||e.type==='customer.subscription.created';
+  if(!refund&&!deleted&&!updated)return reject('UNSUPPORTED_EVENT');
+  if(obj.customer!==binding.customerId||obj.livemode!==false|| (refund?obj.id!==binding.chargeId:obj.id!==binding.subscriptionId))return reject('FOREIGN_OBJECT');
+  if(!refund&&!deleted&&(state.refunded===true||state.revoked===true))return reject('REVOCATION_LATCHED');
+  if(!refund&&!deleted&&e.created<=(state.lastCreated??-1))return reject('STALE_OR_AMBIGUOUS');
+  let next={...state,seen:[...state.seen,e.id],lastCreated:Math.max(state.lastCreated??-1,e.created)};
+  if(refund||deleted){next={...next,tier:'FREE',refunded:refund||state.refunded===true,revoked:deleted||state.revoked===true};}
+  else{
+    const items=obj.items?.data;
+    if(!Array.isArray(items)||items.length!==1)return reject('PRICE_MISMATCH');
+    const price=items[0]?.price;
+    const tier=caiActSandboxPriceTier(price?.id,prices);
+    if(!tier||price.livemode!==false||price.currency!=='eur'||price.product!==binding.stripeProductId)return reject('PRICE_MISMATCH');
+    const end=obj.current_period_end;
+    next.tier=ACTIVE_SUBSCRIPTION_STATUSES.has(obj.status)&&Number.isSafeInteger(end)&&end>Math.floor(nowMs/1000)?tier:'FREE';
+  }
+  return {state:next,decision:'SANDBOX_CANDIDATE_ONLY',authorityGranted:false,publicAccess:false};
 }

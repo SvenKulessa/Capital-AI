@@ -127,5 +127,109 @@
     "publication": false,
     "billing": false,
     "deployment": false
+  },
+  "freemium": {
+    "identity": {
+      "source": "VERIFIED_SUPABASE_SUBJECT",
+      "binding": "PER_USER_NOT_PER_INSTALLATION",
+      "owner": "EXISTING_PRIVATE_OWNER_BINDING",
+      "customerIsolation": "REQUIRED"
+    },
+    "priceStatus": "HYPOTHESIS_NOT_FOR_SALE",
+    "currency": "EUR",
+    "tiers": {
+      "FREE": {
+        "monthlyCents": 0,
+        "annualCents": 0
+      },
+      "PROFESSIONAL": {
+        "monthlyCents": 1990,
+        "annualCents": 19900
+      },
+      "BUSINESS": {
+        "monthlyCents": 3990,
+        "annualCents": 39900
+      },
+      "OWNER": {
+        "monthlyCents": 0,
+        "annualCents": 0,
+        "privateOnly": true
+      }
+    },
+    "stripe": {
+      "mode": "SANDBOX_FIXTURE_ONLY",
+      "priceIds": "NOT_CONFIGURED",
+      "webhook": "SIGNATURE_AND_ACCOUNT_BINDING_REQUIRED",
+      "checkout": "EXTERNAL_SAAS_ONLY",
+      "liveActivation": false,
+      "fixtureControls": [
+        "PRODUCT_SPECIFIC_PRICE_ALLOWLIST",
+        "RAW_HMAC_SHA256",
+        "300_SECOND_TOLERANCE",
+        "DUPLICATE_EVENT_REJECTION",
+        "REFUND_REVOCATION_LATCH",
+        "OUT_OF_ORDER_REJECTION"
+      ],
+      "accountInventory": "SANDBOX_NOT_AVAILABLE_VIA_CONNECTOR",
+      "durableEventLedger": "NOT_PROVEN"
+    },
+    "marketplace": {
+      "publicSubmission": "HOLD",
+      "digitalCheckout": false,
+      "upselling": false,
+      "externalEntitlementReview": "REQUIRED"
+    },
+    "channels": [
+      {
+        "id": "website",
+        "priority": 0,
+        "mode": "EXTERNAL_SAAS"
+      },
+      {
+        "id": "linkedin",
+        "priority": 1,
+        "mode": "ORGANIC"
+      },
+      {
+        "id": "youtube",
+        "priority": 1,
+        "mode": "ORGANIC"
+      },
+      {
+        "id": "gumroad",
+        "priority": 1,
+        "mode": "EXISTING_COMPLEMENTARY_PRODUCTS_UNCHANGED"
+      },
+      {
+        "id": "product-hunt",
+        "priority": 2,
+        "mode": "LAUNCH_AFTER_BETA"
+      },
+      {
+        "id": "github",
+        "priority": 2,
+        "mode": "PUBLIC_DOCUMENTATION"
+      },
+      {
+        "id": "x",
+        "priority": 2,
+        "mode": "ORGANIC"
+      },
+      {
+        "id": "tiktok",
+        "priority": 3,
+        "mode": "ORGANIC"
+      }
+    ],
+    "releaseGates": [
+      "verified-user-isolation",
+      "owner-exemption",
+      "product-specific-price-binding",
+      "stripe-sandbox-webhook-replay-refund",
+      "marketplace-review",
+      "consumer-legal-tax-review",
+      "market-price-validation"
+    ],
+    "publicationAllowed": false
   }
 }

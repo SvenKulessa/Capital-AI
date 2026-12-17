@@ -1,0 +1,21 @@
+name: CAI-ACT isolated PostgreSQL QA
+on:
+  pull_request:
+    paths:
+      - 'packages/benchmark-core/candidates/cai-act-freemium/migration-draft/**'
+      - 'scripts/product/cai-act-sandbox-postgres.sh'
+      - '.github/workflows/cai-act-sandbox-postgres.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Isolated PostgreSQL 17 transaction and authorization regressions
+        run: |
+          bash -n scripts/product/cai-act-sandbox-postgres.sh
+          bash scripts/product/cai-act-sandbox-postgres.sh
