@@ -42,3 +42,12 @@ test('trigger-only security boundary stays explicit', () => {
   assert.match(sql, /set search_path = pg_catalog/);
   assert.match(sql, /revoke execute on function public\.sync_stripe_subscription_to_public\(\)[\s\S]*from public, anon, authenticated, service_role/);
 });
+
+// Static candidate contract only; SQL execution needs isolated PostgreSQL.
+test('CAI-ACT persistent sandbox candidate is isolated and non-activating',()=>{
+ const draft=readFileSync(new URL('../packages/benchmark-core/candidates/cai-act-freemium/migration-draft/cai_act_entitlements.sql',import.meta.url),'utf8');
+ assert.match(draft,/FOR UPDATE/);assert.match(draft,/ON CONFLICT\(event_id\) DO NOTHING/);assert.match(draft,/REPLAY_CONFLICT/);assert.match(draft,/REVOCATION_LATCHED/);assert.match(draft,/SECURITY INVOKER SET search_path=pg_catalog/);
+ assert.equal((draft.match(/FORCE ROW LEVEL SECURITY/g)||[]).length,3);
+ assert.match(draft,/REVOKE ALL ON FUNCTION[\s\S]*FROM PUBLIC,anon,authenticated,service_role/);
+ assert.doesNotMatch(draft,/GRANT\s|SECURITY DEFINER|CREATE TRIGGER|INSERT INTO public\.subscriptions/i);
+});
