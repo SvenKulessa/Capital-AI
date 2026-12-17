@@ -73,6 +73,8 @@ try {
     report.checks.push({viewport,overflow,retiredScorerRedirect:'PASS',retiredControlsAbsent:'PASS',textZoom:'PASS'});
   }
   await navigate('/learning?tab=glossar#learning-offer','#learning-offer');
+  assert.equal(await evaluate('location.pathname'),'/learning','Legacy offer link lands on overview');
+  assert.ok(await evaluate("!!document.querySelector('[data-learning-content=overview] #learning-offer')"));
   assert.ok(await evaluate("document.querySelector('#learning-offer').textContent.includes('Learning Portal')"));
   assert.ok(await evaluate("!document.querySelector('#learning-offer input[type=checkbox]').checked"));
   report.checks.push({learningOffer:'PASS',purchaseConsent:'NOT_PRESELECTED'});
