@@ -696,3 +696,11 @@
 !shared/cai-act-public-plugin/cai-act-icon.png
 !shared/cai-act-public-plugin/cai-act-logo.png
 !shared/cai-act-public-plugin/cai-act-branding.json
+
+!shared/vocabulary-companion/
+!shared/vocabulary-companion/*.mjs
+!apps/vocabulary/
+!apps/vocabulary/tests/
+!apps/vocabulary/tests/companion.test.mjs
+!supabase/functions/vocabulary-license/
+!supabase/functions/vocabulary-license/verify.mjs
