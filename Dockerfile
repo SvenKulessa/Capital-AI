@@ -216,11 +216,10 @@ COPY scripts/picomatch-runtime-isolation.test.mjs ./scripts/
 COPY scripts/social-hub-navigation.test.mjs ./scripts/
 # Production compilation and evidence are independent of the CI-only regression stage.
 FROM build-source AS build
-RUN --network=none node scripts/license-evidence.mjs
-# Keep compilation separate from validation for cache and future target isolation.
-RUN --network=none node --run build
-# Runtime evidence must be generated from this build, not copied from an unrelated CI run.
-RUN --network=none node --import tsx scripts/growth/owner-engine-snapshot.mjs > /app/growth-owner-engine-snapshot.json \
+# Runtime evidence is generated from this exact offline production build.
+RUN --network=none node scripts/license-evidence.mjs \
+    && node --run build \
+    && node --import tsx scripts/growth/owner-engine-snapshot.mjs > /app/growth-owner-engine-snapshot.json \
     && node scripts/verify-browser-boundary.mjs \
     && CAPITAL_AI_BENCHMARK_ENV=isolated-nonproduction node --import tsx scripts/benchmark-scoring-capacity.mjs > /app/scoring-capacity.json
 
