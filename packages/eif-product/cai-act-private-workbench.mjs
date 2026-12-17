@@ -10,7 +10,7 @@ import { template, clientSource, hostLifecycle } from './cai-act-private-workben
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
-const VERSION='0.2.1';
+const VERSION='0.2.2';
 const TOOL='cai_act_open_private_workbench';
 const INPUT_SCHEMA=Object.freeze({type:'object',properties:Object.freeze({}),additionalProperties:false});
 // Closed output contract for the read-only projection; no host authority implied.
@@ -58,8 +58,7 @@ export function buildPrivateWorkbench() {
   const inputSchemaSha256=sum(JSON.stringify(INPUT_SCHEMA));
   const update=Object.freeze({version:VERSION,catalogSha256:catalogDigest([{name:TOOL,schemaSha256:inputSchemaSha256}]),
     inputSchemaSha256,reconciliation:reconcile()});
-  const setup='const efdBlueprint='+JSON.stringify(blueprintProfiles())+';\n'+
-    'const efdUpdate='+JSON.stringify(update)+';\n';
+  const setup='const efdBlueprint='+JSON.stringify(blueprintProfiles())+';\n';
   const code=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
     'const masterSkills='+JSON.stringify(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+clientSource+'\n'+hostLifecycle).replace(/<\/script/gi,'<\\/script');
   const style=template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
@@ -77,7 +76,7 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   const securitySchemes=[{type:'oauth2',scopes:['openid']}];
   const tool=()=>({
     name:TOOL,title:'Privaten CAI-ACT Workbench öffnen',
-    description:'Privaten Evidence-First-Workbench mit Prompt, Blueprint, Aktionsplanung und Update-Status öffnen. Keine externe Ausführung.',
+    description:'Privaten Evidence-First-Workbench mit Prompt, Blueprint, Aktionsplanung öffnen. Keine externe Ausführung.',
     inputSchema:INPUT_SCHEMA,outputSchema:OUTPUT_SCHEMA,
     annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
     ...(hosted ? {securitySchemes} : {}),
@@ -85,7 +84,7 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   });
   const readResource=()=>({contents:[{...resource(),text:html,_meta:{ui:{prefersBorder:true,
         csp:{connectDomains:[],resourceDomains:[],frameDomains:[],baseUriDomains:[]}}}}]});
-  const callTool=()=>({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence und Update Manager. Nicht ausgeführt.'}],
+  const callTool=()=>({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence. Tool-Katalog ausschließlich manuell aktualisieren. Nicht ausgeführt.'}],
         structuredContent:{resourceUri:uri,uiDigest:sha256,mode:hosted?'PRIVATE_OWNER_PLANNING_ONLY':'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
   return Object.freeze({name:TOOL,uri,tool,resource,readResource,callTool});
 }
