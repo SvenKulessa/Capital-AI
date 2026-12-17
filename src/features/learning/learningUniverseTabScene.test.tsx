@@ -49,7 +49,9 @@ test('new artwork is deterministic and isolated from entitlements, payments and 
   assert.doesNotMatch(source, /fetch\(|localStorage|sessionStorage|window\.|document\.|checkout|setEntitled|publish/i);
   assert.doesNotMatch(source, /https?:\/\/|<image\b|<foreignObject\b/);
   const page = readFileSync(new URL('./LearningPortalPage.tsx', import.meta.url), 'utf8');
-  assert.match(page, /<LearningUniverseTabScene tab=\{activeTab\} onOpen=\{setActiveTab\} \/>/);
+  assert.doesNotMatch(page, /<LearningUniverseTabScene/);
+  assert.match(page, /activeTab === 'overview' && <><GumroadProductsSection compact/);
+  assert.match(page, /data-learning-content=\{activeTab\}/);
   assert.match(page, /<LearningUniverseOverview onOpen=\{setActiveTab\}/);
   assert.match(page, /<HubNavigationPanel hubId="learning"/);
 });

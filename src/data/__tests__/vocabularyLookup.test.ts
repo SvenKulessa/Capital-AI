@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { VOCABULARY_TERMS, vocabularySkillLevel } from '../vocabularyData';
 import researched from '../../../shared/researched-vocabulary.json';
 import { vocabularyMetadata } from '../../../shared/vocabulary-metadata.mjs';
-import { matchesVocabularySearch,lookupVocabulary } from '../../../shared/vocabulary-lookup.mjs';
+import { matchesVocabularySearch,lookupVocabulary,rotateVocabularyDisplay,VOCABULARY_ROTATION_MS } from '../../../shared/vocabulary-lookup.mjs';
 import { answerLocally } from '../../../Chat Buddy/src/brain';
 import { retrieve } from '../../../Chat Buddy/src/core/graph';
 import { planContentCampaign } from '../../contracts/contentEngine';
@@ -107,3 +107,15 @@ test('ELF parser lesson is canonical and available to learning and local explana
   assert.equal(new Set(term.thesaurus).size, 3);
   assert.ok(term.sources?.length === 2);
 });
+
+ test('display rotation is stable within four hours and preserves all filtered entries',()=>{
+  assert.equal(VOCABULARY_ROTATION_MS,14400000);
+  const terms=VOCABULARY_TERMS.slice(0,12), ids=terms.map(t=>t.id);
+  const a=rotateVocabularyDisplay(terms,100),b=rotateVocabularyDisplay(terms,101);
+  assert.deepEqual(a,rotateVocabularyDisplay(terms,100));
+  assert.notEqual(a[0].id,b[0].id);
+  assert.deepEqual(a.map(t=>t.id).sort(),[...ids].sort());
+  assert.deepEqual(terms.map(t=>t.id),ids);
+  assert.deepEqual(rotateVocabularyDisplay([],100),[]);
+  assert.deepEqual(rotateVocabularyDisplay(terms.slice(0,1),101),terms.slice(0,1));
+ });

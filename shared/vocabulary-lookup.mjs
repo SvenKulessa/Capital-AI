@@ -41,3 +41,17 @@ export function lookupVocabulary(question, {limit=6}={}) {
 export function contentVocabularyContext(text) {
   return {catalogCount:vocabularyMetadata.length,terms:lookupVocabulary(text,{limit:12})};
 }
+
+/** Presentation-only rotation: stable mixed order per UTC four-hour window. */
+export const VOCABULARY_ROTATION_MS = 4 * 60 * 60 * 1000;
+function displayHash(id) {
+  let value = 2166136261;
+  for (const char of id) value = Math.imul(value ^ char.charCodeAt(0), 16777619);
+  return value >>> 0;
+}
+export function rotateVocabularyDisplay(terms, windowIndex) {
+  const mixed = [...terms].sort((a,b) => displayHash(a.id)-displayHash(b.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (mixed.length < 2) return mixed;
+  const offset = ((windowIndex % mixed.length) + mixed.length) % mixed.length;
+  return [...mixed.slice(offset), ...mixed.slice(0,offset)];
+}

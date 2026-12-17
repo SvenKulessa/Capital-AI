@@ -22,7 +22,8 @@ const PRODUCTS = [
   },
 ] as const;
 
-export function GumroadProductsSection() {
+export function GumroadProductsSection({ compact = false }: { compact?: boolean } = {}) {
+  if (compact) return <section aria-labelledby="gumroad-products-title" className="my-4 rounded-xl border border-amber-400/30 bg-slate-950 p-3"><h2 id="gumroad-products-title" className="text-sm font-bold text-amber-200">Optionale Lernprodukte</h2><ul className="mt-2 grid gap-2 md:grid-cols-3">{PRODUCTS.map(product => <li key={product.href}><a href={product.href} target="_blank" rel="noopener noreferrer" className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-100 focus-visible:outline-2 focus-visible:outline-amber-300"><span className="min-w-0 break-words">{product.title}</span><strong className="text-amber-200">{product.price}</strong></a></li>)}</ul><p className="mt-2 text-xs text-slate-300">Keine Anlageberatung oder Renditeversprechen.</p></section>;
   return (
     <section lang="de" aria-labelledby="gumroad-products-title" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <h2 id="gumroad-products-title" className="text-2xl font-bold text-white sm:text-3xl">Lernprodukte auf Gumroad</h2>
