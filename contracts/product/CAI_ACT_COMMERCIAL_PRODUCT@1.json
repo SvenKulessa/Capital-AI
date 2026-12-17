@@ -171,7 +171,10 @@
         "OUT_OF_ORDER_REJECTION"
       ],
       "accountInventory": "SANDBOX_NOT_AVAILABLE_VIA_CONNECTOR",
-      "durableEventLedger": "NOT_PROVEN"
+      "durableEventLedger": "ISOLATED_POSTGRES_PG01_PG12_PASS_PRODUCTION_HOLD",
+      "checkoutPlanner": "EXTERNAL_WEBSITE_REQUEST_PLAN_ONLY",
+      "customerPortal": "REQUEST_PLAN_ONLY",
+      "providerReadback": "NOT_PROVEN"
     },
     "marketplace": {
       "publicSubmission": "HOLD",

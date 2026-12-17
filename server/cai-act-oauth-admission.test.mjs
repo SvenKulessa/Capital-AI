@@ -786,3 +786,22 @@ test('sandbox webhook rejects tamper, replay, foreign objects and latches refund
  const deleted=invoke(event('evt_fixture5','customer.subscription.deleted',sub),paid.state);assert.equal(deleted.state.revoked,true);assert.equal(deleted.state.tier,'FREE');
  assert.equal(invoke(initial,{...state,userId:clientId}).decision,'INVALID_STATE');
 });
+
+import {planCaiActSandboxCheckout,planCaiActSandboxPortal} from './subscription-entitlements.mjs';
+test('CAI-ACT external sandbox checkout planner binds verified user, exact recurring price and stable idempotency',async()=>{
+ const customer=await make()(token());const owner=await make({privateOwnerId:userId})(token());
+ const prices={productId:'CAI_ACT',livemode:false,stripeProductId:'prod_fixtureCaiAct',professionalMonthly:'price_fixtureProM',professionalAnnual:'price_fixtureProY',businessMonthly:'price_fixtureBizM',businessAnnual:'price_fixtureBizY'};
+ const customerBinding={userId,productId:'CAI_ACT',livemode:false,customerId:'cus_fixtureCaiAct'};
+ const providerPrice={object:'price',id:prices.professionalMonthly,livemode:false,active:true,product:prices.stripeProductId,currency:'eur',type:'recurring',unit_amount:1990,recurring:{interval:'month',interval_count:1,usage_type:'licensed'}};
+ const args={offer:'PROFESSIONAL_MONTH',requestId:'a'.repeat(32),channel:'EXTERNAL_WEBSITE',prices,providerPrice,customerBinding,nowMs:time*1000};
+ const plan=planCaiActSandboxCheckout(customer,args);
+ assert.equal(plan.state,'SANDBOX_REQUEST_PLAN_ONLY');assert.equal(plan.request.line_items[0].price,prices.professionalMonthly);assert.equal(plan.request.client_reference_id,userId);assert.equal(plan.request.success_url,'https://capital-ai.online/account');assert.equal(plan.providerWrite,false);assert.equal(plan.authorityGranted,false);
+ assert.equal(planCaiActSandboxCheckout(customer,args).idempotencyKey,plan.idempotencyKey);
+ assert.notEqual(planCaiActSandboxCheckout(customer,{...args,requestId:'b'.repeat(32)}).idempotencyKey,plan.idempotencyKey);
+ for(const delta of [{channel:'PUBLIC_PLUGIN'},{offer:'__proto__'},{offer:'FREE'},{requestId:'invalid'},{nowMs:(time+61)*1000},{customerBinding:{...customerBinding,userId:clientId}},{customerBinding:{...customerBinding,livemode:true}},{providerPrice:{...providerPrice,livemode:true}},{providerPrice:{...providerPrice,unit_amount:1}},{providerPrice:{...providerPrice,product:'prod_other'}},{providerPrice:{...providerPrice,recurring:{...providerPrice.recurring,interval:'year'}}}])assert.equal(planCaiActSandboxCheckout(customer,{...args,...delta}).state,'HOLD');
+ assert.equal(planCaiActSandboxCheckout(owner,args).reason,'OWNER_EXEMPT');
+ assert.equal(planCaiActSandboxCheckout({...customer},args).reason,'IDENTITY');
+ const portal=planCaiActSandboxPortal(customer,args);assert.equal(portal.state,'SANDBOX_REQUEST_PLAN_ONLY');assert.equal(portal.request.return_url,'https://capital-ai.online/account');assert.equal(portal.providerWrite,false);
+ assert.equal(planCaiActSandboxPortal(customer,{...args,customerBinding:{...customerBinding,userId:clientId}}).state,'HOLD');
+ assert.equal(planCaiActSandboxPortal(customer,{...args,channel:'PUBLIC_PLUGIN'}).state,'HOLD');
+});

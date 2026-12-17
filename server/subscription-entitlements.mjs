@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { readCommercialSubject } from './cai-act-oauth-admission.mjs';
 import { BILLING_CATALOG } from './billing-catalog.mjs';
 
@@ -142,4 +142,38 @@ export function reduceCaiActSandboxEvent({raw,header,secret,nowMs=Date.now(),bin
     next.tier=ACTIVE_SUBSCRIPTION_STATUSES.has(obj.status)&&Number.isSafeInteger(end)&&end>Math.floor(nowMs/1000)?tier:'FREE';
   }
   return {state:next,decision:'SANDBOX_CANDIDATE_ONLY',authorityGranted:false,publicAccess:false};
+}
+
+// Non-activating request planner for the external website only.
+// No network call, API key, browser redirect, public route or license mutation.
+const caiActOffers=Object.freeze({
+ PROFESSIONAL_MONTH:Object.freeze({key:'professionalMonthly',tier:'PROFESSIONAL',interval:'month',amount:1990}),
+ PROFESSIONAL_YEAR:Object.freeze({key:'professionalAnnual',tier:'PROFESSIONAL',interval:'year',amount:19900}),
+ BUSINESS_MONTH:Object.freeze({key:'businessMonthly',tier:'BUSINESS',interval:'month',amount:3990}),
+ BUSINESS_YEAR:Object.freeze({key:'businessAnnual',tier:'BUSINESS',interval:'year',amount:39900})
+});
+const candidateId=(value,prefix)=>typeof value==='string'&&value.startsWith(prefix)&&/^[A-Za-z0-9_]{8,250}$/.test(value);
+export function planCaiActSandboxCheckout(admission,{offer,requestId,channel,prices,providerPrice,customerBinding,nowMs=Date.now()}={}){
+ const deny=reason=>Object.freeze({state:'HOLD',reason,providerWrite:false,authorityGranted:false,publicAccess:false});
+ const subject=readCommercialSubject(admission,nowMs);
+ if(!subject)return deny('IDENTITY');
+ if(subject.owner)return deny('OWNER_EXEMPT');
+ if(channel!=='EXTERNAL_WEBSITE')return deny('MARKETPLACE_HOLD');
+ if(typeof offer!=='string'||!Object.hasOwn(caiActOffers,offer)||typeof requestId!=='string'||!/^([a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(requestId))return deny('REQUEST');
+ const selected=caiActOffers[offer];
+ const priceId=prices?.[selected.key];
+ if(caiActSandboxPriceTier(priceId,prices)!==selected.tier||!candidateId(prices?.stripeProductId,'prod_'))return deny('CATALOG');
+ if(providerPrice?.id!==priceId||providerPrice?.object!=='price'||providerPrice?.livemode!==false||providerPrice?.active!==true||providerPrice?.product!==prices.stripeProductId||providerPrice?.currency!=='eur'||providerPrice?.type!=='recurring'||providerPrice?.unit_amount!==selected.amount||providerPrice?.recurring?.interval!==selected.interval||providerPrice?.recurring?.interval_count!==1||providerPrice?.recurring?.usage_type!=='licensed')return deny('PROVIDER_PRICE');
+ if(customerBinding?.userId!==subject.userId||customerBinding?.productId!=='CAI_ACT'||customerBinding?.livemode!==false||!candidateId(customerBinding?.customerId,'cus_'))return deny('CUSTOMER_BINDING');
+ const idempotencyKey=createHash('sha256').update(JSON.stringify(['CAI_ACT_CHECKOUT_CANDIDATE@1',subject.userId,customerBinding.customerId,priceId,requestId.toLowerCase()])).digest('hex');
+ const request=Object.freeze({mode:'subscription',customer:customerBinding.customerId,line_items:Object.freeze([Object.freeze({price:priceId,quantity:1})]),success_url:'https://capital-ai.online/account',cancel_url:'https://capital-ai.online/account',client_reference_id:subject.userId,subscription_data:Object.freeze({metadata:Object.freeze({product_id:'CAI_ACT',user_id:subject.userId})})});
+ return Object.freeze({state:'SANDBOX_REQUEST_PLAN_ONLY',request,idempotencyKey,providerWrite:false,authorityGranted:false,publicAccess:false});
+}
+export function planCaiActSandboxPortal(admission,{channel,customerBinding,nowMs=Date.now()}={}){
+ const deny=reason=>Object.freeze({state:'HOLD',reason,providerWrite:false,authorityGranted:false,publicAccess:false});
+ const subject=readCommercialSubject(admission,nowMs);
+ if(!subject||subject.owner)return deny('IDENTITY_OR_OWNER');
+ if(channel!=='EXTERNAL_WEBSITE')return deny('MARKETPLACE_HOLD');
+ if(customerBinding?.userId!==subject.userId||customerBinding?.productId!=='CAI_ACT'||customerBinding?.livemode!==false||!candidateId(customerBinding?.customerId,'cus_'))return deny('CUSTOMER_BINDING');
+ return Object.freeze({state:'SANDBOX_REQUEST_PLAN_ONLY',request:Object.freeze({customer:customerBinding.customerId,return_url:'https://capital-ai.online/account'}),providerWrite:false,authorityGranted:false,publicAccess:false});
 }
