@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {masterSkills,routeMasterSkills} from './cai-act-master-skills.mjs';
+test('30 unique planning skills',()=>{assert.equal(masterSkills.length,30);assert.equal(new Set(masterSkills.map(s=>s.id)).size,30);assert.ok(masterSkills.every(s=>s.availability==='PLANNING_ONLY'));});
+test('deterministic routing and mandatory gates',()=>{const r=routeMasterSkills('docker render');assert.equal(r.primary,'cloud');assert.deepEqual(r.mandatory,['security','governance','evidence']);assert.equal(r.authorityGranted,false);assert.equal(routeMasterSkills('unknown').primary,null);});
