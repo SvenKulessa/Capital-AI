@@ -1,7 +1,9 @@
+import { YouTubePreview } from '../../components/YouTubePreview';
+
 export function SkillSuiteVideoSection() {
   return (
     <section lang="de" aria-labelledby="skill-suite-video-title" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="grid items-center gap-8 rounded-3xl border border-slate-700 bg-slate-950 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(240px,340px)]">
+      <div className="grid items-center gap-8 rounded-3xl border border-slate-700 bg-slate-950 p-5 sm:p-8 md:grid-cols-2">
         <div>
           <p className="text-sm font-semibold text-amber-300">🤖 Neu für KI-Builder</p>
           <h2 id="skill-suite-video-title" className="mt-2 text-2xl font-bold text-white sm:text-3xl">
@@ -33,18 +35,13 @@ export function SkillSuiteVideoSection() {
           </div>
           <p className="mt-4 text-sm leading-6 text-slate-400">
             Mehr verstehen statt raten: <a href="https://capital-ai.online" className="text-amber-200 underline underline-offset-4">capital-ai.online</a>.
-            Keine Anlageberatung, nur bessere Workflows. Video: KI-generierter Inhalt.
+            Keine Anlageberatung, nur bessere Workflows.
           </p>
         </div>
-        <video
-          className="mx-auto aspect-[9/16] w-full max-w-[340px] rounded-2xl border border-slate-700 bg-black object-cover"
-          src="/assets/capital-ai-skill-suite-video.mp4"
-          poster="/assets/capital-ai-skill-suite-cover.jpg"
-          controls
-          preload="metadata"
-          playsInline
-          aria-label="Werbevideo zur CAPITAL-AI Agent Skill Suite, 24 Sekunden, KI-generierter Inhalt"
-        />
+        <div className="min-w-0 space-y-3">
+          <h3 className="font-semibold text-white">Vier neue CAPITAL-AI Produkte im Video</h3>
+          <YouTubePreview youtubeId="rYTwC4RPYbM" title="Vier neue CAPITAL-AI Produkte: Masterclass, Vocabulary, Arbeitsheft und Skill Suite" />
+        </div>
       </div>
     </section>
   );

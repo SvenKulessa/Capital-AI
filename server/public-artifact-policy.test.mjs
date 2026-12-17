@@ -107,9 +107,20 @@ test('Skill Suite source and generated build reject modified poster and video by
     const target = join(root, 'assets', file);
     await mkdir(join(root, 'assets'));
     await writeFile(target, Buffer.alloc(size));
-    await assert.rejects(assertKnownPublicSourceInventory(root), /Skill Suite asset SHA256 mismatch/);
-    await assert.rejects(enforcePublicBuildInventory(root, []), /Skill Suite asset SHA256 mismatch/);
+    await assert.rejects(assertKnownPublicSourceInventory(root), /Public media asset SHA256 mismatch/);
+    await assert.rejects(enforcePublicBuildInventory(root, []), /Public media asset SHA256 mismatch/);
     await writeFile(target, Buffer.alloc(size - 1));
-    await assert.rejects(assertKnownPublicSourceInventory(root), /Skill Suite asset size mismatch/);
+    await assert.rejects(assertKnownPublicSourceInventory(root), /Public media asset size mismatch/);
   }
+});
+
+test('architecture cover is restricted to the reviewed WebP bytes', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'cai-architecture-cover-'));
+  t.after(() => rm(root, {recursive: true, force: true}));
+  const directory = join(root, 'learning', 'videos');
+  await mkdir(directory, {recursive: true});
+  const target = join(directory, 'architektur-pipeline-filter.webp');
+  await writeFile(target, Buffer.alloc(127666));
+  await assert.rejects(assertKnownPublicSourceInventory(root), /Public media asset SHA256 mismatch/);
+  await assert.rejects(enforcePublicBuildInventory(root, []), /Public media asset SHA256 mismatch/);
 });
