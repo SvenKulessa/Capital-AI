@@ -201,8 +201,8 @@ export function VocabularySoloQuiz() {
       </div>
       {round.last && <p role="status" className="text-amber-200">{round.last === 'right' ? 'Richtig. Karte verdient.' : round.last === 'timeout' ? 'Zeit abgelaufen.' : 'Die vorige Antwort war falsch.'}</p>}
       <h4 ref={heading} tabIndex={-1} className="text-xl font-bold">{question.term}</h4>
-      {seconds > 0 ? <ul className="grid gap-2">{question.options.map(option =>
-        <li key={option.id}><button type="button" className={actionClass + ' w-full text-left'} disabled={busy}
+      {seconds > 0 ? <ul className="grid min-w-0 grid-cols-1 gap-2">{question.options.map(option =>
+        <li key={option.id} className="min-w-0"><button type="button" className={actionClass + ' w-full min-w-0 whitespace-normal break-words text-left [overflow-wrap:anywhere]'} disabled={busy}
           onClick={() => answer(option.id)}>{option.label}</button></li>)}</ul>
         : <button type="button" className={actionClass} disabled={busy} onClick={() => answer(null)}>Zeit abgelaufen · Weiter</button>}
     </>}
