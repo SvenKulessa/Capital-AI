@@ -230,9 +230,12 @@ RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mj
     && CAPITAL_AI_REQUIRE_INSTALLED_LICENSE_EVIDENCE=true node --test scripts/license-evidence.test.mjs \
     && node scripts/license-evidence.mjs \
     && node --import tsx --test scripts/frontend-security.test.mjs \
-    && node --run lint && node --run test && node --run build \
-    && node --import tsx --test server/growth-owner-engine-readback.test.mjs server/openai-provider.test.mjs \
-    && node --import tsx scripts/growth/owner-engine-snapshot.mjs > /app/growth-owner-engine-snapshot.json \
+    && node --run lint && node --run test
+# Keep compilation separate from validation for cache and future target isolation.
+RUN --network=none node --run build
+RUN --network=none node --import tsx --test server/growth-owner-engine-readback.test.mjs server/openai-provider.test.mjs
+# Runtime evidence must be generated from this build, not copied from an unrelated CI run.
+RUN --network=none node --import tsx scripts/growth/owner-engine-snapshot.mjs > /app/growth-owner-engine-snapshot.json \
     && node scripts/verify-browser-boundary.mjs \
     && CAPITAL_AI_BENCHMARK_ENV=isolated-nonproduction node --import tsx scripts/benchmark-scoring-capacity.mjs > /app/scoring-capacity.json
 
