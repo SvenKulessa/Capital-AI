@@ -35,19 +35,20 @@ export function routeMasterSkills(input, options = {}) {
     document: ['bericht', 'präsentation', 'report', 'export a report'],
     workspace: ['datei', 'ordner', 'organize files', 'shared folder'],
   };
+  const allowed = skill => !Array.isArray(options?.domains) || options.domains.includes(skill.domain);
   const makeResult = (primary, supporting = []) => ({
     primary, supporting, mandatory: ['security', 'governance', 'evidence'],
     execution: 'NOT_EXECUTED', authorityGranted: false,
   });
   // An explicit choice wins, but an unknown identifier cannot become a skill.
   if (typeof options?.primarySkillId === 'string') {
-    return makeResult(masterSkills.some(s => s.id === options.primarySkillId) ? options.primarySkillId : null);
+    return makeResult(masterSkills.some(s => allowed(s) && s.id === options.primarySkillId) ? options.primarySkillId : null);
   }
   if (typeof input !== 'string' || input.length > 8192) return makeResult(null);
   const words = tokenize(input);
   const singles = new Set(words);
   const phrase = ' ' + words.join(' ') + ' ';
-  const ranked = masterSkills.map(skill => {
+  const ranked = masterSkills.filter(allowed).map(skill => {
     let score = 0;
     const terms = new Set([...skill.keywords, ...(synonyms[skill.id] ?? [])]
       .map(value => tokenize(value).join(' ')).filter(Boolean));

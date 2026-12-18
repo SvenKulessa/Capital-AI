@@ -218,7 +218,7 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
 
 test('Universe 7 native resource keeps four primary modules and local scorer',()=>{
  const {html,update}=buildPrivateWorkbench();
- assert.equal(update.version,'0.3.0+pilot.2');
+ assert.equal(update.version,'0.3.0+pilot.3');
  assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['prompt','blueprint','actions','analytics']);
  assert.doesNotMatch(html,/<section id="updates"|data-tab="updates"|id="update-version"/);
  assert.match(html,/body::before\{[^}]*opacity:\.4/);
@@ -243,7 +243,7 @@ test('visible release marker and resource identity agree across catalog and call
  assert.equal(call.resourceUri,tool._meta['openai/outputTemplate']);
  assert.equal(call.resourceUri,resource.uri);
  assert.equal(call.uiDigest,createHash('sha256').update(resource.text).digest('hex'));
- assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0\+pilot\.2/);
+ assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0\+pilot\.3/);
  assert.equal(call.update.reconciliation.automaticHostRefresh,false);
 });
 
@@ -445,4 +445,72 @@ test('starting the actual widget never probes storage or requests locks',()=>{
     navigator:{get locks(){reads++;throw Error('DISABLED');}}});
   assert.equal(reads,0);
   assert.equal(typeof getElementById('device-resume').onclick,'function');
+});
+
+import {gieRoute,followUp,delivery,replayStudy,studyChoices} from '../../shared/cai-act-chat-learning.mjs';
+import {nextLeitnerReview as grade} from '../../shared/vocabulary-companion/core.mjs';
+import {masterSkills as skills,routeMasterSkills as router} from './cai-act-master-skills.mjs';
+
+test('GIE routes within all 64 domain combinations and cannot grant authority',()=>{
+  const domains=[...new Set(skills.map(s=>s.domain))];
+  assert.equal(domains.length,6);assert.equal(skills.length,30);
+  const input={goal:'docker render security',context:'Prüfen',scope:'Test',step:'Blueprint'};
+  for(let n=0;n<64;n++) {
+    const enabled=domains.filter((_,i)=>n&(1<<i));
+    const r=gieRoute(skills,router,enabled,input);
+    assert.equal(r.authorityGranted,false);
+    for(const id of [...r.skills,r.primary].filter(Boolean))
+      assert.ok(skills.some(s=>s.id===id && enabled.includes(s.domain)));
+    if(enabled.includes('PLATFORM')) assert.equal(r.primary,'cloud');
+    if(!n) assert.deepEqual(r.skills,[]);
+  }
+  assert.equal(gieRoute(skills,router,domains,{...input,goal:'xyz',context:'',scope:''}).primary,null);
+  assert.equal(router('',{domains:[],primarySkillId:'security'}).primary,null);
+  const p={...input,format:'Plan',limits:'Test',count:1};
+  assert.match(followUp(p,['Cloud']),/Blueprint/);
+  for(const patch of [{count:4},{blocked:true},{context:'secret=hidden'},{limits:''},{count:NaN}])
+    assert.equal(followUp({...p,...patch},['Cloud']),'');
+  assert.equal(followUp(p,[]),'');
+});
+
+test('Chat dispatch checks opt-in, current frame, capabilities, confirmation and deduplication',async()=>{
+  const {hostLifecycle}=await import('./cai-act-private-workbench.assets.mjs');
+  const sent=[],bridge=delivery(),origin='https://host.example';
+  const parent={postMessage:(payload,target)=>{assert.equal(target,origin);sent.push(payload);}};
+  let handler,timeout;
+  const window={parent,addEventListener:(_,fn)=>handler=fn,removeEventListener(){}};
+  vm.runInNewContext(hostLifecycle,{bridge,window,URL,setTimeout:f=>{timeout=f;return 1;},clearTimeout(){},
+    document:{referrer:origin,body:{getBoundingClientRect:()=>({height:300})}}});
+  const reply=(data,source=parent)=>handler({source,origin,data:{jsonrpc:'2.0',...data}});
+  assert.equal(bridge.ready(),false);
+  reply({id:sent[0].id,result:{protocolVersion:'2026-01-26',hostInfo:{name:'fixture'},
+    hostCapabilities:{message:{text:{}}},hostContext:{displayMode:'inline'}}});
+  assert.equal(bridge.ready(),true);
+  assert.match(await bridge.request('demo',false,'one'),/Vorschau/);
+  const first=bridge.request('demo',true,'one'),message=sent.at(-1);
+  assert.equal(message.method,'ui/message');assert.equal(message.params.content[0].text,'demo');
+  reply({id:message.id,result:{}},{});
+  assert.match(await bridge.request('next',true,'two'),/Pausiert/);
+  reply({id:message.id,result:{}});
+  assert.match(await first,/übergeben/);
+  assert.match(await bridge.request('demo',true,'other'),/Pausiert/);
+  const second=bridge.request('second',true,'two');timeout();
+  assert.match(await second,/unbestätigt/);
+  assert.match(await bridge.request('new',true,'two'),/Pausiert/);
+  reply({method:'ui/notifications/host-context-changed',params:{displayMode:'fullscreen'}});
+  assert.match(await bridge.request('third',true,'three'),/Vorschau/);
+  assert.equal(sent.filter(m=>m.method==='ui/message').length,2);
+});
+
+test('Learning Hub recomputes stats and spaced intervals from ordered answer events',()=>{
+  const cards=Array.from({length:6},(_,n)=>({term:'Karte '+n,answer:'Definition '+n}));
+  const deck={schema:'CAI-LEARN-1',cards,events:[[0,0,1],[0,0,2],[1,-1,3],[1,1,4]]};
+  const r=replayStudy(deck,grade);
+  assert.deepEqual(r,replayStudy(structuredClone(deck),grade));
+  assert.deepEqual(r.series,[100,100,67,75]);assert.equal(r.best,2);
+  assert.equal(r.scores[0].box,2);assert.equal(r.covered,2);
+  assert.deepEqual(studyChoices(cards,0,0),[1,0,2,3,-1]);
+  for(const patch of [{score:100},{events:[[0,5,1]]},{events:[[1,1,1],[1,1,1]]},
+    {cards:[cards[0],cards[0]]},{cards:[]},{events:[[0,0,Infinity]]}])
+    assert.throws(()=>replayStudy({...deck,...patch},grade),/INVALID_STUDY/);
 });
