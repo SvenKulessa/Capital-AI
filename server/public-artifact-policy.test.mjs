@@ -122,6 +122,7 @@ test('architecture cover is restricted to the reviewed WebP bytes', async t => {
   for (const [file, size] of [
     ['architektur-pipeline-filter.webp', 127666],
     ['daten-architektur-kapitel-02.webp', 114894],
+    ['daten-pipeline-architektur-cover.webp', 43922],
   ]) {
     const target = join(directory, file);
     await writeFile(target, Buffer.alloc(size));
