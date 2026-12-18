@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createClient } from 'redis';
+import { QuoteFactSchema, isFresh } from '../shared/market-contracts.mjs';
 import { observeCadsOperation } from './cads-observability.mjs';
 
 export const payloadHash = payload => createHash('sha256').update(JSON.stringify(payload)).digest('hex');
@@ -193,7 +194,11 @@ export class MarketInfrastructure {
   }
 
   async subscribeQuotes() { throw new Error('PUBSUB_UNAVAILABLE'); }
-  async persist() { throw new Error('INFRASTRUCTURE_UNAVAILABLE'); }
+  async persist(fact, rawPayload) {
+    if (!QuoteFactSchema.safeParse(fact).success || !isFresh(fact) ||
+        rawPayload === undefined || payloadHash(rawPayload) !== fact.payloadHash) throw new Error('INVALID_FACT');
+    throw new Error('INFRASTRUCTURE_UNAVAILABLE');
+  }
   async read() { return null; }
   async replay(id) {
     if (!/^CAPITAL_FACTS:[1-9][0-9]*:[a-f0-9]{64}$/.test(id)) throw new Error('INVALID_EVIDENCE_ID');

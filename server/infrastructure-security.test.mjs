@@ -80,7 +80,7 @@ test('a stale environment cannot reconnect retired transports', async () => {
       assert.equal(service.status().status, 'unavailable');
       assert.equal('nats' in service.status(), false);
       assert.equal(await service.read('BTCUSD'), null);
-      await assert.rejects(service.persist({}), /INFRASTRUCTURE_UNAVAILABLE/);
+      await assert.rejects(service.persist({}), service instanceof MarketInfrastructure ? /INVALID_FACT/ : /SCORER_INFRASTRUCTURE_UNAVAILABLE/);
       await assert.rejects(service.replay('CAPITAL_FACTS:1:' + '0'.repeat(64)), /INFRASTRUCTURE_UNAVAILABLE/);
     }
     assert.equal(calls, 0);
@@ -127,7 +127,7 @@ test('one expiring cache round trip per connection, no provider, replay or quote
   assert.deepEqual(client.calls, ['connect', 'ping', ['set', key, 'ok', { EX: 15, NX: true }], ['get', key], 'ping']);
   assert.throws(() => service.requireProviderState(), /PROVIDER_STATE_UNAVAILABLE/);
   await assert.rejects(service.subscribeQuotes(() => {}), /PUBSUB_UNAVAILABLE/);
-  await assert.rejects(service.persist({}), /INFRASTRUCTURE_UNAVAILABLE/);
+  await assert.rejects(service.persist({}), /INVALID_FACT/);
   await assert.rejects(service.replay('bad'), /INVALID_EVIDENCE_ID/);
   assert.equal(await service.read('BTCUSD'), null);
   client.error(new Error('private'));

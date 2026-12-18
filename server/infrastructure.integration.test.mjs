@@ -15,7 +15,7 @@ test('Valkey round trip leaves market delivery and trusted state disabled',
       assert.equal(service.cacheProbe, client);
       assert.throws(() => service.requireProviderState(), /PROVIDER_STATE_UNAVAILABLE/);
       await assert.rejects(service.subscribeQuotes(() => {}), /PUBSUB_UNAVAILABLE/);
-      await assert.rejects(service.persist({}), /INFRASTRUCTURE_UNAVAILABLE/);
+      await assert.rejects(service.persist({}), /INVALID_FACT/);
       assert.equal(await service.read('BTCUSD'), null);
     } finally { await service.close(); }
     assert.equal(service.status().status, 'unavailable');
