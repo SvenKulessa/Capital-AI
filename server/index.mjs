@@ -8,6 +8,7 @@ import { createPublicCaiActEndpoint, publicMcpPath } from '../shared/cai-act-pub
 import { createOAuthAdmissionFromEnvironment } from './cai-act-oauth-admission.mjs';
 import { createPrivateWorkbenchCatalog } from '../packages/eif-product/cai-act-private-workbench.mjs';
 import { BLOG_ARTICLES, blogArticleForPath } from '../shared/blog-articles.mjs';
+import { createReadStream } from 'node:fs';
 import { readFile, stat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -119,6 +120,7 @@ const buildIdentity =
 const renderGitBuildIdentity = /^[0-9a-f]{40}$/.test(embeddedRenderGitSha) && !buildIdentity.bound
   ? { sourceSha: embeddedRenderGitSha, evidence: 'RENDER_GIT_BUILD_ARG_UNATTESTED' }
   : { sourceSha: null, evidence: 'NOT_PROVEN' };
+const DATA_ARCHITECTURE_EPISODE_3 = '/learning/videos/daten-architektur-kapitel-03.mp4';
 const mime = { '.mp4': 'video/mp4', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json; charset=utf-8' };
 const headers = SECURITY_HEADERS;
 const publicVocabularyEntries = vocabularyMetadata;
@@ -638,7 +640,11 @@ export function createApp(root = defaultRoot, options = {}) {
   if (await cadsCommerce.handle(req, res, url, json)) return;
   if (await agentOperationsPilot.handle(req, res, url, json)) return;
   if (await scorerProxy.handle(req, res, url, json, requestContext.requestId)) return;
-  if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return json(res, 405, { error: 'method_not_allowed' }); }
+  const isChapterThreeAsset = url.pathname === DATA_ARCHITECTURE_EPISODE_3;
+  if (req.method !== 'GET' && !(isChapterThreeAsset && req.method === 'HEAD')) {
+    res.setHeader('Allow', isChapterThreeAsset ? 'GET, HEAD' : 'GET');
+    return json(res, 405, { error: 'method_not_allowed' });
+  }
   if (url.pathname === '/healthz') return json(res, 200, { ...health(), buildIdentity, renderGitBuildIdentity, runtimeIdentity });
   if (url.pathname === '/metrics') {
     if (!metricsAuthorized(req)) {
@@ -860,7 +866,45 @@ export function createApp(root = defaultRoot, options = {}) {
     const file = pathLocale ? path.join(root, 'index.html') : staticLegalRoute.has(publicPath) ? asset : await stat(asset).then(s => s.isFile() ? asset : path.join(root, 'index.html')).catch(() =>
       path.extname(asset) || url.pathname.startsWith('/api/') ? asset : path.join(root, 'index.html'));
     const resolved = await realpath(file);
-    if (!resolved.startsWith(root + path.sep) || (await stat(resolved)).size > 20 * 1024 * 1024) return json(res, 404, { error: 'not_found' });
+    if (!resolved.startsWith(root + path.sep)) return json(res, 404, { error: 'not_found' });
+    const assetStats = await stat(resolved);
+    if (assetStats.size > 20 * 1024 * 1024) return json(res, 404, { error: 'not_found' });
+    if (isChapterThreeAsset &&
+        resolved === asset && assetStats.isFile() && assetStats.size > 0) {
+      const size = assetStats.size;
+      const videoHeaders = {
+        ...headers,
+        'Content-Type': 'video/mp4',
+        'Cache-Control': 'public, max-age=3600',
+        'Accept-Ranges': 'bytes',
+      };
+      // Ranges apply to GET only. If-Range without a matching validator falls back to the full file.
+      const requestedRange = req.method === 'GET' && !req.headers['if-range'] ? req.headers.range : undefined;
+      let start = 0;
+      let end = size - 1;
+      if (requestedRange !== undefined) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(requestedRange);
+        if (match && (match[1] || match[2])) {
+          start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+          end = match[1] && match[2] ? Math.min(end, Number(match[2])) : end;
+        }
+        if (!match || (!match[1] && !match[2]) || start > end) {
+          res.writeHead(416, { ...videoHeaders, 'Content-Range': `bytes */${size}` });
+          return res.end();
+        }
+      }
+      res.writeHead(requestedRange === undefined ? 200 : 206, {
+        ...videoHeaders,
+        'Content-Length': end - start + 1,
+        ...(requestedRange !== undefined ? { 'Content-Range': `bytes ${start}-${end}/${size}` } : {}),
+      });
+      if (req.method === 'HEAD') return res.end();
+      const stream = createReadStream(resolved, { start, end });
+      res.once('close', () => stream.destroy());
+      stream.once('error', () => res.destroy());
+      stream.pipe(res);
+      return;
+    }
     let body = await readFile(resolved);
     // Lift noindex only after an exact, existing, non-HTML image was read.
     // Missing images, SPA fallbacks and all other artifacts stay fail-closed.

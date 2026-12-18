@@ -126,6 +126,16 @@ export function LearningVideos() {
             <a href={`https://www.youtube.com/watch?v=${chapter.youtubeId}`} target="_blank" rel="noopener noreferrer" aria-label={`${chapter.title} auf YouTube ansehen (externer Dienst)`} className="inline-flex min-h-11 items-center text-sm text-amber-200 underline focus-visible:outline-2 focus-visible:outline-amber-200">Auf YouTube ansehen (externer Dienst)</a>
           </div>
         </article>)}
+        <article className="overflow-hidden rounded-2xl border border-amber-400/25 bg-[#090e21]" aria-labelledby="data-architecture-episode-3">
+          <video controls playsInline preload="none" width={1280} height={720} poster="/learning/videos/daten-architektur-kapitel-03.webp" aria-labelledby="data-architecture-episode-3" className="block h-auto w-full bg-black">
+            <source src="/learning/videos/daten-architektur-kapitel-03.mp4" type="video/mp4" />
+            <a href="/learning/videos/daten-architektur-kapitel-03.mp4">Folge 3 als MP4 öffnen</a>
+          </video>
+          <div className="space-y-2 p-4">
+            <h4 id="data-architecture-episode-3" className="font-bold text-white">Folge 3: Screener Blueprint Analyse</h4>
+            <p className="text-sm text-slate-300">Warum ein Tradability-Gate beim Screening wichtig ist.</p>
+          </div>
+        </article>
         {video && !DATA_ARCHITECTURE_CHAPTERS.some(chapter => chapter.youtubeId === video.youtubeId) && <VideoPlayer video={video}/>}
       </section>;
       if (video) return <VideoPlayer key={video.id} video={video}/>;

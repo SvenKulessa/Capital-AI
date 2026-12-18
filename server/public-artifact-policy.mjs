@@ -377,6 +377,8 @@ const STATIC_SOURCE_BASELINE = new Set([
   "learning/social/etf-kosten-02.svg",
   "learning/social/etf-kosten-03.svg",
   "learning/videos/architektur-pipeline-filter.webp",
+  "learning/videos/daten-architektur-kapitel-03.mp4",
+  "learning/videos/daten-architektur-kapitel-03.webp",
   "learning/videos/daten-architektur-kapitel-02.webp",
   "learning/videos/architektur.media-project.json",
   "learning/videos/architektur.svg",
@@ -405,6 +407,8 @@ const STATIC_SOURCE_BASELINE = new Set([
 // Only these reviewed source bytes may enter the public build.
 const PINNED_MEDIA_ASSETS = Object.freeze({
   'assets/capital-ai-products-video-cover.webp': [126038, '63116db086390db2620313922c991f66e797a8263cc459600ded658e72b3a240'],
+  'learning/videos/daten-architektur-kapitel-03.mp4': [10085617, '811322859b50be4832481093e8f97cab7af794bc4195b7d4157a78d1862896a6'],
+  'learning/videos/daten-architektur-kapitel-03.webp': [46608, '56b1eb1ec4d3bbd5a570b4e406e36a312dbc79fe40cf2f8a454f86e1a1d2e7ee'],
   'learning/videos/daten-architektur-kapitel-02.webp': [114894, 'ca145c45fc365b6d19c1578f867535ea8ed6f5b5dba08a42118b91e9693f78e2'],
   'learning/videos/architektur-pipeline-filter.webp': [127666, 'f6540f070d0c1b6ac8259b835e2f73f5ffc4ed2ad8eb842073a3630f817565e0'],
   'assets/capital-ai-skill-suite-cover.jpg': [578664, '3a94f3ea4d7581c7579abaf056decb7157fe2e96bec6fe2a0209844a6894da9e'],

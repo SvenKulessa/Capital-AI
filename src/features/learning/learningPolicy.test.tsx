@@ -375,6 +375,9 @@ test('product video is click-to-load, Daten Architektur has ordered chapters and
   assert.match(learning, /<h3 id="data-architecture-heading"[^>]*>Daten Architektur<\/h3>[\s\S]*watch\?v=BLwe64Jf9XM[\s\S]*watch\?v=ofUx3O38G_4/);
   assert.match(learning, /<h4[^>]*>Kapitel 02: Datenqualität &amp; BLOCKED<\/h4>/);
   assert.match(learning, /<img[^>]+src="\/learning\/videos\/daten-architektur-kapitel-02\.webp"/);
+  assert.match(learning, /watch\?v=ofUx3O38G_4[\s\S]*<video[^>]*controls[^>]*playsInline[^>]*preload="none"[^>]*poster="\/learning\/videos\/daten-architektur-kapitel-03\.webp"/i);
+  assert.match(learning, /<source[^>]*src="\/learning\/videos\/daten-architektur-kapitel-03\.mp4"[^>]*type="video\/mp4"/);
+  assert.doesNotMatch(learning, /<video[^>]*autoplay/i);
   assert.doesNotMatch(learning, /i\.ytimg\.com/);
   assert.doesNotMatch(learning, /<iframe|youtube-nocookie\.com/);
 });

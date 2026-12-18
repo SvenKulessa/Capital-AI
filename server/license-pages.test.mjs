@@ -231,3 +231,43 @@ test('product tour serves browser-compatible MP4 MIME and hash-bound bytes',asyn
     assert.match(manifest.renderer.videoCodec,/h264/);
   } finally {server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await rm(root,{recursive:true});}
 });
+
+test('chapter 03 MP4 streams exact byte ranges and rejects unsatisfiable ranges', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'capital-chapter03-'));
+  const directory = path.join(root, 'learning/videos');
+  await mkdir(directory, { recursive: true });
+  const filename = 'daten-architektur-kapitel-03.mp4';
+  const fixture = Buffer.from('0123456789');
+  await writeFile(path.join(directory, filename), fixture);
+  const server = createApp(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const url = `http://127.0.0.1:${server.address().port}/learning/videos/${filename}`;
+    const head = await fetch(url, { method: 'HEAD' });
+    assert.equal(head.status, 200);
+    assert.equal(head.headers.get('content-type'), 'video/mp4');
+    assert.equal(head.headers.get('accept-ranges'), 'bytes');
+    assert.equal(head.headers.get('content-length'), '10');
+    assert.equal(await head.text(), '');
+    for (const [range, contentRange, value] of [
+      ['bytes=2-4', 'bytes 2-4/10', '234'],
+      ['bytes=8-', 'bytes 8-9/10', '89'],
+      ['bytes=-2', 'bytes 8-9/10', '89'],
+    ]) {
+      const response = await fetch(url, { headers: { Range: range } });
+      assert.equal(response.status, 206);
+      assert.equal(response.headers.get('content-range'), contentRange);
+      assert.equal(await response.text(), value);
+    }
+    const invalid = await fetch(url, { headers: { Range: 'bytes=10-' } });
+    assert.equal(invalid.status, 416);
+    assert.equal(invalid.headers.get('content-range'), 'bytes */10');
+    const full = await fetch(url);
+    assert.equal(full.status, 200);
+    assert.deepEqual(Buffer.from(await full.arrayBuffer()), fixture);
+  } finally {
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+    await rm(root, { recursive: true });
+  }
+});
