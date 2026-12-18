@@ -146,7 +146,8 @@ async function gieFixture(width){
  assert.match(result.valid,/20\s*%/);assert.match(result.valid,/25\s*%/);
  for(const t of [result.invalid,result.negative,result.missing])assert.match(t,/Vollständige gültige Funnel-Zahlen erforderlich/);
  assert.match(result.zero,/Preview Conversion: —/);
- assert.ok(result.layout&&result.targets&&result.labels&&result.noPublish);
+ for(const criterion of ['layout','targets','labels','noPublish']) console.log('GIE diagnostic viewport='+width+' '+criterion+'='+result[criterion]);
+ for(const criterion of ['layout','targets','labels','noPublish']) assert.equal(result[criterion],true,'GIE viewport='+width+' criterion='+criterion);
  await send('Accessibility.enable');const ax=await send('Accessibility.getFullAXTree');
  for(const name of ['CAI-ACT Organic Content Factory','Vertriebskanal','Website-Besuche','Produktvorschauen','Qualifizierte Anfragen','Entwurf kopieren'])assert.ok(ax.nodes.some(n=>!n.ignored&&n.name?.value===name),'Missing AX name: '+name);
  await evaluate(gieRoot+".querySelector('select').focus()");
