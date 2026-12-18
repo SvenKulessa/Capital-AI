@@ -29,6 +29,7 @@ const OUTPUT_SCHEMA=closed({
  reconciliation:closed({state:fixed('RELEASE_NOT_PROVEN'),next:fixed('VERIFY_RELEASE'),execution:fixed('NOT_EXECUTED'),automaticHostRefresh:fixed(false),rollbackExecuted:fixed(false),additionalBudgetEur:fixed(0)})})
 });
 const MIME='text/html;profile=mcp-app';
+const MANIFEST_URI='ui://cai-act/private-workbench/manifest.v1.json';
 const sum=(v, enc='hex')=>createHash('sha256').update(v).digest(enc);
 const read=name=>readFileSync(new URL(name,import.meta.url));
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -36,6 +37,26 @@ const only=(v,ks)=>object(v)&&Object.keys(v).every(k=>ks.includes(k));
 const empty=v=>v===undefined||only(v,[]);
 const error=(id,code,message)=>({jsonrpc:'2.0',id,error:{code,message}});
 const success=(id,result)=>({jsonrpc:'2.0',id,result});
+
+// Host observations are supplied only by trusted readers. The manifest itself
+// never grants a transport capability or triggers a refresh.
+export function assessWorkbenchManifest(manifest, html, evidence={}) {
+  const result=state=>Object.freeze({state,automaticHostRefresh:false});
+  if(typeof html!=='string')return result('RESOURCE_INTEGRITY_FAILED');
+  const digest=sum(html);
+  if(manifest?.schema!=='CAI_ACT_DYNAMIC_UI_MANIFEST@1'||manifest.version!==1||
+    manifest.resource?.sha256!==digest||manifest.resource?.mimeType!==MIME||
+    manifest.resource?.bytes!==Buffer.byteLength(html)||
+    manifest.resource?.uri!=='ui://cai-act/private-workbench/'+digest+'.html')
+    return result('RESOURCE_INTEGRITY_FAILED');
+  const release=evidence.release;
+  if(release?.uiSha256!==digest||release?.catalogSha256!==manifest.catalogSha256)
+    return result('RELEASE_NOT_PROVEN');
+  const state=reconcile(evidence).state;
+  if(state!=='CURRENT')return result(state);
+  if(!/^[a-f0-9]{64}$/.test(evidence.host?.uiSha256??''))return result('HOST_UI_NOT_PROVEN');
+  return result(evidence.host.uiSha256===digest?'CURRENT':'HOST_UI_STALE');
+}
 
 function blueprintProfiles() {
   const sources={core:['CAI-ACT'],development:['CAI-ACT','GIE'],learning:['CAI-ACT','LEARNING','NEWS']};
@@ -87,6 +108,12 @@ export function buildPrivateWorkbench() {
 
 export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   const {html,sha256,uri,update}=buildPrivateWorkbench();
+  const manifest={schema:'CAI_ACT_DYNAMIC_UI_MANIFEST@1',version:1,workbenchVersion:VERSION,
+    resource:{uri,sha256,bytes:Buffer.byteLength(html),mimeType:MIME},
+    catalogSha256:update.catalogSha256,reconciliation:update.reconciliation,
+    host:{completion:'NOT_PROVEN',transport:'MANUAL_ONLY',automaticRefresh:false}};
+  const manifestText=JSON.stringify(manifest);
+  const resources=()=>[resource(),{uri:MANIFEST_URI,name:'CAI-ACT UI Manifest v1',mimeType:'application/json'}];
   const resource=()=>({uri,name:'CAI-ACT · Privater Workbench',mimeType:MIME});
   const securitySchemes=[{type:'oauth2',scopes:['openid']}];
   const tool=()=>({
@@ -95,17 +122,17 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
     inputSchema:INPUT_SCHEMA,outputSchema:OUTPUT_SCHEMA,
     annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
     ...(hosted ? {securitySchemes} : {}),
-    _meta:{ui:{resourceUri:uri},'openai/outputTemplate':uri,...(hosted ? {securitySchemes} : {})},
+    _meta:{ui:{resourceUri:uri},'openai/outputTemplate':uri,'cai-act/manifest':{uri:MANIFEST_URI,sha256:sum(manifestText)},...(hosted ? {securitySchemes} : {})},
   });
-  const readResource=()=>({contents:[{...resource(),text:html,_meta:{ui:{prefersBorder:true,
+  const readResource=(requested=uri)=>requested===MANIFEST_URI?{contents:[{...resources()[1],text:manifestText}]}:({contents:[{...resource(),text:html,_meta:{ui:{prefersBorder:true,
         csp:{connectDomains:[],resourceDomains:[],frameDomains:[],baseUriDomains:[]}}}}]});
   const callTool=()=>({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence, Learning Hub, Lernanalyse, Analytics HUB (Inventar). Tool-Katalog ausschließlich manuell aktualisieren. Nicht ausgeführt.'}],
         structuredContent:{resourceUri:uri,uiDigest:sha256,mode:hosted?'PRIVATE_OWNER_PLANNING_ONLY':'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
-  return Object.freeze({name:TOOL,uri,tool,resource,readResource,callTool});
+  return Object.freeze({name:TOOL,uri,manifestUri:MANIFEST_URI,tool,resource,resources,readResource,callTool});
 }
 
 export function createPrivateWorkbenchHandler() {
-  const {name,uri,tool,resource,readResource,callTool}=createPrivateWorkbenchCatalog();
+  const {name,uri,manifestUri,tool,resources,readResource,callTool}=createPrivateWorkbenchCatalog();
   let phase=0;
   return req=>{
     if(!only(req,['jsonrpc','id','method','params'])||req.jsonrpc!=='2.0'||typeof req.method!=='string'||
@@ -129,11 +156,11 @@ export function createPrivateWorkbenchHandler() {
     if(method==='ping')return empty(params)?ok({}):error(id,-32602,'Invalid params');
     if(phase!==2)return error(id,-32000,'Not initialized');
     if(method==='tools/list')return only(params??{},['_meta'])?ok({tools:[tool()]}):error(id,-32602,'Invalid params');
-    if(method==='resources/list')return only(params??{},['_meta'])?ok({resources:[resource()]}):error(id,-32602,'Invalid params');
+    if(method==='resources/list')return only(params??{},['_meta'])?ok({resources:resources()}):error(id,-32602,'Invalid params');
     if(method==='resources/templates/list')return only(params??{},['_meta'])?ok({resourceTemplates:[]}):error(id,-32602,'Invalid params');
     if(method==='resources/read'){
-      if(!only(params,['uri','_meta'])||params.uri!==uri)return error(id,-32602,'Unknown resource');
-      return ok(readResource());
+      if(!only(params,['uri','_meta'])||![uri,manifestUri].includes(params.uri))return error(id,-32602,'Unknown resource');
+      return ok(readResource(params.uri));
     }
     if(method==='tools/call'){
       if(!only(params,['name','arguments','_meta'])||params.name!==name||!empty(params.arguments))return error(id,-32602,'Unknown tool or invalid arguments');
