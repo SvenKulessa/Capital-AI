@@ -258,3 +258,8 @@ test('policy drafts remain documentation in existing workspace export and reject
  assert.throws(()=>parsePolicyReport({...report,executionAllowed:true}));
  assert.throws(()=>parsePolicyReport({...report,findings:report.findings.slice(1)}));
 });
+
+import {projectOrganicDrafts,evaluateCaiActOrganicKpis} from '../contracts/caiActOrganicProjection.mjs';
+import organicPlan from '../../contracts/growth/CAI_ACT_ORGANIC_GTM@1.json';
+test('owner organic projection stays draft only and preserves six channels',()=>{const r=projectOrganicDrafts(organicPlan);assert.equal(r.drafts.length,6);assert.equal(r.seo.length,3);assert.equal(r.publicationAllowed,false);assert.equal(r.gumroadMutation,false);assert.equal(r.providerCalls,0);assert.equal(r.telemetry,false);assert.equal(r.authorityGranted,false);assert.equal(r.spendEUR,0);assert.equal(r.drafts.find(d=>d.id==='gumroad')?.weekly,0);});
+test('owner organic KPI distinguishes missing and zero and denies forged authority',()=>{assert.equal(evaluateCaiActOrganicKpis({visits:NaN,previewStarts:0,qualifiedInquiries:0}).state,'NOT_PROVEN');assert.equal(evaluateCaiActOrganicKpis({visits:0,previewStarts:0,qualifiedInquiries:0}).previewRate,null);assert.equal(evaluateCaiActOrganicKpis({visits:100,previewStarts:20,qualifiedInquiries:5}).inquiryRate,.25);assert.equal(evaluateCaiActOrganicKpis({visits:100,previewStarts:20,qualifiedInquiries:5,authorityGranted:true}).state,'NOT_PROVEN');});
