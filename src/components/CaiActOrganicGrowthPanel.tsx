@@ -7,7 +7,7 @@ const bundle: {drafts:OrganicDraft[];seo:OrganicSeo[]}=projectOrganicDrafts(plan
 const names:Record<string,string>={linkedin:'LinkedIn',youtube:'YouTube',gumroad:'Gumroad','product-hunt':'Product Hunt',x:'X',seo:'SEO'};
 const keys=['visits','previewStarts','qualifiedInquiries'] as const;
 const labels=['Website-Besuche','Produktvorschauen','Qualifizierte Anfragen'];
-const control='min-h-11 w-full rounded-lg border border-white/30 bg-slate-950 px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300';
+const control='min-h-11 min-w-0 max-w-full w-full rounded-lg border border-white/30 bg-slate-950 px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300';
 export function CaiActOrganicGrowthPanel(){
  const [channel,setChannel]=useState('linkedin');
  const [counts,setCounts]=useState({visits:'',previewStarts:'',qualifiedInquiries:''});
@@ -15,7 +15,7 @@ export function CaiActOrganicGrowthPanel(){
  const selected=bundle.drafts.find(d=>d.id===channel);
  const kpi=evaluateCaiActOrganicKpis(Object.fromEntries(keys.map(k=>[k,/^\d+$/.test(counts[k])?Number(counts[k]):NaN])));
  const rate=(v:number|null)=>v===null?'—':new Intl.NumberFormat('de-DE',{style:'percent',maximumFractionDigits:1}).format(v);
- return <section aria-label="CAI-ACT Organic Content Factory" className="relative isolate min-w-0 overflow-hidden rounded-xl border border-cyan-300/40 bg-slate-950 p-3 sm:p-5">
+ return <section aria-label="CAI-ACT Organic Content Factory" className="relative isolate w-full max-w-full min-w-0 [overflow-wrap:anywhere] overflow-hidden rounded-xl border border-cyan-300/40 bg-slate-950 p-3 sm:p-5">
  <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-cover bg-center opacity-40" style={{backgroundImage:"url('/branding/universe/owner-nebula-v4.webp')"}}/>
  <div aria-hidden="true" className="mb-3 h-1 rounded bg-gradient-to-r from-cyan-300 via-violet-400 via-amber-300 to-emerald-400"/>
  <h3 className="text-lg font-bold text-cyan-200">CAI-ACT · Organic Content Factory</h3>
@@ -28,7 +28,7 @@ export function CaiActOrganicGrowthPanel(){
  <p role="status" className="text-xs">{message}</p></div>}
  <h4 className="mt-4 font-semibold text-amber-200">SEO-Plan · Hypothesen</h4>
  <ul className="mt-2 space-y-2">{bundle.seo.map(s=><li key={s.keyword} className="break-words rounded-lg bg-slate-950/90 p-2 text-sm"><strong>{s.keyword}</strong><p>{s.title}</p><p>{s.intent} · {s.target}</p></li>)}</ul>
- <fieldset className="mt-4 min-w-0 space-y-2"><legend className="font-semibold text-emerald-300">Manuelle KPI-Auswertung</legend>
+ <fieldset className="mt-4 w-full max-w-full min-w-0 space-y-2"><legend className="font-semibold text-emerald-300">Manuelle KPI-Auswertung</legend>
  <p className="text-xs">Nur aggregierte Zahlen, keine Speicherung oder Telemetrie.</p>
  {keys.map((k,i)=><label key={k} className="block text-sm">{labels[i]}<input className={control} inputMode="numeric" maxLength={16} value={counts[k]} onChange={e=>setCounts(prev=>({...prev,[k]:e.target.value}))}/></label>)}
  <div role="status" className="rounded-lg bg-slate-950/90 p-3 text-sm"><p>{kpi.state==='NOT_PROVEN'?'Vollständige gültige Funnel-Zahlen erforderlich.':'UNVERIFIED_MANUAL_AGGREGATE'}</p><p>Preview Conversion: {rate(kpi.previewRate)}</p><p>Inquiry Conversion: {rate(kpi.inquiryRate)}</p></div>
