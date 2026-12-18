@@ -1,3 +1,4 @@
+import { ScreenerBlueprintOffer } from '../../components/ScreenerBlueprintOffer';
 import { useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { BRAND_COLORS, HUB_BRANDING } from '../../../shared/hub-branding.mjs';
@@ -143,6 +144,7 @@ export function AnalyticsHubArticle() {
       </div>
       <h2 id="analytics-article-title" className="mt-4 text-2xl font-bold leading-tight text-white sm:text-4xl">Daten verstehen. Zusammenhänge erkennen. Entscheidungen fundiert vorbereiten.</h2>
       <p className="mt-4 max-w-3xl text-base leading-7 text-slate-300">Finanzmärkte erzeugen täglich Informationen, doch Zahlen allein erklären keinen Zusammenhang. Der Analytics Hub verbindet nachvollziehbare Datenkonzepte, Bewertungsmethoden und redaktionelle Einordnung. Er hilft, die Entstehung von Analysen zu verstehen und ihre Grenzen zu erkennen.</p>
+      <ScreenerBlueprintOffer />
       <section aria-labelledby="analytics-orbit-title" className="mt-7 grid min-w-0 gap-4 lg:grid-cols-2">
         <div className="min-w-0 rounded-2xl border border-slate-700 bg-[#080d1b] p-3">
           <h3 id="analytics-orbit-title" className="text-base font-bold text-cyan-200">Das Analyse-Universum</h3>

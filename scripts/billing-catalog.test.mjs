@@ -117,3 +117,20 @@ test('profile uses verified account and learning access while CADS promotion is 
   assert.match(learning, /quantProEntitled === true/);
   assert.doesNotMatch(profile, /CadsTierEntitlementPanel|price_1UMA4/);
 });
+
+test('Analytics HUB and pricing show the same external download without a billing grant', () => {
+  const offer = readFileSync(new URL('../src/components/ScreenerBlueprintOffer.tsx', import.meta.url), 'utf8');
+  const overview = readFileSync(new URL('../src/features/analysis/AnalyticsHubArticle.tsx', import.meta.url), 'utf8');
+  const pricing = readFileSync(new URL('../src/features/pricing/MonetizationModal.tsx', import.meta.url), 'utf8');
+  for (const surface of [overview, pricing]) {
+    assert.equal(surface.match(/<ScreenerBlueprintOffer \/>/g)?.length, 1);
+  }
+  assert.match(pricing, /activeTab !== 'cai-act' && <ScreenerBlueprintOffer/);
+  assert.deepEqual([...offer.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['https://kulessa.gumroad.com/l/qkmrri']);
+  for (const label of ['PAKET 01', '29 € einmalig', 'synthetischen Beispielen', 'ohne Abo', 'Keine Live-Daten', 'Auf Gumroad kaufen']) {
+    assert.ok(offer.includes(label), label);
+  }
+  assert.match(offer, /target="_blank"\s+rel="noopener noreferrer"/);
+  assert.match(offer, /focus-visible:outline/);
+  assert.doesNotMatch(offer, /fetch\(|onClick|\.zip\b|\/api\/|stripe|token=|priceId/i);
+});

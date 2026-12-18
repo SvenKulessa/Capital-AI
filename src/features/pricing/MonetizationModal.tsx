@@ -1,11 +1,12 @@
+import { ScreenerBlueprintOffer } from '../../components/ScreenerBlueprintOffer';
 import { trackCommerceEvent } from '../../utils/analytics';
 import { subscriptionMeasurement, useCommerceViews } from '../../utils/commerceOffer';
 /**
  * ============================================================================
  * [ARCHITEKTUR-MAPPING: PRODUCTION PRICING]
  * ----------------------------------------------------------------------------
- * User-Surface zeigt ausschließlich Produkte und Preise aus dem aktuellen
- * Stripe-/Billing-Katalog. Spekulative B2B-, Affiliate-, Revenue- und
+ * Abos verwenden den aktuellen Stripe-/Billing-Katalog. Das separat
+ * gekennzeichnete Lernprodukt verweist auf den externen Gumroad-Checkout. Spekulative B2B-, Affiliate-, Revenue- und
  * Compliance-Modelle gehören nicht in die Production-Preisliste.
  * ============================================================================
  */
@@ -305,6 +306,8 @@ export const MonetizationModal: React.FC<MonetizationModalProps> = ({
             CAI-ACT · Vorschau
           </button>
         </div>
+
+        {activeTab !== 'cai-act' && <ScreenerBlueprintOffer />}
 
         {activeTab === 'plans' && (
         <div className="mt-5 space-y-5">
