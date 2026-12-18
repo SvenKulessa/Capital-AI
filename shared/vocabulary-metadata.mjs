@@ -276,7 +276,8 @@ export const vocabularyMetadata = [
     "description": "Ein dauerhaftes Protokoll speichert Ereignisse für eine spätere Prüfung und Wiederholung. Ein flüchtiger Cache reicht dafür nicht aus.",
     "thesaurus": [
       "Event Log",
-      "Event Replay"
+      "Ereignisjournal",
+      "Eventprotokoll"
     ]
   },
   {
