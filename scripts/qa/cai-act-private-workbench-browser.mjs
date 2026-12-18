@@ -24,6 +24,95 @@ const evaluate = async expression => {
   return result.result?.value;
 };
 
+async function checkProcess(width) {
+  const before=await evaluate(String.raw`(async()=>{
+    const q=id=>document.getElementById(id);
+    const f=q('process-form'), pass=q('project-pass');
+    q('project-demo').click();
+    const confirm=!q('project-confirm').hidden;
+    q('project-no').click();
+    const kept=q('pf').elements.goal.value==='docker render security revised';
+    q('project-demo').click();q('project-yes').click();
+    const demo=!q('actions').hidden && q('process-title').textContent.includes('1 von 4');
+    const note=(role,text,block=false)=>{
+      f.elements.role.value=role;f.elements.reference.value=text;
+      f.requestSubmit(f.querySelector(block?'button[value=block]':'button:not([value])'));
+    };
+    note('QA','  ');
+    const blank=q('process-result').textContent.includes('ausfüllen');
+    note('QA','<img id=unsafe>');
+    note('Support','Wartet auf Rückfrage',true);
+    const blocked=f.hidden && q('process-result').textContent.includes('Blockiert') &&
+      !q('unsafe') && q('process-list').textContent.includes('<img id=unsafe>');
+    q('process-handoff').open=q('project-backup').open=true;
+    const touch=[...document.querySelectorAll('#project button,#process-review button,#project input')]
+      .filter(el=>el.getClientRects().length).every(el=>el.getBoundingClientRect().height>=44);
+    const fit=document.documentElement.scrollWidth<=document.documentElement.clientWidth;
+    pass.value='temporary test phrase';
+    await q('project-seal').onclick();
+    const code=q('project-code').value;
+    const cleared=!pass.value;
+    pass.value='incorrect test phrase';
+    await q('project-open').onclick();
+    const unchanged=q('project-feedback').textContent.includes('ungültig') &&
+      q('process-result').textContent.includes('Blockiert') && !pass.value;
+    return {confirm,kept,demo,blank,blocked,touch,fit,cleared,unchanged,code};
+  })()`);
+  const {code,...checks}=before;
+  for(const [name,value] of Object.entries(checks)) assert.equal(value,true,'process '+name+' '+width);
+  assert.ok(/^CAI-ACT-1\.[A-Za-z0-9+/]+=*$/.test(code),'project code');
+  // Throw the entire JS context away, then restore using the same user-facing controls.
+  await send('Page.navigate',{url:'about:blank'});
+  await send('Page.navigate',{url});
+  let fresh=false;
+  for(let i=0;i<100;i++){
+    try {
+      fresh=await evaluate("document.readyState==='complete' && document.getElementById('project-code')?.value==='' && !!document.querySelector('#skill-options input')");
+      if(fresh) break;
+    } catch { /* document is changing */ }
+    await pause(100);
+  }
+  assert.ok(fresh,'fresh workbench '+width);
+  await evaluate("document.getElementById('project-backup').open=true;document.getElementById('project-code').focus()");
+  await send('Input.insertText',{text:code});
+  const after=await evaluate(String.raw`(async()=>{
+    const q=id=>document.getElementById(id);
+    const f=q('process-form');
+    q('project-pass').value='temporary test phrase';
+    await q('project-open').onclick();
+    const restored=q('process-result').textContent.includes('Blockiert') &&
+      q('process-list').textContent.includes('Wartet auf Rückfrage') &&
+      q('process-title').textContent.includes('2 von 4') && !q('unsafe') &&
+      q('skill-primary').value==='operations' && q('project-code').value==='';
+    q('process-back').click();
+    const undo=!f.hidden && f.elements.role.value==='Support';
+    for(let i=2;i<=4;i++) {
+      f.elements.role.value='QA';f.elements.reference.value='Beispiel '+i;
+      f.requestSubmit();
+    }
+    const manual=f.hidden && q('process-result').textContent.includes('Keine Freigabe') &&
+      q('process-prompt').value.includes('4 von 4 erfasst') && q('process-prompt').value.includes('QA-17');
+    document.querySelector('[data-tab="blueprint"]').click();
+    q('project-backup').open=true;
+    q('project-pass').value='temporary test phrase';
+    const writing=q('project-seal').onclick();
+    const proof=q('bpform').elements.proof;
+    proof.value='QA-18';proof.dispatchEvent(new Event('input',{bubbles:true}));
+    await writing;
+    const stale=!q('project-code').value && q('project-feedback').textContent.includes('geändert');
+    const invalidated=q('process-review').hidden && !q('process-prompt').value && !q('planresult').textContent;
+    q('bpform').requestSubmit();q('to-process').click();
+    const restarted=!q('actions').hidden && q('process-title').textContent.includes('1 von 4') &&
+      !q('process-list').textContent.includes('Beispiel 4');
+    q('project-clear').click();q('project-yes').click();
+    const cleared=!q('pf').elements.goal.value && !q('bpform').elements.proof.value &&
+      q('process-review').hidden && !q('process-prompt').value && q('project-clear').hidden;
+    return {restored,undo,manual,stale,invalidated,restarted,cleared};
+  })()`);
+  for(const [name,value] of Object.entries(after)) assert.equal(value,true,'resume '+name+' '+width);
+  console.log(JSON.stringify({width,processQA:{...checks,...after},scope:'LOCAL_CHROMIUM_NOT_HOST'}));
+}
+
 const widget=buildPrivateWorkbench();
 const requests=[];
 const server=createServer((req,res)=>{
@@ -84,7 +173,7 @@ try {
 
   await send('Network.enable');
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-  for(const width of [320,360,390]){
+  for(const width of [320,360,390,1440]){
     await send('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:2,mobile:true});
     await send('Page.navigate',{url});
     let ready=false;
@@ -156,6 +245,7 @@ try {
     for(const key of ['ambiguity','primary','supporting','favorites','invalidated','diff','reuse'])assert.equal(promptQA[key],true,'P02 '+key);
     console.log(JSON.stringify({width,promptQA,scope:'LOCAL_CHROMIUM_NOT_HOST'}));
     const adaptiveQA=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id);const off=q('adaptive-panel').hidden;q('intelligence-active').click();q('skill-mode').value='adaptive';q('skill-mode').dispatchEvent(new Event('change',{bubbles:true}));const buttons=q('adaptive-options').querySelectorAll('button');const count=buttons.length;buttons[0].click();const output=q('adaptive-output').textContent.includes('Auftrag:');const unknown=q('adaptive-estimate').textContent.includes('NOT_PROVEN');q('adaptive-context').value='QA checkpoint';q('adaptive-context').dispatchEvent(new Event('input'));q('adaptive-options').querySelector('button').click();const context=q('adaptive-output').textContent.includes('QA checkpoint');q('adaptive-reset').click();const reset=q('adaptive-context').value==='';q('intelligence-active').click();return {off,count,output,unknown,context,reset,disabled:q('adaptive-panel').hidden};})()`);assert.equal(adaptiveQA.count,3);for(const k of ['off','output','unknown','context','reset','disabled'])assert.equal(adaptiveQA[k],true,'adaptive '+k);
+    await checkProcess(width);
     assert.equal(runtimeErrors.filter(e=>e.kind==='exception').length,0,'runtime exceptions');
     console.log(JSON.stringify({width,result,status:'PASS',scope:'LOCAL_CHROMIUM_NOT_HOST'}));
   }
