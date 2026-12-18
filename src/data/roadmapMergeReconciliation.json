@@ -1,12 +1,12 @@
 {
   "schema": "CAPITAL_AI_ROADMAP_MERGE_AUDIT@1",
   "state": "RECONCILED_CODE_AND_DOCUMENTS",
-  "lastReconciledPr": 1348,
-  "mergeCount": 1030,
-  "fromPr": 1338,
-  "toPr": 1348,
-  "sourceSha": "c1f9ffc744ac1df982b3f7decb764f50e3ae5743",
-  "reconciledAt": "2026-12-17T12:16:29.545Z",
+  "lastReconciledPr": 1360,
+  "mergeCount": 1040,
+  "fromPr": 1350,
+  "toPr": 1360,
+  "sourceSha": "a5e5bcfbdd7758633fbd7448024cf6d5c8dd49d3",
+  "reconciledAt": "2026-12-18T09:13:34.054Z",
   "sourceDigests": [
     {
       "path": "src/data/roadmapData.ts",
