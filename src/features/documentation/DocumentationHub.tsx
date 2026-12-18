@@ -53,7 +53,7 @@ const presentations = [
   {
     title: 'Pipeline-Architekturen',
     description:
-      'Provider-Auswahl, Ingestion, NATS JetStream, Valkey Hot State, Evidence, Scoring und Client-Verteilung.',
+      'Provider-Auswahl, Ingestion, Valkey als Cache, Evidence, Scoring und Client-Verteilung.',
     href: '/dokumentation/pipeline-architekturen',
     internal: false,
     icon: <Layers3 className="h-5 w-5" />,
@@ -136,7 +136,7 @@ const presentations = [
 const domains = [
   ['PRODUCT', '/documentation/badges/product.svg', 'Frontend, UX, Navigation, Konto, Profil und produktnahe Nutzerflüsse.'],
   ['MARKET', '/documentation/badges/market.svg', 'Provider, Instrumente, Datenrechte, Market Data und Scoring-Evidence.'],
-  ['PLATFORM', '/documentation/badges/platform.svg', 'Render, Docker, NATS, Valkey, CI/CD und Runtime-Identität.'],
+  ['PLATFORM', '/documentation/badges/platform.svg', 'Render, Docker, Valkey, CI/CD und Runtime-Identität.'],
   ['TRUST', '/documentation/badges/trust.svg', 'Security, Compliance, Governance, QA, Lizenz- und Provenance-Gates.'],
   ['GROWTH', '/documentation/badges/growth.svg', 'Dokumentation, SEO, Social, Branding und veröffentlichungsbezogene Qualität.'],
 ] as const;

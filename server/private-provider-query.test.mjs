@@ -8,7 +8,6 @@ import {
   createPrivateProviderQuery,
   createProviderBridgeProbeEnvelope,
   createProviderQueryEnvelope,
-  executorNatsConnectionAuth,
   safeProviderResult,
   validateProviderQueryRequest,
   verifyProviderQueryEnvelope,
@@ -90,12 +89,12 @@ test('probe-only mode never enables the customer provider-query surface', () => 
     requestConnection: 'DISCONNECTED',
     executorConnection: 'DISCONNECTED',
     readiness: {
-      status: 'NOT_PROVEN',
+      status: 'DISABLED',
       observedAt: null,
       latencyMs: null,
       error: null,
     },
-    proofScope: 'APP_NATS_RUST_BRIDGE_EXECUTOR_ONLY',
+    proofScope: 'TRANSPORT_RETIRED',
     stateIoProven: false,
     vaultIoProven: false,
     providerIoProven: false,
@@ -108,22 +107,19 @@ test('provider result refuses credential-shaped fields', () => {
 });
 
 
-test('executor NATS credentials are separate and fail closed', () => {
-  assert.deepEqual(
-    executorNatsConnectionAuth({
-      NATS_EXECUTOR_USER: 'capital-ai-provider-executor',
-      NATS_EXECUTOR_PASSWORD: 'executor-password-0123456789012345',
-    }),
-    {
-      user: 'capital-ai-provider-executor',
-      pass: 'executor-password-0123456789012345',
-      mode: 'scoped_executor',
-    },
-  );
-  assert.throws(
-    () => executorNatsConnectionAuth({ NATS_EXECUTOR_USER: 'executor', NATS_EXECUTOR_PASSWORD: 'short' }),
-    /NATS_EXECUTOR_CREDENTIALS_REQUIRED/,
-  );
+test('retired route rejects requests without parsing input or using auth, state or Vault', async () => {
+  const forbid = new Proxy({}, { get: () => assert.fail('unexpected I/O') });
+  const api = createPrivateProviderQuery({ env: forbid, auth: forbid, state: forbid, vault: forbid });
+  for (const [method, expected] of [['GET', 405], ['POST', 503]]) {
+    const headers = {};
+    let code;
+    const handled = await api.handle({ method }, { setHeader: (k, v) => { headers[k] = v; } },
+      { pathname: '/api/profile/provider-query' }, (_, status) => { code = status; });
+    assert.equal(handled, true);
+    assert.equal(code, expected);
+    assert.equal(headers['Cache-Control'], 'no-store');
+  }
+  assert.equal(await api.handle({}, {}, { pathname: '/other' }), false);
 });
 
 test('Binance snapshot contract requires bounded high-cost parameters', () => {

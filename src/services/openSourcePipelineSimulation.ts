@@ -3,7 +3,7 @@ import { OPEN_SOURCE_MARKET_INGRESS } from '../data/openSourceStack';
 export type SimulatedPipeline = {
   id: string;
   ingress: string;
-  transport: 'nats';
+  transport: 'direct';
   cache: 'valkey';
   analytics: 'duckdb' | 'clickhouse';
   observability: 'otel-prometheus';
@@ -52,9 +52,9 @@ export function enumerateLogicalOssPipelines(): SimulatedPipeline[] {
     for (const mode of profile.modes) {
       for (const analytics of ['duckdb','clickhouse'] as const) {
         pipelines.push({
-          id:`oss-${ingress.id}-${mode}-nats-valkey-${analytics}-otel`,
+          id:`oss-${ingress.id}-${mode}-direct-valkey-${analytics}-otel`,
           ingress:ingress.id,
-          transport:'nats',
+          transport:'direct',
           cache:'valkey',
           analytics,
           observability:'otel-prometheus',

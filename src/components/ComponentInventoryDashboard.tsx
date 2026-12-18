@@ -2,7 +2,7 @@ import React from 'react';
 import { EXTERNAL_COMPONENT_INVENTORY, COMPONENT_LIFECYCLE } from '../data/externalComponentInventory';
 
 // Presentation-only classification. Private data-plane services are never website identities.
-const internalRenderInfrastructure = new Set(['nats-jetstream', 'valkey']);
+const internalRenderInfrastructure = new Set(['valkey']);
 
 const domainClasses: Record<string, string> = {
   PRODUCT: 'border-pink-500/30 bg-pink-950/20',
@@ -21,8 +21,7 @@ export const ComponentInventoryDashboard: React.FC = () => {
       <h2 id="component-inventory-title" className="text-xl font-bold">External Component & Dependency Dashboard</h2>
       <p className="mt-2 text-sm text-slate-400">
         Technische Bestandsaufnahme, keine öffentliche Liste von Website-Identitäten. Das einzige aktuelle
-        CAPITAL-AI-Webservice-Ziel auf Render heißt Capital-AI. NATS, Valkey 8 und die Rust Bridge
-        sind interne Infrastruktur, keine eigenständigen Websites. Secretwerte bleiben ausgeschlossen.
+        CAPITAL-AI-Webservice-Ziel auf Render heißt Capital-AI. Valkey 8 dient intern als flüchtiger Cache. Secretwerte bleiben ausgeschlossen.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         {['ALL','PRODUCT','MARKET','PLATFORM','TRUST','GROWTH'].map(value =>

@@ -136,7 +136,7 @@ export const GROWTH_PUBLIC_ARTICLE = {
       "href": "/learning"
     },
     {
-      "title": "CADS",
+      "title": "CAIDS",
       "body": "In Entwicklung: Qualitäts- und Bewertungsfunktionen als Grundlage. Geplant: weiterführende Produktintegration und kommerzielles Angebot.",
       "href": null
     },

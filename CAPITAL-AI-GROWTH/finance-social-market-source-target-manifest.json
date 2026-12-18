@@ -91,14 +91,20 @@
     {
       "id": "TA-COMMERCIAL-LANE",
       "path": "src/contracts/commercialLicensedDataLane.ts",
-      "blobSha": "1683be42ed6f4fe8af56763686930c4a5a7a83f3",
-      "role": "Commercial licensed data lane authority"
+      "blobSha": "63ddbb0c3c3d8800a15bd4681211aad1c48cef77",
+      "role": "Commercial licensed data lane authority",
+      "recorrelationBaseMain": "41874208630cfdbd93a75f9628befde15d7a32fd",
+      "recorrelationReason": "PR #1364. The commercial lane requires verified event publication rights independent of transport. No rights or provider admission granted.",
+      "recorrelatedAt": "2026-12-18"
     },
     {
       "id": "TA-PROVIDER-ADAPTERS",
       "path": "src/services/providerAdapters.ts",
-      "blobSha": "1a2cd122da25bca9e1e053037c8b638ee6edd0d0",
-      "role": "Current provider adapter and open-data admission boundary"
+      "blobSha": "5d3848dbf70166e2aa5e7207d0d938ff8da349fd",
+      "role": "Current provider adapter and open-data admission boundary",
+      "recorrelationBaseMain": "41874208630cfdbd93a75f9628befde15d7a32fd",
+      "recorrelationReason": "PR #1364. Ingress requires affirmative event replay and retention rights independent of transport. Missing admission still fails closed.",
+      "recorrelatedAt": "2026-12-18"
     },
     {
       "id": "TA-RAW-FEATURES",
@@ -151,11 +157,11 @@
     {
       "id": "TA-USER-VAULT",
       "path": "server/user-provider-vault.mjs",
-      "blobSha": "175a52db31839f968753af769a246e4c072da0c5",
+      "blobSha": "739d4e4e4d59b97a17bce25869ff00c1622d0735",
       "role": "Current server-side user provider secret boundary",
-      "recorrelatedAt": "2026-10-06",
-      "recorrelationReason": "PR #212 read-only Kraken/Binance Provider-Vault-Härtung; Finance-Cutover bleibt BLOCKED",
-      "recorrelationBaseMain": "824d42913bbeccb68366c2ae70714ccb960717e5",
+      "recorrelatedAt": "2026-12-18",
+      "recorrelationReason": "PR #212 read-only Kraken/Binance Provider-Vault-Härtung; Finance-Cutover bleibt BLOCKED PR #1364. Private responses explicitly prohibit any event publication. No provider, cache or Vault authority changes.",
+      "recorrelationBaseMain": "41874208630cfdbd93a75f9628befde15d7a32fd",
       "correlatedAt": "2026-10-08",
       "correlationReason": "Private Massive/Polygon 50-asset REST batches; user-bound Vault access and connection-scoped encrypted Valkey cache; account and trading contracts retained."
     },

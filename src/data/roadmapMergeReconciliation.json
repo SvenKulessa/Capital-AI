@@ -189,7 +189,7 @@
       "owner": "PLATFORM",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
-        "deploy/Dockerfile.nats",
+        "deploy/runtime/package-lock.json",
         "docs/security/PRODUCTION-HANDOFF.md"
       ],
       "evidencePathsMissing": [],
@@ -328,7 +328,7 @@
       "evidencePathsPresent": [
         "server/infrastructure.mjs",
         "docs/architecture/REAL-DATA-VALIDATION.md",
-        "deploy/VALKEY-PUBSUB-NATS-HANDOFF.md"
+        "server/infrastructure-security.test.mjs"
       ],
       "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
@@ -386,12 +386,12 @@
       "effectiveState": "OFFEN"
     },
     {
-      "id": "AP-OPS-NATS-LIVE",
+      "id": "AP-OPS-VALKEY-CACHE",
       "owner": "PLATFORM",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
-        "deploy/VALKEY-PUBSUB-NATS-HANDOFF.md",
-        "deploy/render-nats.yaml",
+        "server/infrastructure-security.test.mjs",
+        "render.yaml",
         "docs/architecture/PART1-RUNTIME-CLOSEOUT-20260930.md"
       ],
       "evidencePathsMissing": [],

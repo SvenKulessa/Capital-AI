@@ -128,7 +128,7 @@ export const ContentStudioPanel: React.FC = () => {
       </section>
 
       <section aria-labelledby="cads-growth-status" className="rounded-2xl border border-cyan-400/25 bg-cyan-400/5 p-4">
-        <h3 id="cads-growth-status" className="text-sm font-bold text-cyan-100">Content-/Social-Qualitätsprüfung</h3>
+        <h3 id="cads-growth-status" className="text-sm font-bold text-cyan-100">CAIDS · Qualitätsprüfung für Inhalte und soziale Medien</h3>
         <p className="mt-2 text-xs text-slate-300">
           Die Content Engine erzeugt einen Qualitätsnachweis. Medienprojekte und
           Asset-Identitäten werden zusätzlich in der SocialMediaEngine-Bridge geprüft.

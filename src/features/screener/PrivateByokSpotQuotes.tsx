@@ -116,7 +116,7 @@ export const PrivateByokSpotQuotes: React.FC = () => {
           envelope.publicDisplayAllowed !== false ||
           envelope.redistributionAllowed !== false ||
           envelope.sharedCacheAllowed !== false ||
-          envelope.jetStreamPublicationAllowed !== false ||
+          envelope.eventPublicationAllowed !== false ||
           envelope.executionEnabled !== false ||
           !isPrivateQuote(envelope.data, provider, symbol, mode)) {
         throw new Error('PRIVATE_RESPONSE_INVALID');

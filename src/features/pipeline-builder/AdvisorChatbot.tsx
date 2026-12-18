@@ -791,7 +791,7 @@ export const AdvisorChatbot: React.FC<AdvisorChatbotProps> = ({
               {
                 step: 4,
                 title: 'Ebene 4: In-Memory Caching & Normalisierung',
-                desc: 'Valkey 8 hält Hot-State-Projektionen für schnelle Lesezugriffe, während NATS JetStream Replay und Fan-out übernimmt. FlatBuffers und Apache Arrow bleiben optionale OSS-Formate.',
+                desc: 'Valkey 8 eignet sich für kurzlebige Daten. Dauerhafte Nachweise benötigen eine getrennte Speicherung. FlatBuffers und Apache Arrow bleiben optionale OSS-Formate.',
                 advisorTip: 'Tipp: Valkey dient als Hot-State Cache; konkrete Latenzwerte werden nur aus gemessener Runtime-Evidence ausgewiesen.',
                 actionPrompt: 'Was bringt Apache Arrow Flight für Python Quants?',
               },

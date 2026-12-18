@@ -24,7 +24,7 @@ export interface OpenSourceOpenDataAdmission {
   commercialDisplayAllowed: true;
   commercialDerivedScoringAllowed: true;
   cacheStorageAllowed: true;
-  jetStreamReplayRetentionAllowed: true;
+  eventReplayRetentionAllowed: true;
 }
 
 const OPEN_SOURCE_SOFTWARE_LICENSES = new Set([
@@ -42,7 +42,7 @@ function assertAdmission(admission: OpenSourceOpenDataAdmission | undefined): as
       admission.commercialDisplayAllowed !== true ||
       admission.commercialDerivedScoringAllowed !== true ||
       admission.cacheStorageAllowed !== true ||
-      admission.jetStreamReplayRetentionAllowed !== true) {
+      admission.eventReplayRetentionAllowed !== true) {
     throw new Error('OPEN_SOURCE_OPEN_DATA_ADMISSION_REQUIRED');
   }
 }

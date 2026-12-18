@@ -47,7 +47,7 @@ function domainForPath(path) {
   if (/^(docs\/growth|capital-ai-growth\/)|growth|social|seo|branding|campaign|contentengine/.test(s)) return 'GROWTH';
   if (/^(capital-ai-market\/|docs\/market-data\/)|market|provider|scor|portfolio|trading|kraken|uniswap|ecb|pricealert|whale|sector|asset/.test(s)) return 'MARKET';
   if (/^(capital-ai-trust\/|docs\/security\/)|auth|security|license|vault|privacy|compliance|oidc|cads|audit|policy|legal/.test(s)) return 'TRUST';
-  if (/^(deploy\/|\.github\/|services\/)|infra|nats|redis|valkey|observab|docker|render|workflow|deploy|dependency|migrat|benchmark/.test(s)) return 'PLATFORM';
+  if (/^(deploy\/|\.github\/|services\/)|infra|redis|valkey|observab|docker|render|workflow|deploy|dependency|migrat|benchmark/.test(s)) return 'PLATFORM';
   return 'PRODUCT';
 }
 
@@ -317,7 +317,7 @@ export function createRepositoryToolCatalog({ fetchImpl = fetch, now = Date.now,
     if (treeResult?.truncated || !Array.isArray(treeResult?.tree)) throw new Error('CATALOG_TRUNCATED_TREE');
     const fromMain = (file, max, optional = false) => readText(fetchImpl, RAW + sha + '/' + file, max, optional);
     const files = ['package.json', 'package-lock.json', 'services/provider-bridge-rs/Cargo.toml',
-      'Dockerfile', 'deploy/Dockerfile.nats', 'deploy/Dockerfile.provider-bridge', 'deploy/social-media/Dockerfile.renderer',
+      'Dockerfile', 'deploy/Dockerfile.provider-bridge', 'deploy/social-media/Dockerfile.renderer',
       'config/tool-catalog-integrations.json', 'deploy/runtime/package.json', 'deploy/runtime/package-lock.json',
       'deploy/npm-security-patches/package.json', 'deploy/npm-security-patches/package-lock.json',
       'deploy/social-media/renderer-requirements.txt',
@@ -328,8 +328,8 @@ export function createRepositoryToolCatalog({ fetchImpl = fetch, now = Date.now,
       'docs/security/evidence/dependency-decisions/typescript-7.0.2.json'];
     const sources = await Promise.all(files.map((file, index) =>
       fromMain(file, file.endsWith('package-lock.json') ? 2_400_000 : 100_000, index >= 2)));
-    const supplementary = Object.fromEntries(files.slice(6).map((p, i) => {
-      const value = sources[i + 6];
+    const supplementary = Object.fromEntries(files.slice(files.indexOf('deploy/runtime/package.json')).map(p => {
+      const value = sources[files.indexOf(p)];
       return [p, p.endsWith('package.json') || p.endsWith('package-lock.json') ||
           p.endsWith('ffmpeg-build-profile.json') || p.endsWith('typescript-7.0.2.json')
         ? parseJson(value) : value];
@@ -344,8 +344,8 @@ export function createRepositoryToolCatalog({ fetchImpl = fetch, now = Date.now,
     for (let i = 0; i < workflowPaths.length; i++) supplementary[workflowPaths[i]] = workflowSources[i];
     const sourceEntries = buildRepositoryToolCatalog({
       sourceSha: sha, tree: treeResult.tree, pkg: parseJson(sources[0]), lock: parseJson(sources[1]),
-      cargo: sources[2], dockerfiles: Object.fromEntries(files.slice(3, 7).map((p, i) => [p, sources[i + 3]])),
-      integrations: parseJson(sources[7], []) || [], supplementary,
+      cargo: sources[2], dockerfiles: Object.fromEntries(files.filter(p => /(^|\/)Dockerfile(?:\.|$)/.test(p)).map(p => [p, sources[files.indexOf(p)]])),
+      integrations: parseJson(sources[files.indexOf('config/tool-catalog-integrations.json')], []) || [], supplementary,
     });
     if (!sourceEntries.length) throw new Error('CATALOG_EMPTY');
     const ts7Evidence = supplementary['docs/security/evidence/dependency-decisions/typescript-7.0.2.json'];

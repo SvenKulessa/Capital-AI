@@ -178,7 +178,7 @@ export function Solo2RuntimeConfigurator({
         </summary>
         <p className="mt-1 text-xs text-amber-200">
           n8n ist nur als interner Kandidat vorgesehen; TinyFish als Browser-Adapter-Kandidat.
-          Social/Media/CADS bleiben DRAFT_ONLY. Kundenressourcen niemals automatisch verbinden.
+          Social/Media/CAIDS bleiben DRAFT_ONLY. Kundenressourcen niemals automatisch verbinden.
         </p>
         <div className="mt-3 space-y-3">
           {SOLO2_RESOURCES.map(spec => {

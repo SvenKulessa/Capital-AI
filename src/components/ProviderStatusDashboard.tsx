@@ -46,8 +46,7 @@ export const ProviderStatusDashboard: React.FC<ProviderStatusDashboardProps> = (
     <h2 className="font-bold text-xl mt-2">Data &amp; Providers</h2>
 
     <dl className="grid grid-cols-2 gap-3 my-4">
-      <dt>Redis</dt><dd>{status?.infrastructure?.redis ?? 'unavailable'}</dd>
-      <dt>NATS JetStream</dt><dd>{status?.infrastructure?.nats ?? 'unavailable'}</dd>
+      <dt>Valkey · Redis-kompatibel</dt><dd>{status?.infrastructure?.valkey ?? 'unavailable'}</dd>
       <dt>Gesamtzustand</dt><dd>{status?.infrastructure?.status ?? 'unavailable'}</dd>
       <dt>Zugelassene Assets</dt><dd>{catalog.assets.length}</dd>
       <dt>Quote-Runtime</dt><dd>{catalog.quotesEnabled ? 'aktiviert' : 'deaktiviert'}</dd>

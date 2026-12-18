@@ -6,7 +6,7 @@ import { verifyReleaseReadiness, REQUIRED_ASSET_CLASSES } from './verify-release
 const digest='ghcr.io/svenkulessa/capital-ai@sha256:'+'a'.repeat(64);
 const base={
   sourceSha:'b'.repeat(40), currentMainSha:'b'.repeat(40), requiredChecks:'PASS',
-  brokers:{nats:{authenticated:true,jetstream:true},valkey:{connected:true}},
+  durableReplay:{authenticated:true,hashVerified:true},brokers:{valkey:{connected:true}},
   pipeline:{scope:'FULL_PIPELINE',samples:600,p50Ms:20,p95Ms:80,maxMs:150},
   cads:{dataLeakFindings:0,coveredLayers:['ingress','normalization','scoring','stream','cache','storage','api','presentation']},
   assetClasses:REQUIRED_ASSET_CLASSES.map(assetClass=>({assetClass,concurrent:100,attempted:100,succeeded:100,failed:0,scoreEngine:'PASS',productionEligibility:'PASS',dataRights:'PASS'})),
@@ -31,14 +31,14 @@ test('200ms is strict and max latency at boundary blocks deployment',()=>{
   assert.equal(r.checks.latencyBelow200ms,false);
 });
 
-test('control-plane availability without authenticated NATS JetStream evidence is insufficient',()=>{
-  const r=verifyReleaseReadiness({...base,brokers:{...base.brokers,nats:{authenticated:false,jetstream:false}}});
+test('control-plane availability without authenticated replay evidence is insufficient',()=>{
+  const r=verifyReleaseReadiness({...base,durableReplay:{authenticated:false,hashVerified:false}});
   assert.equal(r.deployAllowed,false);
-  assert.equal(r.checks.natsReachable,false);
+  assert.equal(r.checks.durableReplay,false);
 });
 
-test('repository head never implies NATS redeploy',()=>{
-  assert.equal(verifyReleaseReadiness(base).policy.natsHeadOnlyRedeploy,false);
+test('repository head never implies cache redeploy',()=>{
+  assert.equal(verifyReleaseReadiness(base).policy.cacheHeadOnlyRedeploy,false);
 });
 
 
@@ -94,18 +94,17 @@ test('inventory must match lockfiles and immutable build identities', () => {
   const ai = block('google-genai');
   assert.ok(ai.includes(version('@google/genai') + ' (package-lock.json)'));
   const runtimeRow = block('web-runtime-dependencies');
-  for (const [label, name] of [['NATS JS', '@nats-io/jetstream'], ['redis', 'redis'],
+  for (const [label, name] of [['redis', 'redis'],
     ['zod', 'zod'], ['nodemailer', 'nodemailer']]) {
     assert.ok(runtimeRow.includes(label + ' ' + runtime.packages['node_modules/' + name]?.version),
       'Outdated runtime inventory: ' + name);
   }
-  const natsDockerfile = read('deploy/Dockerfile.nats');
-  const nats = block('nats-jetstream');
-  const binaryVersion = natsDockerfile.match(/^ENV NATS_SERVER=([0-9.]+)/m)?.[1];
-  assert.ok(binaryVersion && nats.includes('nats-server ' + binaryVersion));
-  assert.match(nats, /activeVersion: null/);
-  assert.match(nats, /deployed runtime NOT_PROVEN/);
+  for (const lock of [root, runtime]) {
+    assert.doesNotMatch(JSON.stringify(lock.packages), /@nats-io\//);
+  }
   const docker = read('Dockerfile');
+  assert.doesNotMatch(docker, /nats-auth/);
+
   const node = block('node-runtime');
   const pin = docker.match(/^FROM node:([0-9.]+)-alpine@(sha256:[a-f0-9]{64})/m);
   assert.ok(pin && node.includes("activeVersion: '" + pin[1] + "'") && node.includes(pin[2]));

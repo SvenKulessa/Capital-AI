@@ -142,6 +142,7 @@ test('GitHub main uses one commit SHA, coalesces concurrent reads, caches and ma
   const [a, b] = await Promise.all([read.snapshot(), read.snapshot()]);
   assert.equal(a.schema, 'CAPITAL_AI_REPOSITORY_TOOL_CATALOG@1');
   assert.equal(a.freshness, 'LIVE');
+  assert.ok(calls.urls.every(url => !url.endsWith('/Dockerfile.nats')));
   assert.equal(b.sourceSha, SHA);
   assert.equal(a.deployedSha, 'b'.repeat(40));
   assert.equal(calls.urls.filter(url => url.endsWith('/branches/main')).length, 1);

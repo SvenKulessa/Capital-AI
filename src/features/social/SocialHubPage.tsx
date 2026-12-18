@@ -33,7 +33,7 @@ const licensing = [
   'Original-Lizenztexte und kommerzielle Nutzungsrechte prüfen',
   'Metadaten, Hash und Quellenbezug dokumentieren',
   'Fakten, Barrierefreiheit und personenbezogene Daten prüfen',
-  'CADS-/Qualitätsbefunde mit tatsächlichen Nachweisen verifizieren',
+  'CAIDS-/Qualitätsbefunde mit tatsächlichen Nachweisen verifizieren',
   'Freigabe erst vor einem ausdrücklich autorisierten Publisher-Lauf',
 ] as const;
 
@@ -106,7 +106,7 @@ export function SocialHubPage({ onNavigate }: { onNavigate: (path: string) => vo
       <h2 id="social-license-title" className="flex items-center gap-2 text-xl font-bold"><FileCheck2 className="h-5 w-5 text-amber-300" aria-hidden="true"/> Lizenzierungsprozess</h2>
       <p className="mt-2 text-sm text-slate-300">Rechteprüfung und dokumentierte Freigabe gehen jedem Export und jedem Publishing voraus.</p>
       <ol className="mt-5 grid gap-3 sm:grid-cols-2">{licensing.map((step,index)=><li key={step} className="rounded-xl border border-white/10 p-4"><span className="text-xs font-bold text-amber-200">Schritt {index+1}</span><p className="mt-1 text-sm">{step}</p></li>)}</ol>
-      <p className="mt-4 text-sm font-semibold text-amber-200">Ohne belastbaren Rechte- und CADS-Nachweis: HOLD, nicht publishen.</p>
+      <p className="mt-4 text-sm font-semibold text-amber-200">Ohne belastbaren Rechte- und CAIDS-Nachweis: HOLD, nicht publishen.</p>
     </section> : <div className="space-y-5">
       <section aria-labelledby="social-pipeline-title" className="rounded-2xl border border-cyan-300/25 bg-[#081a2d] p-5">
         <p className="text-xs font-semibold uppercase tracking-widest text-cyan-300">Transparenz · Auditierbarkeit · Reproduzierbarkeit</p>
@@ -133,7 +133,7 @@ export function SocialHubPage({ onNavigate }: { onNavigate: (path: string) => vo
         </div>
         <div className="rounded-2xl border border-amber-300/25 bg-[#0b1527] p-5">
           <h2 className="flex items-center gap-2 text-lg font-bold"><BookOpen className="h-5 w-5 text-amber-300" aria-hidden="true" /> Rechte vor Reichweite</h2>
-          <p className="mt-2 text-sm text-slate-300">Quellen, Lizenztexte, Eigenleistung, Metadaten, Freigaben und CADS-Evidence bleiben getrennte Prüfungen.</p>
+          <p className="mt-2 text-sm text-slate-300">Quellen, Lizenztexte, Eigenleistung, Metadaten, Freigaben und CAIDS-Evidence bleiben getrennte Prüfungen.</p>
           <button type="button" onClick={() => onNavigate('/social/lizenzen')} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300/40 px-4 text-sm font-semibold">Lizenzierungsprozess <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
         </div>
       </section>

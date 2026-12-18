@@ -79,7 +79,7 @@ test('symbol spoofing, forged timestamps, bad prices and non-trade frames fail c
   assert.throws(()=>spotWireRequest({provider:'kraken',symbol:'BTCUSD',transport:'gopher'}),/SPOT_TRANSPORT/);
 });
 
-test('unlicensed REST/WS ingestion cannot parse frames or write to NATS/Valkey',async()=>{
+test('unlicensed REST/WS ingestion cannot parse frames or write events or update Valkey',async()=>{
   let touched=0;
   const store={status(){touched++;throw Error('unexpected infrastructure I/O');},
     persist(){touched++;},replay(){touched++;}};
@@ -132,7 +132,7 @@ test('private BYOK snapshot returns only non-actionable user data; no shared cac
     provider:'binance',symbol:'BTCUSDT',quote:'USDT',price:65432.1,observedAt:now,
     mode:'rest',timeSemantics:'realtime',dataScope:'USER_PRIVATE_MARKET_DATA',
     publicDisplayAllowed:false,redistributionAllowed:false,sharedCacheAllowed:false,
-    jetStreamPublicationAllowed:false,actionable:false,executionEnabled:false,
+    eventPublicationAllowed:false,actionable:false,executionEnabled:false,
   });
 });
 test('private market snapshot rejects stale data, other symbols and oversized responses',async()=>{
@@ -212,7 +212,7 @@ test('private Spot trade from each user\'s Vault connection never exposes a key 
     assert.equal(response.dataScope,'USER_PRIVATE_MARKET_DATA');
     assert.equal(response.publicDisplayAllowed,false);
     assert.equal(response.sharedCacheAllowed,false);
-    assert.equal(response.jetStreamPublicationAllowed,false);
+    assert.equal(response.eventPublicationAllowed,false);
     assert.equal(response.actionable,false);
     assert.doesNotMatch(JSON.stringify(response),/this-user-|only-this-user/);
   }

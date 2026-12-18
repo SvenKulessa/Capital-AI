@@ -37,7 +37,7 @@ export const MARKET_BLUEPRINTS: readonly MarketBlueprintDefinition[] = [
   {
     id: 'evidence',
     name: 'Event Transport & Evidence',
-    subtitle: 'NATS / JetStream als optionales Architektur-Blueprint – pausiert',
+    subtitle: 'Konzept für nachvollziehbare Ereignisse · Zustellung deaktiviert',
     dataConcept: 'event_envelope { eventId, tenantScope, rightsScope, correlationId, observedAt, evidenceId, payloadRef }',
     formula: 'Demo-Reifegrad = 0,40 × Integrität + 0,35 × Replay-Schutz + 0,25 × Isolation',
     outputContract: 'Konzeptioneller Event-Vertrag mit nachvollziehbarer Herkunft und strikt getrennter privater Tenant-Lane.',

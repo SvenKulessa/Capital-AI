@@ -50,13 +50,13 @@ export const ROADMAP_TOOL_WORKSTREAMS: readonly RoadmapWorkstream[] = [
     revenuePath: 'Blueprint-Anfrage, bis SKU-/Lizenz-/Lieferrechte nachgewiesen sind',
   },
   {
-    id: 'social', label: 'PR-Merges → Social Drafts → CADS', priority: 'P1', domain: 'GROWTH',
+    id: 'social', label: 'PR-Merges → Social Drafts → CAIDS', priority: 'P1', domain: 'GROWTH',
     roadmapId: 'CONTENT-SOCIAL-PIPELINE',
     purpose: 'Quellengebundene Nachrichten, Branding und veröffentlichungsgetrennte Draft-Pipeline',
     skills: ['growth-engineering', 'ai-engineering', 'accessibility-engineering', 'legal-compliance'],
     sourcePaths: ['scripts/growth/pr-merge-social-batch.mjs', 'src/features/studio/ContentStudioPanel.tsx'],
     destination: '/studio?tab=content', destinationLabel: 'Content Studio öffnen',
-    nextGate: 'Providerrechte, CADS-Asset-Evidence, API-Kosten und Publisher-Receipt getrennt prüfen',
+    nextGate: 'Providerrechte, CAIDS-Asset-Evidence, API-Kosten und Publisher-Receipt getrennt prüfen',
     revenuePath: 'Learning-Leads und quellengebundene Inhalte; Veröffentlichung niemals aus diesem Katalog',
   },
   {

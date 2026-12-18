@@ -271,13 +271,13 @@ export const vocabularyMetadata = [
   {
     "id": "capital-jetstream",
     "path": "/vocabulary/capital-jetstream",
-    "term": "NATS JetStream",
+    "term": "Ereignisprotokoll",
     "category": "Plattform & Architektur",
-    "description": "Persistente NATS-Streaming-Schicht für bestätigte Zustellung, Replay und Recovery von Ereignissen.",
+    "description": "Ein dauerhaftes Protokoll speichert Ereignisse für eine spätere Prüfung und Wiederholung. Ein flüchtiger Cache reicht dafür nicht aus.",
     "thesaurus": [
-      "JetStream",
-      "NATSJetStream",
-      "NATSJet Stream"
+      "Event Log",
+      "Ereignisjournal",
+      "Eventprotokoll"
     ]
   },
   {

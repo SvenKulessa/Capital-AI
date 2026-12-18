@@ -1,34 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MarketInfrastructure, natsConnectionAuth, validateStreamConfig } from './infrastructure.mjs';
+import { MarketInfrastructure } from './infrastructure.mjs';
 import { EnterpriseScorerBus } from './scorer-bus.mjs';
-
-const safe = { storage: 'file', discard: 'new', deny_delete: true, deny_purge: true,
-  max_age: 0, num_replicas: 1, max_bytes: 1073741824, max_msg_size: 262144,
-  subjects: ['capital.facts.quote.*'] };
-test('stream drift cannot remove resource bounds or widen the event subject', () => {
-  assert.doesNotThrow(() => validateStreamConfig(safe, 1));
-  for (const change of [{ max_bytes: -1 }, { max_msg_size: -1 }, { subjects: ['capital.facts.quote.*', '>'] },
-    { subjects: ['>'] }, { storage: 'memory' }, { deny_delete: false }, { deny_purge: false },
-    { max_age: 1 }, { num_replicas: 3 }]) {
-    assert.throws(() => validateStreamConfig({ ...safe, ...change }, 1), /UNSAFE_STREAM_CONFIG/);
-  }
-});
-test('scoped NATS credentials are preferred and incomplete credentials fail closed', () => {
-  assert.deepEqual(natsConnectionAuth({ NATS_APP_USER: 'capital-ai-market-runtime', NATS_APP_PASSWORD: 'secret', NATS_TOKEN: 'legacy' }),
-    { user: 'capital-ai-market-runtime', pass: 'secret', mode: 'scoped_user' });
-  assert.deepEqual(natsConnectionAuth({ NATS_TOKEN: 'legacy' }), { token: 'legacy', mode: 'legacy_token' });
-  assert.throws(() => natsConnectionAuth({ NATS_APP_USER: 'capital-ai-market-runtime' }), /NATS_SCOPED_CREDENTIALS_INCOMPLETE/);
-  assert.throws(() => natsConnectionAuth({}), /NATS_CREDENTIALS_REQUIRED/);
-});
-test('missing broker credentials fail closed before contacting Redis or NATS', async () => {
-  const service = new MarketInfrastructure({ REDIS_URL: 'redis://127.0.0.1:1', NATS_URL: 'nats://127.0.0.1:1' });
-  assert.equal(await service.start(), false);
-  assert.equal(service.redis, null);
-  assert.equal(service.nc, null);
-  assert.equal(service.status().status, 'unavailable');
-});
-
 
 test('provider replay state is centralized in Valkey with NX and bounded TTL', async () => {
   const calls = [];
@@ -92,70 +65,106 @@ test('provider request rate and cost gates use atomic Valkey scripts and fail cl
   );
 });
 
-test('missing or ambiguous broker pause never attempts Redis/NATS (including scorer bus)', async () => {
-  for (const value of [undefined, '', 'true', 'false', 'TRUE', 'False', '0', ' false ', 'unexpected']) {
-    const env = {
-      REDIS_URL: 'redis://127.0.0.1:1', NATS_URL: 'nats://127.0.0.1:1',
-      NATS_APP_USER: 'fixture', NATS_APP_PASSWORD: 'fixture-password',
-      ...(value === undefined ? {} : { MARKET_BROKER_PAUSED: value }),
-    };
-    for (const service of [new MarketInfrastructure(env), new EnterpriseScorerBus(env)]) {
-      assert.equal(await service.start(), false, 'unexpected broker activation for ' + String(value));
-      assert.equal(service.redis, null, 'unexpected Redis client for ' + String(value));
-      assert.equal(service.nc, null, 'unexpected NATS client for ' + String(value));
+const enabled = {
+  MARKET_BROKER_PAUSED: 'true', MARKET_VALKEY_HEALTH_ENABLED: 'true',
+  REDIS_URL: 'redis://127.0.0.1:6379',
+};
+
+test('a stale environment cannot reconnect retired transports', async () => {
+  for (const value of [undefined, '', 'true', 'false', 'TRUE', '0', ' false ']) {
+    const env = { REDIS_URL: enabled.REDIS_URL, MARKET_BROKER_PAUSED: value,
+      NATS_URL: 'nats://127.0.0.1:1', MARKET_PUBSUB_ENABLED: 'true', MARKET_QUOTES_ENABLED: 'true' };
+    let calls = 0;
+    for (const service of [new MarketInfrastructure(env, () => { calls++; }), new EnterpriseScorerBus(env)]) {
+      assert.equal(await service.start(), false);
+      assert.equal(service.status().status, 'unavailable');
+      assert.equal('nats' in service.status(), false);
+      assert.equal(await service.read('BTCUSD'), null);
+      await assert.rejects(service.persist({}), service instanceof MarketInfrastructure ? /INVALID_FACT/ : /SCORER_INFRASTRUCTURE_UNAVAILABLE/);
+      await assert.rejects(service.replay('CAPITAL_FACTS:1:' + '0'.repeat(64)), /INFRASTRUCTURE_UNAVAILABLE/);
     }
+    assert.equal(calls, 0);
   }
 });
 
-test('broker pause makes startup a no-op despite configured transport endpoints', async () => {
-  const service = new MarketInfrastructure({
-    MARKET_BROKER_PAUSED: 'true', REDIS_URL: 'redis://127.0.0.1:1',
-    NATS_URL: 'nats://127.0.0.1:1', NATS_APP_USER: 'fixture', NATS_APP_PASSWORD: 'fixture-password',
-  });
-  assert.equal(await service.start(), false);
-  assert.equal(service.redis, null);
-  assert.equal(service.nc, null);
-  assert.equal(service.status().status, 'unavailable');
-});
+function fixture() {
+  const calls = [];
+  return {
+    calls, isOpen: false, isReady: false,
+    on(name, cb) { this[name] = cb; },
+    async connect() { calls.push('connect'); this.isOpen = this.isReady = true; },
+    async ping() { calls.push('ping'); return 'PONG'; },
+    async set(key, value, options) { calls.push(['set', key, value, options]); return 'OK'; },
+    async get(key) { calls.push(['get', key]); return 'ok'; },
+    destroy() { calls.push('destroy'); this.isOpen = this.isReady = false; },
+  };
+}
 
-test('Valkey health opt-in requires explicit pause and cannot expose broker or provider access', async () => {
-  for (const env of [
-    { MARKET_VALKEY_HEALTH_ENABLED: 'true' },
-    { MARKET_BROKER_PAUSED: 'true', MARKET_VALKEY_HEALTH_ENABLED: 'TRUE' },
-  ]) {
-    const service = new MarketInfrastructure(env);
+test('cache requires explicit pause, URL and health opt-in', async () => {
+  for (const change of [{ MARKET_BROKER_PAUSED: 'false' }, { MARKET_BROKER_PAUSED: undefined },
+    { REDIS_URL: '' }, { MARKET_VALKEY_HEALTH_ENABLED: 'TRUE' }]) {
+    const service = new MarketInfrastructure({ ...enabled, ...change });
     assert.equal(service.cacheOnlyEnabled(), false);
     assert.equal(service.shouldRetry(), false);
     assert.equal(await service.start(), false);
     assert.equal(service.cacheProbe, null);
   }
+});
 
-  const service = new MarketInfrastructure({
-    MARKET_BROKER_PAUSED: 'true', MARKET_VALKEY_HEALTH_ENABLED: 'true',
-    REDIS_URL: 'redis://127.0.0.1:6379', NATS_URL: 'nats://127.0.0.1:4222',
-    MARKET_PUBSUB_ENABLED: 'true',
-  });
-  let probeCalls = 0;
-  service.openCacheProbe = async () => {
-    probeCalls += 1;
-    service.cacheProbe = { isReady: true };
-    return false;
-  };
+test('one expiring cache round trip per connection, no provider, replay or quote authority', async () => {
+  const client = fixture();
+  const service = new MarketInfrastructure(enabled, () => client);
   assert.equal(service.shouldRetry(), true);
   assert.deepEqual(await Promise.all([service.start(), service.start()]), [false, false]);
-  assert.equal(probeCalls, 1);
   assert.equal(service.shouldRetry(), false);
   assert.equal(service.status().status, 'cache_only');
-  assert.equal(service.status().redis, 'connected');
-  assert.equal(service.status().nats, 'unavailable');
+  assert.equal(service.status().valkey, 'connected');
   assert.equal(service.status().pubsub, 'disabled');
-  assert.equal(service.redis, null);
-  assert.equal(service.nc, null);
-  assert.equal(service.manager, null);
+  assert.equal('nats' in service.status(), false);
+  const key = client.calls[2][1];
+  assert.match(key, /^capital:health:v1:[0-9a-f-]{36}$/);
+  await service.start();
+  assert.deepEqual(client.calls, ['connect', 'ping', ['set', key, 'ok', { EX: 15, NX: true }], ['get', key], 'ping']);
   assert.throws(() => service.requireProviderState(), /PROVIDER_STATE_UNAVAILABLE/);
   await assert.rejects(service.subscribeQuotes(() => {}), /PUBSUB_UNAVAILABLE/);
+  await assert.rejects(service.persist({}), /INVALID_FACT/);
+  await assert.rejects(service.replay('bad'), /INVALID_EVIDENCE_ID/);
   assert.equal(await service.read('BTCUSD'), null);
-  await service.close();
+  client.error(new Error('private'));
   assert.equal(service.status().status, 'unavailable');
+  await service.close();
+  assert.equal(client.isOpen, false);
   assert.equal(service.shouldRetry(), true);
+});
+
+test('failed connection, PING or mismatched readback is redacted and retried', async () => {
+  for (const stage of ['connect', 'ping', 'set', 'get']) {
+    const bad = fixture();
+    bad[stage] = async () => { if (stage === 'connect') throw new Error('private'); return 'private'; };
+    const clients = [bad, fixture()];
+    const service = new MarketInfrastructure(enabled, () => clients.shift());
+    await service.start();
+    assert.equal(service.status().valkey, 'unavailable');
+    assert.doesNotMatch(JSON.stringify(service.status()), /private|127\.0/);
+    assert.equal(bad.isOpen, false);
+    await service.start();
+    assert.equal(service.status().valkey, 'connected');
+    await service.close();
+  }
+});
+
+test('closing a pending connection prevents late readiness or writes', async () => {
+  const client = fixture();
+  let resume;
+  client.connect = () => new Promise(resolve => {
+    resume = () => { client.isOpen = client.isReady = true; resolve(); };
+  });
+  const service = new MarketInfrastructure(enabled, () => client);
+  const started = service.start();
+  await service.close();
+  resume();
+  assert.equal(await started, false);
+  assert.equal(client.isOpen, false);
+  assert.deepEqual(client.calls, ['destroy']);
+  assert.equal(service.status().status, 'unavailable');
 });

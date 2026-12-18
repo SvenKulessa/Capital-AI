@@ -15,7 +15,7 @@ export function classifyCadsError(error) {
   if (/TIMEOUT|ETIMEDOUT|DEADLINE/.test(code + ' ' + message)) return 'TIMEOUT';
   if (/ENOTFOUND|EAI_AGAIN|DNS/.test(code + ' ' + message)) return 'DNS';
   if (/ECONNREFUSED|ECONNRESET|DISCONNECT|UNAVAILABLE|NETWORK/.test(code + ' ' + message)) return 'CONNECTIVITY';
-  if (/STREAM|JETSTREAM|ACK|EVIDENCE/.test(code + ' ' + message)) return 'STREAM_EVIDENCE';
+  if (/STREAM|ACK|EVIDENCE/.test(code + ' ' + message)) return 'STREAM_EVIDENCE';
   if (/REDIS|VALKEY|CACHE|PUBSUB/.test(code + ' ' + message)) return 'CACHE_PUBSUB';
   if (/INVALID|SCHEMA|VALIDATION|PARSE/.test(code + ' ' + message)) return 'DATA_VALIDATION';
   if (/SCORE|SCORER/.test(code + ' ' + message)) return 'SCORING';
@@ -85,9 +85,9 @@ export function cadsSnapshot() {
 
 export function renderCadsPrometheusMetrics() {
   const lines = [
-    '# HELP capital_ai_cads_operation_duration_ms CADS bounded operation latency.',
+    '# HELP capital_ai_cads_operation_duration_ms CAIDS bounded operation latency.',
     '# TYPE capital_ai_cads_operation_duration_ms gauge',
-    '# HELP capital_ai_cads_operation_errors_total CADS operation errors.',
+    '# HELP capital_ai_cads_operation_errors_total CAIDS operation errors.',
     '# TYPE capital_ai_cads_operation_errors_total counter',
   ];
   for (const row of cadsSnapshot()) {

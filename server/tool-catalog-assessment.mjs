@@ -3,7 +3,6 @@ const PERMISSIVE = new Set(['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause',
 const COPYLEFT = /^(?:AGPL|GPL|LGPL|MPL|EPL)-/;
 const NON_RELEASE = /^(?:managed(?:-cloud)?|unknown|unbekannt|not installed|null)$/i;
 const INVENTORY_ALIASES = new Map([
-  ['NATS JetStream', 'NATS + JetStream'],
   ['Google Gemini', 'Google Gemini / GenAI SDK'],
   ['Telegram', 'Telegram Bot API'],
   ['Metricool', 'Metricool MCP'],

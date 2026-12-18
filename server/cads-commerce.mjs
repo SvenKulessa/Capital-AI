@@ -15,15 +15,17 @@ function publicTierProjection() {
 
 export function createCadsCommerce({ auth, env = process.env, marketplace } = {}) {
   async function handle(req, res, url, json) {
-    if (url.pathname === '/api/cads/commerce/readiness') {
+    const current = url.pathname.startsWith('/api/caids/commerce/');
+    const base = current ? '/api/caids/commerce/' : '/api/cads/commerce/';
+    if (url.pathname === base + 'readiness') {
       if (req.method !== 'GET') {
         res.setHeader('Allow', 'GET');
         json(res, 405, { error: 'method_not_allowed' });
         return true;
       }
       json(res, 200, {
-        schema: 'CAPITAL_AI_CADS_COMMERCE_READINESS@1',
-        product: 'CADS Benchmark Engine',
+        schema: current ? 'CAPITAL_AI_CAIDS_COMMERCE_READINESS@1' : 'CAPITAL_AI_CADS_COMMERCE_READINESS@1',
+        product: 'CAIDS Benchmark Engine',
         websiteBillingAuthority: 'server/billing-catalog.mjs',
         websiteEntitlementAuthority: 'public.subscriptions via auth.resolvePaidTier',
         benchmarkCapabilityAuthority: 'packages/benchmark-core/index.mjs',
@@ -44,7 +46,7 @@ export function createCadsCommerce({ auth, env = process.env, marketplace } = {}
       return true;
     }
 
-    if (url.pathname !== '/api/cads/commerce/entitlement') return false;
+    if (url.pathname !== base + 'entitlement') return false;
     if (req.method !== 'GET') {
       res.setHeader('Allow', 'GET');
       json(res, 405, { error: 'method_not_allowed' });
@@ -88,8 +90,8 @@ export function createCadsCommerce({ auth, env = process.env, marketplace } = {}
     ];
 
     json(res, 200, {
-      schema: 'CAPITAL_AI_CADS_ENTITLEMENT@2',
-      product: 'CADS Benchmark Engine',
+      schema: current ? 'CAPITAL_AI_CAIDS_ENTITLEMENT@2' : 'CAPITAL_AI_CADS_ENTITLEMENT@2',
+      product: 'CAIDS Benchmark Engine',
       tier,
       label: entitlement.label,
       capabilities: { ...entitlement.capabilities },

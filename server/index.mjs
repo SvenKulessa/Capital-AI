@@ -476,7 +476,7 @@ export function createApp(root = defaultRoot, options = {}) {
   });
   const userProviderVault = createUserProviderVault({ ...options, auth, privateMarketCache });
   const userAnalysisBindings = createUserAnalysisBindings({ ...options, auth });
-  const privateProviderQuery = createPrivateProviderQuery({ env: options.env || process.env, auth, vault: userProviderVault });
+  const privateProviderQuery = createPrivateProviderQuery();
   const renderOwnerDashboard = createRenderOwnerDashboard({ env: options.env || process.env, auth, fetchImpl: options.fetchImpl || fetch });
   const openAiStatus = createOpenAiStatus({ env: options.env || process.env, authorized: renderOwnerDashboard.authorized });
   const growthEngineReadback = createGrowthEngineReadback({ authorized: renderOwnerDashboard.authorized });
@@ -487,27 +487,6 @@ export function createApp(root = defaultRoot, options = {}) {
   const googleAnalyticsReadback = createGoogleAnalyticsReadback({ env: options.env || process.env, auth });
   const evidenceDashboardReadback = createEvidenceDashboardReadback({ env: options.env || process.env, ga4Readback: googleAnalyticsReadback, fetchImpl: options.fetchImpl || fetch });
   const tinyfishOwnerReadback = createTinyfishOwnerReadback({ env: options.env || process.env, auth, fetchImpl: options.fetchImpl || fetch });
-  if (
-    (options.env || process.env).MARKET_BROKER_PAUSED === 'false' &&
-    ((options.env || process.env).PRIVATE_PROVIDER_BRIDGE_ENABLED === 'true' ||
-      (options.env || process.env).PRIVATE_PROVIDER_BRIDGE_PROBE_ENABLED === 'true')
-  ) {
-    const probeRequestId = 'startup:' + String((options.env || process.env).RENDER_GIT_COMMIT || 'runtime').slice(0, 40);
-    void privateProviderQuery.start()
-      .then(() => privateProviderQuery.probe(probeRequestId))
-      .then(result => writeAuditEvent({
-        eventType: 'provider_bridge.readiness',
-        result: result.status,
-        sourceSha: (options.env || process.env).RENDER_GIT_COMMIT || null,
-        latencyMs: result.latencyMs,
-      }))
-      .catch(error => writeAuditEvent({
-        eventType: 'provider_bridge.readiness',
-        result: 'NOT_PROVEN',
-        sourceSha: (options.env || process.env).RENDER_GIT_COMMIT || null,
-        error: String(error?.code || error?.message || 'BRIDGE_PROBE_FAILED').slice(0, 120),
-      }));
-  }
   const krakenOrderDryRun = createKrakenOrderDryRun({
     env: options.env || process.env,
     fetchImpl: options.fetchImpl || fetch,
@@ -648,13 +627,13 @@ export function createApp(root = defaultRoot, options = {}) {
     res.writeHead(200, { ...headers, 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(renderPrometheusMetrics());
   }
-  if (url.pathname === '/api/internal/cads') {
+  if (url.pathname === '/api/internal/caids' || url.pathname === '/api/internal/cads') {
     if (!metricsAuthorized(req)) {
       writeAuditEvent({ eventType: 'observability.cads.denied', requestId: requestContext.requestId, result: 'DENIED' });
       return json(res, 404, { error: 'not_found' });
     }
     return json(res, 200, {
-      schema: 'CAPITAL_AI_CADS_SNAPSHOT@1',
+      schema: url.pathname === '/api/internal/caids' ? 'CAPITAL_AI_CAIDS_SNAPSHOT@1' : 'CAPITAL_AI_CADS_SNAPSHOT@1',
       sourceSha: process.env.RENDER_GIT_COMMIT || null,
       infrastructure: infrastructure.status(),
       operations: cadsSnapshot(),
@@ -682,15 +661,7 @@ export function createApp(root = defaultRoot, options = {}) {
       writeAuditEvent({ eventType: 'provider_bridge.owner_readiness.denied', requestId: requestContext.requestId, result: 'DENIED' });
       return json(res, 404, { error: 'not_found' });
     }
-    let status = privateProviderQuery.status();
-    if (status.probeEnabled && status.readiness.status !== 'PROVEN') {
-      try {
-        await privateProviderQuery.probe('owner:' + requestContext.requestId);
-      } catch {
-        // Status remains fail-closed and carries the sanitized probe error.
-      }
-      status = privateProviderQuery.status();
-    }
+    const status = privateProviderQuery.status();
     return json(res, 200, {
       schema: 'CAPITAL_AI_PROVIDER_BRIDGE_READINESS@1',
       sourceSha: process.env.RENDER_GIT_COMMIT || null,
@@ -703,11 +674,12 @@ export function createApp(root = defaultRoot, options = {}) {
       writeAuditEvent({ eventType: 'observability.owner_snapshot.denied', requestId: requestContext.requestId, result: 'DENIED' });
       return json(res, 404, { error: 'not_found' });
     }
+    const caids = cadsSnapshot();
     return json(res, 200, {
       ...operationalSnapshot(),
       sourceSha: process.env.RENDER_GIT_COMMIT || null,
       infrastructure: infrastructure.status(),
-      cads: cadsSnapshot(),
+      caids, cads: caids, // Compatibility for previous dashboard versions.
     });
   }
   if (url.pathname === '/api/market/assets') {
@@ -936,15 +908,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const server = createApp();
   const stopProfileAvatarClamav = startProfileAvatarClamav();
   await infrastructure.start();
-  let unsubscribePubsubProbe = null;
-  try { unsubscribePubsubProbe = await infrastructure.subscribeQuotes(() => {}); } catch { /* health remains fail-closed */ }
   const stop = startStreams();
-  const reconnect = process.env.MARKET_BROKER_PAUSED === 'false' || infrastructure.cacheOnlyEnabled()
-    ? setInterval(() => { if (infrastructure.shouldRetry()) void infrastructure.start(); }, 15000) : null;
+  const reconnect = infrastructure.cacheOnlyEnabled()
+    ? setInterval(() => { void infrastructure.start(); }, 15000) : null;
   reconnect?.unref();
   server.listen(Number(process.env.PORT || 10000), '0.0.0.0');
   const shutdown = () => {
-    if (reconnect) clearInterval(reconnect); stopProfileAvatarClamav(); stop(); server.close(() => { void Promise.resolve(unsubscribePubsubProbe?.()).finally(() => infrastructure.close()).finally(() => process.exit(0)); });
+    if (reconnect) clearInterval(reconnect); stopProfileAvatarClamav(); stop(); server.close(() => { void infrastructure.close().finally(() => process.exit(0)); });
     setTimeout(() => { server.closeAllConnections(); process.exit(1); }, 10000).unref();
   };
   process.once('SIGTERM', shutdown);

@@ -1,8 +1,9 @@
 // Public-production readback; no API keys, no mutation, no trade/scoring operations.
 // Intentionally fixed destination: do not turn CI into an arbitrary SSRF proxy.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
-const ORIGIN = 'https://capital-ai-uvsl.onrender.com';
+const ORIGIN = 'https://capital-ai.online';
 const EXPECTED_MAIN = process.env.MARKET_EXPECTED_SOURCE_SHA || '';
 const MAX_BYTES = 256 * 1024;
 const TARGETS = [
@@ -13,7 +14,7 @@ const symbols = new Set(TARGETS.map(q => 'EUR/' + q));
 
 async function readJson(path) {
   const url = new URL(path, ORIGIN);
-  if (url.origin !== ORIGIN || !url.pathname.startsWith('/api/market/')) throw new Error('INVALID_SMOKE_URL');
+  if (url.origin !== ORIGIN || (url.pathname !== '/healthz' && !url.pathname.startsWith('/api/market/'))) throw new Error('INVALID_SMOKE_URL');
   const response = await fetch(url, {
     method:'GET', cache:'no-store', redirect:'error',
     signal:AbortSignal.timeout(15000),
@@ -26,21 +27,50 @@ async function readJson(path) {
 }
 
 async function main() {
+  const health = await readJson('/healthz');
+  const liveSha = health.runtimeIdentity?.sourceSha;
+  assert.match(liveSha, /^[a-f0-9]{40}$/);
+  if (EXPECTED_MAIN) assert.equal(liveSha, EXPECTED_MAIN);
   const status = await readJson('/api/market/status');
-  assert.equal(status.status,'ok');
+  assert.equal(health.status, 'ok');
+  assert.equal(status.status, 'ok');
+  assert.equal(health.quotesEnabled, status.quotesEnabled);
+  assert.equal(status.scoreDisplayEnabled, false);
+  // A pull request reads the deployed base, never a preview of the candidate.
+  const baseSha = process.env.GITHUB_EVENT_NAME === 'pull_request'
+    ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request.base.sha : null;
+  const previous = liveSha === baseSha && !('valkey' in status.infrastructure);
+  for (const infra of [status.infrastructure, health.infrastructure]) {
+    assert.equal(infra.status, 'cache_only');
+    assert.equal(infra.redis, 'connected');
+    assert.equal(infra.pubsub, 'disabled');
+    assert.equal(infra.subscriber, 'disabled');
+    assert.equal(infra.verifiedDeliveries, 0);
+    if (previous) {
+      assert.equal(infra.nats, 'unavailable');
+      assert.equal(status.quotesEnabled, false);
+    } else {
+      assert.equal('nats' in infra, false);
+      assert.equal(infra.valkey, 'connected');
+    }
+  }
+  const catalog = await readJson('/api/market/assets');
+  assert.equal(catalog.quotesEnabled, status.quotesEnabled);
+  assert.equal(catalog.assets.length, 20);
+  assert.deepEqual(new Set(catalog.assets.map(x => x.symbol)), symbols);
+  assert.ok(catalog.assets.every(x => x.provider === 'ecb-reference-rates' &&
+    x.runtimeEnabled === status.quotesEnabled && x.timeSemantics === 'reference' &&
+    x.scoreEligible === false && x.decisionEligible === false && x.actionable === false));
+  if (status.quotesEnabled === false) {
+    assert.equal(status.referenceDataState, 'disabled');
+    console.log(JSON.stringify({schema:'CAPITAL_AI_PUBLIC_MARKET_READBACK@1',
+      result:previous ? 'DEPLOYED_BASE_CACHE_ONLY' : 'CACHE_ONLY', liveSha, assetCount:catalog.assets.length,
+      valkey:status.infrastructure.redis, replaysVerified:0, releaseScope:'READ_ONLY'}));
+    return;
+  }
   assert.equal(status.quotesEnabled,true);
-  assert.equal(status.infrastructure.status,'connected');
-  assert.equal(status.infrastructure.nats,'connected');
-  assert.equal(status.infrastructure.redis,'connected');
   assert.equal(status.referenceDataState,'ready');
   assert.deepEqual(new Set(status.symbols),symbols);
-  const catalog=await readJson('/api/market/assets');
-  assert.equal(catalog.quotesEnabled,true);
-  assert.equal(catalog.assets.length,20);
-  assert.deepEqual(new Set(catalog.assets.map(x=>x.symbol)),symbols);
-  assert.ok(catalog.assets.every(x=>x.provider==='ecb-reference-rates'&&
-    x.runtimeEnabled===true&&x.timeSemantics==='reference'&&
-    x.scoreEligible===false&&x.decisionEligible===false&&x.actionable===false));
   const payload=await readJson('/api/market/values');
   assert.equal(payload.schema,'CAPITAL_AI_ASSET_VALUES@1');
   assert.equal(payload.status,'READY');
@@ -60,10 +90,9 @@ async function main() {
     assert.equal(proof.fact.referenceDate,value.referenceDate);
     assert.equal(proof.fact.timeSemantics,'reference');
   }
-  // SourceSha is validated by Render's native deployment record, not by this API's unexposed fields.
   console.log(JSON.stringify({schema:'CAPITAL_AI_PUBLIC_MARKET_READBACK@1',
     result:'PASS',assetCount:payload.values.length,replaysVerified:20,
-    nats:status.infrastructure.nats,valkey:status.infrastructure.redis,
+    valkey:status.infrastructure.valkey,
     referenceDate:payload.values[0].referenceDate,releaseScope:'READ_ONLY',
     expectedMain:EXPECTED_MAIN||'NOT_CONFIGURED'}));
 }

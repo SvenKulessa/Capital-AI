@@ -51,47 +51,49 @@ async function until(fn, label) {
 // falsely trigger JaJa's repeated-click assistance when consent and drawer
 // controls are activated in the same short interval.
 async function clickVisible(selector) {
-  // One bounded retry for a missed pointer event, only while the same target
-  // remains open and hit-testable. Never substitute a synthetic DOM click.
-  for(let attempt=0;attempt<2;attempt++) {
+  const targetPoint = function(selector) {
+    const target = document.querySelector(selector);
+    if (!target) return null;
+    const rect = target.getBoundingClientRect();
+    const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+    return target.contains(document.elementFromPoint(x, y)) ? {x,y} : null;
+  }.toString();
+  const samePoint = (a,b) => a && b && Math.abs(a.x-b.x)<=0.5 && Math.abs(a.y-b.y)<=0.5;
+  // Recheck the target after hover, before pressing. A rerender or focus scroll
+  // between the initial hit test and mouseMoved can invalidate the coordinates.
   let point, previous, stableSamples = 0;
   await until(async () => {
-    point = await callWithValues(`function(selector) {
-      const target = document.querySelector(selector);
-      if (!target) return null;
-      const rect = target.getBoundingClientRect();
-      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
-      return target.contains(document.elementFromPoint(x, y)) ? {x,y} : null;
-    }`,selector);
-    // Wait for the target to finish its spring transition, not merely become
-    // visible at one moving coordinate. Preserve a real hit-tested pointer click.
-    stableSamples = point && previous && Math.abs(point.x - previous.x) <= 0.5 &&
-      Math.abs(point.y - previous.y) <= 0.5 ? stableSamples + 1 : 0;
+    point = await callWithValues(targetPoint,selector);
+    stableSamples = samePoint(point,previous) ? stableSamples + 1 : 0;
     previous = point;
-    return stableSamples >= 3;
+    if(stableSamples < 3) return false;
+    await send('Input.dispatchMouseEvent', {type:'mouseMoved', ...point, button:'none', buttons:0, pointerType:'mouse'});
+    const ready=await callWithValues(`function(selector,{x,y}) {
+      const current=document.querySelector(selector);
+      if(!current?.contains(document.elementFromPoint(x,y)))return false;
+      window.__qaClick = null;
+      if(window.__qaClickListener)document.removeEventListener('click',window.__qaClickListener,true);
+      window.__qaClickListener = event => {
+        if(!event.isTrusted||event.button!==0||event.detail<1)return;
+        const path=event.composedPath();
+        window.__qaClick={
+          matched:path.some(node=>node instanceof Element && node.matches(selector)),
+          tag:path[0]?.tagName??null,
+          id:path[0]?.id??null
+        };
+        document.removeEventListener('click',window.__qaClickListener,true);
+      };
+      document.addEventListener('click',window.__qaClickListener,true);
+      return true;
+    }`,selector,point);
+    if(!ready) stableSamples=0;
+    return ready;
   }, 'VISIBLE_STABLE_CLICK_' + selector);
-  await callWithValues(`function(selector) {
-    const target = document.querySelector(selector);
-    window.__qaClickTarget = false;
-    window.__qaClickObserved = false;
-    if(window.__qaClickListener)document.removeEventListener('click',window.__qaClickListener,true);
-    window.__qaClickListener = event => {
-      window.__qaClickObserved = true;
-      window.__qaClickTarget = !!target && event.composedPath().includes(target);
-    };
-    document.addEventListener('click',window.__qaClickListener,{capture:true,once:true});
-  }`,selector);
-  await send('Input.dispatchMouseEvent', {type:'mouseMoved', ...point, button:'none', buttons:0, pointerType:'mouse'});
   await send('Input.dispatchMouseEvent', {type:'mousePressed', ...point, button:'left', buttons:1, clickCount:1, pointerType:'mouse'});
   await send('Input.dispatchMouseEvent', {type:'mouseReleased', ...point, button:'left', buttons:0, clickCount:1, pointerType:'mouse'});
-  for(let sample=0;sample<10;sample++){
-    if(await evaluate('window.__qaClickTarget === true'))return;
-    if(await evaluate('window.__qaClickObserved === true'))break;
-    await pause(100);
-  }
-  const diagnostic=await callWithValues(`function(selector) {const e=document.querySelector(selector);if(!e)return {present:false};const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {present:true,hitTarget:e.contains(hit),hitTag:hit?.tagName??null,hitId:hit?.id??null,observed:window.__qaClickObserved===true};}`,selector);
-  if(attempt===1||diagnostic.observed||!diagnostic.present||!diagnostic.hitTarget)throw Error('CLICK_TARGET_'+selector+' '+JSON.stringify(diagnostic));
-  }
+  await until(()=>evaluate('window.__qaClick !== null'), 'TRUSTED_CLICK_' + selector);
+  const observed=await evaluate('window.__qaClick');
+  if(!observed?.matched) throw Error('CLICK_TARGET_'+selector+' '+JSON.stringify(observed));
 }
 async function navigate() {
   loaded = false;
