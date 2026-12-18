@@ -50,6 +50,20 @@ test('unknown URI, M365, prompt parameters and execution are never exposed',()=>
   }
   assert.equal(request(h,'tools/call',{name:'cai_act_open_private_workbench',arguments:{}}).result.structuredContent.execution,'NOT_EXECUTED');
 });
+test('local preset uses a closed and optional allowlist without execution',()=>{
+  const h=ready(), name='cai_act_open_private_workbench';
+  const base=request(h,'tools/call',{name}).result.structuredContent;
+  assert.equal(Object.hasOwn(base,'preset'),false);
+  for(const preset of ['schnellstart','evidence-first','enterprise-plan']){
+    const r=request(h,'tools/call',{name,arguments:{preset}}).result.structuredContent;
+    assert.deepEqual(r,{...base,preset});
+  }
+  for(const args of [null,[],{preset:['evidence-first']},{preset:'__proto__'},
+      {preset:'arbitrary prompt text'},{preset:'schnellstart',send:true}]){
+    assert.equal(request(h,'tools/call',{name,arguments:args}).error.code,-32602);
+  }
+});
+
 test('served browser bundle actually executes prompt and original scoring functions locally',()=>{
   const a=buildPrivateWorkbench();
   const js=a.html.split('<script>')[1].split('</script>')[0];
@@ -174,6 +188,16 @@ test('hosted workbench is discoverable only with a fresh owner OAuth grant and e
     assert.match(read.result.contents[0].text,/Enterprise Blueprint/);
     assert.ok((await send(yes,'resources/read',{uri:catalog.uri+'.invalid'},modern)).error);
     assert.ok((await send(yes,'tools/call',{name:catalog.name,arguments:{execute:true}},modern)).error);
+    const args={name:catalog.name,arguments:{preset:'evidence-first'}};
+    const proposed=(await send(yes,'tools/call',args,modern)).result.structuredContent;
+    assert.deepEqual(proposed,{...call.result.structuredContent,preset:'evidence-first'});
+    assert.equal(z.fromJSONSchema(tool.outputSchema).safeParse(proposed).success,true);
+    assert.ok((await send(yes,'tools/call',{name:catalog.name,arguments:{preset:'invalid'}},modern)).error);
+    assert.ok((await send(no,'tools/call',args,modern)).error);
+    assert.equal((await send(null,'tools/call',args,modern)).status,401);
+    active=false;
+    assert.ok((await send(yes,'tools/call',args,modern)).error);
+    active=true;
     assert.equal((await send(no,'tools/list',{},modern)).result.tools.some(x=>x.name===catalog.name),false);
     assert.ok((await send(no,'resources/read',{uri:catalog.uri},modern)).error);
     assert.ok((await send(no,'tools/call',{name:catalog.name},modern)).error);
@@ -186,12 +210,12 @@ test('hosted workbench is discoverable only with a fresh owner OAuth grant and e
 
 test('embedded UI completes MCP Apps lifecycle without sending any form data or tool calls', async()=>{
   const {hostLifecycle}=await import('./cai-act-private-workbench.assets.mjs');
-  const sent=[];
+  const sent=[],suggestions=[];
   const parent={postMessage:(payload,target)=>sent.push(JSON.parse(JSON.stringify({payload,target})))};
   let onMessage, observerStopped=false;
   const window={parent,addEventListener:(type,fn)=>{assert.equal(type,'message');onMessage=fn;},
     removeEventListener:(type,fn)=>{assert.equal(type,'message');assert.equal(fn,onMessage);}};
-  vm.runInNewContext(hostLifecycle,{window,URL,document:{referrer:'https://sandbox.example/host',body:{getBoundingClientRect:()=>({height:411})}},
+  vm.runInNewContext(hostLifecycle,{window,URL,previewHostPreset:value=>suggestions.push(value),document:{referrer:'https://sandbox.example/host',body:{getBoundingClientRect:()=>({height:411})}},
     ResizeObserver:class {observe(){} disconnect(){observerStopped=true;}}});
   assert.equal(sent[0].target,'https://sandbox.example');
   assert.equal(sent[0].payload.method,'ui/initialize');
@@ -208,6 +232,14 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
     [origin,'ui/notifications/initialized'],[origin,'ui/notifications/size-changed']]);
   assert.deepEqual(sent[2].payload.params,{height:411});
   onMessage({source:parent,origin,data:{jsonrpc:'2.0',method:'ui/notifications/tool-result',params:{secret:'do-not-echo'}}});
+  const proposal={preset:'evidence-first',mode:'PRIVATE_OWNER_PLANNING_ONLY',execution:'NOT_EXECUTED'};
+  const notification={jsonrpc:'2.0',method:'ui/notifications/tool-result',params:{structuredContent:proposal}};
+  onMessage({source:{},origin,data:notification});
+  onMessage({source:parent,origin:'https://foreign.example',data:notification});
+  onMessage({source:parent,origin,data:{...notification,params:{isError:true,structuredContent:proposal}}});
+  assert.deepEqual(suggestions,[undefined]);
+  onMessage({source:parent,origin,data:notification});
+  assert.deepEqual(suggestions,[undefined,proposal]);
   assert.equal(sent.length,3);
   onMessage({source:parent,origin,data:{jsonrpc:'2.0',id:2,method:'ui/resource-teardown'}});
   assert.equal(observerStopped,true);
@@ -216,11 +248,18 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
 });
 
 
-test('Universe 7 native resource keeps four primary modules and local scorer',()=>{
+test('Universe 7 exposes a single Action Intelligence entry and keeps local process stages',()=>{
  const {html,update}=buildPrivateWorkbench();
  assert.equal(update.version,'0.3.0+pilot.3');
  assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['prompt','blueprint','actions','analytics']);
- assert.doesNotMatch(html,/<section id="updates"|data-tab="updates"|id="update-version"/);
+ assert.doesNotMatch(html,/<section id="updates"|data-tab="updates"|id="update-version"|data-display="|id="compact-toggle"|id="intelligence-grid"/);
+ assert.match(html,/<nav id="action-entry"[^>]*><button[^>]*data-tab="prompt"/);
+ assert.match(html,/<span>Action Intelligence<\/span>/);
+ assert.doesNotMatch(html,/<span>Prompt Intelligence<\/span>/);
+ assert.match(html,/role="switch" id="chat-auto"/);
+ assert.match(html,/<details id="prompt-settings">/);
+ assert.match(html,/<div hidden><details class="card" id="learn"/);
+ assert.match(html,/<div hidden><section id="analytics"/);
  assert.match(html,/body::before\{[^}]*opacity:\.4/);
  assert.match(html,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(html,/prefers-reduced-motion:reduce/);

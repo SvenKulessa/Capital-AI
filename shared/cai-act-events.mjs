@@ -213,12 +213,14 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth, privateW
       if (!exact(p,['_meta','uri']) || ![workbench.uri,workbench.manifestUri].includes(p.uri) || typeof p.uri !== 'string') return fail(400,-32602,'Unknown resource');
       result = workbench.readResource(msg.params.uri);
     } else if (msg.method === 'tools/call') {
+      const privateCall=workbench && p.name===workbench.name;
       if (!Object.keys(p).every(k=>['_meta','name','arguments'].includes(k)) ||
-          (Object.hasOwn(p,'arguments') && !exact(p.arguments,[]))) {
+          (Object.hasOwn(p,'arguments') && !(privateCall
+            ? workbench.acceptsArguments(p.arguments) : exact(p.arguments,[])))) {
         return fail(400,-32602,'Invalid params');
       }
       let value;
-      if (workbench && p.name === workbench.name) result = workbench.callTool();
+      if (privateCall) result = workbench.callTool(p.arguments);
       else if (p.name === 'cai_act_connection_status') value = oauthRuntimeStatus(true,workbench);
       else if (p.name === 'cai_act_conversation_probe' && conversationProbe()) value = await observeConversation(p,admission);
       else return fail(400,-32602,'Tool not available');
@@ -286,8 +288,8 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth, privateW
           result = workbench.readResource(msg.params.uri);
         } else if (workbench && msg.method === 'tools/call' && msg.params?.name === workbench.name &&
           Object.keys(msg.params).every(k=>['name','arguments','_meta'].includes(k)) &&
-          (!Object.hasOwn(msg.params,'arguments') || exact(msg.params.arguments,[]))) {
-          result = workbench.callTool();
+          workbench.acceptsArguments(msg.params.arguments)) {
+          result = workbench.callTool(msg.params.arguments);
         }
         if (msg.method === 'tools/call' && msg.params?.name === 'cai_act_conversation_probe' && conversationProbe() &&
             record(msg.params.arguments ?? {}) && Object.keys(msg.params.arguments ?? {}).length === 0) {

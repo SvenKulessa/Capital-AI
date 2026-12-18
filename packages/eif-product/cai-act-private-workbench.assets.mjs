@@ -106,6 +106,9 @@ export const hostLifecycle = String.raw`
     if(pending&&message.id===pending.id&&!Object.hasOwn(message,'method')){
       if(!message.error&&modes.includes(message.result?.mode)){actual=message.result.mode;finish();}
       else finish('Host hat den Ansichtswechsel nicht bestätigt.');
+    }else if(message.method==='ui/notifications/tool-result'&&!Object.hasOwn(message,'id')){
+      if(message.params?.isError!==true && typeof previewHostPreset==='function')
+        previewHostPreset(message.params?.structuredContent);
     }else if(message.method==='ui/notifications/host-context-changed'&&!Object.hasOwn(message,'id')){
       apply(message.params);
     }else if(message.method==='ui/resource-teardown'&&(typeof message.id==='string'||Number.isSafeInteger(message.id))){
@@ -468,6 +471,7 @@ export function withProcessPanel(html) {
 
 // Runs after the existing prompt, blueprint and action handlers in the same private script.
 export const processClient = String.raw`
+let previewHostPreset;
 (() => {
   const pf=q('pf'), bp=q('bpform'), form=q('process-form');
   if (!form?.elements) return;
@@ -492,7 +496,10 @@ export const processClient = String.raw`
   const dirty=()=>JSON.stringify(snapshot())!==empty || unstaged() || !!q('adaptive-context').value ||
     !!q('adaptive-proof').value || !!q('adaptive-minutes').value || !!q('skill-evidence').value;
   const tabs=[...document.querySelectorAll('[data-tab]')];
-  const go=tab=>tabs.find(button=>button.dataset.tab===tab).click();
+  const go=tab=>{
+    if(tab==='blueprint'||tab==='actions')q('action-step').open=true;
+    tabs.find(button=>button.dataset.tab===tab).click();
+  };
   const select=field=>{field.focus();field.select();};
   const focusStep=()=>{go('actions');q('process-title').focus();};
   const hasDraft=()=>draftPrompt && !draftPrompt.missing.length;
@@ -1022,6 +1029,8 @@ export const processClient = String.raw`
       draftPrompt={...draftPrompt,draft};q('draft').textContent=draft;
     }
     change();
-  },download,select});
+  },download,select,canApplyPreset:()=>!session&&!deviceBusy&&!busy&&!evidencePlan&&!reviews.length&&!unstaged()});
+  previewHostPreset=studioUI?.suggestPreset;
+  if(typeof window!=='undefined'&&window.parent!==window)previewHostPreset?.(window.openai?.toolOutput);
 })();
 `;
