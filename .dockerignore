@@ -157,6 +157,7 @@
 !server/cads-observability.mjs
 !server/scorer-proxy.mjs
 !shared/
+!shared/cai-act-chat-learning.mjs
 !shared/cai-act-events.mjs
 !shared/cai-act-role-binding.mjs
 !shared/solo2-config.mjs

@@ -1,0 +1,51 @@
+import {tool,run} from './engine.mjs';
+
+// One local stdio server per package. No child process, network or file tools.
+const send=payload=>process.stdout.write(JSON.stringify({jsonrpc:'2.0',...payload})+'\n');
+let ready=false, initialized=false;
+const versions=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
+function handle(line) {
+  let message;
+  try {message=JSON.parse(line);} catch {return send({id:null,error:{code:-32700,message:'Parse error'}});}
+  if(message?.jsonrpc!=='2.0' || typeof message.method!=='string') return send({id:null,error:{code:-32600,message:'Invalid request'}});
+  const {id,method,params}=message;
+  if(id===undefined){
+    if(method==='notifications/initialized' && initialized) ready=true;
+    return;
+  }
+  if(!(typeof id==='string' || Number.isSafeInteger(id))) return send({id:null,error:{code:-32600,message:'Invalid id'}});
+  const fail=(code,message)=>send({id,error:{code,message}});
+  const ok=result=>send({id,result});
+  if(method==='ping') return ok({});
+  if(method==='initialize'){
+    if(initialized || typeof params?.protocolVersion!=='string' || typeof params.clientInfo?.name!=='string' ||
+      !params.capabilities || typeof params.capabilities!=='object') return fail(-32602,'Invalid initialization');
+    initialized=true;
+    return ok({protocolVersion:versions.includes(params.protocolVersion)?params.protocolVersion:versions[0],
+      capabilities:{tools:{listChanged:false}},serverInfo:{name:tool.name.split('_')[0]+'-cai',version:'0.3.0'}});
+  }
+  if(!ready) return fail(-32000,'Not initialized');
+  if(method==='tools/list') return ok({tools:[tool]});
+  if(method!=='tools/call') return fail(-32601,'Unknown method');
+  if(params?.name!==tool.name) return fail(-32602,'Unknown tool');
+  try {
+    const data=run(params.arguments===undefined?{}:params.arguments);
+    return ok({content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data,isError:false});
+  } catch {
+    return ok({content:[{type:'text',text:'Ungültige Eingabe. Nur lokale Planungsdaten zulässig.'}],isError:true});
+  }
+}
+process.stdin.setEncoding('utf8');
+let line='',discard=false;
+for await (const chunk of process.stdin) {
+  const segments=chunk.split('\n');
+  for(const [index,part] of segments.entries()){
+    if(line.length+part.length>131072) discard=true;
+    if(!discard) line+=part;
+    if(index===segments.length-1) break;
+    if(discard) send({id:null,error:{code:-32600,message:'Input too large'}});
+    else if(line.trim()) handle(line);
+    line='';discard=false;
+  }
+}
+if(!discard && line.trim()) handle(line);

@@ -1,0 +1,36 @@
+import {planCinematicMedia} from './CinematicMediaPipeline.mjs';
+export const tool={
+  name:'spe_plan_export',description:'Prüfe ein VIE-Storyboard, ändere optional einen Szenentitel und erstelle eine Schnittliste mit Exportplan. Nur Entwurf, keine Ausführung.',
+  inputSchema:{type:'object',additionalProperties:false,required:['project'],properties:{
+    project:{type:'object',description:'MediaProjectV2 aus dem VIE-Plugin'},
+    adapter:{type:'string',enum:['ffmpeg','opentimelineio']},
+    edit:{type:'object',additionalProperties:false,required:['scene','title'],
+      properties:{scene:{type:'integer',minimum:1,maximum:12},title:{type:'string',minLength:1,maxLength:200}}}}},
+  annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+};
+export function run(input) {
+  if(!input || typeof input!=='object' || Array.isArray(input) ||
+    Object.keys(input).some(k=>!Object.hasOwn(tool.inputSchema.properties,k))) throw Error('INPUT');
+  const {project,adapter='opentimelineio',edit}=input;
+  if(!['opentimelineio','ffmpeg'].includes(adapter) || !project || project.projectId!=='cai-act-preview' ||
+    project.renderRecipe?.rendererProfile!=='metadata-only' || project.timebase?.numerator!==24 ||
+    project.timebase?.denominator!==1 || project.durationFrames>2880 || project.tracks?.length!==1 ||
+    project.tracks[0].kind!=='video' || !project.tracks[0].enabled) throw Error('NOT_VIE');
+  planCinematicMedia(project,adapter);
+  const updated=structuredClone(project), layers=updated.tracks[0].layers;
+  if(!layers.length || layers.length>12) throw Error('SCENES');
+  if(edit!==undefined){
+    if(!edit || Object.keys(edit).length!==2 || !Number.isInteger(edit.scene) || edit.scene<1 || edit.scene>layers.length ||
+      typeof edit.title!=='string' || !edit.title.trim() || edit.title.length>200) throw Error('EDIT');
+    layers[edit.scene-1].title=edit.title.trim();
+  }
+  let end=0;
+  const cuts=layers.map(({id,title,enabled,kind,range},index)=>{
+    if(!enabled || kind!=='scene' || !title?.trim() || title.length>200 || range.startFrame!==end) throw Error('INVALID_CUT');
+    const startFrame=end;
+    end+=range.durationFrames;
+    return {scene:index+1,id,title,startFrame,endFrameExclusive:end,seconds:range.durationFrames/24};
+  });
+  if(end!==project.durationFrames) throw Error('INCOMPLETE');
+  return {cuts,plan:planCinematicMedia(updated,adapter),project:updated};
+}
