@@ -5,12 +5,12 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
 import { masterSkills, routeMasterSkills } from './cai-act-master-skills.mjs';
-import { template as baseTemplate, clientSource, hostLifecycle, processTools, processClient, withProcessPanel } from './cai-act-private-workbench.assets.mjs';
+import { template as baseTemplate, clientSource, hostLifecycle, projectSlots, projectReport, processTools, processClient, withProcessPanel } from './cai-act-private-workbench.assets.mjs';
 
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
-const VERSION='0.3.0';
+const VERSION='0.3.0+pilot.2';
 const TOOL='cai_act_open_private_workbench';
 const INPUT_SCHEMA=Object.freeze({type:'object',properties:Object.freeze({}),additionalProperties:false});
 // Closed output contract for the read-only projection; no host authority implied.
@@ -61,7 +61,8 @@ export function buildPrivateWorkbench() {
   const setup='const efdBlueprint='+JSON.stringify(blueprintProfiles())+';\n';
   const template=withProcessPanel(baseTemplate);
   const code=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
-    'const masterSkills='+JSON.stringify(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+clientSource+'\n'+processTools.toString()+'\n'+processClient+'\n'+hostLifecycle).replace(/<\/script/gi,'<\\/script');
+    'const masterSkills='+JSON.stringify(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+clientSource+'\n'+
+    projectSlots.toString()+'\n'+projectReport.toString()+'\n'+processTools.toString()+'\n'+processClient+'\n'+hostLifecycle).replace(/<\/script/gi,'<\\/script');
   const style=template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
   if(!style||['__STYLE_HASH__','__HASH__','__ICON__','__JS__','__VERSION__'].some(x=>template.split(x).length!==2))throw Error('WORKBENCH_TEMPLATE');
   const html=template.replace('__STYLE_HASH__',sum(style,'base64')).replace('__HASH__',sum(code,'base64'))
