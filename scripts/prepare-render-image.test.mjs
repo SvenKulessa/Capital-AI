@@ -27,3 +27,32 @@ test('image promotion retains server-only Supabase Auth configuration', () => {
   assert.ok(!result.includes('VITE_SUPABASE_SECRET_KEY'));
   assert.ok(!result.includes('OIDC_ISSUER'));
 });
+
+const gitBlueprint = await readFile(new URL('../render.yaml', import.meta.url), 'utf8');
+function readRenderFlags() {
+  return new Map([...gitBlueprint.matchAll(/^\s*- key: ([A-Z_]+)\s*\n\s*value: "(true|false)"\s*$/gm)]
+    .map(([,key,value]) => [key,value]));
+}
+
+test('private image preview binds the credential name without creating a disk or including secrets', () => {
+  const result = blueprint(profile, `ghcr.io/svenkulessa/capital-ai@sha256:${digest}`);
+  assert.match(result, /^# REVIEW ONLY/);
+  assert.match(result, /fromRegistryCreds:\n\s+name: "ghcr-capital-ai"/);
+  assert.doesNotMatch(result, /\n\s+(?:disk|domains):|NATS_/);
+  assert.match(result, /key: BLUEPRINT_DISK_ENCRYPTION_KEY\n\s+sync: false/);
+  const deployed = readRenderFlags();
+  for (const [key, value] of Object.entries(profile.runtimeFlags)) {
+    assert.equal(deployed.get(key), value, `${key} must match the Git-backed service blueprint`);
+    assert.ok(result.includes(`- key: ${key}\n        value: "${value}"`));
+  }
+});
+
+test('drifted flags, credentials, and retired or unsafe key names are refused', () => {
+  const image = `ghcr.io/svenkulessa/capital-ai@sha256:${digest}`;
+  for (const change of [
+    { registryCredentialName: '' }, { registryCredentialName: 'cred\nother: true' },
+    { requiredRuntimeSecrets: ['NATS_URL'] }, { requiredRuntimeSecrets: ['key\nvalue: x'] },
+    { runtimeFlags: { ...profile.runtimeFlags, MARKET_QUOTES_ENABLED: 'true' } },
+    { runtimeFlags: { ...profile.runtimeFlags, UNREVIEWED_FLAG: 'true' } },
+  ]) assert.throws(() => blueprint({ ...profile, ...change }, image));
+});
