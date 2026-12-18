@@ -160,6 +160,7 @@ COPY scripts/growth/visual-export.mjs scripts/growth/visual-export-integration.t
 COPY scripts/growth/growth-intelligence-image-drafts.mjs scripts/growth/growth-intelligence-image-drafts.test.mjs scripts/growth/growth-intelligence-drafts.mjs scripts/growth/growth-intelligence-drafts.test.mjs scripts/growth/next-round-planner.mjs scripts/growth/next-round-planner.test.mjs ./scripts/growth/
 COPY scripts/growth/product-channel-intelligence.mjs scripts/growth/product-channel-intelligence.test.mjs scripts/growth/product-market-research.mjs scripts/growth/product-market-research.test.mjs ./scripts/growth/
 COPY scripts/growth/adaptive-product-lifecycle.mjs scripts/growth/adaptive-product-lifecycle.test.mjs ./scripts/growth/
+COPY scripts/growth/cai-act-organic-gtm.mjs ./scripts/growth/
 COPY docs/product/MONETIZABLE-PRODUCT-REGISTRY.md ./docs/product/MONETIZABLE-PRODUCT-REGISTRY.md
 COPY docs/product/vie-audio-registry.json ./docs/product/vie-audio-registry.json
 COPY docs/product/milestone-news-archive-1275.json ./docs/product/milestone-news-archive-1275.json
