@@ -1,7 +1,9 @@
 import {useState} from 'react';
 import plan from '../../contracts/growth/CAI_ACT_ORGANIC_GTM@1.json';
 import {projectOrganicDrafts,evaluateCaiActOrganicKpis} from '../contracts/caiActOrganicProjection.mjs';
-const bundle=projectOrganicDrafts(plan);
+type OrganicDraft={id:string;weekly:number;format:string;copy:string;shortsWeekly?:number};
+type OrganicSeo={keyword:string;title:string;intent:string;target:string};
+const bundle: {drafts:OrganicDraft[];seo:OrganicSeo[]}=projectOrganicDrafts(plan);
 const names:Record<string,string>={linkedin:'LinkedIn',youtube:'YouTube',gumroad:'Gumroad','product-hunt':'Product Hunt',x:'X',seo:'SEO'};
 const keys=['visits','previewStarts','qualifiedInquiries'] as const;
 const labels=['Website-Besuche','Produktvorschauen','Qualifizierte Anfragen'];
