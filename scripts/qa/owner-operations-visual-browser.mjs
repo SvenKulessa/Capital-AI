@@ -141,7 +141,12 @@ async function gieFixture(width){
  const result=await evaluate("(async()=>{const root=document.querySelector('section[aria-label=\"CAI-ACT Organic Content Factory\"]');const select=root.querySelector('select');const ids=[...select.options].map(o=>o.value);const copies=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{copies.push(t)}}});for(const id of ids){select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,80));root.querySelector('button').click();await new Promise(r=>setTimeout(r,80));}const inputs=[...root.querySelectorAll('input')];const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;const fill=async values=>{inputs.forEach((e,i)=>{setter.call(e,values[i]);e.dispatchEvent(new Event('input',{bubbles:true}));});await new Promise(r=>setTimeout(r,80));return root.textContent;};const valid=await fill(['100','20','5']),invalid=await fill(['10','20','5']),negative=await fill(['-1','0','0']),missing=await fill(['','0','0']),zero=await fill(['0','0','0']);const controls=[...root.querySelectorAll('input,select,button')];return {ids,copies,valid,invalid,negative,missing,zero,geometry:{right:root.getBoundingClientRect().right,viewport:innerWidth,scrollWidth:root.scrollWidth,clientWidth:root.clientWidth},layout:root.getBoundingClientRect().right<=innerWidth+2&&root.scrollWidth<=root.clientWidth+2,targets:controls.every(e=>e.getBoundingClientRect().height>=44),labels:controls.every(e=>e.tagName==='BUTTON'?!!e.textContent.trim():e.labels?.length>0),noPublish:root.querySelectorAll('form,a').length===0};})()");
  assert.deepEqual(result.ids,['linkedin','youtube','gumroad','product-hunt','x','seo']);
  assert.equal(new Set(result.copies).size,6);
- assert.ok(result.copies.filter((_,i)=>i!==2).every(t=>t.includes('https://capital-ai.online')));
+ const plan=JSON.parse(await readFile(new URL('../../contracts/growth/CAI_ACT_ORGANIC_GTM@1.json',import.meta.url),'utf8'));
+ assert.equal(plan.domain,'https://capital-ai.online');
+ assert.deepEqual(result.ids,plan.channels.map(channel=>channel.id));
+ assert.deepEqual(result.copies,plan.channels.map(({id,copy})=>
+   id==='gumroad'?copy:copy+' Mehr zur Vorschau: '+plan.domain
+ ));
  assert.match(result.valid,/UNVERIFIED_MANUAL_AGGREGATE/);
  assert.match(result.valid,/20\s*%/);assert.match(result.valid,/25\s*%/);
  for(const t of [result.invalid,result.negative,result.missing])assert.match(t,/Vollständige gültige Funnel-Zahlen erforderlich/);
