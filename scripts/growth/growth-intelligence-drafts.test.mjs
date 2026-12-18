@@ -381,3 +381,24 @@ test('GIE bundle carries all five non-authorizing brand kit projections and prov
  assert.equal(b.mediaAssetsProduced,0);
  assert.equal(b.branding.providerTemplates.microsoft.iconFilesProduced,false);
 });
+
+import {buildCaiActOrganicDrafts,evaluateCaiActOrganicKpis} from './cai-act-organic-gtm.mjs';
+test('CAI-ACT organic GIE drafts cover six channels without publishing or Gumroad mutations',()=>{
+ const r=buildCaiActOrganicDrafts();
+ assert.deepEqual(r.drafts.map(x=>x.id),['linkedin','youtube','gumroad','product-hunt','x','seo']);
+ assert.equal(r.lifecycleRecommendation,'HOLD');
+ assert.equal(r.publicationAllowed,false);assert.equal(r.authorityGranted,false);assert.equal(r.gumroadMutation,false);assert.equal(r.telemetry,false);assert.equal(r.providerCalls,0);assert.equal(r.spendEUR,0);
+ assert.ok(r.drafts.every(x=>x.state==='DRAFT_ONLY'&&!x.publicationAllowed));
+ assert.equal(r.drafts.find(x=>x.id==='gumroad').weekly,0);
+ assert.equal(r.drafts.find(x=>x.id==='product-hunt').weekly,0);
+ assert.ok(r.seo.every(x=>x.target==='https://capital-ai.online'));
+ assert.deepEqual(r,buildCaiActOrganicDrafts());
+});
+test('CAI-ACT organic KPI rejects invalid counts and fabricated authority',()=>{
+ const r=evaluateCaiActOrganicKpis({visits:100,previewStarts:20,qualifiedInquiries:5});
+ assert.equal(r.previewRate,.2);assert.equal(r.inquiryRate,.25);assert.equal(r.state,'UNVERIFIED_MANUAL_AGGREGATE');
+ for(const x of [null,{visits:1,previewStarts:2,qualifiedInquiries:0},{visits:1,previewStarts:1,qualifiedInquiries:-1},{visits:1,previewStarts:1,qualifiedInquiries:1,publicationAllowed:true},{visits:Infinity,previewStarts:0,qualifiedInquiries:0}]){
+ const y=evaluateCaiActOrganicKpis(x);assert.equal(y.state,'NOT_PROVEN');assert.equal(y.publicationAllowed,false);assert.equal(y.authorityGranted,false);
+ }
+ assert.equal(evaluateCaiActOrganicKpis({visits:0,previewStarts:0,qualifiedInquiries:0}).previewRate,null);
+});
