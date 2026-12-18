@@ -100,6 +100,57 @@ async function checkPersistence(width) {
   console.log(JSON.stringify({width,persistentQA:{...start,...end},scope:'LOCAL_CHROMIUM_NOT_HOST'}));
 }
 
+async function checkStudio(width) {
+  const studioQA=await evaluate(String.raw`(async()=>{
+    const q=id=>document.getElementById(id);
+    q('project-clear').click();q('project-yes').click();
+    const f=q('pf'),auto=q('chat-auto'),extra=q('extra-skill');
+    const off=!auto.checked && !q('skill-fields').hidden && !q('chooser').open;
+    q('domain-panel').open=true;
+    const boxes=[...q('studio-bundles').querySelectorAll('input')];
+    const six=boxes.length===6 && extra.options.length===31;
+    extra.value='cloud';extra.dispatchEvent(new Event('change',{bubbles:true}));
+    const picked=!!q('skill-picks').textContent;
+    for(const box of boxes) box.click();
+    const none=extra.options.length===1 && !q('skill-picks').textContent;
+    for(const box of boxes) box.click();
+    auto.click();
+    for(const [name,value] of Object.entries({goal:'docker render security',context:'QA-17',limits:'Nur planen',format:'Text'})){
+      f.elements[name].value=value;f.elements[name].dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    f.requestSubmit();
+    const route=q('skill-primary').value==='cloud' && q('skill-fields').hidden &&
+      q('chat-prompt').value.includes('QA-17') && q('chat-prompt').value.includes('Blueprint');
+    auto.click();
+    const manual=!q('skill-fields').hidden && extra.options.length===31;
+    q('learn').open=true;
+    const first=q('study-options').children[1];
+    const touch=first.getBoundingClientRect().height>=44;
+    first.click();first.click();
+    const scored=q('study-score').textContent.includes('1 von 1 richtig') &&
+      q('study-chart').querySelectorAll('rect').length===5 && !!q('study-chart').querySelector('polyline');
+    const fit=document.documentElement.scrollWidth<=document.documentElement.clientWidth;
+    const file=q('study-file');
+    async function read(data){
+      const dt=new DataTransfer();
+      dt.items.add(new File([JSON.stringify(data)],'test.json',{type:'application/json'}));
+      file.files=dt.files;await file.onchange();
+    }
+    const deck={schema:'CAI-LEARN-1',cards:[{term:'<b>Karte</b>',answer:'A'}],events:[]};
+    await read(deck);
+    const guarded=!q('study-confirm').hidden && q('study-index').options.length===8;
+    q('study-load').click();
+    const imported=q('study-index').options.length===1 && !q('study-term').children.length &&
+      q('study-term').textContent===deck.cards[0].term && !q('study-summary').value.includes('Karte</b>');
+    await read({...deck,badge:'false'});
+    const denied=q('study-confirm').hidden && q('study-index').options.length===1 &&
+      q('study-file-status').textContent.includes('Ungültige');
+    return {off,six,picked,none,route,manual,touch,scored,fit,guarded,imported,denied};
+  })()`);
+  for(const [name,value] of Object.entries(studioQA)) assert.equal(value,true,'studio '+name+' '+width);
+  console.log(JSON.stringify({width,studioQA,scope:'LOCAL_CHROMIUM_NOT_HOST'}));
+}
+
 async function checkProcess(width) {
   const before=await evaluate(String.raw`(async()=>{
     const q=id=>document.getElementById(id);
@@ -323,6 +374,7 @@ try {
     const adaptiveQA=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id);const off=q('adaptive-panel').hidden;q('intelligence-active').click();q('skill-mode').value='adaptive';q('skill-mode').dispatchEvent(new Event('change',{bubbles:true}));const buttons=q('adaptive-options').querySelectorAll('button');const count=buttons.length;buttons[0].click();const output=q('adaptive-output').textContent.includes('Auftrag:');const unknown=q('adaptive-estimate').textContent.includes('NOT_PROVEN');q('adaptive-context').value='QA checkpoint';q('adaptive-context').dispatchEvent(new Event('input'));q('adaptive-options').querySelector('button').click();const context=q('adaptive-output').textContent.includes('QA checkpoint');q('adaptive-reset').click();const reset=q('adaptive-context').value==='';q('intelligence-active').click();return {off,count,output,unknown,context,reset,disabled:q('adaptive-panel').hidden};})()`);assert.equal(adaptiveQA.count,3);for(const k of ['off','output','unknown','context','reset','disabled'])assert.equal(adaptiveQA[k],true,'adaptive '+k);
     await checkProcess(width);
     await checkPersistence(width);
+    await checkStudio(width);
     assert.equal(runtimeErrors.filter(e=>e.kind==='exception').length,0,'runtime exceptions');
     console.log(JSON.stringify({width,result,status:'PASS',scope:'LOCAL_CHROMIUM_NOT_HOST'}));
   }

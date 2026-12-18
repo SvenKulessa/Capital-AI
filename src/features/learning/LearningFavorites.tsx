@@ -58,9 +58,45 @@ export function useLearningFavorites(expectedUserId?: string) {
 }
 export function LearningFavoritesPanel() {
   const favorites=useLearningFavorites();
+  const [exportStatus,setExportStatus]=useState('');
+  async function exportDeck() {
+    const subject=favorites.userId;
+    if(!subject || !favorites.authenticated || favorites.pending) return;
+    try {
+      // Re-read the current, account-bound list. Never put the account ID, login
+      // state or paid card data in the portable local exercise.
+      const res=await fetch('/api/learning/favorites',{cache:'no-store',credentials:'same-origin',
+        headers:{'X-Capital-AI-Expected-User':subject},signal:AbortSignal.timeout(10000)});
+      if(!res.ok) throw Error();
+      const data=await res.json();
+      if(data.userId!==subject || !Array.isArray(data.favorites) ||
+        !data.favorites.every((id:unknown)=>typeof id==='string')) throw Error();
+      const terms=new Set<string>();
+      const cards=[...new Set<string>(data.favorites)].flatMap(id=>{
+        const item=vocabularyMetadataById.get(id);
+        const term=item?.term?.trim(), answer=item?.description?.replace(/\s+/g,' ').trim();
+        if(!term || !answer || term.length>160 || answer.length>800 || terms.has(term)) return [];
+        terms.add(term);
+        return [{term,answer}];
+      }).slice(0,100);
+      if(!cards.length) throw Error();
+      const link=document.createElement('a');
+      const blob=new Blob([JSON.stringify({schema:'CAI-LEARN-1',cards,events:[]})],{type:'application/json'});
+      const url=URL.createObjectURL(blob);
+      link.href=url;link.download='CAI-ACT-Lernfeld.json';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),15000);
+      setExportStatus(cards.length+' von '+data.favorites.length+' Begriffen vorbereitet. Download prüfen.');
+    } catch {setExportStatus('Export nicht möglich. Sitzung und Begriffe prüfen.');}
+  }
   return <section className="rounded-2xl border border-amber-400/25 bg-slate-950 p-5 md:col-span-3" aria-labelledby="learning-favorites-title">
     <h2 id="learning-favorites-title" className="text-lg font-bold text-amber-300">Mein Lernfeld</h2>
     <p className="mt-2 text-sm leading-7 text-slate-300">Hier findest du nach links gewischte und mit einem Stern markierte Wörter. Entferne einen Begriff mit dem X, sobald du ihn gelernt hast.</p>
+    {favorites.authenticated && favorites.loaded && favorites.userId && favorites.ids.length>0 && <div>
+      <button type="button" disabled={favorites.pending} onClick={()=>void exportDeck()}
+        className="min-h-11 rounded-xl border border-cyan-300 px-3 text-cyan-200">Karten für CAI-ACT sichern</button>
+      <p className="text-sm text-slate-300">Bis zu 100 öffentliche Begriffe mit Kurzdefinition als Klartextdatei. In CAI-ACT unter Learning Hub öffnen.</p>
+      <p role="status">{exportStatus}</p>
+    </div>}
     {favorites.error && <p role="alert" className="text-sm text-rose-300">{favorites.error}</p>}
     {!favorites.authenticated ? <a className="inline-flex min-h-11 items-center text-amber-200 underline" href="/login">Zum Speichern anmelden</a>
       : !favorites.loaded ? <p role="status">{favorites.error ? 'Lernfeld derzeit nicht verfügbar.' : 'Lernfeld wird geladen …'}</p>

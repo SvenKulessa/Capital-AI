@@ -4,13 +4,16 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
+import { ARCHITECTURE_GOVERNANCE_VOCABULARY } from '../../shared/architecture-governance-vocabulary.mjs';
+import { nextLeitnerReview, LEITNER_INTERVAL_DAYS } from '../../shared/vocabulary-companion/core.mjs';
+import { studioMarkup, gieRoute, followUp, delivery, studyChoices, replayStudy, bindStudio, bindStudy } from '../../shared/cai-act-chat-learning.mjs';
 import { masterSkills, routeMasterSkills } from './cai-act-master-skills.mjs';
 import { template as baseTemplate, clientSource, hostLifecycle, projectSlots, projectReport, processTools, processClient, withProcessPanel } from './cai-act-private-workbench.assets.mjs';
 
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
-const VERSION='0.3.0+pilot.2';
+const VERSION='0.3.0+pilot.3';
 const TOOL='cai_act_open_private_workbench';
 const INPUT_SCHEMA=Object.freeze({type:'object',properties:Object.freeze({}),additionalProperties:false});
 // Closed output contract for the read-only projection; no host authority implied.
@@ -59,9 +62,19 @@ export function buildPrivateWorkbench() {
   const update=Object.freeze({version:VERSION,catalogSha256:catalogDigest([{name:TOOL,schemaSha256:inputSchemaSha256}]),
     inputSchemaSha256,reconciliation:reconcile()});
   const setup='const efdBlueprint='+JSON.stringify(blueprintProfiles())+';\n';
-  const template=withProcessPanel(baseTemplate);
+  const template=studioMarkup(withProcessPanel(baseTemplate));
+  const glossary=ARCHITECTURE_GOVERNANCE_VOCABULARY;
+  const cards=['lambda-architecture','event-sourcing','change-data-capture','materialized-view','backpressure',
+    'data-contract','data-lineage','checkpointing'].map(id=>{
+    const term=glossary.find(x=>x.id==='learning-'+id);
+    return {term:term.term,answer:term.shortDefinition};
+  });
+  const studio=[gieRoute,followUp,delivery,studyChoices,replayStudy,nextLeitnerReview,bindStudio,bindStudy].map(fn=>fn.toString()).join('\n')+
+    '\nconst DAY_MS=86400000,LEITNER_INTERVAL_DAYS='+JSON.stringify(LEITNER_INTERVAL_DAYS)+
+    ',starterCards='+JSON.stringify(cards)+',bridge=delivery();\n'+
+    'let activeDomains=[...new Set(masterCatalog.map(s=>s.domain))];\n';
   const code=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
-    'const masterSkills='+JSON.stringify(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+clientSource+'\n'+
+    'const masterSkills='+JSON.stringify(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+studio+clientSource+'\n'+
     projectSlots.toString()+'\n'+projectReport.toString()+'\n'+processTools.toString()+'\n'+processClient+'\n'+hostLifecycle).replace(/<\/script/gi,'<\\/script');
   const style=template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
   if(!style||['__STYLE_HASH__','__HASH__','__ICON__','__JS__','__VERSION__'].some(x=>template.split(x).length!==2))throw Error('WORKBENCH_TEMPLATE');
@@ -78,7 +91,7 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   const securitySchemes=[{type:'oauth2',scopes:['openid']}];
   const tool=()=>({
     name:TOOL,title:'Privaten CAI-ACT Workbench öffnen',
-    description:'Privaten Evidence-First-Workbench mit Prompt, Blueprint, Aktionsplanung öffnen. Keine externe Ausführung.',
+    description:'Private Workbench für Planung, Lernkarten und Lernanalyse öffnen. Folgeprompts im aktuellen Chat sind optional.',
     inputSchema:INPUT_SCHEMA,outputSchema:OUTPUT_SCHEMA,
     annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
     ...(hosted ? {securitySchemes} : {}),
@@ -86,7 +99,7 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   });
   const readResource=()=>({contents:[{...resource(),text:html,_meta:{ui:{prefersBorder:true,
         csp:{connectDomains:[],resourceDomains:[],frameDomains:[],baseUriDomains:[]}}}}]});
-  const callTool=()=>({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence, Analytics HUB (Inventar). Tool-Katalog ausschließlich manuell aktualisieren. Nicht ausgeführt.'}],
+  const callTool=()=>({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence, Learning Hub, Lernanalyse, Analytics HUB (Inventar). Tool-Katalog ausschließlich manuell aktualisieren. Nicht ausgeführt.'}],
         structuredContent:{resourceUri:uri,uiDigest:sha256,mode:hosted?'PRIVATE_OWNER_PLANNING_ONLY':'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
   return Object.freeze({name:TOOL,uri,tool,resource,readResource,callTool});
 }
