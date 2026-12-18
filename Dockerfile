@@ -3,9 +3,9 @@ LABEL org.opencontainers.image.source=https://github.com/SvenKulessa/Capital-AI
 # Use patched OpenSSL, zlib and libxml2 packages from stable Alpine 3.24.
 # One crypto-base layer supplies build, production-deps and runtime; no edge repositories.
 # Fail closed when stable Alpine patches for CVE-2026-124709 / CVE-2026-107493 or CVE-2026-11979 are unavailable.
-# CVE-2026-140044: enforce the stable Alpine BusyBox package-family security floor.
+# Fail closed on older BusyBox package-family builds (CVE-2026-124747 and CVE-2026-38755).
 RUN apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' 'zlib>=1.4-r0' 'libxml2>=2.13.9-r5' \
-    'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
+    'busybox>=1.38.0-r13' 'busybox-binsh>=1.38.0-r13' 'ssl_client>=1.38.0-r13' \
     && apk info -v zlib libcrypto3 libssl3 libxml2 busybox busybox-binsh ssl_client
 
 FROM crypto-base AS build-source
