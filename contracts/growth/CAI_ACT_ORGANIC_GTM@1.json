@@ -1,0 +1,76 @@
+{
+  "schema": "CAI_ACT_ORGANIC_GTM@1",
+  "extends": "CAPITAL_AI_ADAPTIVE_PRODUCT_LIFECYCLE@1",
+  "domain": "https://capital-ai.online",
+  "mode": "DRAFT_ONLY",
+  "channels": [
+    {
+      "id": "linkedin",
+      "weekly": 3,
+      "format": "Fachbeitrag",
+      "copy": "Von der Idee zur qualitätsgesicherten Aktion: Wie lassen sich IT-Anforderungen strukturiert prüfen? CAI-ACT Produktvorschau."
+    },
+    {
+      "id": "youtube",
+      "weekly": 1,
+      "format": "Lernvideo",
+      "copy": "CAI-ACT erklärt: Prompt, Blueprint, Scoring und Evidence anhand eines synthetischen Beispiels. Universe-7 Produktvorschau.",
+      "shortsWeekly": 2
+    },
+    {
+      "id": "gumroad",
+      "weekly": 0,
+      "format": "Interner Verweisplan",
+      "copy": "Bestehende ergänzende Produkte unverändert lassen. Keine neue Listung oder Preisänderung."
+    },
+    {
+      "id": "product-hunt",
+      "weekly": 0,
+      "format": "Launch-Entwurf nach Beta",
+      "copy": "CAI-ACT: strukturierte KI-Planung und Evidence. Produktkandidat; Launch erst nach Freigabe."
+    },
+    {
+      "id": "x",
+      "weekly": 3,
+      "format": "Engineering-Update",
+      "copy": "CAI-ACT Produktvorschau: Anforderungen strukturieren, Risiken prüfen, nächste Schritte planen."
+    },
+    {
+      "id": "seo",
+      "weekly": 2,
+      "format": "Fachartikel",
+      "copy": "KI-gestützte IT-Projektplanung: vom Prompt zur überprüfbaren Architektur."
+    }
+  ],
+  "seo": [
+    {
+      "keyword": "KI IT Projektplanung",
+      "intent": "informational",
+      "title": "KI-gestützte IT-Projektplanung",
+      "target": "https://capital-ai.online"
+    },
+    {
+      "keyword": "Enterprise Blueprint KI",
+      "intent": "informational",
+      "title": "Enterprise Blueprint: Anforderungen und Risiken",
+      "target": "https://capital-ai.online"
+    },
+    {
+      "keyword": "KI Prompt Qualität prüfen",
+      "intent": "informational",
+      "title": "Prompt Intelligence und Evidence",
+      "target": "https://capital-ai.online"
+    }
+  ],
+  "branding": {
+    "style": "Universe-7 cinematic 3D",
+    "nebulaOpacity": 0.4,
+    "endcard": "CAPITAL-AI · capital-ai.online",
+    "assetRights": "REVIEW_REQUIRED"
+  },
+  "publication": false,
+  "providerCalls": 0,
+  "spendEUR": 0,
+  "telemetry": false,
+  "gumroadMutation": false
+}
