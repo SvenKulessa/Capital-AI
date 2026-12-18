@@ -417,7 +417,7 @@ export const MASTER_TOOL_CATALOG: Record<string, CatalogToolEntry> = {
     monthlyCostEur: 0.0,
     latencyContribution: 'Runtime-abhängige In-Memory-Latenz',
     latencyMs: 4,
-    specs: 'Valkey 8 Hot-State-Projektion für aktuelle Quotes und Scores; NATS JetStream bleibt Replay-/Event-Authority',
+    specs: 'Valkey 8 als flüchtiger Cache für rekonstruierbare Daten. Dauerhafte Nachweise benötigen eine eigene Speicherung.',
     bafinStandard: 'BSD-3-Clause; Cache ist keine Evidence- oder Replay-Authority',
     licenseType: 'Open Source BSD-3-Clause',
     revenueAssuranceGrade: 'A+',

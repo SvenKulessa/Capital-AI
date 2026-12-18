@@ -731,10 +731,8 @@ export const ArchitecturePage: React.FC<ArchitecturePageProps> = ({
                   <span>Capital-AI Ingestion Prinzip:</span>
                 </div>
                 <p className="text-[11px] text-slate-400">
-                  Das Backend hält kontrollierte Upstream-Verbindungen über freigegebene OSS-Adapter. 
-                  Kanonische Events laufen über NATS JetStream; aktuelle Projektionen werden in Valkey 8 gehalten und über interne 
-                  WebSocket-Räume (Rooms nach Symbol: z.B. <code className="text-amber-300">room:BTC/USDT</code>) per 
-                  Fan-Out an beliebig viele Clients gestreamt.
+                  Valkey 8 speichert rekonstruierbare Daten auf Zeit. Die Webanwendung prüft die Verbindung
+                  mit einem kurzlebigen Testwert. Kursverteilung und dauerhafte Wiedergabe bleiben gesperrt.
                 </p>
               </div>
             </div>
@@ -1697,7 +1695,7 @@ const MULTIPLEXER_CODE = `/**
  * Capital-AI provider-neutral OSS ingestion multiplexer
  * - Adapter software must be open source.
  * - Upstream data rights are evaluated independently and fail closed.
- * - NATS JetStream is the durable event/replay authority.
+ * - Durable evidence and replay require independent admission.
  * - Valkey 8 stores hot-state projections only.
  */
 export interface OpenSourceIngressAdapter {
@@ -1710,7 +1708,7 @@ export interface OpenSourceIngressAdapter {
 export async function startIngress(adapter: OpenSourceIngressAdapter) {
   await adapter.connect();
   adapter.onCanonicalEvent((event) => {
-    // publishCanonicalEventToJetStream(event)
+    // validateRightsBeforeProjection(event)
     // projectLatestStateToValkey(event)
   });
 }`;

@@ -116,7 +116,7 @@ export function RoadmapSkillOrchestrationPanel({
         <p><strong className="text-white">Monetarisierung:</strong> {workstream.revenuePath}</p>
         <p className="text-xs text-amber-200">
           Planung und Navigation sind aktiv. Keine Ausführung externer Agenten, keine privaten API-Keys
-          im Browser, kein Provider-/NATS-Enablement und keine Social-Veröffentlichung durch diese Ansicht.
+          im Browser, kein Provider-Zugriff und keine Social-Veröffentlichung durch diese Ansicht.
           Vor einem späteren Runtime-Einsatz exakte Paketversion, transitive Lizenz, Notices,
           Security, CI und Kosten belegen.
         </p>

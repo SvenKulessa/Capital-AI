@@ -161,7 +161,7 @@ export const ROADMAP_RECONCILIATION = Object.freeze({
     "source": "src/data/roadmapData.ts"
   },
   {
-    "id": "AP-OPS-NATS-LIVE",
+    "id": "AP-OPS-VALKEY-CACHE",
     "source": "src/data/roadmapData.ts"
   },
   {
@@ -469,7 +469,7 @@ export const ROADMAP_CURRENT_STATE_OVERRIDES: Readonly<Record<string, RoadmapRec
       "server/cads-observability.mjs",
       "server/index.mjs"
     ],
-    "nextStep": "CADS-/HTTP-Telemetrie um persistente, providerübergreifende Fleet-Evidence ergänzen und p95-/Fehler-Schwellen mit realer Runtime-Evidence kalibrieren."
+    "nextStep": "CAIDS-/HTTP-Telemetrie um persistente, providerübergreifende Fleet-Evidence ergänzen und p95-/Fehler-Schwellen mit realer Runtime-Evidence kalibrieren."
   },
   "AP-FE-01": {
     "status": "aktiv",
@@ -580,7 +580,7 @@ export const ROADMAP_CURRENT_STATE_OVERRIDES: Readonly<Record<string, RoadmapRec
       "server/benchmark-store.mjs",
       "CAPITAL-AI-PRODUCT/BENCHMARK-ENGINE-PRODUCT.md"
     ],
-    "nextStep": "CAPITAL_AI_EVENT_BACKBONE@1 als reale NATS/Kafka × Node/Rust 4er-Matrix ausführen und jeden Run an Image-/SBOM-Digests sowie Git-SHA binden."
+    "nextStep": "CAPITAL_AI_EVENT_BACKBONE@1 als reale isolierte Laufzeitmessung ausführen und jeden Run an Image-/SBOM-Digests sowie Git-SHA binden."
   },
   "CA-PRODUCT-BENCHMARK-MARKETPLACE": {
     "status": "aktiv",
@@ -593,7 +593,7 @@ export const ROADMAP_CURRENT_STATE_OVERRIDES: Readonly<Record<string, RoadmapRec
       "server/cads-commerce.mjs",
       "CAPITAL-AI-PRODUCT/BENCHMARK-ENGINE-PRODUCT.md"
     ],
-    "nextStep": "CADS-Web-SaaS-Entitlements gegen reale Starter/Pro/Enterprise-Subscriptions abnehmen und danach GitHub-Marketplace-Plan-/marketplace_purchase-Lifecycle separat implementieren."
+    "nextStep": "CAIDS-Web-SaaS-Entitlements gegen reale Starter/Pro/Enterprise-Subscriptions abnehmen und danach GitHub-Marketplace-Plan-/marketplace_purchase-Lifecycle separat implementieren."
   },
   "CA-PRODUCT-CADS-GITHUB-MARKETPLACE": {
     "status": "aktiv",
@@ -633,7 +633,7 @@ export const ROADMAP_CURRENT_STATE_OVERRIDES: Readonly<Record<string, RoadmapRec
       "src/components/ComponentInventoryDashboard.tsx",
       "docs/governance/COMPONENT-LIFECYCLE-VERSIONING.md"
     ],
-    "nextStep": "Verifizierte Registry-/Dashboard-Baseline gegen neue Runtime-/Provider-Readbacks aktuell halten; einzelne CADS Scores bleiben nur nach reproduzierbaren Benchmarks VERIFIED."
+    "nextStep": "Verifizierte Registry-/Dashboard-Baseline gegen neue Runtime-/Provider-Readbacks aktuell halten; einzelne CAIDS Scores bleiben nur nach reproduzierbaren Benchmarks VERIFIED."
   },
   "CA-PLATFORM-OBSERVABILITY-BASELINE": {
     "status": "aktiv",
@@ -656,7 +656,7 @@ export const ROADMAP_CURRENT_STATE_OVERRIDES: Readonly<Record<string, RoadmapRec
       "server/subscription-checkout.mjs",
       "server/cads-commerce.mjs"
     ],
-    "nextStep": "Aktuelle Pricing-, CADS-, Account- und Responsive-Slices auf dem nächsten deploybaren Kandidaten als gemeinsame PRODUCT-Runtime-Evidence abnehmen."
+    "nextStep": "Aktuelle Pricing-, CAIDS-, Account- und Responsive-Slices auf dem nächsten deploybaren Kandidaten als gemeinsame PRODUCT-Runtime-Evidence abnehmen."
   },
   "PRODUCTION-WEB-01-GROWTH": {
     "status": "aktiv",

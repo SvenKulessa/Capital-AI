@@ -30,7 +30,7 @@ for (const category of ['AKTIEN', 'INDIZIES', 'FOREX']) {
       } });
     assert.equal(value.returned, 50); assert.equal(value.shortfall, 0);
     assert.equal(value.status, 'TARGET_RETURNED'); assert.equal(value.upstreamRequests, 2);
-    assert.equal(value.publicDisplayAllowed, false); assert.equal(value.jetStreamPublicationAllowed, false);
+    assert.equal(value.publicDisplayAllowed, false); assert.equal(value.eventPublicationAllowed, false);
     assert.equal(new Set(value.assets.map(x => x.symbol)).size, 50);
     assert.equal(calls[1].searchParams.get('ticker.any_of').split(',').length, 50);
     assert.equal(value.assets[0].observedAt, NOW);

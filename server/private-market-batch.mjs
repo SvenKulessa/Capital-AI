@@ -21,7 +21,7 @@ function result(provider, category, assets, receivedAt, discovered, requests) {
     assets, receivedAt, expiresAt: receivedAt + 30000, upstreamRequests: requests,
     dataScope: 'USER_PRIVATE_MARKET_DATA', publicDisplayAllowed: false,
     redistributionAllowed: false, sharedCacheAllowed: false,
-    jetStreamPublicationAllowed: false, actionable: false, scoreEligible: false });
+    eventPublicationAllowed: false, actionable: false, scoreEligible: false });
 }
 async function request(url, { token, fetchImpl, signal, consume, maxBytes = 524288 }) {
   if (consume) await consume();

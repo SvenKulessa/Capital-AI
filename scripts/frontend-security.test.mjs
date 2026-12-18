@@ -260,13 +260,10 @@ test('retired provider bridge readiness remains owner-only and permanently disab
   assert.match(server, /\/api\/internal\/provider-bridge/);
   assert.match(server, /auth\.authorizeIamRole\(req, res, 'owner'\)/);
   assert.match(server, /CAPITAL_AI_PROVIDER_BRIDGE_READINESS@1/);
-  assert.match(bridge, /proofScope: 'APP_NATS_RUST_BRIDGE_EXECUTOR_ONLY'/);
-  assert.match(bridge, /function queryEnabled\(\)\s*\{\s*return false;/);
-  assert.match(bridge, /function probeEnabled\(\)\s*\{\s*return false;/);
-  assert.match(bridge, /probeEnabled: probeEnabled\(\)/);
-  assert.match(server, /PRIVATE_PROVIDER_BRIDGE_PROBE_ENABLED === 'true'/);
-  assert.match(server, /status\.probeEnabled/);
-  assert.match(bridge, /if \(!queryEnabled\(\)\)[\s\S]*private_provider_bridge_disabled/);
+  assert.match(bridge, /proofScope: 'TRANSPORT_RETIRED'/);
+  assert.match(bridge, /enabled: false, probeEnabled: false/);
+  assert.doesNotMatch(bridge + server, /@nats-io|NATS_URL|PRIVATE_PROVIDER_BRIDGE_PROBE_ENABLED/);
+  assert.match(bridge, /503, \{ error: 'private_provider_bridge_disabled'/);
   assert.match(bridge, /stateIoProven: false/);
   assert.match(bridge, /vaultIoProven: false/);
   assert.match(bridge, /providerIoProven: false/);
@@ -350,9 +347,9 @@ test('AICapital workspace is selected by policy, while private Render infrastruc
     assert.match(policy, new RegExp(service));
   }
   assert.match(policy, /technisch verbindlich/);
-  assert.match(inventory, /id: 'nats-jetstream'/);
+  assert.doesNotMatch(inventory, /nats-jetstream/);
   assert.match(inventory, /id: 'valkey'/);
-  assert.match(ui, /internalRenderInfrastructure = new Set\(\['nats-jetstream', 'valkey'\]\)/);
+  assert.match(ui, /internalRenderInfrastructure = new Set\(\['valkey'\]\)/);
   assert.match(ui, /Interne Infrastruktur · keine Website/);
   assert.match(ui, /Website-Identität: Capital-AI · interne Services getrennt/);
   assert.doesNotMatch(ui, /<dt className="text-slate-500">Web-App<\/dt>/);

@@ -52,7 +52,7 @@ function NewsGraphic({ graphic }: { graphic: ArticleGraphic }) {
 }
 
 export function HomeEditorialNews() {
-  // The real Content Engine plan validates campaign identity/CADS; rights are a separate gate.
+  // The real Content Engine plan validates campaign identity/CAIDS; rights are a separate gate.
   // No feed request, price substitution, publisher call or production mutation occurs here.
   const edition = projectHomeEditorial(
     homeEditorialEdition,

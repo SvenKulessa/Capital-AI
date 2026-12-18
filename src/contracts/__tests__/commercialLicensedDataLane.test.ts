@@ -14,7 +14,7 @@ test('commercial licensed data lane remains fail-closed for current Twelve Data 
     attributionSatisfied: false,
     resellerOrSublicenseRightVerified: false,
     replayRightVerified: false,
-    jetStreamRightVerified: false,
+    eventPublicationRightVerified: false,
     backupRestoreRightVerified: false,
     deployEligible: false,
   });
@@ -36,7 +36,7 @@ test('commercial licensed data lane only opens when every rights gate is explici
     attributionSatisfied: true,
     resellerOrSublicenseRightVerified: true,
     replayRightVerified: true,
-    jetStreamRightVerified: true,
+    eventPublicationRightVerified: true,
     backupRestoreRightVerified: true,
     deployEligible: true,
   });

@@ -20,7 +20,7 @@ export function memoryRedis(clock) {
 function batch(now) { return { provider: 'massive', category: 'AKTIEN', receivedAt: now,
   expiresAt: now + 30000, assets: [{ symbol: 'AAPL', price: 123 }],
   dataScope: 'USER_PRIVATE_MARKET_DATA', publicDisplayAllowed: false, redistributionAllowed: false,
-  sharedCacheAllowed: false, jetStreamPublicationAllowed: false }; }
+  sharedCacheAllowed: false, eventPublicationAllowed: false }; }
 test('cache uses ciphertext and exact tenant/provider/key/class isolation, expires within 30s', async () => {
   let time = 1000000; const redis = memoryRedis(() => time);
   const cache = createPrivateMarketCache({ env, getRedis: () => redis, now: () => time });

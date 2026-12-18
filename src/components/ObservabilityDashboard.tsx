@@ -39,7 +39,8 @@ interface ObservabilitySnapshot {
   telemetryRedactions: number;
   requests: RequestMetric[];
   durations: DurationMetric[];
-  infrastructure?: { status?: string; redis?: string; nats?: string };
+  infrastructure?: { status?: string; redis?: string; valkey?: string };
+  caids?: CadsMetric[];
   cads?: CadsMetric[];
 }
 
@@ -68,7 +69,7 @@ export function ObservabilityDashboard() {
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
     });
     const body = await readJson(response);
-    if (!response.ok || body?.schema !== 'CAPITAL_AI_OPERATIONAL_SNAPSHOT@1' || !Array.isArray(body.requests) || !Array.isArray(body.durations) || (body.cads !== undefined && !Array.isArray(body.cads))) {
+    if (!response.ok || body?.schema !== 'CAPITAL_AI_OPERATIONAL_SNAPSHOT@1' || !Array.isArray(body.requests) || !Array.isArray(body.durations) || ((body.caids ?? body.cads) !== undefined && !Array.isArray(body.caids ?? body.cads))) {
       throw new Error('OBSERVABILITY_UNAVAILABLE');
     }
     if (!controller.signal.aborted) {

@@ -37,7 +37,7 @@ flowchart LR
 | Scope | Beispiele | Im finalen Webservice-Image |
 |---|---|---|
 | Build | Vite, TypeScript, React-Bundle, Lizenzgenerator | Nein |
-| Runtime | NATS, Valkey/Redis, Zod-Verträge, Supabase-Auth-HTTP | Ja |
+| Runtime | Valkey/Redis, Zod-Verträge, Supabase-Auth-HTTP | Ja |
 | Triggered/Postflight | Scans, Benchmarks, Reports, spätere Mail-/Migrationsjobs | Nur als eigene Unit |
 | Evidence | SBOM, Attestations, Reports | Referenziert, nicht als Toolchain bevorratet |
 
@@ -45,14 +45,17 @@ flowchart LR
 
 `deploy/runtime/package.json` und sein Lockfile bilden die minimale Server-Closure. Der Docker-`production-deps`-Stage installiert diese Closure separat mit `npm ci --omit=dev --ignore-scripts`. Dadurch werden Frontend-/Build-Abhängigkeiten nicht mehr über ein Root-`npm prune` in das finale Image getragen.
 
-Aktuell direkt runtime-erforderlich sind:
+Die Webanwendung verwendet die vier direkten Laufzeitabhängigkeiten `redis`, `zod`, `nodemailer` und `sharp`.
 
-- `@nats-io/jetstream`
-- `@nats-io/transport-node`
-- `redis`
-- `zod`
+### Valkey auf Render
 
-Nodemailer bleibt im Root-Build-/Lizenzbestand, wird aber nicht in das Runtime-Image aufgenommen, solange kein produktiver Mail-Ausführungspfad es importiert. Dasselbe Prinzip gilt für geplante Express-/FastAPI-/Worker-Komponenten: erst der geprüfte ausführbare Pfad rechtfertigt die Runtime-Aufnahme.
+Der Dienst Capital-AI verwendet die bestehende interne Verbindung über `REDIS_URL`. Nur bei `MARKET_BROKER_PAUSED=true` und `MARKET_VALKEY_HEALTH_ENABLED=true` prüft er die Verbindung. Ein neuer Client bestätigt PING, SET NX mit 15 Sekunden Ablaufzeit und GET für einen zufälligen, synthetischen Schlüssel. Danach wird alle 15 Sekunden PING geprüft. Jeder Versuch ist auf vier Sekunden begrenzt. Fehler bleiben ohne Zugangsdaten im Status sichtbar.
+
+Der Status `cache_only` belegt die Cache-Verbindung. Er erteilt keine Berechtigung für Marktdaten, Abfragen privater Anbieter, Scoring, Replay, Zahlung oder Zugriffsrechte. Fehlt die Bestätigung, meldet der Dienst `unavailable`. Zum Abschalten der Probe genügt `MARKET_VALKEY_HEALTH_ENABLED=false` mit anschließender Bereitstellung. Die Marktdaten-Sperre bleibt bestehen.
+
+### CAIDS
+
+Die Benutzeroberfläche verwendet den Produktnamen CAIDS. Die neuen Lesewege `/api/caids/marketplace/readiness`, `/api/caids/commerce/readiness`, `/api/caids/commerce/entitlement` und `/api/internal/caids` verwenden dieselben Berechtigungen wie ihre bisherigen Aliase. Vorhandene Installations-, Abonnement- und Lizenzkennungen, OAuth-Callbacks und historische Nachweise behalten ihre Identität.
 
 ## Supply-Chain-Regeln
 

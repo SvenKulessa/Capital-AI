@@ -44,7 +44,7 @@ export const CAPITAL_AI_SCORE_BUILDER_CAMPAIGN_20261007: SocialCampaign = {
     'Scoring first: Analysewerkzeuge und eigene Score-Komposition statt Infrastruktur als Selbstzweck.',
     'BYOK und Provider-Neutralität: Datenquellen austauschbar anbinden.',
     'Evidence und Replay: Scores nachvollziehbar und reproduzierbar entwickeln.',
-    'Scale on demand: Valkey, NATS/JetStream und Supabase bilden die Startbasis; Storage wächst später mit realer Last.',
+    'Scale on demand: Valkey und Supabase bilden die Startbasis; Storage wächst später mit realer Last.',
   ],
   assets: [
     {
@@ -62,7 +62,7 @@ export const CAPITAL_AI_SCORE_BUILDER_CAMPAIGN_20261007: SocialCampaign = {
       channel: 'YOUTUBE',
       format: '60–90 s Architektur-Explainer',
       hook: 'Vom API-Key zum eigenen Score in einer nachvollziehbaren Pipeline.',
-      message: 'BYOK Provider → Bridge → NATS/JetStream → Valkey → Features → Analysewerkzeuge → Score → Screener.',
+      message: 'Datenquelle → Rechteprüfung → Analyse → nachvollziehbares Ergebnis. Valkey dient als temporärer Cache.',
       cta: 'Den Aufbau im Learning Portal verfolgen.',
       modules: ['COPY', 'IMAGE', 'TTS', 'VIDEO', 'ATTRIBUTION'],
       state: 'DRAFT',
@@ -112,7 +112,7 @@ export const CAPITAL_AI_SCORE_BUILDER_CAMPAIGN_20261007: SocialCampaign = {
       channel: 'PODCAST',
       format: '8–12 min Deep Dive',
       hook: 'Warum Scoring vor Storage-Skalierung kommt.',
-      message: 'Architekturgespräch über Valkey, NATS/JetStream, Supabase, BYOK, Analysebausteine und skalierbare Score-Komposition.',
+      message: 'Architekturgespräch über Valkey, Supabase, BYOK, Analysebausteine und skalierbare Score-Komposition.',
       cta: 'Learning-Portal und Architektur-Roadmap besuchen.',
       modules: ['COPY', 'TTS', 'ATTRIBUTION'],
       state: 'DRAFT',

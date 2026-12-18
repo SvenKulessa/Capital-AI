@@ -1,5 +1,5 @@
 /**
- * CADS GitHub Marketplace capability packaging.
+ * CAIDS GitHub Marketplace capability packaging.
  *
  * The Marketplace channel reuses the canonical BENCHMARK_TIERS capability authority.
  * Paid plan IDs and USD prices are GitHub Marketplace authorities, not inferred from
@@ -23,7 +23,7 @@ export type CadsMarketplaceCapability = {
 export const CADS_MARKETPLACE_CAPABILITIES = [
   {
     id: 'decision-report',
-    customerValue: 'Versionierter CADS-Entscheidungsreport mit Kriterien, Gewichten und Evidence-Referenzen.',
+    customerValue: 'Versionierter CAIDS-Entscheidungsreport mit Kriterien, Gewichten und Evidence-Referenzen.',
     includedIn: ['starter', 'pro', 'enterprise'],
     requires: ['CADS_PROFILE@2', 'source-bound evidence', 'customer-facing report surface'],
   },
@@ -35,7 +35,7 @@ export const CADS_MARKETPLACE_CAPABILITIES = [
   },
   {
     id: 'evidence-history',
-    customerValue: 'Nachvollziehbare Historie von CADS-Runs und Entscheidungen.',
+    customerValue: 'Nachvollziehbare Historie von CAIDS-Runs und Entscheidungen.',
     includedIn: ['pro', 'enterprise'],
     requires: ['retention policy', 'tenant isolation', 'deletion lifecycle'],
   },
@@ -53,7 +53,7 @@ export const CADS_MARKETPLACE_CAPABILITIES = [
   },
   {
     id: 'api-access',
-    customerValue: 'Maschinenlesbarer Zugriff auf zulässige CADS-Ergebnisse und Evidence-Metadaten.',
+    customerValue: 'Maschinenlesbarer Zugriff auf zulässige CAIDS-Ergebnisse und Evidence-Metadaten.',
     includedIn: ['enterprise'],
     requires: ['authenticated API', 'rate limit', 'tenant isolation', 'no-store/private cache policy'],
   },

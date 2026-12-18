@@ -170,8 +170,8 @@ export function MarketBlueprintShowcase({ variant = 'home', onNavigate }: Props)
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-purple-400/30 bg-brand-ai/10 p-3 text-sm leading-relaxed text-slate-100">
           <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-purple-200" aria-hidden="true" />
           <p>{language === 'de'
-            ? 'Priorität: Mit Learn Portal und erklärbaren Daten- und Analysekonzepten erste Umsätze erzielen. Rust, NATS und Price Alerts bleiben pausiert. Kein API-Key oder Live-Feed wird verwendet.'
-            : 'Priority: generate initial revenue through Learn Portal and explainable analysis/data concepts. Rust, NATS and price alerts stay paused. No API key or live feed is used.'}</p>
+            ? 'Priorität: Mit Learn Portal und erklärbaren Daten- und Analysekonzepten erste Umsätze erzielen. Rust und Price Alerts bleiben pausiert. Kein API-Key oder Live-Feed wird verwendet.'
+            : 'Priority: generate initial revenue through Learn Portal and explainable analysis/data concepts. Rust and price alerts stay paused. No API key or live feed is used.'}</p>
         </div>
         <nav aria-label={language === 'de' ? 'Lerninhalte und Angebote' : 'Learning and existing offers'}
           className="mt-4 flex flex-wrap gap-3">

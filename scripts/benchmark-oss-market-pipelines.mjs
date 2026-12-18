@@ -10,7 +10,7 @@ const payload={
   generatedAt:new Date().toISOString(),
   decisionEligible:false,
   assumptions:{
-    transport:'NATS + JetStream',
+    transport:'direct',
     cache:'Valkey',
     observability:'OpenTelemetry + Prometheus',
     note:'Synthetic workload model; live provider measurements and contractual data rights remain separate gates.'

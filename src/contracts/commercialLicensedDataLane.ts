@@ -10,7 +10,7 @@ export const CommercialLicensedDataLaneSchema = z.object({
   attributionSatisfied: z.boolean(),
   resellerOrSublicenseRightVerified: z.boolean(),
   replayRightVerified: z.boolean(),
-  jetStreamRightVerified: z.boolean(),
+  eventPublicationRightVerified: z.boolean(),
   backupRestoreRightVerified: z.boolean(),
   deployEligible: z.boolean(),
 });
@@ -34,7 +34,7 @@ export function evaluateCommercialLicensedDataLane(
   if (!lane.attributionSatisfied) reasons.push('ATTRIBUTION_CONDITION_UNSATISFIED');
   if (!lane.resellerOrSublicenseRightVerified) reasons.push('THIRD_PARTY_RESELLER_OR_SUBLICENSE_RIGHT_UNVERIFIED');
   if (!lane.replayRightVerified) reasons.push('REPLAY_RIGHT_UNVERIFIED');
-  if (!lane.jetStreamRightVerified) reasons.push('JETSTREAM_RIGHT_UNVERIFIED');
+  if (!lane.eventPublicationRightVerified) reasons.push('EVENT_PUBLICATION_RIGHT_UNVERIFIED');
   if (!lane.backupRestoreRightVerified) reasons.push('BACKUP_RESTORE_RIGHT_UNVERIFIED');
   if (!lane.deployEligible) reasons.push('PROVIDER_DEPLOY_NOT_ELIGIBLE');
 

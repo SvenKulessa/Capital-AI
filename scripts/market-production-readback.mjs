@@ -2,7 +2,7 @@
 // Intentionally fixed destination: do not turn CI into an arbitrary SSRF proxy.
 import assert from 'node:assert/strict';
 
-const ORIGIN = 'https://capital-ai-uvsl.onrender.com';
+const ORIGIN = 'https://capital-ai.online';
 const EXPECTED_MAIN = process.env.MARKET_EXPECTED_SOURCE_SHA || '';
 const MAX_BYTES = 256 * 1024;
 const TARGETS = [
@@ -28,10 +28,20 @@ async function readJson(path) {
 async function main() {
   const status = await readJson('/api/market/status');
   assert.equal(status.status,'ok');
+  assert.equal(status.infrastructure.status,'cache_only');
+  assert.equal('nats' in status.infrastructure,false);
+  assert.equal(status.infrastructure.valkey,'connected');
+  assert.equal(status.infrastructure.pubsub,'disabled');
+  assert.equal(status.scoreDisplayEnabled,false);
+  if (status.quotesEnabled === false) {
+    const catalog = await readJson('/api/market/assets');
+    assert.equal(catalog.quotesEnabled,false);
+    assert.ok(catalog.assets.every(asset => !asset.actionable && !asset.scoreEligible && !asset.decisionEligible));
+    console.log(JSON.stringify({schema:'CAPITAL_AI_PUBLIC_MARKET_READBACK@1',
+      result:'CACHE_ONLY',valkey:status.infrastructure.valkey,replaysVerified:0,releaseScope:'READ_ONLY'}));
+    return;
+  }
   assert.equal(status.quotesEnabled,true);
-  assert.equal(status.infrastructure.status,'connected');
-  assert.equal(status.infrastructure.nats,'connected');
-  assert.equal(status.infrastructure.redis,'connected');
   assert.equal(status.referenceDataState,'ready');
   assert.deepEqual(new Set(status.symbols),symbols);
   const catalog=await readJson('/api/market/assets');
@@ -63,7 +73,7 @@ async function main() {
   // SourceSha is validated by Render's native deployment record, not by this API's unexposed fields.
   console.log(JSON.stringify({schema:'CAPITAL_AI_PUBLIC_MARKET_READBACK@1',
     result:'PASS',assetCount:payload.values.length,replaysVerified:20,
-    nats:status.infrastructure.nats,valkey:status.infrastructure.redis,
+    valkey:status.infrastructure.valkey,
     referenceDate:payload.values[0].referenceDate,releaseScope:'READ_ONLY',
     expectedMain:EXPECTED_MAIN||'NOT_CONFIGURED'}));
 }

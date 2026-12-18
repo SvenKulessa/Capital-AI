@@ -585,13 +585,15 @@ export function createCadsMarketplace({
       return handleOAuthCallback(req, res, url, json);
     }
 
-    if (url.pathname === MARKETPLACE_READINESS_PATH) {
+    const caidsReadiness = url.pathname === '/api/caids/marketplace/readiness';
+    if (caidsReadiness || url.pathname === MARKETPLACE_READINESS_PATH) {
       if (req.method !== 'GET') {
         res.setHeader('Allow', 'GET');
         json(res, 405, { error: 'method_not_allowed' });
         return true;
       }
-      json(res, 200, publicCadsMarketplaceReadiness(env));
+      const snapshot = publicCadsMarketplaceReadiness(env);
+      json(res, 200, caidsReadiness ? { ...snapshot, schema: 'CAPITAL_AI_CAIDS_MARKETPLACE_READINESS@1' } : snapshot);
       return true;
     }
 

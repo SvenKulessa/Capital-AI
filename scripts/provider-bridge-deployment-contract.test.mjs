@@ -48,9 +48,10 @@ test('NATS blueprint declares separated app bridge and executor identities', () 
   ]) assert.match(nats, new RegExp(`key: ${key}`));
 });
 
-test('application blueprint has executor credentials but bridge stays fail-closed', () => {
-  assert.match(app, /key: NATS_EXECUTOR_USER[\s\S]*value: capital-ai-provider-executor/);
-  assert.match(app, /key: NATS_EXECUTOR_PASSWORD[\s\S]*sync: false/);
+test('application blueprint isolates Valkey and has no broker credentials', () => {
+  assert.doesNotMatch(app, /key: NATS_/);
+  assert.match(app, /key: MARKET_VALKEY_HEALTH_ENABLED\s+value: "true"/);
+  assert.match(app, /key: MARKET_BROKER_PAUSED\s+value: "true"/);
   assert.match(app, /key: PRIVATE_PROVIDER_QUERY_SIGNING_SECRET[\s\S]*sync: false/);
   assert.match(app, /key: PRIVATE_PROVIDER_BRIDGE_ENABLED[\s\S]*value: "false"/);
   assert.doesNotMatch(app, /key: NATS_BRIDGE_PASSWORD/);

@@ -130,3 +130,15 @@ test('CADS chooses the highest entitlement across Stripe and Marketplace without
   assert.deepEqual(result.payload.entitlementAuthorities, ['STRIPE_SUBSCRIPTION', 'GITHUB_MARKETPLACE']);
   assert.equal(result.payload.capabilities.enforcedPrGate, true);
 });
+
+test('CAIDS and legacy commerce routes share the same billing and access decisions', async () => {
+  const commerce = createCadsCommerce({ auth: { verify: async () => null } });
+  const old = await invoke(commerce, '/api/cads/commerce/readiness');
+  const current = await invoke(commerce, '/api/caids/commerce/readiness');
+  assert.equal(current.status, 200);
+  assert.equal(current.payload.product, 'CAIDS Benchmark Engine');
+  assert.equal(current.payload.schema, 'CAPITAL_AI_CAIDS_COMMERCE_READINESS@1');
+  assert.equal(old.payload.schema, 'CAPITAL_AI_CADS_COMMERCE_READINESS@1');
+  assert.deepEqual(current.payload.tiers, old.payload.tiers);
+  assert.equal((await invoke(commerce, '/api/caids/commerce/entitlement')).status, 401);
+});

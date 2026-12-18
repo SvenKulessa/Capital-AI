@@ -41,7 +41,7 @@ Produktive Marktdaten, Providerrechte, Scoring-Eligibility und Release-Freigaben
 flowchart TB
   USER[Web / Agent Client] --> PRODUCT[PRODUCT]
   PRODUCT --> MARKET[MARKET\nScoring · Screener · Provider]
-  MARKET --> DATA[NATS + Valkey\nEvidence Transport]
+  PLATFORM --> DATA[Valkey\nFlüchtiger Cache]
   PRODUCT --> PLATFORM[PLATFORM\nRuntime · Docker · CI/CD]
   MARKET --> TRUST[TRUST\nSecurity · License · Governance]
   PLATFORM --> TRUST
@@ -70,7 +70,7 @@ flowchart LR
 |---|---|
 | **CAPITAL-AI-PRODUCT** | Frontend, Agent Client, UX, Konto und Profil |
 | **CAPITAL-AI-MARKET** | FinTech, Provider, Scoring, Screener und Market Data |
-| **CAPITAL-AI-PLATFORM** | Render, Docker, NATS, Valkey, CI/CD und Observability |
+| **CAPITAL-AI-PLATFORM** | Render, Docker, Valkey, CI/CD und Observability |
 | **CAPITAL-AI-TRUST** | Security, Compliance, Governance, QA, Lizenz und Provenance |
 | **CAPITAL-AI-GROWTH** | Dokumentation, SEO, Social, Branding und Veröffentlichung |
 

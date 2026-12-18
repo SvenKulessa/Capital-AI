@@ -73,30 +73,17 @@ services:
         sync: false
       - key: REDIS_URL
         sync: false
-      - key: NATS_URL
-        sync: false
-      - key: NATS_APP_USER
-        value: capital-ai-market-runtime
-      - key: NATS_APP_PASSWORD
-        sync: false
-      - key: NATS_EXECUTOR_USER
-        value: capital-ai-provider-executor
-      - key: NATS_EXECUTOR_PASSWORD
-        sync: false
+      - key: MARKET_VALKEY_HEALTH_ENABLED
+        value: "true"
       - key: PRIVATE_PROVIDER_QUERY_SIGNING_SECRET
         sync: false
-      # Probe-only transport may be enabled independently; customer provider queries remain closed.
+      # Retained disabled switches for older rollback images.
       - key: PRIVATE_PROVIDER_BRIDGE_PROBE_ENABLED
         value: "false"
       # Full provider-query surface stays disabled until the complete State/Vault/provider chain is admitted.
       - key: PRIVATE_PROVIDER_BRIDGE_ENABLED
         value: "false"
-      # Legacy migration fallback only; remove after three validated scoped-auth cycles.
-      - key: NATS_TOKEN
-        sync: false
-      - key: NATS_REPLICAS
-        value: "1"
-      # Commercially unproven NATS/Rust features are paused by owner.
+      # Retired market transport guard. Valkey is a disposable cache only.
       - key: MARKET_BROKER_PAUSED
         value: "true"
       - key: MARKET_PUBSUB_ENABLED

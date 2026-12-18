@@ -1,7 +1,5 @@
 import { performance } from 'node:perf_hooks';
 import { createClient } from 'redis';
-import { connect } from '@nats-io/transport-node';
-import { jetstream, jetstreamManager, StorageType, DiscardPolicy } from '@nats-io/jetstream';
 
 if (process.env.CAPITAL_AI_BENCHMARK_ENV !== 'isolated-nonproduction') {
   throw new Error('BENCHMARK_REQUIRES_ISOLATED_NONPRODUCTION_ENV');
@@ -34,34 +32,10 @@ async function benchResp(name,url) {
   }
 }
 
-async function benchNats(url,token) {
-  if (!url) return {name:'NATS',state:'NOT_CONFIGURED'};
-  const nc=await connect({servers:url,token,timeout:3000,maxReconnectAttempts:0});
-  const core=[],jsSamples=[];
-  const stream='CAPITAL_BENCH_'+Date.now();
-  const subject='capital.bench.synthetic';
-  try {
-    for(let i=0;i<iterations;i++){
-      const t=performance.now(); nc.publish(subject,payload); await nc.flush(); core.push(performance.now()-t);
-    }
-    const jsm=await jetstreamManager(nc,{timeout:3000});
-    await jsm.streams.add({name:stream,subjects:[subject],storage:StorageType.Memory,num_replicas:1,discard:DiscardPolicy.Old,max_msgs:iterations+10,max_msg_size:262144});
-    const js=jetstream(nc,{timeout:3000});
-    for(let i=0;i<iterations;i++){
-      const t=performance.now(); await js.publish(subject,payload,{msgID:'bench-'+i}); jsSamples.push(performance.now()-t);
-    }
-    return {name:'NATS',state:'MEASURED',corePublishFlush:summarize(core),jetStreamPubAck:summarize(jsSamples)};
-  } finally {
-    try { const jsm=await jetstreamManager(nc,{timeout:1000}); await jsm.streams.delete(stream); } catch {}
-    await nc.close();
-  }
-}
-
 const started=Date.now();
 const results=[];
 results.push(await benchResp('Valkey',process.env.BENCHMARK_VALKEY_URL));
 results.push(await benchResp('Redis',process.env.BENCHMARK_REDIS_URL));
-results.push(await benchNats(process.env.BENCHMARK_NATS_URL,process.env.BENCHMARK_NATS_TOKEN));
 console.log(JSON.stringify({
   schema:'CAPITAL_AI_MARKET_INFRA_BENCHMARK@1',
   syntheticOnly:true,

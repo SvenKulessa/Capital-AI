@@ -220,7 +220,7 @@ export async function fetchPrivateUserSpotTrade({
     mode:'rest',timeSemantics:'realtime',
     dataScope:'USER_PRIVATE_MARKET_DATA',
     publicDisplayAllowed:false,redistributionAllowed:false,
-    sharedCacheAllowed:false,jetStreamPublicationAllowed:false,
+    sharedCacheAllowed:false,eventPublicationAllowed:false,
     actionable:false,executionEnabled:false,
   });
 }
@@ -273,7 +273,7 @@ export async function fetchPrivateUserSpotWsSnapshot({
           price:row.price,observedAt:row.observedAt,
           mode:'websocket',timeSemantics:'realtime',dataScope:'USER_PRIVATE_MARKET_DATA',
           publicDisplayAllowed:false,redistributionAllowed:false,
-          sharedCacheAllowed:false,jetStreamPublicationAllowed:false,
+          sharedCacheAllowed:false,eventPublicationAllowed:false,
           actionable:false,executionEnabled:false,
         }));
       }catch {stop(new Error('PRIVATE_SPOT_WS_FRAME_REJECTED'));}
@@ -313,7 +313,7 @@ export function startAdmittedSpotWebSocket({
   });
   socket.addEventListener('message',event=>{
     if(stopped) return;
-    // Bound memory and pressure on JetStream; drop rather than buffering unbounded frames.
+    // Bound memory and delivery pressure; drop rather than buffering unbounded frames.
     if(processing || now()-lastAcceptedAt<1_000){dropped++;return;}
     processing=true;
     void (async()=>{

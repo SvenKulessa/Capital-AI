@@ -127,7 +127,7 @@ test('all landing locales expose learning and pricing routes with the current of
 
 test('pricing hides postponed CADS and trial advertising',()=>{
  const html=renderToStaticMarkup(<MonetizationModal isOpen onClose={()=>{}} />);
- assert.doesNotMatch(html,/CADS|3 Tage testen|Drei Tage vorausdenken/);
+ assert.doesNotMatch(html,/CAI?DS|3 Tage testen|Drei Tage vorausdenken/);
  assert.match(html,/aria-label="Vertragsinformationen"/);
  assert.match(html,/href="\/agb"/);
  assert.doesNotMatch(html,/Enterprise-Trial-Code|Trial-Code einsetzen/);

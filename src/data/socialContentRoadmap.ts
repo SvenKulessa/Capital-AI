@@ -249,7 +249,7 @@ export const SOCIAL_CONTENT_WORK_PACKAGES: WorkPackage[] = [
     "priority": "Hoch",
     "leadName": "Owner + zuständige Domain",
     "targetSprint": "Nach erfüllten Abhängigkeiten; nicht terminiert",
-    "description": "Versionierte Content-/Job-/Assetverträge, dauerhafte Freigaben/Outbox und vorhandene JetStream-/Valkey-Anbindung. Keine Übernahme alter Supabase-Identitäten oder Secretwerte.",
+    "description": "Versionierte Content-/Job-/Assetverträge, dauerhafte Freigaben/Outbox und optionaler Valkey-Cache. Keine Übernahme alter Supabase-Identitäten oder Secretwerte.",
     "deliverables": [
       "Persistenten Store/Object Storage gegen bestehende Verträge auswählen; Neustart, Redelivery, Rollen, Tenant-Isolation, SSRF und Budget testen."
     ],

@@ -113,7 +113,7 @@ function inspectGlobalBoundary(input: ResearchGateObservation): string[] {
 
 /**
  * Deterministic, offline, bounded diagnostics. No provider I/O, no cache write,
- * no NATS publish, no synthetic normalization, no runtime activation.
+ * no event publication, no synthetic normalization, no runtime activation.
  */
 export function inspectResearchGateCohort(raw: unknown): ResearchGateReport {
   const input = ResearchGateObservationSchema.parse(raw);

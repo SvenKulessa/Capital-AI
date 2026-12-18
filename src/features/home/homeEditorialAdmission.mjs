@@ -4,7 +4,7 @@ import {
 } from './homeEditorialRightsLedger.mjs';
 
 // Shared, side-effect-free admission for Homepage news and the editorial CLI.
-// A CADS/Content Engine plan proves structure, not reuse rights or publication authority.
+// A CAIDS/Content Engine plan proves structure, not reuse rights or publication authority.
 export const HOME_SCORE_VERSION = 'CAPITAL_AI_HOME_EDITORIAL_SCORE@1';
 export const HOME_CONTENT_ENGINE_VERSION = 'CAPITAL_AI_CONTENT_ENGINE@1';
 const allowedHosts = new Set(['xrpl.org', 'solana.com', 'polygon.technology', 'docs.polygon.technology']);

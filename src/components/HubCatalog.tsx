@@ -255,7 +255,7 @@ export const MAIN_HUBS_CONFIG: Record<MainHubId, MainHubDefinition> = {
       { id: 'byok', name: 'BYOK – Bring Your Own Key', icon: <ShieldCheck className="w-4 h-4 text-emerald-400" />,
         badge: 'PENDING', shortDesc: 'Pausiert bis zur erneuten Lizenz- und Datenstrategie', path: '/dokumentation?tab=byok' },
       { id: 'pipelines', name: 'Pipeline-Architekturen', icon: <Layers className="w-4 h-4 text-cyan-400" />,
-        shortDesc: 'Ingestion, NATS, Valkey, Evidence und Scoring', path: '/dokumentation/pipeline-architekturen' },
+        shortDesc: 'Ingestion, Valkey, Evidence und Scoring', path: '/dokumentation/pipeline-architekturen' },
       { id: 'pricing', name: 'Preiskatalog & Produktpakete', icon: <DollarSign className="w-4 h-4 text-amber-400" />,
         shortDesc: 'Preismodell-Präsentation der Produktpakete', path: '/dokumentation/preiskatalog' },
       { id: 'architecture', name: 'FinTech Architektur', icon: <Layers className="w-4 h-4 text-cyan-400" />,

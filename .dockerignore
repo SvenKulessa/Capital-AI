@@ -119,7 +119,6 @@
 !server/user-analysis-bindings.mjs
 !server/user-analysis-bindings.test.mjs
 !server/user-provider-vault.test.mjs
-!server/nats-auth.mjs
 !server/private-provider-query.mjs
 !server/private-provider-query.test.mjs
 !server/render-owner-dashboard.mjs

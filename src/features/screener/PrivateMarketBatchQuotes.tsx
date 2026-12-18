@@ -49,7 +49,7 @@ export function PrivateMarketBatchQuotes() {
       const value = envelope.data;
       if (envelope.provider !== provider || envelope.dataScope !== 'USER_PRIVATE_MARKET_DATA'
         || envelope.publicDisplayAllowed !== false || envelope.sharedCacheAllowed !== false
-        || envelope.jetStreamPublicationAllowed !== false || envelope.redistributionAllowed !== false
+        || envelope.eventPublicationAllowed !== false || envelope.redistributionAllowed !== false
         || value?.provider !== provider || value?.category !== category || !Array.isArray(value.assets)
         || value.assets.length > 50 || value.returned !== value.assets.length
         || value.shortfall !== 50 - value.assets.length || !Number.isSafeInteger(value.expiresAt)

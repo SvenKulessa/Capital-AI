@@ -1,5 +1,5 @@
 /**
- * CADS commercial-channel readiness authority.
+ * CAIDS commercial-channel readiness authority.
  *
  * Website SaaS and GitHub Marketplace are separate billing/entitlement authorities.
  * The Marketplace runtime is implemented for paid production but external publication
@@ -8,7 +8,7 @@
 export const CADS_COMMERCIAL_READINESS = {
   schemaVersion: 'CAPITAL_AI_CADS_COMMERCIAL_READINESS@3',
   productId: 'cads-app',
-  productName: '[CAPITAL-AI-PRODUCT]CADS-BENCHMARK-ENGINE',
+  productName: '[CAPITAL-AI-PRODUCT]CAIDS-BENCHMARK-ENGINE',
   owner: 'PRODUCT',
   assuranceOwner: 'TRUST',
   correlatedMainSha: '4fa3e3f92547cd6356f46490a38e9b7515f69a6d',

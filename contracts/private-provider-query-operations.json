@@ -130,7 +130,7 @@
           "minIntervalMs": 10000,
           "globalMinIntervalMs": 1000,
           "dataScope": "USER_PRIVATE_MARKET_DATA",
-          "notes": "Single user-bound Vault-verified read-only snapshot. Private HTTP response only, no shared market cache, no JetStream quote facts, no public redisplay. Exchange's own market-data usage terms still apply."
+          "notes": "Single user-bound Vault-verified read-only snapshot. Private HTTP response only, no shared market cache, no published quote facts, no public redisplay. Exchange's own market-data usage terms still apply."
         },
         "market.spot_ws_snapshot": {
           "params": [
@@ -170,7 +170,7 @@
           "minIntervalMs": 5000,
           "globalMinIntervalMs": 1000,
           "dataScope": "USER_PRIVATE_MARKET_DATA",
-          "notes": "Up to 50 private assets per class. Core NATS request/reply, encrypted user/connection cache <=30s; no shared publication."
+          "notes": "Up to 50 private assets per class. Transport retired. Encrypted user/connection cache <=30s only if independently admitted, no shared publication."
         }
       }
     },
@@ -312,7 +312,7 @@
           "minIntervalMs": 10000,
           "globalMinIntervalMs": 1000,
           "dataScope": "USER_PRIVATE_MARKET_DATA",
-          "notes": "Single user-bound Vault-verified read-only snapshot. Private HTTP response only, no shared market cache, no JetStream quote facts, no public redisplay. Exchange's own market-data usage terms still apply."
+          "notes": "Single user-bound Vault-verified read-only snapshot. Private HTTP response only, no shared market cache, no published quote facts, no public redisplay. Exchange's own market-data usage terms still apply."
         },
         "market.spot_ws_snapshot": {
           "params": [
@@ -359,7 +359,7 @@
           "minIntervalMs": 5000,
           "globalMinIntervalMs": 1000,
           "dataScope": "USER_PRIVATE_MARKET_DATA",
-          "notes": "Up to 50 private assets per class. Core NATS request/reply, encrypted user/connection cache <=30s; no shared publication."
+          "notes": "Up to 50 private assets per class. Transport retired. Encrypted user/connection cache <=30s only if independently admitted, no shared publication."
         }
       }
     }
@@ -378,7 +378,7 @@
   ],
   "dataPolicy": {
     "scope": "USER_PRIVATE_ACCOUNT_DATA",
-    "jetStreamPublicationAllowed": false,
+    "eventPublicationAllowed": false,
     "sharedCacheAllowed": false,
     "publicDisplayAllowed": false,
     "redistributionAllowed": false

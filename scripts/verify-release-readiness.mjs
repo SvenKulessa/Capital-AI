@@ -12,17 +12,18 @@ export function verifyReleaseReadiness(evidence) {
   const uniqueClasses = assetEvidence.size === (evidence.assetClasses || []).length;
   const count = value => Number.isSafeInteger(value) && value >= 0;
 
+  const caids = evidence.caids ?? evidence.cads;
   const checks = {
     sourceIsCurrentMain: Boolean(evidence.sourceSha && evidence.sourceSha === evidence.currentMainSha),
     requiredChecksPass: evidence.requiredChecks === 'PASS',
-    natsReachable: evidence.brokers?.nats?.authenticated === true && evidence.brokers?.nats?.jetstream === true,
+    durableReplay: evidence.durableReplay?.authenticated === true && evidence.durableReplay?.hashVerified === true,
     valkeyReachable: evidence.brokers?.valkey?.connected === true,
     fullPipelineMeasured: evidence.pipeline?.scope === 'FULL_PIPELINE' && Number(evidence.pipeline?.samples || 0) >= 600,
     latencyBelow200ms: Number.isFinite(evidence.pipeline?.p95Ms) && Number.isFinite(evidence.pipeline?.maxMs) &&
       evidence.pipeline.p95Ms < 200 && evidence.pipeline.maxMs < 200,
-    noDataLeakFindings: evidence.cads?.dataLeakFindings === 0,
+    noDataLeakFindings: caids?.dataLeakFindings === 0,
     cadsLayerCoverage: ['ingress','normalization','scoring','stream','cache','storage','api','presentation']
-      .every(layer => (evidence.cads?.coveredLayers || []).includes(layer)),
+      .every(layer => (caids?.coveredLayers || []).includes(layer)),
     immutableGhcrDigest: digestRef.test(String(evidence.imageRef || '')),
     productionHandoffVerified: evidence.productionHandoff === 'PASS',
     uniqueAssetClassEvidence: uniqueClasses,
@@ -58,7 +59,7 @@ export function verifyReleaseReadiness(evidence) {
     reasons,
     policy: {
       deployOnlyAffectedService: true,
-      natsHeadOnlyRedeploy: false,
+      cacheHeadOnlyRedeploy: false,
       requireImmutableDigest: true,
       failClosedOnMissingEvidence: true,
     },

@@ -1,6 +1,5 @@
 export type OssLayer =
   | 'market_ingress'
-  | 'event_bus'
   | 'cache'
   | 'analytics'
   | 'observability'
@@ -27,7 +26,6 @@ export const OPEN_SOURCE_STACK: readonly OssComponent[] = [
   { id:'openbb', name:'OpenBB', layer:'market_ingress', license:'Apache-2.0 (current V5 line)', repository:'https://github.com/openbq-org/OpenBB', interfaces:['Python','REST/API','provider routers'], status:'ADAPTER_READY', dataRights:'OPEN_DATA_REQUIRED', notes:'Multi-asset aggregation layer; underlying provider rights still apply.' },
   { id:'defillama-sdk', name:'DefiLlama API SDK', layer:'market_ingress', license:'MIT', repository:'https://github.com/DefiLlama/api-sdk', interfaces:['REST','TypeScript SDK'], status:'ADAPTER_READY', dataRights:'OPEN_DATA_REQUIRED', notes:'DeFi fundamentals/TVL/yield metadata; not a tick-by-tick venue feed.' },
 
-  { id:'nats', name:'NATS + JetStream', layer:'event_bus', license:'Apache-2.0', repository:'https://github.com/nats-io/nats-server', interfaces:['NATS','JetStream'], status:'EXISTING', dataRights:'SOFTWARE_ONLY', notes:'Canonical durable event/evidence transport already used by Capital-AI.' },
   { id:'valkey', name:'Valkey', layer:'cache', license:'BSD-3-Clause', repository:'https://github.com/valkey-io/valkey', interfaces:['RESP','Pub/Sub'], status:'EXISTING', dataRights:'SOFTWARE_ONLY', notes:'Canonical low-latency cache/projection layer already used by Capital-AI.' },
   { id:'duckdb', name:'DuckDB', layer:'analytics', license:'MIT', repository:'https://github.com/duckdb/duckdb', interfaces:['SQL','Parquet','WASM/Python/Node clients'], status:'ADAPTER_READY', dataRights:'SOFTWARE_ONLY', notes:'Isolated synthetic DuckDB 2.0.0 SQL/Parquet/CSV pilot verified; docs/evidence/product/vocabulary-bi-pilot-20261106/duckdb-readback.json. No production worker or tenant authorization verified.' },
   { id:'clickhouse', name:'ClickHouse', layer:'analytics', license:'Apache-2.0 server code; docs/assets separately licensed', repository:'https://github.com/ClickHouse/ClickHouse', interfaces:['SQL','HTTP','Native'], status:'ADAPTER_READY', dataRights:'SOFTWARE_ONLY', notes:'Optional OLAP scale-out candidate; do not reuse separately licensed documentation assets.' },
@@ -36,7 +34,7 @@ export const OPEN_SOURCE_STACK: readonly OssComponent[] = [
   { id:'qdrant', name:'Qdrant', layer:'vector_search', license:'Apache-2.0', repository:'https://github.com/qdrant/qdrant', interfaces:['REST','gRPC'], status:'ADAPTER_READY', dataRights:'SOFTWARE_ONLY', notes:'Optional vector retrieval for research/news/filing embeddings; never an authority for market facts.' },
   { id:'ort', name:'OSS Review Toolkit', layer:'license_compliance', license:'Apache-2.0', repository:'https://github.com/oss-review-toolkit/ort', interfaces:['CLI','JSON reports'], status:'EXISTING', dataRights:'SOFTWARE_ONLY', notes:'Already connected to the Capital-AI license engine via report adapter.' },
   { id:'scancode', name:'ScanCode Toolkit', layer:'license_compliance', license:'Apache-2.0', repository:'https://github.com/aboutcode-org/scancode-toolkit', interfaces:['CLI','JSON reports'], status:'EXISTING', dataRights:'SOFTWARE_ONLY', notes:'Already connected to the Capital-AI license engine via report adapter.' },
-  { id:'pipeline-simulator', name:'Capital-AI OSS Pipeline Simulation Engine', layer:'simulation', license:'Repository license', repository:'https://github.com/SvenKulessa/Capital-AI', interfaces:['TypeScript','JSON evidence'], status:'INTEGRATED', dataRights:'SOFTWARE_ONLY', notes:'Deterministic architecture simulation and CADS evidence generator; simulated metrics are not live provider SLAs.' },
+  { id:'pipeline-simulator', name:'Capital-AI OSS Pipeline Simulation Engine', layer:'simulation', license:'Repository license', repository:'https://github.com/SvenKulessa/Capital-AI', interfaces:['TypeScript','JSON evidence'], status:'INTEGRATED', dataRights:'SOFTWARE_ONLY', notes:'Deterministic architecture simulation and CAIDS evidence generator; simulated metrics are not live provider SLAs.' },
 ] as const;
 
 export const OPEN_SOURCE_MARKET_INGRESS = OPEN_SOURCE_STACK.filter(component => component.layer === 'market_ingress');

@@ -625,7 +625,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({
           <FounderKnowledgeLibrary />
           <section aria-label="Synthetische Blueprint Demo-Scorings" className="rounded-2xl border border-cyan-400/35 bg-[#071427] p-4 sm:p-5">
             <h2 className="text-lg font-bold text-white">Beispielkomponenten mit Demo-Bewertung</h2>
-            <p className="mt-1 text-xs leading-5 text-slate-300">DEMO / SYNTHETISCH: Deterministische 0–100-Indizes aus Beispiel-Faktoren und transparenten Gewichten. Keine Marktwerte, Validierung, Investmentempfehlungen, Produktions-Scores oder live geschaltete NATS-Daten.</p>
+            <p className="mt-1 text-xs leading-5 text-slate-300">DEMO / SYNTHETISCH: Deterministische 0–100-Indizes aus Beispiel-Faktoren und transparenten Gewichten. Keine Marktwerte, Validierung, Investmentempfehlungen, Produktions-Scores oder Live-Daten.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {MARKET_BLUEPRINTS.map(example => (
                 <article key={example.id} className="rounded-xl border border-cyan-400/20 bg-slate-950/80 p-4" aria-label={`${example.name}, synthetischer Demo-Index`}>
@@ -904,7 +904,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({
                 Konzept für niedrige Latenz (ungetestet)
               </h3>
               <p className="text-xs text-slate-400 mt-1">
-                Planung mit OSS-Adaptern und optionalem Replay-/Cache-Layer. NATS und Provider-Runtime sind nicht aktiviert; keine Latenzzusage.
+                Planung mit OSS-Adaptern und optionalem Cache. Die Provider-Anbindung ist deaktiviert. Es gibt keine Latenzzusage.
               </p>
               <div className="mt-3 text-xs font-mono text-cyan-400 flex items-center gap-1">
                 <span>Setup konfigurieren</span>
@@ -1424,7 +1424,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed">
               Der Entwurf sieht Open-Source-Bausteine vor. CCXT/OpenBB sind als Adapteroptionen vorgesehen,
-              NATS JetStream als möglicher Event-Layer und Valkey 8 als Cache. NATS bleibt deaktiviert. Externe Provider wie Binance,
+              Valkey 8 als flüchtiger Cache. Kursverteilung bleibt deaktiviert. Externe Provider wie Binance,
               TwelveData oder FRED bleiben für Konfiguration und Blueprint-Erstellung auswählbar; erst Production
               benötigt den nachweisbaren Nutzungs-, Display-, Retention- und Redistribution-Rechte-Status.
             </p>

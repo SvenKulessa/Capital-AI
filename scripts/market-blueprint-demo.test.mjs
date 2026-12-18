@@ -190,7 +190,8 @@ test('public architecture catalog distinguishes design assumptions from licensed
   // Cover hardcoded Studio copy as well as catalog data, not just schema fields.
   assert.match(studioUi, /SYNTHETISCHES BENCHMARK-LAB/);
   assert.match(studioUi, /Stresstest nicht verfügbar \(Demo\)/);
-  assert.match(studioUi, /NATS bleibt deaktiviert/);
+  assert.match(studioUi, /Valkey 8 als flüchtiger Cache/);
+  assert.doesNotMatch(studioUi, /\bNATS\b|JetStream/i);
   assert.match(studioUi, /keine echten Benchmarks/);
   assert.match(studioUi, /Modell-TCO|TCO-Planwert/);
   assert.doesNotMatch(studioUi, /Spart\s+\d+%|Low-Budget Garantie|100% Reproduzierbarkeit|AP-002 Compliant|WORM Compliant|Zero-Risk Regression Verification|Zero dropped frames|28 ms \(Prod\)|\bBaFin Audit\b|Budget-konform \(&lt;35€\)/i);

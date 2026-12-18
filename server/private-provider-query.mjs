@@ -1,17 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { connect } from '@nats-io/transport-node';
-
-import { natsConnectionAuth } from './nats-auth.mjs';
-import { createSupabaseProviderState } from './provider-query-state.mjs';
 
 const CONTRACT = Object.freeze(JSON.parse(readFileSync(
   new URL('../contracts/private-provider-query-operations.json', import.meta.url),
   'utf8',
 )));
-const QUERY_SUBJECT = CONTRACT.querySubject;
-const EXECUTE_SUBJECT = CONTRACT.executeSubject;
-const MAX_BODY_BYTES = Number(CONTRACT.maxRequestBytes || 65536);
 const MAX_RESPONSE_BYTES = Number(CONTRACT.maxResponseBytes || 262144);
 const MAX_TTL_MS = Number(CONTRACT.maxTtlMs || 30000);
 const BRIDGE_PROBE_USER = 'capital-ai-runtime-probe';
@@ -96,13 +89,6 @@ function signingSecret(env) {
   const secret = String(env.PRIVATE_PROVIDER_QUERY_SIGNING_SECRET || '');
   if (Buffer.byteLength(secret, 'utf8') < 32) throw new Error('PRIVATE_PROVIDER_QUERY_SIGNING_SECRET_REQUIRED');
   return secret;
-}
-
-export function executorNatsConnectionAuth(env = process.env) {
-  const user = String(env.NATS_EXECUTOR_USER || '').trim();
-  const pass = String(env.NATS_EXECUTOR_PASSWORD || '');
-  if (!user || pass.length < 24) throw new Error('NATS_EXECUTOR_CREDENTIALS_REQUIRED');
-  return { user, pass, mode: 'scoped_executor' };
 }
 
 export function createProviderQueryEnvelope({ userRef, requestId, provider, operation, params }, env = process.env, now = Date.now()) {
@@ -190,21 +176,6 @@ export function assertNotReplayed(state, envelope, now = Date.now()) {
   state.set(envelope.requestId, envelope.expiresAt);
 }
 
-async function readJson(req) {
-  const chunks = [];
-  let bytes = 0;
-  for await (const chunk of req) {
-    bytes += chunk.length;
-    if (bytes > MAX_BODY_BYTES) throw new Error('REQUEST_TOO_LARGE');
-    chunks.push(chunk);
-  }
-  try {
-    return chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
-  } catch {
-    throw new Error('INVALID_JSON');
-  }
-}
-
 export async function executeGuardedProviderQuery({ envelope, env = process.env, state, vault }) {
   if (!verifyProviderQueryEnvelope(envelope, env)) throw new Error('INVALID_QUERY_PROOF');
   if (isProviderBridgeProbeEnvelope(envelope)) {
@@ -235,233 +206,30 @@ export async function executeGuardedProviderQuery({ envelope, env = process.env,
   ));
 }
 
-export function createPrivateProviderQuery({ env = process.env, auth, vault, state = createSupabaseProviderState({ env }) } = {}) {
-  let requestNc = null;
-  let executorNc = null;
-  let subscription = null;
-  let executorLoop = null;
-  let opening = null;
-  let lastProbe = Object.freeze({
-    status: 'NOT_PROVEN',
-    observedAt: null,
-    latencyMs: null,
-    error: null,
+// Retained HTTP contract for older clients. No transport or credentials are loaded.
+export function createPrivateProviderQuery() {
+  const readiness = Object.freeze({ status: 'DISABLED', observedAt: null, latencyMs: null, error: null });
+  const status = Object.freeze({
+    enabled: false, probeEnabled: false,
+    requestConnection: 'DISCONNECTED', executorConnection: 'DISCONNECTED',
+    readiness, proofScope: 'TRANSPORT_RETIRED',
+    stateIoProven: false, vaultIoProven: false, providerIoProven: false,
   });
-
-  function queryEnabled() {
-    return false; // Permanently retired NATS transport.
-  }
-
-  function probeEnabled() {
-    return false; // No legacy diagnostic reactivation.
-  }
-
-  async function respond(message, payload) {
-    if (!message.reply || !executorNc || executorNc.isClosed()) return;
-    await executorNc.publish(message.reply, Buffer.from(JSON.stringify(payload), 'utf8'));
-  }
-
-  async function executor(message) {
-    let envelope;
-    try {
-      if (message.data.length > MAX_BODY_BYTES) throw new Error('REQUEST_TOO_LARGE');
-      envelope = JSON.parse(new TextDecoder().decode(message.data));
-      const data = await executeGuardedProviderQuery({ envelope, env, state, vault });
-      await respond(message, {
-        schema: CONTRACT.resultSchema,
-        requestId: envelope.requestId,
-        provider: envelope.provider,
-        operation: envelope.operation,
-        ok: true,
-        data,
-      });
-    } catch (error) {
-      await respond(message, {
-        schema: CONTRACT.resultSchema,
-        requestId: envelope?.requestId || null,
-        ok: false,
-        error: String(error?.code || error?.message || 'PRIVATE_PROVIDER_QUERY_FAILED').slice(0, 120),
-        retryAfterSeconds: error?.retryAfterSeconds || null,
-      }).catch(() => {});
-    }
-  }
-
-  async function start() {
-    if (!probeEnabled()) return false;
-    if (requestNc && !requestNc.isClosed() && executorNc && !executorNc.isClosed()) return true;
-    if (opening) return opening;
-    opening = (async () => {
-      const appAuth = natsConnectionAuth(env);
-      const { mode: _appMode, ...appCredentials } = appAuth;
-      const executorAuth = executorNatsConnectionAuth(env);
-      const { mode: _executorMode, ...executorCredentials } = executorAuth;
-
-      requestNc = await connect({
-        servers: env.NATS_URL,
-        ...appCredentials,
-        timeout: 3000,
-        maxReconnectAttempts: 3,
-        reconnectTimeWait: 1000,
-      });
-      executorNc = await connect({
-        servers: env.NATS_URL,
-        ...executorCredentials,
-        timeout: 3000,
-        maxReconnectAttempts: 3,
-        reconnectTimeWait: 1000,
-      });
-      subscription = executorNc.subscribe(EXECUTE_SUBJECT, { queue: 'capital-private-provider-executor' });
-      executorLoop = (async () => {
-        for await (const message of subscription) await executor(message);
-      })().catch(() => {});
-      return true;
-    })().finally(() => { opening = null; });
-    return opening;
-  }
-
-  async function probe(requestId) {
-    const observedAt = new Date().toISOString();
-    const startedAt = Date.now();
-    if (!probeEnabled()) {
-      lastProbe = Object.freeze({ status: 'DISABLED', observedAt, latencyMs: null, error: 'PRIVATE_PROVIDER_BRIDGE_PROBE_DISABLED' });
-      return lastProbe;
-    }
-    try {
-      await start();
-      if (!requestNc || requestNc.isClosed() || !executorNc || executorNc.isClosed()) {
-        throw new Error('PRIVATE_PROVIDER_BRIDGE_UNAVAILABLE');
+  return Object.freeze({
+    start: async () => false,
+    close: async () => {},
+    status: () => status,
+    probe: async () => readiness,
+    async handle(req, res, url, json) {
+      if (url.pathname !== '/api/profile/provider-query') return false;
+      res.setHeader('Cache-Control', 'no-store');
+      if (req.method !== 'POST') {
+        res.setHeader('Allow', 'POST');
+        json(res, 405, { error: 'method_not_allowed' });
+      } else {
+        json(res, 503, { error: 'private_provider_bridge_disabled' });
       }
-      const envelope = createProviderBridgeProbeEnvelope(requestId, env);
-      const response = await requestNc.request(
-        QUERY_SUBJECT,
-        Buffer.from(JSON.stringify(envelope), 'utf8'),
-        { timeout: 5000 },
-      );
-      if (response.data.length > MAX_RESPONSE_BYTES) throw new Error('PROVIDER_RESULT_TOO_LARGE');
-      const result = JSON.parse(new TextDecoder().decode(response.data));
-      if (
-        result?.schema !== CONTRACT.resultSchema ||
-        result?.requestId !== requestId ||
-        result?.ok !== true ||
-        result?.data?.bridgeProbe !== true ||
-        result?.data?.stateIo !== false ||
-        result?.data?.vaultIo !== false ||
-        result?.data?.providerIo !== false
-      ) throw new Error('BRIDGE_PROBE_INVALID_RESULT');
-      lastProbe = Object.freeze({
-        status: 'PROVEN',
-        observedAt,
-        latencyMs: Math.max(0, Date.now() - startedAt),
-        error: null,
-      });
-      return lastProbe;
-    } catch (error) {
-      lastProbe = Object.freeze({
-        status: 'NOT_PROVEN',
-        observedAt,
-        latencyMs: Math.max(0, Date.now() - startedAt),
-        error: String(error?.code || error?.message || 'BRIDGE_PROBE_FAILED').slice(0, 120),
-      });
-      throw error;
-    }
-  }
-
-  function status() {
-    return Object.freeze({
-      enabled: queryEnabled(),
-      probeEnabled: probeEnabled(),
-      requestConnection: requestNc && !requestNc.isClosed() ? 'CONNECTED' : 'DISCONNECTED',
-      executorConnection: executorNc && !executorNc.isClosed() ? 'CONNECTED' : 'DISCONNECTED',
-      readiness: lastProbe,
-      proofScope: 'APP_NATS_RUST_BRIDGE_EXECUTOR_ONLY',
-      stateIoProven: false,
-      vaultIoProven: false,
-      providerIoProven: false,
-    });
-  }
-
-  async function handle(req, res, url, json, requestId) {
-    if (url.pathname !== '/api/profile/provider-query') return false;
-    res.setHeader('Cache-Control', 'no-store');
-    if (req.method !== 'POST') {
-      res.setHeader('Allow', 'POST');
-      json(res, 405, { error: 'method_not_allowed' });
       return true;
-    }
-    if (!queryEnabled()) {
-      json(res, 503, { error: 'private_provider_bridge_disabled' });
-      return true;
-    }
-    if (!auth?.sameOrigin?.(req)) {
-      json(res, 403, { error: 'forbidden_origin' });
-      return true;
-    }
-    const user = await auth.verify(req, res);
-    if (!user?.userId) {
-      json(res, 401, { error: 'authentication_required' });
-      return true;
-    }
-
-    let input;
-    try {
-      input = validateProviderQueryRequest(await readJson(req));
-      await start();
-      if (!requestNc || requestNc.isClosed() || !executorNc || executorNc.isClosed()) {
-        throw new Error('PRIVATE_PROVIDER_BRIDGE_UNAVAILABLE');
-      }
-      const envelope = createProviderQueryEnvelope({
-        userRef: user.userId,
-        requestId,
-        ...input,
-      }, env);
-      const response = await requestNc.request(
-        QUERY_SUBJECT,
-        Buffer.from(JSON.stringify(envelope), 'utf8'),
-        { timeout: 9500 },
-      );
-      if (response.data.length > MAX_RESPONSE_BYTES) throw new Error('PROVIDER_RESULT_TOO_LARGE');
-      const result = JSON.parse(new TextDecoder().decode(response.data));
-      if (result?.schema !== CONTRACT.resultSchema || result?.requestId !== requestId || result?.provider !== input.provider
-        || result?.operation !== input.operation || result?.ok !== true) {
-        const code = String(result?.error || 'INVALID_RESULT').slice(0, 120);
-        const throttled = ['PROVIDER_QUERY_RATE_LIMITED', 'PROVIDER_QUERY_COST_THROTTLED', 'PRIVATE_MARKET_PROVIDER_RATE_LIMITED'].includes(code);
-        if (throttled) res.setHeader('Retry-After', String(Number.isSafeInteger(result.retryAfterSeconds) && result.retryAfterSeconds > 0 ? Math.min(result.retryAfterSeconds, 3600) : 60));
-        json(res, throttled ? 429 : 503, { error: 'private_provider_query_failed', code });
-        return true;
-      }
-      safeProviderResult(result.data);
-      json(res, 200, {
-        provider: input.provider,
-        operation: input.operation,
-        dataScope: CONTRACT.providers[input.provider].operations[input.operation].dataScope || CONTRACT.dataPolicy.scope,
-        redistributionAllowed: false,
-        publicDisplayAllowed: false,
-        sharedCacheAllowed: false,
-        jetStreamPublicationAllowed: false,
-        executionEnabled: false,
-        costUnits: Number(CONTRACT.providers[input.provider].operations[input.operation].costUnits || 1),
-        data: result.data,
-      });
-    } catch (error) {
-      const code = String(error?.code || error?.message || 'PRIVATE_PROVIDER_QUERY_UNAVAILABLE').slice(0, 120);
-      json(res, code === 'REQUEST_TOO_LARGE' ? 413 : code.startsWith('INVALID_') || code === 'OPERATION_NOT_ADMITTED' || code === 'PARAM_NOT_ADMITTED' ? 400 : 503, {
-        error: 'private_provider_query_unavailable',
-        code,
-      });
-    }
-    return true;
-  }
-
-  async function close() {
-    try { subscription?.unsubscribe(); } catch {}
-    subscription = null;
-    try { await requestNc?.close(); } catch {}
-    try { await executorNc?.close(); } catch {}
-    requestNc = null;
-    executorNc = null;
-    await Promise.resolve(executorLoop).catch(() => {});
-    executorLoop = null;
-  }
-
-  return { start, probe, status, handle, close };
+    },
+  });
 }

@@ -134,7 +134,7 @@ export const ROADMAP_STAGES: StagePhaseInfo[] = [
     id: 'phase-1',
     name: 'Phase 1: Versioned Platform Foundation',
     shortTitle: '1. Platform Foundation',
-    description: 'Repo-weite SemVer-Baseline, fünf Domains, image-backed Render Runtime, Supabase-Auth-/BYOK-Basis sowie NATS/Valkey-Transport mit nachweisbaren Identitäten.',
+    description: 'Repo-weite SemVer-Baseline, fünf Domains, image-backed Render Runtime, Supabase-Auth-/BYOK-Basis sowie Valkey als temporärer Cache.',
     targetRelease: 'v0.8.0-alpha.1',
     completionPercent: null,
     status: 'in_progress',
@@ -219,7 +219,7 @@ export const PROJECT_OWNERS: {
     badgeAsset: new URL('../../CAPITAL-AI-PLATFORM/badge.svg', import.meta.url).href,
     badgeSha256: 'eb1a10f8e8415569d6f27ebcef3a191b6b50afaaaa6df1b9d620cedd22de2639',
     licensePath: 'CAPITAL-AI-PLATFORM/plattform.LICENSE.md',
-    description: 'Render, Docker/OCI, GHCR, NATS, Valkey, CI/CD, Observability und Release Automation.',
+    description: 'Render, Docker/OCI, GHCR, Valkey, CI/CD, Observability und Release Automation.',
   },
   {
     id: 'TRUST',
@@ -316,7 +316,7 @@ const BACKLOG_TARGETS: WorkPackage[] = [
       'contracts/benchmark/CAPITAL_AI_BENCHMARK_EVIDENCE@1.schema.json',
       'packages/benchmark-core/index.mjs',
     ],
-    nextStep: 'CAPITAL_AI_EVENT_BACKBONE@1 isoliert als NATS/Kafka × Node/Rust 4er-Matrix implementieren und jeden Run an Git-SHA, Image-Digests und SBOM-Digest binden.',
+    nextStep: 'CAPITAL_AI_EVENT_BACKBONE@1 isoliert als isolierte Laufzeitmessung implementieren und jeden Run an Git-SHA, Image-Digests und SBOM-Digest binden.',
     priority: 'Hoch',
     leadName: 'Owner + AI Apps',
     targetSprint: '2026-10',
@@ -324,7 +324,7 @@ const BACKLOG_TARGETS: WorkPackage[] = [
     deliverables: [
       'Versionierter Benchmark-Evidence-Contract mit fail-closed Production-Grenze',
       'Starter/Pro/Enterprise Capability-Matrix ohne neue Stripe-Produkte',
-      'Reproduzierbarer NATS-vs-Kafka und Node-vs-Rust Event-Backbone-Benchmark',
+      'Reproduzierbarer Vergleich lokaler Verarbeitung in Node und Rust',
       'GitHub Check Report mit exakt gebundener Evidence',
       'Marketplace-Adapter mit getrennten GitHub-Plan-IDs nach erfolgreicher Core-Validierung',
     ],
@@ -464,7 +464,7 @@ const BACKLOG_TARGETS: WorkPackage[] = [
     priority: 'Hoch',
     leadName: 'Verantwortung zuzuordnen',
     targetSprint: 'Nicht terminiert',
-    description: 'Geplantes Ziel, Abnahme offen: Nachweisbarer Wiederherstellungsplan für App, NATS JetStream und kritische Konfigurationen mit getesteten RTO/RPO-Zielen, ohne unbelegte Multi-Region-Behauptung.',
+    description: 'Geplantes Ziel, Abnahme offen: Nachweisbarer Wiederherstellungsplan für App, Datenbank und kritische Konfigurationen mit getesteten RTO/RPO-Zielen, ohne unbelegte Multi-Region-Behauptung.',
     deliverables: [
       'Realistische RTO/RPO-Ziele aus gemessenen Restore-Tests ableiten',
       'Simulierter Ausfalltest im Benchmark Lab',
@@ -1129,7 +1129,7 @@ export const ROADMAP_SNAPSHOT = {
   "repository": "SvenKulessa/Capital-AI",
   "sourceSha": "0bf052cbc8f7774db29cc77493f6f24bb28bd93b",
   "reviewDate": "2026-10-06",
-  "scope": "Main-Snapshot 824d4291; 108 Work-Packages vollständig korreliert; 24 belegte Current-State-Overrides; CADS Website-Commerce-Slice im Folgebranch umgesetzt; Runtime-, Lizenz-, Marketplace- und Production-Gates separat",
+  "scope": "Main-Snapshot 824d4291; 108 Work-Packages vollständig korreliert; 24 belegte Current-State-Overrides; CAIDS Website-Commerce-Slice im Folgebranch umgesetzt; Runtime-, Lizenz-, Marketplace- und Production-Gates separat",
   "githubSettingsReviewDate": "2026-10-01",
   "githubSettingsSourceSha": "2150643dae8190fb2f8cd496072a7cc2baa89cfe",
   "domainModelVersion": "2",
@@ -1459,7 +1459,7 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
   "priority": "Kritisch",
   "leadName": "Owner + AI Apps",
   "targetSprint": "täglich",
-  "description": "npm, GitHub Actions und Docker-Pins werden täglich auf Updates geprüft; HIGH/CRITICAL npm Advisories blockieren den Watch-Lauf. Der bestehende Docker Security Gate prüft Source, Build-Image und Runtime-Image mit frischen Trivy-Daten. Das deaktivierte NATS-Image bleibt bis zur ausdrücklich autorisierten Reaktivierung ohne eigenen Scan (SKIPPED_PAUSED_NOT_VERIFIED); danach gelten wieder die NATS-Prüfungen.",
+  "description": "npm, GitHub Actions und Docker-Pins werden täglich auf Updates geprüft; HIGH/CRITICAL npm Advisories blockieren den Watch-Lauf. Der bestehende Docker Security Gate prüft Source, Build-Image und Runtime-Image mit frischen Trivy-Daten.",
   "deliverables": [
     "Daily Dependabot",
     "npm audit high/critical",
@@ -1477,17 +1477,17 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
   "progressPercent": null,
   "evidenceState": "OFFEN",
   "evidenceRefs": [
-    "deploy/Dockerfile.nats",
+    "deploy/runtime/package-lock.json",
     "docs/security/PRODUCTION-HANDOFF.md"
   ],
-  "nextStep": "Deterministische Pfad-/Komponentenmatrix implementieren: App, NATS, Docs-only und Security-triggered; Render REST nur für betroffene Komponenten auslösen.",
+  "nextStep": "Deterministische Pfad-/Komponentenmatrix implementieren: App, Cache, Docs-only und Security-triggered; Render REST nur für betroffene Komponenten auslösen.",
   "priority": "Kritisch",
   "leadName": "Owner + AI Apps",
   "targetSprint": "vor v0.9.9-rc.1",
-  "description": "NATS folgt nicht pauschal jedem Repo-HEAD. App und Broker werden anhand relevanter Dateiänderungen und Security-Trigger unabhängig released.",
+  "description": "Cache und App werden unabhängig voneinander verwaltet. Nur relevante Änderungen erfordern eine neue Bereitstellung.",
   "deliverables": [
     "Component fingerprint",
-    "NATS change gate",
+    "Cache change gate",
     "Render REST deployment",
     "Post-deploy identity verification"
   ]
@@ -1710,7 +1710,7 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
 },
 {
   "id": "AP-FIN-TRANSPORT",
-  "title": "Redis, NATS und Pub/Sub im Repository integriert",
+  "title": "Valkey mit Redis-kompatiblem Client integriert",
   "owner": "MARKET",
   "status": "aktiv",
   "phase": 1,
@@ -1720,15 +1720,15 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
   "evidenceRefs": [
     "server/infrastructure.mjs",
     "docs/architecture/REAL-DATA-VALIDATION.md",
-    "deploy/VALKEY-PUBSUB-NATS-HANDOFF.md"
+    "server/infrastructure-security.test.mjs"
   ],
-  "nextStep": "Produktive Verbindung, dauerhaftes Replay und Fehlerfälle prüfen.",
+  "nextStep": "Cache-Verbindung, Ablaufzeit und Ausfälle prüfen.",
   "priority": "Hoch",
   "leadName": "Projektowner",
   "targetSprint": "Nicht terminiert",
-  "description": "Clients, Verträge und Pub/Sub sind integriert. Frischer Readback belegt Redis/NATS/PubSub connected. Er ersetzt weder Subscriber-Zustellung noch externen Backup-/Restore-Nachweis.",
+  "description": "Der Cache prüft Lesen und Schreiben mit einem kurzlebigen Testwert. Dauerhafte Nachweise bleiben getrennt.",
   "deliverables": [
-    "Produktive Verbindung, dauerhaftes Replay und Fehlerfälle prüfen."
+    "Cache-Verbindung, Ablaufzeit und Ausfälle prüfen."
   ]
 },
 {
@@ -1822,8 +1822,8 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
   ]
 },
 {
-  "id": "AP-OPS-NATS-LIVE",
-  "title": "NATS-Verbindung, Subscriber-Zustellung und Replay abnehmen",
+  "id": "AP-OPS-VALKEY-CACHE",
+  "title": "Valkey-Verbindung und Verhalten bei Cache-Ausfall prüfen",
   "owner": "PLATFORM",
   "status": "pending",
   "phase": 1,
@@ -1831,18 +1831,18 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
   "progressPercent": null,
   "evidenceState": "OFFEN",
   "evidenceRefs": [
-    "deploy/VALKEY-PUBSUB-NATS-HANDOFF.md",
-    "deploy/render-nats.yaml",
+    "server/infrastructure-security.test.mjs",
+    "render.yaml",
     "docs/architecture/PART1-RUNTIME-CLOSEOUT-20260930.md",
     "https://github.com/SvenKulessa/Capital-AI/blob/main/docs/compliance/ROADMAP-RECONCILIATION-20261001.md"
   ],
-  "nextStep": "Neuen App-Kandidaten nach Handoff deployen; subscriber=connected und verifiedDeliveries > 0 sowie Zustellung nach Reconnect und Evidence-Replay dokumentieren. Externen Backup-Restore separat abnehmen.",
+  "nextStep": "Verbindung und Cache-Ausfall prüfen. Freigaben müssen unabhängig vom Cache gesperrt bleiben.",
   "priority": "Hoch",
   "leadName": "Projektowner",
   "targetSprint": "Nicht terminiert",
-  "description": "Frischer /healthz- und /api/market/status-Readback am 01.10.2026: Redis, NATS und Pub/Sub connected; CAPITAL_FACTS mit file storage und einer Replica. Archivierter Restart-Bericht nennt 56.118 wiederhergestellte Nachrichten. Aktiver App-Source 4fbd137 enthält die spätere Probe-Subscriber-Änderung noch nicht; Zustellungs-/Replay-Abnahme bleibt offen.",
+  "description": "Ein erfolgreicher Cache-Test bestätigt ausschließlich die Verbindung zu Valkey. Marktdaten und Replay bleiben gesperrt.",
   "deliverables": [
-    "Dienste und Verbindung frisch lesen; Token nur im Secret Store setzen; PubAck, Restart und Replay prüfen."
+    "Cache prüfen und deaktivierte Marktdatenfunktionen bestätigen."
   ]
 },
 {
@@ -2005,7 +2005,7 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
 
 {
   "id": "CA-PLATFORM-COMPONENT-INVENTORY",
-  "title": "Geschütztes Komponenten-Inventar und CADS-Dashboard konvergieren",
+  "title": "Geschütztes Komponenten-Inventar und CAIDS-Dashboard konvergieren",
   "owner": "PLATFORM",
   "status": "aktiv",
   "phase": 4,
@@ -2017,14 +2017,14 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
     "src/components/ComponentInventoryDashboard.tsx",
     "docs/governance/COMPONENT-LIFECYCLE-VERSIONING.md"
   ],
-  "nextStep": "Private Supabase-Registry und public-safe Documentary-Projektion regelmäßig gegen Runtime-/Provider-Readbacks korrelieren; CADS erst nach reproduzierbaren Benchmarks auf VERIFIED promoten.",
+  "nextStep": "Private Supabase-Registry und public-safe Documentary-Projektion regelmäßig gegen Runtime-/Provider-Readbacks korrelieren; CAIDS erst nach reproduzierbaren Benchmarks auf VERIFIED promoten.",
   "priority": "Hoch",
   "leadName": "Projektowner",
   "targetSprint": "Phase 4",
-  "description": "Architekturrelevante Fremdkomponenten werden ohne Secretwerte inventarisiert, mit drei OSS-Kandidaten verglichen und im Control Center mit CADS, Versionen, Domain und Abhängigkeiten dargestellt.",
+  "description": "Architekturrelevante Fremdkomponenten werden ohne Secretwerte inventarisiert, mit drei OSS-Kandidaten verglichen und im Control Center mit CAIDS, Versionen, Domain und Abhängigkeiten dargestellt.",
   "deliverables": [
     "Private Metadaten-Registry ohne Secretwerte",
-    "Public-safe Komponenten-/CADS-Dashboard",
+    "Public-safe Komponenten-/CAIDS-Dashboard",
     "DISCOVERED → BENCHMARKED → APPROVED → ACTIVE → SUPERSEDED Lifecycle"
   ]
 },
@@ -2080,7 +2080,7 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
 },
 {
   "id": "CA-PLATFORM-MARKET-INFRA-BENCH",
-  "title": "Valkey, Redis-Kompatibilität und NATS JetStream Fan-out reproduzierbar benchmarken",
+  "title": "Valkey und Redis-Kompatibilität reproduzierbar testen",
   "owner": "PLATFORM",
   "status": "planning",
   "phase": 2,
@@ -2098,7 +2098,7 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
   "description": "Aktuell sind im Default nur BTCUSDT, BTCUSD und AAPL erlaubt. Die Kapazität für 100+ Assets wird erst über p50/p95/p99, Durchsatz, CPU/RAM, Recovery und Fan-out Evidence freigegeben.",
   "deliverables": [
     "Valkey/Redis-kompatibler SET/GET/PUBLISH Benchmark",
-    "NATS Core/JetStream PubAck/Replay Benchmark",
+    "Cache-Ausfall und Wiederverbindung",
     "Fan-out Messung 1/10/32 Consumer",
     "Asset-Skalen 3/100/200/400"
   ]
@@ -2139,14 +2139,14 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
   "evidenceRefs": [
     "docs/architecture/INFRASTRUCTURE-BACKUP-RECOVERY.md"
   ],
-  "nextStep": "Datenbankexport, kritische Storage-Objekte, JetStream File Store und einen attestierten GHCR-Digest in isolierter Recovery-Umgebung wiederherstellen und RTO/RPO messen.",
+  "nextStep": "Datenbankexport, kritische Storage-Objekte und einen attestierten GHCR-Digest in isolierter Recovery-Umgebung wiederherstellen und RTO/RPO messen.",
   "priority": "Kritisch",
   "leadName": "Projektowner",
   "targetSprint": "Vor Production-Handoff",
-  "description": "Supabase Auth/DB/Vault, JetStream und Runtime-Artefakte erhalten getrennte Recovery-Pfade; Valkey bleibt rekonstruierbarer Cache.",
+  "description": "Supabase Auth/DB/Vault und Runtime-Artefakte erhalten getrennte Recovery-Pfade; Valkey bleibt rekonstruierbarer Cache.",
   "deliverables": [
     "Extern verifizierter Datenbank-/Storage-Backup",
-    "JetStream Backup/Restore + Replay Hashprüfung",
+    "Wiederherstellung mit Hashprüfung",
     "Identity-Konfigurations-Recovery ohne Passwort-Export",
     "Known-good GHCR Digest Recovery"
   ]
@@ -2224,7 +2224,7 @@ const RAW_WORK_PACKAGES: WorkPackage[] = [
   "deliverables": [
     "Boundary-Parität auf positiven/negativen Fixtures",
     "TS6 vs native TS7 Typecheck Benchmark",
-    "Oxc/Oxlint Boundary CADS Challenge",
+    "Oxc/Oxlint Boundary CAIDS Challenge",
     "Rollback auf stabile Boundary"
   ]
 },

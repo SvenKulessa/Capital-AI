@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Encrypted tenant/connection-bound Valkey cache. No pubsub, shared quotes or JetStream.
+// Encrypted tenant/connection-bound Valkey cache. No pubsub, shared quotes or event delivery.
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 const TTL = 30000;
 const MAX_BYTES = 65536;
@@ -20,7 +20,7 @@ export function createPrivateMarketCache({ env = process.env, getRedis, now = Da
     return value?.dataScope === 'USER_PRIVATE_MARKET_DATA' && value.provider === identity.provider
       && value.category === identity.category && value.publicDisplayAllowed === false
       && value.redistributionAllowed === false && value.sharedCacheAllowed === false
-      && value.jetStreamPublicationAllowed === false && Array.isArray(value.assets) && value.assets.length <= 50
+      && value.eventPublicationAllowed === false && Array.isArray(value.assets) && value.assets.length <= 50
       && Number.isSafeInteger(value.receivedAt) && Number.isSafeInteger(value.expiresAt)
       && value.receivedAt <= now() && value.expiresAt > now() && value.expiresAt <= value.receivedAt + TTL;
   }
