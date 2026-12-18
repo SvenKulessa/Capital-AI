@@ -291,3 +291,78 @@ test('opaque or unverifiable embedding origin keeps local inline and sends no ho
 test('Analytics inventory is a read-only source projection, not MCP authorization',()=>{const html=buildPrivateWorkbench().html;const js=html.split('<script>')[1].split('</script>')[0];const nodes=new Map();const node=()=>({append(){},setAttribute(){},replaceChildren(){},addEventListener(){}});const sandbox={document:{querySelectorAll:()=>[],getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},createElement:node}};vm.runInNewContext(js,sandbox,{timeout:1000});assert.equal(vm.runInNewContext("filterAnalytics('').length",sandbox),38);assert.equal(vm.runInNewContext("filterAnalytics('__proto__').length",sandbox),0);assert.equal(vm.runInNewContext("filterAnalytics('crypto').every(r=>r.assets.includes('crypto'))",sandbox),true);assert.equal(vm.runInNewContext("analyticsInventory.some(r=>r.status==='BLOCKED')",sandbox),true);assert.match(html,/MCP: NOT_PROVEN/);assert.deepEqual(request(ready(),'tools/list').result.tools.map(x=>x.name),['cai_act_open_private_workbench']);});
 
 test('adaptive prompt choices are explicit, bounded and non-authorizing',()=>{const js=buildPrivateWorkbench().html.split('<script>')[1].split('</script>')[0];const nodes=new Map();const node=()=>({append(){},setAttribute(){},replaceChildren(){},addEventListener(){}});const sandbox={document:{querySelectorAll:()=>[],getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},createElement:node}};vm.runInNewContext(js,sandbox,{timeout:1000});const run=s=>vm.runInNewContext(s,sandbox);assert.equal(run("adaptiveSuggestions({goal:'docker security'}).choices.length"),0);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker security',mode:'adaptive',ids:['quality'],context:'SHA 1'}).choices.length"),3);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',minutes:20}).estimate.startsWith('NOT_PROVEN')"),true);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',minutes:20,proof:'job 1'}).estimate.includes('15–30 min')"),true);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',mode:'review'}).choices[0].label"),'Evidence und Risiken prüfen');assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',mode:'__proto__'}).authorityGranted"),false);});
+
+import {processTools} from './cai-act-private-workbench.assets.mjs';
+
+const projectCore=processTools(['quality','operations'],['enterprise'],['core']);
+const exampleProject=()=>({
+  prompt:{role:'IT',goal:'Prüfung 🌐',context:'<img onerror=alert(1)>',format:'Plan',limits:'Lokal',
+    skillMode:'enterprise',skillPrimary:'quality'},
+  blueprint:{scope:'Testgruppe',proof:'QA-17',acceptance:'10/10',rollback:'Zurückziehen',profile:'core'},
+  skills:['quality','operations'],reflection:'Notiz',reviews:[]
+});
+
+test('project reviews are ordered user notes and cannot authorize a transition',()=>{
+  const data=exampleProject();
+  const note={role:'QA',reference:'Prüfprotokoll',blocked:false};
+  for(let i=0;i<4;i++) {
+    assert.equal(projectCore.progress(data).count,i);
+    data.reviews.push({...note,blocked:true});
+    const hold=projectCore.progress(data);
+    assert.equal(hold.state,'BLOCKED');
+    assert.equal(hold.count,i);
+    assert.throws(()=>projectCore.progress({...data,reviews:[...data.reviews,note]}));
+    data.reviews[i]={...note};
+  }
+  assert.deepEqual(projectCore.progress(data),{count:4,state:'REVIEW_REQUIRED',
+    evidenceStatus:'UNVERIFIED_INPUT',authorityGranted:false,execution:'NOT_EXECUTED'});
+  assert.throws(()=>projectCore.validate({...data,reviews:[...data.reviews,note]}));
+  data.blueprint.proof=' ';
+  assert.throws(()=>projectCore.validate(data));
+  data.reviews=[];
+  assert.equal(projectCore.validate(data).blueprint.proof,' ');
+});
+
+test('project import rejects unrecognized keys, forged states and invalid values',()=>{
+  const d=exampleProject(), note={role:'IT',reference:'demo',blocked:false};
+  for(const patch of [
+    {authorityGranted:true},{execution:'EXECUTED'},{evidenceStatus:'VERIFIED'},
+    {skills:['quality','quality']},{skills:['__proto__']},{reviews:[{...note,verified:true}]},
+    {reviews:[{...note,role:' '}]},{reviews:[{...note,blocked:1}]},{reviews:[null]},
+    {prompt:{...d.prompt,goal:'x'.repeat(2001)}},{prompt:{...d.prompt,role:'a\nb'}},
+    {prompt:{...d.prompt,skillPrimary:'not-in-catalog'}},{prompt:{...d.prompt,skillMode:'constructor'}},
+    {blueprint:{...d.blueprint,profile:'__proto__'}},{blueprint:{...d.blueprint,proof:1}},
+    {reflection:null},JSON.parse('{"__proto__":{"bad":true}}')
+  ]) assert.throws(()=>projectCore.validate({...d,...patch}),/INVALID_PROJECT/);
+});
+
+test('encrypted project code survives full reload and rejects tampering or a wrong passphrase',async()=>{
+  const data=exampleProject(), pass='Local QA fixture only';
+  data.reviews=[{role:'QA',reference:'offen',blocked:true}];
+  const a=await projectCore.seal(data,pass), b=await projectCore.seal(data,pass);
+  assert.notEqual(a,b);
+  assert.ok(a.startsWith('CAI-ACT-1.'));
+  for(const s of [pass,data.prompt.goal,data.blueprint.proof]) assert.ok(!a.includes(s));
+  const fresh=processTools(['operations','quality'],['enterprise'],['core']);
+  assert.deepEqual(await fresh.open(a,pass),data);
+  const tampered=a.slice(0,51)+(a[51]==='A'?'B':'A')+a.slice(52);
+  await assert.rejects(fresh.open(tampered,pass));
+  await assert.rejects(fresh.open(a,pass+'!'));
+  await assert.rejects(fresh.seal(data,'short'));
+  for(const code of [a.replace('ACT-1','ACT-2'),a.slice(0,-1),'CAI-ACT-1.%','x'.repeat(fresh.maxLength+1)]) {
+    await assert.rejects(fresh.open(code,pass));
+  }
+  const offline=vm.runInNewContext('('+processTools.toString()+')([],[],[])');
+  assert.equal(offline.available(),false);
+  await assert.rejects(offline.seal(data,pass));
+});
+
+test('project UI ships inside the private resource without origin storage or background upload',()=>{
+  const {html}=buildPrivateWorkbench();
+  for(const id of ['project-demo','project-open','process-form','process-prompt']) {
+    assert.equal(html.split('id="'+id+'"').length,2);
+  }
+  assert.doesNotMatch(html,/localStorage|sessionStorage|indexedDB|sendBeacon|navigator\.clipboard|setWidgetState/);
+  assert.match(html,/connect-src 'none'/);
+  assert.ok(Buffer.byteLength(html)<=150000);
+});

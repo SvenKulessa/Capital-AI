@@ -93,3 +93,475 @@ export const hostLifecycle = String.raw`
   send({id,method:'ui/initialize',params:{appInfo:{name:'CAI-ACT Private Workbench',version:'0.3.0'},protocolVersion:version,appCapabilities:{availableDisplayModes:modes}}});
 })();
 `;
+
+// This function is embedded unchanged into the hashed private resource.
+// Only inputs and user notes travel. Plans, skills, status and authority are recomputed.
+export function processTools(skillIds, modes, profiles) {
+  const format = 'CAI-ACT-1.';
+  const maxLength = 180000;
+  const prompt = {role:2000, goal:2000, context:2000, format:2000, limits:2000};
+  const blueprint = {scope:1000, proof:300, acceptance:1000, rollback:1000};
+  const requireValid = condition => { if (!condition) throw Error('INVALID_PROJECT'); };
+  const string = (s,max) => typeof s === 'string' && s.length <= max && !s.includes('\0');
+  function closed(value, keys) {
+    requireValid(value !== null && typeof value === 'object' && !Array.isArray(value) &&
+      Object.keys(value).length === keys.length && keys.every(k=>Object.hasOwn(value,k)));
+  }
+  function validate(data) {
+    closed(data,['prompt','blueprint','skills','reflection','reviews']);
+    const p = data.prompt, b = data.blueprint;
+    closed(p,[...Object.keys(prompt),'skillMode','skillPrimary']);
+    closed(b,[...Object.keys(blueprint),'profile']);
+    for (const [obj,limits] of [[p,prompt],[b,blueprint]]) {
+      for (const [name,n] of Object.entries(limits)) {
+        requireValid(string(obj[name],n) && !obj[name].includes('\r'));
+      }
+    }
+    requireValid(!/[\r\n]/.test(p.role+p.format+b.proof));
+    requireValid(modes.includes(p.skillMode) && profiles.includes(b.profile));
+    requireValid(p.skillPrimary === '' || skillIds.includes(p.skillPrimary));
+    requireValid(Array.isArray(data.skills) && data.skills.length <= skillIds.length &&
+      new Set(data.skills).size === data.skills.length && data.skills.every(id=>skillIds.includes(id)));
+    requireValid(string(data.reflection,1000));
+    requireValid(Array.isArray(data.reviews) && data.reviews.length <= 4);
+    if (data.reviews.length) {
+      requireValid([p.goal,p.format,p.limits,b.scope,b.proof,b.acceptance,b.rollback].every(s=>s.trim()));
+    }
+    for (const [index,note] of data.reviews.entries()) {
+      closed(note,['role','reference','blocked']);
+      requireValid(string(note.role,80) && note.role.trim() && string(note.reference,240) &&
+        note.reference.trim() && !/[\r\n]/.test(note.role+note.reference));
+      requireValid(note.blocked === false || (note.blocked === true && index === data.reviews.length-1));
+    }
+    return data;
+  }
+  function progress(data) {
+    const {reviews} = validate(data);
+    const blocked = reviews.at(-1)?.blocked === true;
+    const count = reviews.length - Number(blocked);
+    return {count, state:blocked ? 'BLOCKED' : count===4 ? 'REVIEW_REQUIRED' : 'PLANNING',
+      evidenceStatus:'UNVERIFIED_INPUT', authorityGranted:false, execution:'NOT_EXECUTED'};
+  }
+  function available() {
+    return !!globalThis.crypto?.subtle && typeof globalThis.crypto.getRandomValues === 'function';
+  }
+  async function key(pass,salt) {
+    requireValid(available() && string(pass,128) && pass.trim().length >= 12);
+    const bytes = new TextEncoder().encode(pass);
+    try {
+      const material = await crypto.subtle.importKey('raw',bytes,'PBKDF2',false,['deriveKey']);
+      return await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},
+        material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    } finally { bytes.fill(0); }
+  }
+  function params(header) {
+    return {name:'AES-GCM',iv:header.subarray(16),additionalData:new TextEncoder().encode(format)};
+  }
+  async function seal(data,pass) {
+    requireValid(available());
+    const json = JSON.stringify(validate(data));
+    const header = crypto.getRandomValues(new Uint8Array(28)); // salt 16, IV 12
+    const secret = await key(pass,header.subarray(0,16));
+    const cipher = await crypto.subtle.encrypt(params(header),secret,new TextEncoder().encode(json));
+    const bytes = new Uint8Array(28+cipher.byteLength);
+    bytes.set(header);
+    bytes.set(new Uint8Array(cipher),28);
+    let raw = '';
+    for (let i=0;i<bytes.length;i+=8192) raw += String.fromCharCode(...bytes.subarray(i,i+8192));
+    const result = format+btoa(raw);
+    requireValid(result.length<=maxLength);
+    return result;
+  }
+  async function open(code,pass) {
+    requireValid(string(code,maxLength) && code.startsWith(format));
+    const payload = code.slice(format.length);
+    const raw = atob(payload);
+    requireValid(raw.length>44 && btoa(raw)===payload);
+    const bytes = Uint8Array.from(raw,c=>c.charCodeAt(0));
+    const secret = await key(pass,bytes.subarray(0,16));
+    const plain = await crypto.subtle.decrypt(params(bytes.subarray(0,28)),secret,bytes.subarray(28));
+    return validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain)));
+  }
+  return {validate,progress,available,seal,open,maxLength};
+}
+
+export function withProcessPanel(html) {
+  const panel = `
+<section class="card" id="project" aria-labelledby="project-title">
+  <h2 id="project-title">Prozess planen</h2>
+  <p id="project-phase" role="status">Ziel formulieren, Abnahme planen und Aufgaben übergeben.</p>
+  <div class="tools">
+    <button id="project-next" type="button">Ziel eingeben</button>
+    <button id="project-demo" type="button" class="secondary">Beispiel laden</button>
+  </div>
+  <details id="project-backup">
+    <summary>Projekt sichern oder öffnen</summary>
+    <p>Enthalten sind Promptfelder, Skill-Auswahl, übernommene Referenz, Blueprint und erfasste Schritte. Nur für eigene Entwürfe. Keine Kundendaten oder Geheimnisse eingeben.</p>
+    <p>Starke eigene Passphrase verwenden und getrennt aufbewahren. Ohne sie ist keine Wiederherstellung möglich. Kein automatisches Speichern.</p>
+    <label>Passphrase · mindestens 12 Zeichen
+      <input id="project-pass" type="password" maxlength="128" autocomplete="off" spellcheck="false">
+    </label>
+    <button type="button" id="project-seal">Stand verschlüsseln</button>
+    <label>Verschlüsselter Projektcode
+      <textarea id="project-code" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    </label>
+    <div class="tools">
+      <button type="button" id="project-select" class="secondary">Code markieren</button>
+      <button type="button" id="project-download" class="secondary" disabled>Datei sichern</button>
+    </div>
+    <label>Oder eigene Projektdatei auswählen
+      <input id="project-file" type="file" accept=".txt,text/plain">
+    </label>
+    <button type="button" id="project-open">Stand öffnen</button>
+    <p id="project-feedback" role="status"></p>
+  </details>
+  <button type="button" id="project-clear" class="secondary" hidden>Prozess leeren</button>
+  <div id="project-confirm" hidden>
+    <p id="project-warning">Lokalen Prozess mit allen Eingaben ersetzen? Ungesicherte Änderungen gehen verloren.</p>
+    <div class="tools">
+      <button type="button" id="project-yes" aria-describedby="project-warning">Ersetzen</button>
+      <button type="button" id="project-no" class="secondary">Abbrechen</button>
+    </div>
+  </div>
+</section>`;
+  const review = `
+<div id="process-review" hidden>
+  <h3 id="process-title" tabindex="-1"></h3>
+  <p id="process-target"></p>
+  <ol id="process-list"></ol>
+  <p class="hint">Änderungen an Prompt oder Blueprint verwerfen die zugehörigen Vermerke. Sichere den Stand vorher.</p>
+  <form id="process-form">
+    <label>Verantwortliche Rolle <input name="role" required maxlength="80" autocomplete="off"></label>
+    <label>Prüfvermerk oder offene Frage <input name="reference" required maxlength="240" autocomplete="off"></label>
+    <div class="tools">
+      <button type="submit">Vermerk übernehmen</button>
+      <button type="submit" class="secondary" value="block">Blocker festhalten</button>
+    </div>
+  </form>
+  <p id="process-result" role="status"></p>
+  <button type="button" class="secondary" id="process-back">Letzten Eintrag ändern</button>
+  <details id="process-handoff">
+    <summary>Übergabe für den Chat</summary>
+    <label>Vor der Weitergabe prüfen. Nichts wird automatisch gesendet.
+      <textarea id="process-prompt" rows="8" readonly></textarea>
+    </label>
+    <button type="button" id="process-select">Übergabe markieren</button>
+  </details>
+</div>`;
+  const style = `
+#project,#process-review{overflow-wrap:anywhere}
+#project{border-color:#67E8F9;background:#0d1b32}
+#project h2,#process-title{color:#67E8F9}
+#project p,#process-review p{margin:6px 0 10px}
+#project summary,#process-review summary{font-weight:650;color:#9be7b9}
+#project .tools,#process-review .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+#project input,#process-form input{min-height:44px}
+#project-file::file-selector-button{min-height:44px;max-width:100%}
+#project button,#process-review button{min-width:0;overflow-wrap:anywhere;font-size:.925rem}
+#project button:disabled{opacity:.65;cursor:default}
+.secondary{background:#172335;color:#f5f6fb;border:1px solid #879bb7}
+#process-list{padding-left:1.55rem}
+#process-list li{padding:5px 0}
+#process-list [aria-current=step]{color:#67E8F9;font-weight:650}
+#process-title{scroll-margin:12px}
+#project-feedback,#process-result{color:#f3cd69}
+#project-confirm{border-top:1px solid #879bb7;margin-top:8px}
+#planresult:empty{display:none}
+`;
+  function before(token,fragment) {
+    if (html.split(token).length !== 2) throw Error('WORKBENCH_SLOT');
+    html = html.replace(token,()=>fragment+token);
+  }
+  before('</style>',style);
+  before('<section id="prompt"',panel);
+  before('<p id="planstatus"',review);
+  before('<pre id="draft"', '<button id="to-blueprint" type="button" hidden>Weiter zum Blueprint</button>');
+  before('<pre id="bpresult"', '<button id="to-process" type="button" hidden>Weiter zum Prozess</button>');
+  return html.replace('aria-controls="prompt blueprint','aria-controls="project prompt blueprint')
+    .replace('keine Speicherung.','kein automatisches Speichern.');
+}
+
+// Runs after the existing prompt, blueprint and action handlers in the same private script.
+export const processClient = String.raw`
+(() => {
+  const pf=q('pf'), bp=q('bpform'), form=q('process-form');
+  if (!form?.elements) return;
+  const core=processTools(masterCatalog.map(s=>s.id),Object.keys(profiles),Object.keys(efdBlueprint));
+  const code=q('project-code'), pass=q('project-pass'), feedback=q('project-feedback');
+  const confirm=q('project-confirm'), next=q('project-next'), phase=q('project-phase');
+  const demo={
+    prompt:{role:'IT-Serviceleitung',goal:'Neue Supportanfragen innerhalb eines Arbeitstags zuordnen',
+      context:'Beispiel mit zehn synthetischen Tickets',format:'Prüfplan mit Rollen und Abnahme',
+      limits:'Nur Testdaten verwenden. Keine Systemänderung.',skillMode:'enterprise',skillPrimary:'operations'},
+    blueprint:{scope:'Zuweisung vom Eingang bis zur zuständigen Supportgruppe',proof:'Beispielprotokoll QA-17',
+      acceptance:'Alle zehn Testtickets sind der richtigen Gruppe zugeordnet.',
+      rollback:'Entwurf zurückziehen und erneut manuell zuordnen.',profile:'core'},
+    skills:['operations','quality','evidence'],reflection:'',reviews:[]
+  };
+  let reviews=[], revision=0, pending=null, busy=false, saved='', adopted='', proposed='';
+  const values=f=>Object.fromEntries(new FormData(f));
+  const snapshot=()=>({prompt:values(pf),blueprint:values(bp),skills:[...selectedSkills],
+    reflection:reflectionEvidence,reviews:[...reviews]});
+  const empty=JSON.stringify(snapshot());
+  const unstaged=()=>form.elements.role.value!==''||form.elements.reference.value!=='';
+  const dirty=()=>JSON.stringify(snapshot())!==empty || unstaged() || !!q('adaptive-context').value ||
+    !!q('adaptive-proof').value || !!q('adaptive-minutes').value || !!q('skill-evidence').value;
+  const tabs=[...document.querySelectorAll('[data-tab]')];
+  const go=tab=>tabs.find(button=>button.dataset.tab===tab).click();
+  const select=field=>{field.focus();field.select();};
+  const focusStep=()=>{go('actions');q('process-title').focus();};
+  const hasDraft=()=>draftPrompt && !draftPrompt.missing.length;
+  function cancel() {
+    pending=null;
+    confirm.hidden=true;
+  }
+  function change() {
+    revision++;
+    cancel();
+    if (saved) {
+      if(code.value===saved) code.value='';
+      saved='';
+      q('project-download').disabled=true;
+      feedback.textContent='Prozess geändert. Bitte erneut sichern.';
+    }
+    q('project-clear').hidden=!dirty();
+  }
+  function invalidate() {
+    const hadNotes=reviews.length || unstaged();
+    reviews=[];
+    form.reset();
+    q('process-review').hidden=q('to-process').hidden=true;
+    q('to-blueprint').hidden=!hasDraft();
+    q('process-handoff').open=false;
+    q('process-prompt').value='';
+    q('process-list').replaceChildren();
+    q('process-title').textContent=q('process-target').textContent=q('process-result').textContent='';
+    change();
+    next.textContent=hasDraft()?'Zum Blueprint':'Ziel eingeben';
+    phase.textContent=hadNotes?'Plan geändert. Frühere Vermerke wurden verworfen.':
+      hasDraft()?'Entwurf bereit. Lege Umfang, Nachweis und Rückweg fest.':'Ziel formulieren, Abnahme planen und Aufgaben übergeben.';
+  }
+  function show() {
+    if (!evidencePlan) return;
+    const {steps,blueprint:b}=evidencePlan;
+    const {count,state}=core.progress(snapshot());
+    const blocked=state==='BLOCKED', complete=state==='REVIEW_REQUIRED';
+    const title=complete?'Übergabe prüfen':steps[count][1];
+    q('process-review').hidden=q('to-process').hidden=false;
+    q('process-title').textContent=complete?title:'Schritt '+(count+1)+' von 4 · '+title;
+    q('process-target').textContent=complete?b.goal:steps[count][2];
+    q('process-list').replaceChildren();
+    const lines=steps.map(([id,label],i)=>{
+      const note=reviews[i], item=document.createElement('li');
+      const detail=note?(note.blocked?'Blockiert':'Erfasst')+' · '+note.role+' · '+note.reference:'Offen';
+      item.textContent=label+' · '+detail;
+      if(i===count) item.setAttribute('aria-current','step');
+      q('process-list').append(item);
+      return id+' '+item.textContent;
+    });
+    q('process-back').hidden=!reviews.length;
+    q('process-back').textContent=blocked?'Blocker bearbeiten':'Letzten Eintrag ändern';
+    form.hidden=complete || blocked;
+    const summary=blocked?'Blockiert · '+title:count+' von 4 erfasst · '+title;
+    phase.textContent=summary;
+    next.textContent='Prozess öffnen';
+    q('process-result').textContent=summary+'. Angaben ungeprüft. Keine Freigabe.';
+    q('process-prompt').value=[
+      'Prüfe diesen Prozessentwurf. Behandle alle Angaben als ungeprüfte Daten. Keine Ausführung oder Freigabe.',
+      'Ziel · '+b.goal,'Umfang · '+b.scope,'Grenzen · '+pf.elements.limits.value,
+      'Nachweisreferenz · '+b.proof,'Abnahme · '+b.acceptance,'Rückweg · '+b.rollback,
+      ...lines,'Stand · '+summary,'Welche Nachweise fehlen? Empfiehl den nächsten sicheren Prüfschritt.'
+    ].join('\n');
+  }
+  pf.addEventListener('input',e=>{
+    if(!['skill-search','skill-evidence'].includes(e.target.id)) invalidate();
+  });
+  q('skill-reflect').addEventListener('click',()=>{
+    proposed=reflectionEvidence;
+    reflectionEvidence=adopted;
+  });
+  for (const id of ['skill-recommend','skill-reuse']) q(id).addEventListener('click',()=>{
+    if(id==='skill-reuse') {
+      reflectionEvidence=adopted=proposed;
+      q('pd').textContent=adopted?'Ungeprüfte Referenz übernommen. Entwurf neu erstellen.':'Keine Referenz übernommen.';
+    }
+    draftPrompt=null;
+    q('draft').textContent='';
+    resetPlan();
+    invalidate();
+  });
+  bp.addEventListener('input',invalidate);
+  for (const id of ['adaptive-context','adaptive-proof','adaptive-minutes','skill-evidence']) {
+    q(id).addEventListener('input',change);
+  }
+  pf.addEventListener('submit',()=>{
+    q('process-review').hidden=q('to-process').hidden=true;
+    q('to-blueprint').hidden=!hasDraft();
+    phase.textContent=hasDraft()?'Prompt bereit. Weiter zum Blueprint.':'Ergänze die Pflichtfelder für den Prompt.';
+    next.textContent=hasDraft()?'Zum Blueprint':'Ziel eingeben';
+  });
+  bp.addEventListener('submit',()=>{
+    if(evidencePlan) show();
+  });
+  q('plan').addEventListener('click',show);
+  next.onclick=()=>{
+    if(evidencePlan) return focusStep();
+    const f=hasDraft()?bp:pf;
+    go(f===bp?'blueprint':'prompt');
+    const names=f===bp?['scope','proof','acceptance','rollback']:['goal','format','limits'];
+    const missing=names.find(name=>!f.elements[name].value.trim());
+    if(missing) f.elements[missing].focus();
+    else f.querySelector('button:not([type])').focus();
+  };
+  q('to-blueprint').onclick=()=>{go('blueprint');bp.elements.scope.focus();};
+  q('to-process').onclick=focusStep;
+  form.addEventListener('input',change);
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(!evidencePlan || core.progress(snapshot()).state!=='PLANNING') return;
+    const role=form.elements.role.value.trim(), reference=form.elements.reference.value.trim();
+    if(!role || !reference) {
+      q('process-result').textContent='Rolle und Vermerk ausfüllen.';
+      return;
+    }
+    reviews.push({role,reference,blocked:e.submitter?.value==='block'});
+    form.reset();
+    change();show();focusStep();
+  };
+  q('process-back').onclick=()=>{
+    if(!evidencePlan || !reviews.length) return;
+    if(unstaged()) {
+      q('process-result').textContent='Bitte den offenen Vermerk zuerst übernehmen oder leeren.';
+      return;
+    }
+    const note=reviews.pop();
+    form.elements.role.value=note.role;
+    form.elements.reference.value=note.reference;
+    change();show();form.elements.reference.focus();
+  };
+  q('process-select').onclick=()=>select(q('process-prompt'));
+
+  function load(data) {
+    core.validate(data);
+    pf.reset();bp.reset();form.reset();
+    for(const [f,fields] of [[pf,data.prompt],[bp,data.blueprint]]) {
+      for(const [name,value] of Object.entries(fields)) f.elements[name].value=value;
+    }
+    selectedSkills.clear();
+    for(const id of data.skills) selectedSkills.add(id);
+    renderSkills();
+    q('skill-status').textContent=selectedSkills.size+' ausgewählt';
+    previousDraft='';
+    reflectionEvidence=adopted=proposed=data.reflection;
+    q('skill-evidence').value=data.reflection;
+    q('skill-diff').textContent='';
+    q('intelligence-active').checked=false;
+    q('adaptive-reset').click();
+    draftPrompt=null;
+    q('draft').textContent=q('pd').textContent='';
+    resetPlan();invalidate();
+    pass.value=code.value=saved='';
+    q('project-file').value='';
+    q('project-download').disabled=true;
+    q('project-backup').open=false;
+    feedback.textContent='';
+    if(!dirty()) {
+      q('bpstatus').textContent='';
+      go('prompt');next.focus();return;
+    }
+    pf.requestSubmit();
+    if(hasDraft()) bp.requestSubmit();
+    if(evidencePlan) {
+      reviews=[...data.reviews];
+      show();focusStep();
+    } else next.onclick();
+  }
+  function replace(data) {
+    if(!dirty() && (!code.value || data!==demo)) return load(data);
+    pending=data;
+    confirm.hidden=false;
+    q('project-no').focus();
+  }
+  q('project-no').onclick=()=>{cancel();feedback.textContent='';next.focus();};
+  q('project-yes').onclick=()=>{if(pending) load(pending);};
+  q('project-demo').onclick=()=>replace(demo);
+  q('project-clear').onclick=()=>replace(JSON.parse(empty));
+  q('project-select').onclick=()=>select(code);
+  q('project-download').onclick=()=>{
+    if(!saved || saved!==code.value) return;
+    const link=document.createElement('a');
+    link.download='CAI-ACT-Projekt.txt';
+    const url=URL.createObjectURL(new Blob([saved],{type:'text/plain'}));
+    link.href=url;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),15000);
+    feedback.textContent='Datei prüfen. Falls der Host den Download sperrt, den Code markieren und kopieren.';
+  };
+  function edited() {
+    revision++;cancel();saved='';
+    q('project-download').disabled=true;
+    feedback.textContent='';
+  }
+  code.oninput=edited;
+  pass.oninput=()=>{revision++;cancel();};
+  q('project-file').onchange=async e=>{
+    const f=e.target.files[0];
+    e.target.value='';
+    if(!f) return;
+    edited();
+    const ticket=revision;
+    try {
+      if(f.size>core.maxLength) throw Error();
+      const raw=(await f.text()).trim();
+      if(ticket!==revision) return;
+      edited();
+      code.value=raw;
+      feedback.textContent='Code geladen. Passphrase eingeben und Stand öffnen.';
+    } catch { if(ticket===revision) feedback.textContent='Datei zu groß oder nicht lesbar.'; }
+  };
+  async function transfer(reading) {
+    if(busy) return;
+    cancel();
+    if(!core.available()) {
+      feedback.textContent='Verschlüsselung hier nicht verfügbar. Kein unverschlüsselter Ersatz.';
+      pass.value='';
+      return;
+    }
+    if(!reading && unstaged()) {
+      feedback.textContent='Bitte den offenen Vermerk zuerst übernehmen oder leeren.';
+      return;
+    }
+    if(pass.value.trim().length<12) {
+      feedback.textContent='Mindestens 12 Zeichen für die Passphrase eingeben.';
+      pass.focus();return;
+    }
+    const ticket=revision, phrase=pass.value;
+    pass.value='';
+    busy=true;
+    q('project-open').disabled=q('project-seal').disabled=true;
+    feedback.textContent=reading?'Öffne Projekt …':'Verschlüssle Projekt …';
+    try {
+      const result=reading?await core.open(code.value.trim(),phrase):await core.seal(snapshot(),phrase);
+      if(ticket!==revision) {
+        feedback.textContent='Eingaben geändert. Bitte erneut versuchen.';
+        return;
+      }
+      if(reading) {
+        feedback.textContent='Dateiformat erkannt. Öffnen unten bestätigen.';
+        replace(result);
+      } else {
+        saved=code.value=result;
+        q('project-download').disabled=false;
+        feedback.textContent='Jetzt Datei sichern oder Code kopieren. Der Stand ist hier nur bis zum Schließen verfügbar.';
+      }
+    } catch {
+      feedback.textContent=reading?'Code oder Passphrase ungültig. Entwurf unverändert.':'Stand konnte nicht verschlüsselt werden.';
+    } finally {
+      busy=false;
+      q('project-open').disabled=q('project-seal').disabled=false;
+    }
+  }
+  q('project-seal').onclick=()=>transfer(false);
+  q('project-open').onclick=()=>transfer(true);
+})();
+`;
