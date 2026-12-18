@@ -100,6 +100,42 @@ async function checkPersistence(width) {
   console.log(JSON.stringify({width,persistentQA:{...start,...end},scope:'LOCAL_CHROMIUM_NOT_HOST'}));
 }
 
+async function checkPresets(width) {
+  const before=await evaluate(String.raw`(()=>{
+    const q=id=>document.getElementById(id),pf=q('pf');
+    document.querySelector('#action-entry button').click();
+    q('chat-auto').checked=false;
+    q('chat-auto').dispatchEvent(new Event('change'));
+    pf.elements.goal.value='Eigene QA-Aufgabe';
+    pf.elements.context.value='Kontext bleibt erhalten';
+    pf.elements.goal.dispatchEvent(new Event('input',{bubbles:true}));
+    pf.requestSubmit();
+    q('preset-card').open=true;
+    q('preset-picker').value='evidence-first';
+    q('preset-picker').dispatchEvent(new Event('change'));
+    const control=q('preset-apply');
+    control.click(); // Synthetic clicks must not apply a preset.
+    control.focus();
+    return {visible:document.activeElement===control,ready:!control.disabled,
+      unchanged:q('skill-mode').value!=='review'&&!!q('draft').textContent};
+  })()`);
+  for(const [key,value] of Object.entries(before))assert.equal(value,true,'preset '+key+' '+width);
+  const point=await evaluate("(()=>{const r=document.getElementById('preset-apply').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");
+  await send('Input.dispatchMouseEvent',{...point,type:'mousePressed',button:'left',clickCount:1});
+  await send('Input.dispatchMouseEvent',{...point,type:'mouseReleased',button:'left',clickCount:1});
+  const after=await evaluate(String.raw`(()=>{
+    const q=id=>document.getElementById(id),pf=q('pf');
+    const invalidated=!q('draft').textContent&&draftPrompt===null;
+    const userText=pf.elements.goal.value==='Eigene QA-Aufgabe'&&pf.elements.context.value==='Kontext bleibt erhalten';
+    const applied=q('skill-mode').value==='review'&&q('skill-primary').value==='evidence'&&q('skill-picks').textContent.includes('Quality');
+    const domains=q('domain-summary').textContent.startsWith('2 Domänen');
+    const unsent=q('preset-preview').textContent.includes('nichts gesendet');
+    return {invalidated,userText,applied,domains,unsent,debug:q('preset-preview').textContent};
+  })()`);
+  for(const [key,value] of Object.entries(after))if(key!=='debug')assert.equal(value,true,'preset '+key+' '+width+' '+JSON.stringify(after));
+  console.log(JSON.stringify({width,presetQA:{...before,...after},scope:'LOCAL_CHROMIUM_NOT_HOST'}));
+}
+
 async function checkStudio(width) {
   const studioQA=await evaluate(String.raw`(async()=>{
     const q=id=>document.getElementById(id);
@@ -393,6 +429,7 @@ try {
     await checkProcess(width);
     await checkPersistence(width);
     await checkStudio(width);
+    await checkPresets(width);
     assert.equal(runtimeErrors.filter(e=>e.kind==='exception').length,0,'runtime exceptions');
     console.log(JSON.stringify({width,result,status:'PASS',scope:'LOCAL_CHROMIUM_NOT_HOST'}));
   }

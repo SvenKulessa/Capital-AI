@@ -145,6 +145,7 @@ export function studioMarkup(html) {
 #prompt-settings{margin:8px 0;border-top:1px solid #52647a}
 #prompt-settings>summary{color:#67e8f9;font-weight:650}
 #prompt-settings[open]{margin-bottom:14px}
+#preset-card select,#preset-card button{min-height:44px}
 #draft:empty,#gie-route:empty,#chat-review:empty,#chat-status:empty{display:none}
 `;
   const panel=`
@@ -188,6 +189,7 @@ export function studioMarkup(html) {
     .replace(/<div id="display-controls"[\s\S]*?<\/nav>/,()=>`<div id="action-top"><small>Folgeprompt vorbereiten · UI Fokus 1</small>${power}</div>
 <nav id="action-entry" aria-label="Hauptfunktion"><button type="button" data-tab="prompt" aria-pressed="true"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#67E8F9" stroke-width="2"><circle cx="5" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><path d="M8 5h11v7m-3-3 3 3 3-3M5 8v11h8"/></svg><span>Action Intelligence</span><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button></nav>
 <details id="action-step"><summary>Planungsschritte</summary><div class="tools"><button type="button" data-tab="blueprint" aria-pressed="false">Blueprint</button><button type="button" data-tab="actions" aria-pressed="false">Prozess &amp; Nachweise</button></div></details><div hidden><button type="button" data-tab="analytics">Analytics</button></div>`)
+    .replace('<details id="action-step">',`<details id="preset-card" class="card"><summary>Vorlagen</summary><label>Vorlage <select id="preset-picker"><option value="">Bitte auswählen</option></select></label><p id="preset-preview" class="hint" role="status"></p><button id="preset-apply" type="button" disabled>In dieser Workbench übernehmen</button></details><details id="action-step">`)
     .replace('<section class="card" id="project"','<details id="project-fold"><summary>Projekt sichern oder öffnen</summary><section class="card" id="project"')
     .replace('<section id="prompt" class="card"><h2>Prompt Intelligence</h2>','</details><section id="prompt" class="card"><h2>Aufgabe formulieren</h2>')
     .replace(/<p class="hint">Aus deinen Angaben[\s\S]*?<form id="pf">/, '<p class="hint">Beschreibe dein Ziel. Der Entwurf bleibt lokal, bis du ihn bewusst übernimmst.</p><form id="pf">')
@@ -200,12 +202,12 @@ export function studioMarkup(html) {
     .replace('<fieldset>','<fieldset id="skill-fields">')
     .replace(/(<form id="pf">)([\s\S]*?)(<label>Ziel <textarea[^>]*><\/textarea><\/label>)([\s\S]*?)(<div class="tools"><button>Entwurf erstellen)/,
       '$1$3<details id="prompt-settings"><summary>Rolle, Kontext und Skills</summary>$4$2<label class="intelligence-switch"><input type="checkbox" id="intelligence-active"> Weitere Entwurfsvarianten</label></details>$5')
-     .replace('<h2>Action Intelligence</h2>','<h2>Prozess &amp; Nachweise</h2>')
+    .replace('<h2>Action Intelligence</h2>','<h2>Prozess &amp; Nachweise</h2>')
     .replace('<input name="format" maxlength="2000">','<input name="format" maxlength="2000" value="Konkreter nächster Schritt">')
     .replace('<textarea name="limits" maxlength="2000"></textarea>','<textarea name="limits" maxlength="2000">Nur planen. Nichts automatisch ausführen.</textarea>');
 }
 
-export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
+export function bindStudio({pf,bp,form,snapshot,reset,download,select,canApplyPreset}) {
   if(!document.createElementNS || !pf.elements?.goal) return;
   const auto=q('chat-auto'), summary=q('domain-summary'), primary=q('skill-primary'), extra=q('extra-skill');
   const chat=q('chat-status'), preview=q('chat-prompt');
@@ -323,6 +325,47 @@ export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
   // completed local planning phase only updates the preview.
   for(const f of [pf,bp,form]) f.addEventListener('submit',stageReview);
   document.querySelector('#action-entry button').addEventListener('click',()=>pf.elements.goal.focus());
+  const picker=q('preset-picker'), presetApply=q('preset-apply'), notice=q('preset-preview');
+  let chosenByUser=false, suggested=false;
+  for(const [id,p] of Object.entries(privatePresets)) picker.add(new Option(p.label,id));
+  const selectedPreset=()=>Object.hasOwn(privatePresets,picker.value)?privatePresets[picker.value]:null;
+  const previewPreset=()=>{
+    const p=selectedPreset();
+    presetApply.disabled=!p||auto.checked;
+    notice.textContent=p?p.label+' · '+p.domains.join(', ')+' · '+
+      p.skills.map(x=>masterCatalog.find(s=>s.id===x)?.name??x).join(', ')+
+      (auto.checked?' · Zum Übernehmen zuerst Modus An/Aus auf Aus stellen.':' · Ändert Modus, Skills und Domänen in dieser Sitzung; kein Versand.'):'';
+  };
+  picker.onchange=()=>{chosenByUser=true;previewPreset();};
+  auto.addEventListener('change',previewPreset);
+  presetApply.onclick=event=>{
+    if(!event.isTrusted||auto.checked)return;
+    if(!canApplyPreset()) {
+      notice.textContent='Aktiver Prozess oder Gerätespeicher. Öffne eine neue Workbench, um die Vorlage zu übernehmen.';
+      return;
+    }
+    const p=selectedPreset();
+    if(!p||!p.skills.every(id=>masterCatalog.some(s=>s.id===id&&p.domains.includes(s.domain))))return;
+    chosenByUser=true;
+    for(const [domain,box] of switches) box.checked=p.domains.includes(domain);
+    activeDomains=[...p.domains];
+    q('skill-mode').value=p.mode;
+    primary.value=p.skills[0];
+    selectedSkills.clear();
+    for(const id of p.skills.slice(1)) selectedSkills.add(id);
+    renderSkills();
+    // Use the ordinary form invalidation path; never keep an old draft valid.
+    q('skill-mode').dispatchEvent(new Event('input',{bubbles:true}));
+    options();refreshAdaptive();update();
+    q('pd').textContent='Vorlage übernommen. Entwurf neu erstellen.';
+    notice.textContent=p.label+' übernommen. Ziel und Kontext bleiben unverändert; nichts gesendet.';
+  };
+  function suggestPreset(output) {
+    if(chosenByUser||suggested||output?.execution!=='NOT_EXECUTED'||
+       output?.mode!=='PRIVATE_OWNER_PLANNING_ONLY'||typeof output.preset!=='string'||
+       !Object.hasOwn(privatePresets,output.preset))return;
+    suggested=true;picker.value=output.preset;q('preset-card').open=true;previewPreset();
+  }
   const resetView=()=>{
     auto.checked=false;changeNo++;settledPreview='';q('chat-review').textContent='';
     const ids=allowed().map(s=>s.id);
@@ -333,7 +376,7 @@ export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
   };
   resetView();
   bindStudy(download,select);
-  return {resetView,update};
+  return {resetView,update,suggestPreset};
 }
 
 export function bindStudy(download,select) {

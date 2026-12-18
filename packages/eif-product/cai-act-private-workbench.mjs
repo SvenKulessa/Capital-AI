@@ -15,12 +15,18 @@ import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
 const VERSION='0.3.0+pilot.3';
 const TOOL='cai_act_open_private_workbench';
-const INPUT_SCHEMA=Object.freeze({type:'object',properties:Object.freeze({}),additionalProperties:false});
+const PRESETS=Object.freeze({
+  'schnellstart':{label:'Schnellstart',mode:'standard',domains:['PRODUCT'],skills:['prompt']},
+  'evidence-first':{label:'Evidence First',mode:'review',domains:['TRUST','PRODUCT'],skills:['evidence','quality']},
+  'enterprise-plan':{label:'Enterprise-Plan',mode:'enterprise',domains:['PRODUCT','PLATFORM','TRUST'],skills:['blueprint','engineering','governance']}
+});
+const presetSchema=Object.freeze({type:'string',enum:Object.freeze(Object.keys(PRESETS))});
+const INPUT_SCHEMA=Object.freeze({type:'object',properties:Object.freeze({preset:presetSchema}),additionalProperties:false});
 // Closed output contract for the read-only projection; no host authority implied.
 const closed=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 const digest={type:'string',pattern:'^[a-f0-9]{64}$'};
 const fixed=value=>({type:typeof value,const:value});
-const OUTPUT_SCHEMA=closed({
+const OUTPUT_SCHEMA_BASE=closed({
  resourceUri:{type:'string',pattern:'^ui://cai-act/private-workbench/[a-f0-9]{64}\\.html$'},
  uiDigest:digest,
  mode:{type:'string',enum:['PRIVATE_OWNER_PLANNING_ONLY','PRIVATE_LOCAL_PREVIEW']},
@@ -28,6 +34,7 @@ const OUTPUT_SCHEMA=closed({
  update:closed({version:fixed(VERSION),catalogSha256:digest,inputSchemaSha256:digest,
  reconciliation:closed({state:fixed('RELEASE_NOT_PROVEN'),next:fixed('VERIFY_RELEASE'),execution:fixed('NOT_EXECUTED'),automaticHostRefresh:fixed(false),rollbackExecuted:fixed(false),additionalBudgetEur:fixed(0)})})
 });
+const OUTPUT_SCHEMA=Object.freeze({...OUTPUT_SCHEMA_BASE,properties:{...OUTPUT_SCHEMA_BASE.properties,preset:presetSchema}});
 const MIME='text/html;profile=mcp-app';
 const MANIFEST_URI='ui://cai-act/private-workbench/manifest.v1.json';
 const sum=(v, enc='hex')=>createHash('sha256').update(v).digest(enc);
@@ -35,6 +42,8 @@ const read=name=>readFileSync(new URL(name,import.meta.url));
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const only=(v,ks)=>object(v)&&Object.keys(v).every(k=>ks.includes(k));
 const empty=v=>v===undefined||only(v,[]);
+const acceptsArguments=v=>v===undefined||only(v,['preset'])&&(!Object.hasOwn(v,'preset')||
+  typeof v.preset==='string'&&Object.hasOwn(PRESETS,v.preset));
 const error=(id,code,message)=>({jsonrpc:'2.0',id,error:{code,message}});
 const success=(id,result)=>({jsonrpc:'2.0',id,result});
 
@@ -95,7 +104,7 @@ export function buildPrivateWorkbench() {
     ',starterCards='+JSON.stringify(cards)+',bridge=delivery();\n'+
     'let activeDomains=[...new Set(masterCatalog.map(s=>s.domain))];\n';
   const code=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
-    'const masterSkills='+JSON.stringify(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+studio+clientSource+'\n'+
+    'const privatePresets='+JSON.stringify(PRESETS)+';\nconst masterSkills='+JSON.stringify(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+studio+clientSource+'\n'+
     projectSlots.toString()+'\n'+projectReport.toString()+'\n'+processTools.toString()+'\n'+processClient+'\n'+hostLifecycle).replace(/<\/script/gi,'<\\/script');
   const style=template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
   if(!style||['__STYLE_HASH__','__HASH__','__ICON__','__JS__','__VERSION__'].some(x=>template.split(x).length!==2))throw Error('WORKBENCH_TEMPLATE');
@@ -118,7 +127,7 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   const securitySchemes=[{type:'oauth2',scopes:['openid']}];
   const tool=()=>({
     name:TOOL,title:'Privaten CAI-ACT Workbench öffnen',
-    description:'Private Action-Intelligence-Workbench öffnen: Aufgabe formulieren, nächsten Schritt planen und Nachweise prüfen. Versand bleibt manuell.',
+    description:'Private Action-Intelligence-Workbench öffnen. Optional auf Nutzerwunsch eine Vorlage vorschlagen: schnellstart, evidence-first oder enterprise-plan. Keine automatische Übernahme, Ausführung oder Sendung.',
     inputSchema:INPUT_SCHEMA,outputSchema:OUTPUT_SCHEMA,
     annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
     ...(hosted ? {securitySchemes} : {}),
@@ -126,13 +135,20 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   });
   const readResource=(requested=uri)=>requested===MANIFEST_URI?{contents:[{...resources()[1],text:manifestText}]}:({contents:[{...resource(),text:html,_meta:{ui:{prefersBorder:true,
         csp:{connectDomains:[],resourceDomains:[],frameDomains:[],baseUriDomains:[]}}}}]});
-  const callTool=()=>({content:[{type:'text',text:'Private Action-Intelligence-Workbench geöffnet. Aufgabe und Folgeprompt lokal vorbereiten. Nichts ausgeführt.'}],
-        structuredContent:{resourceUri:uri,uiDigest:sha256,mode:hosted?'PRIVATE_OWNER_PLANNING_ONLY':'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
-  return Object.freeze({name:TOOL,uri,manifestUri:MANIFEST_URI,tool,resource,resources,readResource,callTool});
+  const callTool=(args)=>{
+    if(!acceptsArguments(args))throw Error('WORKBENCH_INVALID_ARGUMENTS');
+    const preset=args?.preset;
+    const message=preset?'Vorlage „'+PRESETS[preset].label+'“ vorgeschlagen. Bitte in der Workbench prüfen und übernehmen. Nichts ausgeführt.':
+      'Private Action-Intelligence-Workbench geöffnet. Aufgabe und Folgeprompt lokal vorbereiten. Nichts ausgeführt.';
+    return {content:[{type:'text',text:message}],
+      structuredContent:{resourceUri:uri,uiDigest:sha256,mode:hosted?'PRIVATE_OWNER_PLANNING_ONLY':'PRIVATE_LOCAL_PREVIEW',
+        execution:'NOT_EXECUTED',liveScores:false,update,...(preset?{preset}:{})}};
+  };
+  return Object.freeze({name:TOOL,uri,manifestUri:MANIFEST_URI,tool,resource,resources,readResource,callTool,acceptsArguments});
 }
 
 export function createPrivateWorkbenchHandler() {
-  const {name,uri,manifestUri,tool,resources,readResource,callTool}=createPrivateWorkbenchCatalog();
+  const {name,uri,manifestUri,tool,resources,readResource,callTool,acceptsArguments}=createPrivateWorkbenchCatalog();
   let phase=0;
   return req=>{
     if(!only(req,['jsonrpc','id','method','params'])||req.jsonrpc!=='2.0'||typeof req.method!=='string'||
@@ -163,8 +179,8 @@ export function createPrivateWorkbenchHandler() {
       return ok(readResource(params.uri));
     }
     if(method==='tools/call'){
-      if(!only(params,['name','arguments','_meta'])||params.name!==name||!empty(params.arguments))return error(id,-32602,'Unknown tool or invalid arguments');
-      return ok(callTool());
+      if(!only(params,['name','arguments','_meta'])||params.name!==name||!acceptsArguments(params.arguments))return error(id,-32602,'Unknown tool or invalid arguments');
+      return ok(callTool(params.arguments));
     }
     return error(id,-32601,'Method not found');
   };
