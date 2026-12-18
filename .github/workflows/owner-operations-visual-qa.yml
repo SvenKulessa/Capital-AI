@@ -4,6 +4,9 @@ on:
     paths:
       - 'src/components/RenderOwnerDashboardPage.tsx'
       - 'src/components/GrowthOwnerControlCenter.tsx'
+      - 'src/components/CaiActOrganicGrowthPanel.tsx'
+      - 'src/contracts/caiActOrganicProjection.mjs'
+      - 'contracts/growth/CAI_ACT_ORGANIC_GTM@1.json'
       - 'src/components/growthOwnerWorkspaceModel.ts'
       - 'server/growth-owner-*.mjs'
       - 'scripts/growth/owner-engine-snapshot.mjs'
@@ -37,7 +40,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run test:owner-operations
           npm run build
-      - name: Browser QA at 320, 390 and 1440 CSS pixels
+      - name: Browser QA at 320, 360, 390 and 1440 CSS pixels
         env:
           OWNER_OPERATIONS_QA_DIR: artifacts/owner-operations
         run: |

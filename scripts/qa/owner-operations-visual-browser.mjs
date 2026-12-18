@@ -134,6 +134,28 @@ async function growthInteractionFixture(){
   checks.push({scenario:'growth-control-center-interactions',viewport:390,mode:'ISOLATED_FIXTURE_NOT_PRODUCTION',ga4Fixture:true,gscFixture:true,domainFilter:true,comparison:true,engineReadbackFixture:true,graphImport:true,jsonRoundtrip:true,archiveFailClosed:true,inputMethod:'DOM fixture events; not native touch'});
 }
 
+
+const gieRoot="document.querySelector('section[aria-label=\"CAI-ACT Organic Content Factory\"]')";
+async function gieFixture(width){
+ await awaitPage('!!'+gieRoot);
+ const result=await evaluate("(async()=>{const root=document.querySelector('section[aria-label=\"CAI-ACT Organic Content Factory\"]');const select=root.querySelector('select');const ids=[...select.options].map(o=>o.value);const copies=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{copies.push(t)}}});for(const id of ids){select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(r=>setTimeout(r,80));root.querySelector('button').click();await new Promise(r=>setTimeout(r,80));}const inputs=[...root.querySelectorAll('input')];const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;const fill=async values=>{inputs.forEach((e,i)=>{setter.call(e,values[i]);e.dispatchEvent(new Event('input',{bubbles:true}));});await new Promise(r=>setTimeout(r,80));return root.textContent;};const valid=await fill(['100','20','5']),invalid=await fill(['10','20','5']),negative=await fill(['-1','0','0']),missing=await fill(['','0','0']),zero=await fill(['0','0','0']);const controls=[...root.querySelectorAll('input,select,button')];return {ids,copies,valid,invalid,negative,missing,zero,layout:root.getBoundingClientRect().right<=innerWidth+2&&root.scrollWidth<=root.clientWidth+2,targets:controls.every(e=>e.getBoundingClientRect().height>=44),labels:controls.every(e=>e.tagName==='BUTTON'?!!e.textContent.trim():e.labels?.length>0),noPublish:root.querySelectorAll('form,a').length===0};})()");
+ assert.deepEqual(result.ids,['linkedin','youtube','gumroad','product-hunt','x','seo']);
+ assert.equal(new Set(result.copies).size,6);
+ assert.ok(result.copies.filter((_,i)=>i!==2).every(t=>t.includes('https://capital-ai.online')));
+ assert.match(result.valid,/UNVERIFIED_MANUAL_AGGREGATE/);
+ assert.match(result.valid,/20\s*%/);assert.match(result.valid,/25\s*%/);
+ for(const t of [result.invalid,result.negative,result.missing])assert.match(t,/Vollständige gültige Funnel-Zahlen erforderlich/);
+ assert.match(result.zero,/Preview Conversion: —/);
+ assert.ok(result.layout&&result.targets&&result.labels&&result.noPublish);
+ await send('Accessibility.enable');const ax=await send('Accessibility.getFullAXTree');
+ for(const name of ['CAI-ACT Organic Content Factory','Vertriebskanal','Website-Besuche','Produktvorschauen','Qualifizierte Anfragen','Entwurf kopieren'])assert.ok(ax.nodes.some(n=>!n.ignored&&n.name?.value===name),'Missing AX name: '+name);
+ await evaluate(gieRoot+".querySelector('select').focus()");
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+ assert.equal(await evaluate("document.activeElement==="+gieRoot+".querySelector('button')"),true);
+ checks.push({scenario:'GIE01-GIE08',viewport:width,clipboardStub:true,mode:'ISOLATED_FIXTURE_NOT_PRODUCTION'});
+ console.log('GIE01-GIE08 PASS viewport='+width);
+}
 async function visit(role,width,tag,expected=true,route='/profile/render-dashboard') {
   mode=role;
   await send('Emulation.setDeviceMetricsOverride',{
@@ -204,8 +226,10 @@ async function visit(role,width,tag,expected=true,route='/profile/render-dashboa
       const bounds=await evaluate(`(() => {const e=${growthRoot};const r=e.getBoundingClientRect();return {right:r.right,width:r.width,scrollWidth:document.documentElement.scrollWidth};})()`);
       checks.push({scenario:'growth-layout-'+role,viewport:width,...bounds,mode:'ISOLATED_FIXTURE_NOT_PRODUCTION'});
       if(bounds.right>width+2||bounds.scrollWidth>width+2)failures.push(tag+': Growth panel horizontal overflow');
+      if(role==='owner')await gieFixture(width);
       if(role==='owner'&&width===390)await growthInteractionFixture();
-    }else if(await evaluate(`!!${growthRoot}`))failures.push(tag+': non-owner Growth panel exposed');
+    }else if(await evaluate(`!!${growthRoot} || !!${gieRoot}`))failures.push(tag+': non-owner Growth panel exposed');
+    else console.log('GIE09 PASS non-owner fixture viewport='+width);
   }
   if(expected){
     if(role==='owner'&&width===390&&route==='/profile/dashboard'){
@@ -441,17 +465,17 @@ async function run() {
   };
   await send('Page.enable');await send('Runtime.enable');
   await send('Fetch.enable',{patterns:[{urlPattern:base+'/api/*',requestStage:'Request'}]});
-  for(const width of [320,390,1440])await visit('owner',width,'owner-'+width);
+  for(const width of [320,360,390,1440])await visit('owner',width,'owner-'+width);
   // Screenshot path: the real user opens Owner Operations as a tab inside /profile/dashboard.
   // Exercise that exact route, not just the standalone owner-provider page.
   for(const width of [320,390,1440])
     await visit('owner',width,'private-owner-'+width,true,'/profile/dashboard');
   await visit('missing',390,'missing-390');
-  await visit('nonowner',390,'nonowner-390',false);
+  for(const width of [320,360,390,1440])await visit('nonowner',width,'nonowner-'+width,false);
   const report={schema:'CAPITAL_AI_OWNER_VISUAL_BROWSER_QA@1',
     source:'BUILT_VITE_PREVIEW_WITH_ISOLATED_API_FIXTURES',realOwnerSession:false,
     productionProviderData:false,realTenantIsolation:'NOT_PROVEN',
-    widths:[320,390,1440],nativeTouchRoute:'/profile/dashboard',
+    widths:[320,360,390,1440],nativeTouchRoute:'/profile/dashboard',
     standaloneProviderRouteNativeTouch:'NOT_PROVEN',
     checks,failures,status:failures.length?'FAIL':'PASS'};
   await writeFile(join(output,'audit.json'),JSON.stringify(report,null,2));
