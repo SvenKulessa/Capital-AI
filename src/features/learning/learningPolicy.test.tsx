@@ -362,7 +362,7 @@ test('initial quiz navigation keeps inactive question catalogs deferred', () => 
   assert.doesNotMatch(html, /id="growth-quiz-title"|id="portfolio-quiz-title"|Quiz wird geladen/);
 });
 
-test('product video is click-to-load, architecture links out using the local cover', () => {
+test('product video is click-to-load, Daten Architektur has ordered chapters and local covers', () => {
   const homepage = renderToStaticMarkup(<SkillSuiteVideoSection />);
   assert.match(homepage, /Vier neue CAPITAL-AI Produkte/);
   assert.match(homepage, /watch\?v=rYTwC4RPYbM/);
@@ -371,6 +371,10 @@ test('product video is click-to-load, architecture links out using the local cov
   assert.doesNotMatch(homepage, /<iframe|youtube-nocookie\.com|<video/);
   const learning = renderToStaticMarkup(<LearningVideos />);
   assert.match(learning, /architektur-pipeline-filter\.webp/);
-  assert.match(learning, /watch\?v=BLwe64Jf9XM/);
+  assert.match(learning, /<option value="Architektur">Daten Architektur<\/option>/);
+  assert.match(learning, /<h3 id="data-architecture-heading"[^>]*>Daten Architektur<\/h3>[\s\S]*watch\?v=BLwe64Jf9XM[\s\S]*watch\?v=ofUx3O38G_4/);
+  assert.match(learning, /<h4[^>]*>Kapitel 02: Datenqualität &amp; BLOCKED<\/h4>/);
+  assert.match(learning, /<img[^>]+src="\/learning\/videos\/daten-architektur-kapitel-02\.webp"/);
+  assert.doesNotMatch(learning, /i\.ytimg\.com/);
   assert.doesNotMatch(learning, /<iframe|youtube-nocookie\.com/);
 });
