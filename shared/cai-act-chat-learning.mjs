@@ -29,8 +29,8 @@ export function followUp(input,skills) {
 // No polling of a host conversation. Only a locally observed transition can
 // request one follow-up. Neither a timeout nor a rejection triggers a retry.
 export function delivery() {
-  let send=null,mode='inline',pending=false,observer=()=>{},generation=0,lastSent='';
-  const seen=new Set();
+  let send=null,mode='inline',pending=false,observer=()=>{},generation=0;
+  const seen=new Set(),messages=new Set();
   return {
     configure(fn,display) {
       if(fn!==send || display!==mode) generation++;
@@ -40,8 +40,8 @@ export function delivery() {
     ready(){return mode==='inline' && typeof send==='function';},
     async request(text,enabled,transition) {
       if(!enabled || !text || mode!=='inline' || !send) return 'Nur Vorschau · bei Bedarf Text markieren.';
-      if(pending || text===lastSent || seen.has(transition) || seen.size>=40) return 'Pausiert · Verlauf prüfen. Kein erneuter Versand.';
-      seen.add(transition);lastSent=text;
+      if(pending || messages.has(text) || seen.has(transition) || seen.size>=40) return 'Pausiert · Verlauf prüfen. Kein erneuter Versand.';
+      seen.add(transition);messages.add(text);
       pending=true;
       const ticket=generation;
       try {
@@ -123,18 +123,30 @@ export function studioMarkup(html) {
 #studio select,#learn select,#chooser select{min-height:44px}
 #studio details,#learn details{border-top:1px solid #445576;margin-top:8px}
 #studio textarea,#learn textarea{font-size:1rem}
+#intelligence-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#intelligence-grid button{min-width:0;min-height:44px;padding:4px 1px;font-size:clamp(.65rem,2.4vw,.95rem);overflow-wrap:anywhere;border:1px solid #485b7b}
+#intelligence-grid button:focus-visible,#intelligence-more summary:focus-visible{outline:2px solid #67e8f9;outline-offset:1px}
+#intelligence-grid .switch{grid-column:1/-1;background:#14233e;padding:4px 8px}
 `;
   const panel=`
 <section class="card" id="studio" aria-label="Prompt Intelligence im Chat">
-<label class="switch"><input type="checkbox" role="switch" id="chat-auto" aria-describedby="chat-info">Persistent Mode · Chat</label>
-<p id="chat-info" class="hint">Aus. Bei Aktivierung gehen Ziel, Kontext, Format, Grenzen, Umfang und Schritt nach bestätigten Eingaben an den aktuellen Chat. Nur Testdaten. Kein Versand beim Laden, bei Blockern oder im Vollbild.</p>
+<div id="intelligence-grid" role="group" aria-label="Prompt Intelligence Schnellzugriff">
+${[['mode','Modus'],['skills','Skills'],['favorites','Favoriten'],['search','Suche'],['gie','GIE'],
+  ['prompt','Prompt'],['reflect','Reflection'],['diff','Prompt Diff'],['score','Scorer'],['more','Mehr']]
+  .map(([id,label])=>'<button type="button" data-intel="'+id+'">'+label+'</button>').join('')}
+<label class="switch"><input type="checkbox" role="switch" id="chat-auto" aria-describedby="chat-info">Persistent Mode · Chat</label></div>
+<details id="intelligence-more"><summary>Weitere Module</summary>
+<div class="tools">${[['blueprint','Enterprise Blueprint'],['updates','Update Manager'],['learning','Learning HUB'],['analytics','Analytics HUB'],['vie','VIE'],['spe','SPE']]
+  .map(([id,label])=>'<button type="button" data-intel="'+id+'">'+label+'</button>').join('')}</div>
+<p id="intelligence-module" role="status"></p></details>
+<p id="chat-info" class="hint">Aus. Persistent Mode bereitet den nächsten Schritt vor. Versand bleibt manuell.</p>
 <details id="domain-panel"><summary id="domain-summary">6 Domänen · 30 Skills</summary>
 <div id="studio-bundles"></div><p class="hint">Die Auswahl steuert Empfehlungen und Entwürfe. Schutzregeln gelten immer.</p></details>
 <p id="gie-route" role="status"></p>
 <details id="chat-preview"><summary>Folgeprompt prüfen</summary>
 <label>Folgeprompt<textarea aria-label="Folgeprompt" id="chat-prompt" rows="5" readonly></textarea></label>
 <div class="tools"><button id="chat-manual" type="button">Im Chat anfragen</button><button type="button" class="secondary" id="chat-copy">Text markieren</button></div></details>
-<p id="chat-status" role="status"></p>
+<p id="chat-status" role="status"></p><p id="chat-review" class="hint" role="status"></p>
 </section>
 <details class="card" id="learn"><summary>Learning Hub · Karteikasten &amp; Lernanalyse</summary>
 <p class="hint">Lokales Training. Die Ergebnisse sind Übungswerte. Dein Konto bleibt unverändert.</p>
@@ -176,8 +188,7 @@ export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
   const chat=q('chat-status'), preview=q('chat-prompt');
   const domains=[...new Set(masterCatalog.map(s=>s.domain))];
   const switches=new Map();
-  let inline=true,changeNo=0;
-  const submitted=new WeakMap();
+  let inline=true,changeNo=0,settledPreview='';
   const manual=()=>!auto.checked || !inline;
   const allowed=()=>masterCatalog.filter(s=>activeDomains.includes(s.domain));
   const names=ids=>allowed().filter(s=>ids.includes(s.id)).map(s=>s.name);
@@ -192,16 +203,17 @@ export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
     summary.textContent=activeDomains.length+' Domänen · '+ids.length+' Skills';
   }
   function calculate() {
-    const {prompt:p,blueprint:b,reviews}=snapshot();
+    const {prompt:p,reviews}=snapshot();
     const blocked=!!reviews.at(-1)?.blocked, count=reviews.length-Number(blocked);
     const step=evidencePlan?.steps[count]?.[1]??(count===4?'Abschluss':'Blueprint vorbereiten');
-    const input={...p,scope:b.scope,step,count,blocked};
+    const input={...p,scope:evidencePlan?.blueprint.scope??'',step,count,blocked:blocked||evidencePlan?.steps[count]?.[3]==='OWNER_REVIEW_REQUIRED'};
     const route=gieRoute(masterCatalog,routeMasterSkills,activeDomains,input);
     const skills=manual()?[primary.value,...selectedSkills]:route.primary?route.skills:[];
     const labels=names(skills);
     q('gie-route').textContent=(manual()?'Manuell':'GIE')+' · '+(labels.join(' · ')||'Kein eindeutiger Skill');
     const prompts=allowed().filter(s=>skills.includes(s.id)).map(s=>s.name+' · '+s.instruction);
-    preview.value=followUp(input,prompts);
+    const candidate=followUp(input,prompts);
+    preview.value=candidate&&auto.checked?candidate+'\nPrüfe zuerst offene Nachweise und Risiken; nenne dann eine Verbesserung und zeige die Änderung zum bisherigen Entwurf. Keine Freigabe erteilen.':candidate;
     q('chat-manual').disabled=!preview.value || !inline;
     q('chat-copy').disabled=!preview.value;
     return route;
@@ -210,13 +222,26 @@ export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
     q('skill-fields').hidden=!manual();
     auto.disabled=!inline;
     q('chat-info').textContent=!inline?'Manuelle Auswahl in dieser Ansicht. Chatversand pausiert.':
-      (auto.checked?'An. ':'Aus. ')+'Im aktiven Modus gehen nach bestätigten Schritten Ziel, Kontext, Format, Grenzen, Umfang und Schritt an den aktuellen Chat. Nur Testdaten. Kein Versand bei Blockern oder Freigaben.';
+      (auto.checked?'An. ':'Aus. ')+'Der Modus bereitet lokal vor. Prüfe den Vorschlag und sende ihn nur bewusst im Chat.';
     options();calculate();
   }
   function update() {
     changeNo++;
     chat.textContent='';
     calculate();
+  }
+  function stageReview() {
+    update();
+    const current=preview.value;
+    if(!auto.checked||!current){
+      settledPreview='';
+      q('chat-review').textContent='';
+      return;
+    }
+    const diff=reflectSkillPrompt(settledPreview,current,'');
+    q('chat-review').textContent='Lokale Prompt-Prüfung · '+diff.added.length+
+      ' Zeilen neu · '+diff.removed.length+' entfernt. Keine Freigabe und kein Versand.';
+    settledPreview=current;
   }
   function applyRoute() {
     if(manual()) return;
@@ -226,7 +251,7 @@ export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
     if(r.primary) for(const id of r.skills) if(id!==r.primary) selectedSkills.add(id);
     renderSkills();options();
   }
-  async function advance(automatic) {
+  async function advance() {
     calculate();
     if(!preview.value) {
       chat.textContent='Pausiert · Auswahl, Pflichtfelder, sensible Angaben oder offene Entscheidung prüfen.';
@@ -234,7 +259,7 @@ export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
     }
     const turn=changeNo;
     chat.textContent='Chat wird angefragt …';
-    const result=await bridge.request(preview.value,!automatic || !manual(),
+    const result=await bridge.request(preview.value,true,
       'plan-'+turn+'-'+(evidencePlan?'review':'prompt'));
     if(turn===changeNo) chat.textContent=result;
   }
@@ -259,27 +284,39 @@ export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
     else selectedSkills.add(extra.value);
     renderSkills();options();update();refreshAdaptive();
   };
-  auto.onchange=()=>{layout();chat.textContent=manual()?'Automatik aus.':bridge.ready()?
-    'Aktiv ab dem nächsten bestätigten Schritt.':'Vorschau aktiv. Chatverbindung noch nicht bestätigt.';};
-  bridge.observe(mode=>{inline=mode==='inline';if(!inline) auto.checked=false;layout();});
+  auto.onchange=()=>{if(!auto.checked){settledPreview='';q('chat-review').textContent='';}update();layout();chat.textContent=auto.checked?'Folgeprompt wird lokal vorbereitet.':'Persistent Mode aus.';};
+  bridge.observe(mode=>{inline=mode==='inline';if(!inline) auto.checked=false;update();layout();});
   q('chat-copy').onclick=()=>select(preview);
-  q('chat-manual').onclick=()=>advance(false);
+  q('chat-manual').onclick=e=>{if(e?.isTrusted&&navigator.userActivation?.isActive)void advance();};
   for(const f of [pf,bp,form]) f.addEventListener('input',update);
   pf.addEventListener('change',()=>{options();calculate();});
   pf.addEventListener('submit',applyRoute,true);
   for(const id of ['skill-recommend','skill-reuse','process-back']) q(id).addEventListener('click',()=>{options();update();});
-  for(const f of [pf,bp,form]) f.addEventListener('submit',()=>{
-    submitted.set(f,snapshot().reviews.length);
-  },true);
-  // User submit only: programmatic restores, imports, typing and host messages never send.
-  for(const f of [pf,bp,form]) f.addEventListener('submit',e=>{
-    calculate();
-    if(manual() || !e.isTrusted || !e.submitter || !navigator.userActivation?.isActive) return;
-    if(f===pf && draftPrompt?.missing.length===0 || f===bp && evidencePlan ||
-       f===form && evidencePlan && snapshot().reviews.length===submitted.get(f)+1) void advance(true);
-  });
+  // Without a verified host completion and conversation binding, even a
+  // completed local planning phase only updates the preview.
+  for(const f of [pf,bp,form]) f.addEventListener('submit',stageReview);
+  const tab=id=>[...document.querySelectorAll('[data-tab]')].find(button=>button.dataset.tab===id)?.click();
+  const focus=id=>{const el=q(id);if(!el)return;el.tabIndex=-1;el.focus();};
+  const open=id=>{q(id).open=true;focus(id);};
+  const actions={
+    mode:()=>{tab('prompt');if(manual())q('skill-mode').focus();else focus('gie-route');},
+    skills:()=>{tab('prompt');if(manual())q('extra-skill').focus();else open('domain-panel');},
+    favorites:()=>{tab('prompt');if(manual())open('chooser');else focus('gie-route');},
+    search:()=>{tab('prompt');if(manual()){q('chooser').open=true;q('skill-search').focus();}else focus('gie-route');},
+    gie:()=>{open('domain-panel');calculate();},prompt:()=>{tab('prompt');pf.elements.goal.focus();},
+    reflect:()=>{tab('prompt');focus('skill-reflect');},diff:()=>{tab('prompt');focus('skill-diff');},
+    score:()=>{tab('actions');focus('sf');},more:()=>open('intelligence-more'),
+    blueprint:()=>{tab('blueprint');focus('bpform');},learning:()=>open('learn'),
+    analytics:()=>{tab('analytics');focus('analytics');},
+    updates:()=>{q('intelligence-module').textContent='Update Manager: Host-Version nicht verifiziert. Tools bei Bedarf im Host manuell aktualisieren.';},
+    vie:()=>{q('intelligence-module').textContent='VIE: Separates privates Storyboard-Plugin. Keine lokale Medienausführung.';},
+    spe:()=>{q('intelligence-module').textContent='SPE: Separates privates Schnittplan-Plugin. Kein Videoexport in dieser Workbench.';}
+  };
+  for(const button of document.querySelectorAll('[data-intel]'))button.onclick=()=>{
+    if(Object.hasOwn(actions,button.dataset.intel))actions[button.dataset.intel]();
+  };
   const resetView=()=>{
-    auto.checked=false;changeNo++;
+    auto.checked=false;changeNo++;settledPreview='';q('chat-review').textContent='';
     const ids=allowed().map(s=>s.id);
     if(!ids.includes(primary.value)) primary.value='';
     for(const id of selectedSkills) if(!ids.includes(id)) selectedSkills.delete(id);

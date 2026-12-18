@@ -139,7 +139,7 @@ test('hosted workbench is discoverable only with a fresh owner OAuth grant and e
     assert.deepEqual(discovery.result.capabilities.resources,{});
     // Verify the actual HTTP JSON-RPC envelope, not just the HTML payload.
     for(const [method,params] of [['tools/list',{}],['resources/list',{}],
-      ['resources/templates/list',{}],['resources/read',{uri:catalog.uri}]]){
+      ['resources/templates/list',{}],['resources/read',{uri:catalog.manifestUri}],['resources/read',{uri:catalog.uri}]]){
       const response=await send(yes,method,params,modern);
       assert.equal(response.status,200);
       assert.ok(response.result);
@@ -155,7 +155,7 @@ test('hosted workbench is discoverable only with a fresh owner OAuth grant and e
     if(modern){
       assert.equal(discovery.result.ttlMs,0);
       assert.equal(discovery.result.cacheScope,'private');
-      const denied=await send(no,'resources/read',{uri:catalog.uri},true);
+      const denied=await send(no,'resources/read',{uri:catalog.manifestUri},true);
       assert.ok(denied.error);
       assert.equal(Object.hasOwn(denied,'result'),false);
     }
@@ -486,6 +486,8 @@ test('Chat dispatch checks opt-in, current frame, capabilities, confirmation and
   reply({id:sent[0].id,result:{protocolVersion:'2026-01-26',hostInfo:{name:'fixture'},
     hostCapabilities:{message:{text:{}}},hostContext:{displayMode:'inline'}}});
   assert.equal(bridge.ready(),true);
+  for (let i=0;i<2;i++) reply({method:'ui/notifications/tool-result',params:{id:'replay',completed:true}});
+  assert.equal(sent.filter(m=>m.method==='ui/message').length,0);
   assert.match(await bridge.request('demo',false,'one'),/Vorschau/);
   const first=bridge.request('demo',true,'one'),message=sent.at(-1);
   assert.equal(message.method,'ui/message');assert.equal(message.params.content[0].text,'demo');
@@ -496,6 +498,7 @@ test('Chat dispatch checks opt-in, current frame, capabilities, confirmation and
   assert.match(await bridge.request('demo',true,'other'),/Pausiert/);
   const second=bridge.request('second',true,'two');timeout();
   assert.match(await second,/unbestätigt/);
+  assert.match(await bridge.request('demo',true,'replayed-after-other-turn'),/Pausiert/);
   assert.match(await bridge.request('new',true,'two'),/Pausiert/);
   reply({method:'ui/notifications/host-context-changed',params:{displayMode:'fullscreen'}});
   assert.match(await bridge.request('third',true,'three'),/Vorschau/);
@@ -513,4 +516,27 @@ test('Learning Hub recomputes stats and spaced intervals from ordered answer eve
   for(const patch of [{score:100},{events:[[0,5,1]]},{events:[[1,1,1],[1,1,1]]},
     {cards:[cards[0],cards[0]]},{cards:[]},{events:[[0,0,Infinity]]}])
     assert.throws(()=>replayStudy({...deck,...patch},grade),/INVALID_STUDY/);
+});
+
+test('private manifest is stable, integrity-bound and detects independently observed stale UI',async()=>{
+  const {createPrivateWorkbenchCatalog,assessWorkbenchManifest}=await import('./cai-act-private-workbench.mjs');
+  const c=createPrivateWorkbenchCatalog();const h=ready();
+  const bootstrap=c.tool()._meta['cai-act/manifest'];
+  const manifestResource=request(h,'resources/read',{uri:bootstrap.uri}).result.contents[0];
+  const manifest=JSON.parse(manifestResource.text);
+  const a=buildPrivateWorkbench();
+  assert.equal(bootstrap.sha256,createHash('sha256').update(manifestResource.text).digest('hex'));
+  assert.equal(manifest.resource.uri,a.uri);
+  assert.equal(manifest.resource.sha256,a.sha256);
+  assert.equal(manifest.host.transport,'MANUAL_ONLY');
+  assert.equal(assessWorkbenchManifest(manifest,a.html+'!').state,'RESOURCE_INTEGRITY_FAILED');
+  assert.equal(assessWorkbenchManifest(manifest,a.html).state,'RELEASE_NOT_PROVEN');
+  const sourceSha='a'.repeat(40), artifactSha256='b'.repeat(64), tools=[c.name];
+  const release={product:'cai-act',sourceSha,artifactSha256,tools,ciPassed:true,admitted:true,
+    ciSourceSha:sourceSha,uiSha256:a.sha256,catalogSha256:manifest.catalogSha256};
+  const deployment={sourceSha,state:'live',providerVerified:true};
+  const host={product:'cai-act',sourceSha,artifactSha256,tools,clientCatalogVerified:true,uiSha256:'c'.repeat(64)};
+  assert.equal(assessWorkbenchManifest(manifest,a.html,{release,deployment,host}).state,'HOST_UI_STALE');
+  host.uiSha256=a.sha256;
+  assert.deepEqual(assessWorkbenchManifest(manifest,a.html,{release,deployment,host}),{state:'CURRENT',automaticHostRefresh:false});
 });

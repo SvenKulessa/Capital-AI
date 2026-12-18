@@ -39,7 +39,7 @@ export const hostLifecycle = String.raw`
     if(!Number.isFinite(height)||height<=0||height===lastHeight)return;
     lastHeight=height;send({method:'ui/notifications/size-changed',params:{height}});
   };
-  let chatSend=null, inflight=null;
+  let chatSend=null, inflight=null, chatTransport=null;
   function requestChat(text) {
     return new Promise((resolve,reject)=>{
       if(inflight || actual!=='inline' || pending) return reject(Error('BUSY'));
@@ -51,8 +51,8 @@ export const hostLifecycle = String.raw`
       };
       inflight={id,finish,timeout:setTimeout(()=>finish(false),12000)};
       try {
-        if(typeof window.openai?.sendFollowUpMessage==='function') {
-          Promise.resolve(window.openai.sendFollowUpMessage({prompt:text})).then(()=>finish(true),()=>finish(false));
+        if(chatTransport==='legacy') {
+          Promise.resolve(window.openai.sendFollowUpMessage({prompt:text})).then(()=>finish(false),()=>finish(false));
         } else send({id,method:'ui/message',params:{role:'user',content:[{type:'text',text}]}});
       } catch {finish(false);}
     });
@@ -92,14 +92,15 @@ export const hostLifecycle = String.raw`
     if(!initialized){
       if(message.id!==id||Object.hasOwn(message,'method')||message.error||message.result?.protocolVersion!==version||typeof message.result?.hostInfo?.name!=='string')return;
       initialized=true;
-      if(typeof window.openai?.sendFollowUpMessage==='function' || message.result.hostCapabilities?.message?.text)
-        chatSend=requestChat;
+      if(message.result.hostCapabilities?.message?.text) chatTransport='mcp';
+      else if(typeof window.openai?.sendFollowUpMessage==='function') chatTransport='legacy';
+      if(chatTransport)chatSend=requestChat;
       apply(message.result.hostContext);
       send({method:'ui/notifications/initialized'});
       if(typeof ResizeObserver==='function'){observer=new ResizeObserver(measure);observer.observe(document.body);}
       measure();return;
     }
-    if(inflight && message.id===inflight.id && !Object.hasOwn(message,'method')){
+    if(chatTransport==='mcp' && inflight && message.id===inflight.id && !Object.hasOwn(message,'method')){
       inflight.finish(!message.error && !!message.result && message.result.isError!==true);return;
     }
     if(pending&&message.id===pending.id&&!Object.hasOwn(message,'method')){
@@ -108,7 +109,7 @@ export const hostLifecycle = String.raw`
     }else if(message.method==='ui/notifications/host-context-changed'&&!Object.hasOwn(message,'id')){
       apply(message.params);
     }else if(message.method==='ui/resource-teardown'&&(typeof message.id==='string'||Number.isSafeInteger(message.id))){
-      inflight?.finish(false);chatSend=null;
+      inflight?.finish(false);chatSend=null;chatTransport=null;
       if(typeof bridge!=='undefined') bridge.configure(null,'closed');
       if(timer!==undefined)clearTimeout(timer);pending=null;observer?.disconnect();window.removeEventListener('message',onMessage);send({id:message.id,result:{}});
     }else if(message.method==='ping'&&(typeof message.id==='string'||Number.isSafeInteger(message.id))){

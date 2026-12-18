@@ -106,6 +106,17 @@ async function checkStudio(width) {
     q('project-clear').click();q('project-yes').click();
     const f=q('pf'),auto=q('chat-auto'),extra=q('extra-skill');
     const off=!auto.checked && !q('skill-fields').hidden && !q('chooser').open;
+    const grid=q('intelligence-grid');
+    const cells=[...grid.querySelectorAll('button')].map(e=>e.getBoundingClientRect());
+    const rows=[...new Set(cells.map(r=>Math.round(r.top)))];
+    const switchRect=auto.closest('label').getBoundingClientRect();
+    const fiveByThree=cells.length===10 && rows.length===2 &&
+      rows.every(y=>cells.filter(r=>Math.round(r.top)===y).length===5) &&
+      cells.every(r=>r.height>=44 && r.width>=44) &&
+      switchRect.width>=grid.clientWidth-1 && Math.round(switchRect.top)>rows[1];
+    grid.querySelector('[data-intel=more]').click();
+    const more=q('intelligence-more').open && q('intelligence-more').querySelectorAll('button').length===6;
+
     q('domain-panel').open=true;
     const boxes=[...q('studio-bundles').querySelectorAll('input')];
     const six=boxes.length===6 && extra.options.length===31;
@@ -145,7 +156,7 @@ async function checkStudio(width) {
     await read({...deck,badge:'false'});
     const denied=q('study-confirm').hidden && q('study-index').options.length===1 &&
       q('study-file-status').textContent.includes('Ungültige');
-    return {off,six,picked,none,route,manual,touch,scored,fit,guarded,imported,denied};
+    return {off,six,picked,none,route,manual,touch,scored,fit,guarded,imported,denied,fiveByThree,more};
   })()`);
   for(const [name,value] of Object.entries(studioQA)) assert.equal(value,true,'studio '+name+' '+width);
   console.log(JSON.stringify({width,studioQA,scope:'LOCAL_CHROMIUM_NOT_HOST'}));

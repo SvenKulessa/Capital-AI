@@ -208,10 +208,10 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth, privateW
       else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog(workbench)};
       else if (msg.method === 'ping') result = {};
       else if (!workbench) return fail(404,-32601,'Method not found');
-      else result = msg.method === 'resources/list' ? {resources:[workbench.resource()]} : {resourceTemplates:[]};
+      else result = msg.method === 'resources/list' ? {resources:workbench.resources?.()??[workbench.resource()]} : {resourceTemplates:[]};
     } else if (msg.method === 'resources/read' && workbench) {
-      if (!exact(p,['_meta','uri']) || p.uri !== workbench.uri) return fail(400,-32602,'Unknown resource');
-      result = workbench.readResource();
+      if (!exact(p,['_meta','uri']) || ![workbench.uri,workbench.manifestUri].includes(p.uri) || typeof p.uri !== 'string') return fail(400,-32602,'Unknown resource');
+      result = workbench.readResource(msg.params.uri);
     } else if (msg.method === 'tools/call') {
       if (!Object.keys(p).every(k=>['_meta','name','arguments'].includes(k)) ||
           (Object.hasOwn(p,'arguments') && !exact(p.arguments,[]))) {
@@ -280,10 +280,10 @@ export function createEventsEndpoint(env, { now = Date.now, admitOAuth, privateW
         else if (msg.method === 'tools/list') result = {tools:oauthToolCatalog(workbench)};
         else if (workbench && ['resources/list','resources/templates/list'].includes(msg.method) &&
           Object.keys(msg.params ?? {}).every(k=>k==='_meta')) {
-          result = msg.method === 'resources/list' ? {resources:[workbench.resource()]} : {resourceTemplates:[]};
-        } else if (workbench && msg.method === 'resources/read' && msg.params?.uri === workbench.uri &&
+          result = msg.method === 'resources/list' ? {resources:workbench.resources?.()??[workbench.resource()]} : {resourceTemplates:[]};
+        } else if (workbench && msg.method === 'resources/read' && typeof msg.params?.uri === 'string' && [workbench.uri,workbench.manifestUri].includes(msg.params.uri) &&
           Object.keys(msg.params).every(k=>k==='uri'||k==='_meta')) {
-          result = workbench.readResource();
+          result = workbench.readResource(msg.params.uri);
         } else if (workbench && msg.method === 'tools/call' && msg.params?.name === workbench.name &&
           Object.keys(msg.params).every(k=>['name','arguments','_meta'].includes(k)) &&
           (!Object.hasOwn(msg.params,'arguments') || exact(msg.params.arguments,[]))) {
