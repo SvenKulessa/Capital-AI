@@ -13,7 +13,9 @@ import { template as baseTemplate, clientSource, hostLifecycle, projectSlots, pr
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
-const VERSION='0.3.0+pilot.3';
+const VERSION='0.3.0+pilot.4';
+const OWNER_BRAND_ICON_SHA256='92c60f27ce3b259889b846e5e7050a5524c8f638020ebed71a13e05cf8f746e5';
+const MAX_OWNER_BRAND_BASE64=13000;
 const TOOL='cai_act_open_private_workbench';
 const PRESETS=Object.freeze({
   'schnellstart':{label:'Schnellstart',mode:'standard',domains:['PRODUCT'],skills:['prompt']},
@@ -81,12 +83,21 @@ function blueprintProfiles() {
   }));
 }
 
-export function buildPrivateWorkbench() {
+// The approved original is provisioned privately by the owner at runtime.
+// No public URL, file path override or caller-controlled logo input.
+function ownerBrandIcon(encoded) {
+  if (typeof encoded!=='string'||encoded.length>MAX_OWNER_BRAND_BASE64) return null;
+  const bytes=Buffer.from(encoded,'base64');
+  return bytes.toString('base64')===encoded&&sum(bytes)===OWNER_BRAND_ICON_SHA256 ? bytes : null;
+}
+
+export function buildPrivateWorkbench({brandIconBase64=process.env.CAI_ACT_PRIVATE_BRAND_ICON_PNG_B64}={}) {
   const scorer=read('../../src/features/analysis/scorerMethodology.ts');
-  const icon=read('../../shared/cai-act-public-plugin/cai-act-icon.png');
+  const fallbackIcon=read('../../shared/cai-act-public-plugin/cai-act-icon.png');
   // Do not silently substitute altered model logic or unapproved brand bytes.
   if(sum(scorer)!=='4446df14cbbe45f53e507a84632e85cd2850f757e067e71294b6ddba479f1f8a'||
-     sum(icon)!=='804b71578e43d0b36d988d87a9d183ecde93496460211e158416c7ba7bc27f4b') throw Error('WORKBENCH_SOURCE_PIN');
+     sum(fallbackIcon)!=='804b71578e43d0b36d988d87a9d183ecde93496460211e158416c7ba7bc27f4b') throw Error('WORKBENCH_SOURCE_PIN');
+  const icon=ownerBrandIcon(brandIconBase64)??fallbackIcon;
   // These are local observations, never release, deployment or host receipts.
   const inputSchemaSha256=sum(JSON.stringify(INPUT_SCHEMA));
   const update=Object.freeze({version:VERSION,catalogSha256:catalogDigest([{name:TOOL,schemaSha256:inputSchemaSha256}]),

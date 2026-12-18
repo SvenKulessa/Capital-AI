@@ -349,6 +349,10 @@ try {
     let ready=false;
     for(let i=0;i<100;i++){try{ready=await evaluate("document.readyState==='complete' && !!document.querySelector('[data-tab]') && !!document.querySelector('#skill-options input')");if(ready)break;}catch{}await pause(100);}
     assert.ok(ready,'widget ready '+width);
+    const logo=await evaluate(`(()=>{const img=document.querySelector('header img');
+      const rect=img.getBoundingClientRect();
+      return {loaded:img.complete&&img.naturalWidth>0,width:rect.width,height:rect.height};})()`);
+    assert.deepEqual(logo,{loaded:true,width:28,height:28},'compact header icon '+width);
     const result=await evaluate(String.raw`(()=>{
       const buttons=[...document.querySelectorAll('[data-tab]')], ids=['prompt','blueprint','actions','score','analytics'];
       const visible=e=>e.getClientRects().length>0&&!e.closest('[hidden]')&&(!e.closest('details:not([open])')||e.matches('details:not([open]) > summary'));
