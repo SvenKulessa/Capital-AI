@@ -44,27 +44,22 @@ function VideoPlayer({ video }: { video: LearningVideo }) {
 }
 type MasterclassStage = 'cover' | 'series' | 'episodes';
 const DATA_ARCHITECTURE_CATEGORY = 'Architektur';
-const DATA_ARCHITECTURE_HEADING = 'Daten Architektur';
+const DATA_ARCHITECTURE_HEADING = 'Daten Pipeline Architektur';
+const DATA_ARCHITECTURE_COVER = '/learning/videos/daten-pipeline-architektur-cover.webp';
 const DATA_ARCHITECTURE_CHAPTERS = [
   {
     youtubeId: 'BLwe64Jf9XM',
     title: 'Der Pipeline-Filter: Erst prüfen, dann scoren',
     description: 'Universe 7: Wie Datenvalidierung und Prüfregeln vor dem Scoring zusammenspielen.',
-    cover: '/learning/videos/architektur-pipeline-filter.webp',
-    width: 1200,
-    height: 900,
   },
   {
     youtubeId: 'ofUx3O38G_4',
-    title: 'Kapitel 02: Datenqualität & BLOCKED',
+    title: 'Datenqualität & BLOCKED',
     description: 'Warum gute Signale schlechte Daten nicht ausgleichen und wann ein Score gesperrt bleibt.',
-    cover: '/learning/videos/daten-architektur-kapitel-02.webp',
-    width: 1280,
-    height: 720,
   },
   {
     youtubeId: 'Dg6Iz4tYFB0',
-    title: 'Folge 3: Screener Blueprint Analyse',
+    title: 'Screener Blueprint Analyse',
     description: 'Warum ein Tradability-Gate beim Screening wichtig ist.',
   },
 ] as const;
@@ -121,18 +116,25 @@ export function LearningVideos() {
     <div className="grid gap-4 md:grid-cols-3">{categories.map(value => {
       if (value === FINTECH_CATEGORY) return <FintechMasterclass key={value} stage={masterclassStage} onNavigate={setMasterclassStage} videos={approvedVideos}/>;
       const video = approvedVideos.find(item => item.category === value);
-      if (value === DATA_ARCHITECTURE_CATEGORY) return <section key={value} aria-labelledby="data-architecture-heading" className="min-w-0 space-y-3">
-        <h3 id="data-architecture-heading" className="text-lg font-bold text-amber-200">{DATA_ARCHITECTURE_HEADING}</h3>
-        {DATA_ARCHITECTURE_CHAPTERS.map(chapter => <article key={chapter.youtubeId} className="overflow-hidden rounded-2xl border border-amber-400/25 bg-[#090e21]">
-          {'cover' in chapter && <img src={chapter.cover} alt="" width={chapter.width} height={chapter.height} loading="lazy" decoding="async" className="block h-auto w-full" />}
-          <div className="space-y-2 p-4">
+      if (value === DATA_ARCHITECTURE_CATEGORY) return <details key={value} className="group min-w-0 overflow-hidden rounded-2xl border border-amber-400/25 bg-[#090e21]">
+        <summary className="block cursor-pointer list-none rounded-xl focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
+          <h3 id="data-architecture-heading" className="font-bold text-amber-200">
+            <img src={DATA_ARCHITECTURE_COVER} alt="" width={960} height={540} loading="lazy" decoding="async" className="block h-auto w-full" />
+            <span className="block px-4 pt-3 text-lg">{DATA_ARCHITECTURE_HEADING}</span>
+            <span className="block px-4 pb-4 pt-1 text-sm font-medium text-slate-300">
+              VIE · GIE · {DATA_ARCHITECTURE_CHAPTERS.length} Folgen <span aria-hidden="true" className="inline-block px-1 group-open:rotate-180">⌄</span>
+            </span>
+          </h3>
+        </summary>
+        <ol aria-label="Folgen der Reihe Daten Pipeline Architektur" className="mx-4 mb-4 list-decimal space-y-3 border-t border-amber-400/25 pb-1 pl-6 pt-3 marker:font-bold marker:text-amber-200">
+          {DATA_ARCHITECTURE_CHAPTERS.map(chapter => <li key={chapter.youtubeId} className="pl-1">
             <h4 className="font-bold text-white">{chapter.title}</h4>
-            <p className="text-sm text-slate-300">{chapter.description}</p>
-            <a href={`https://www.youtube.com/watch?v=${chapter.youtubeId}`} target="_blank" rel="noopener noreferrer" aria-label={`${chapter.title} auf YouTube ansehen (externer Dienst)`} className="inline-flex min-h-11 items-center text-sm text-amber-200 underline focus-visible:outline-2 focus-visible:outline-amber-200">Auf YouTube ansehen (externer Dienst)</a>
-          </div>
-        </article>)}
+            <p className="mt-1 text-sm text-slate-300">{chapter.description}</p>
+            <a href={`https://www.youtube.com/watch?v=${chapter.youtubeId}`} target="_blank" rel="noopener noreferrer" aria-label={`${chapter.title} auf YouTube ansehen (externer Dienst)`} className="inline-flex min-h-11 items-center text-sm text-amber-200 underline focus-visible:outline-2 focus-visible:outline-amber-200">Auf YouTube ansehen</a>
+          </li>)}
+        </ol>
         {video && !DATA_ARCHITECTURE_CHAPTERS.some(chapter => chapter.youtubeId === video.youtubeId) && <VideoPlayer video={video}/>}
-      </section>;
+      </details>;
       if (video) return <VideoPlayer key={video.id} video={video}/>;
       return <article key={value} className="overflow-hidden rounded-2xl border border-amber-400/25 bg-[#090e21]">
         <LearningComingSoonGraphic category={value}/><div className="space-y-2 p-4"><h3 className="font-bold text-amber-200">{value}</h3>

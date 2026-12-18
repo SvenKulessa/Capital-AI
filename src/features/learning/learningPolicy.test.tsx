@@ -362,7 +362,7 @@ test('initial quiz navigation keeps inactive question catalogs deferred', () => 
   assert.doesNotMatch(html, /id="growth-quiz-title"|id="portfolio-quiz-title"|Quiz wird geladen/);
 });
 
-test('product video is click-to-load, Daten Architektur has ordered chapters and local covers', () => {
+test('product video is click-to-load, Daten Pipeline Architektur opens an ordered three-episode series', () => {
   const homepage = renderToStaticMarkup(<SkillSuiteVideoSection />);
   assert.match(homepage, /Vier neue CAPITAL-AI Produkte/);
   assert.match(homepage, /watch\?v=rYTwC4RPYbM/);
@@ -370,13 +370,12 @@ test('product video is click-to-load, Daten Architektur has ordered chapters and
   assert.match(homepage, /<img[^>]+src="\/assets\/capital-ai-products-video-cover\.webp"/);
   assert.doesNotMatch(homepage, /<iframe|youtube-nocookie\.com|<video/);
   const learning = renderToStaticMarkup(<LearningVideos />);
-  assert.match(learning, /architektur-pipeline-filter\.webp/);
-  assert.match(learning, /<option value="Architektur">Daten Architektur<\/option>/);
-  assert.match(learning, /<h3 id="data-architecture-heading"[^>]*>Daten Architektur<\/h3>[\s\S]*watch\?v=BLwe64Jf9XM[\s\S]*watch\?v=ofUx3O38G_4/);
-  assert.match(learning, /<h4[^>]*>Kapitel 02: Datenqualität &amp; BLOCKED<\/h4>/);
-  assert.match(learning, /<img[^>]+src="\/learning\/videos\/daten-architektur-kapitel-02\.webp"/);
-  assert.match(learning, /watch\?v=BLwe64Jf9XM[\s\S]*watch\?v=ofUx3O38G_4[\s\S]*watch\?v=Dg6Iz4tYFB0/);
-  assert.match(learning, /<h4[^>]*>Folge 3: Screener Blueprint Analyse<\/h4>/);
+  assert.match(learning, /<option value="Architektur">Daten Pipeline Architektur<\/option>/);
+  const series = learning.match(/<details(?![^>]*\bopen(?:=|\s|>))[^>]*><summary[^>]*>[\s\S]*?daten-pipeline-architektur-cover\.webp[\s\S]*?Daten Pipeline Architektur[\s\S]*?<\/summary>[\s\S]*?<\/details>/)?.[0];
+  assert.ok(series, 'the series is collapsed and the cover is its summary');
+  assert.match(series, /VIE · GIE · 3 Folgen/);
+  assert.match(series, /<ol[^>]*aria-label="Folgen der Reihe Daten Pipeline Architektur"[^>]*>[\s\S]*watch\?v=BLwe64Jf9XM[\s\S]*watch\?v=ofUx3O38G_4[\s\S]*watch\?v=Dg6Iz4tYFB0[\s\S]*<\/ol>/);
+  assert.equal((series.match(/<li[ >]/g) ?? []).length, 3);
   assert.doesNotMatch(learning, /<video|<source|daten-architektur-kapitel-03\.mp4|i\.ytimg\.com/);
   assert.doesNotMatch(learning, /<iframe|youtube-nocookie\.com/);
 });
