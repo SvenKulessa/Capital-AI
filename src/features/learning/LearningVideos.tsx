@@ -62,6 +62,11 @@ const DATA_ARCHITECTURE_CHAPTERS = [
     width: 1280,
     height: 720,
   },
+  {
+    youtubeId: 'Dg6Iz4tYFB0',
+    title: 'Folge 3: Screener Blueprint Analyse',
+    description: 'Warum ein Tradability-Gate beim Screening wichtig ist.',
+  },
 ] as const;
 const FINTECH_CATEGORY = 'Fintech Deepdive';
 const FINTECH_COVER = '/learning/videos/fintech-deepdive-universe.webp';
@@ -119,7 +124,7 @@ export function LearningVideos() {
       if (value === DATA_ARCHITECTURE_CATEGORY) return <section key={value} aria-labelledby="data-architecture-heading" className="min-w-0 space-y-3">
         <h3 id="data-architecture-heading" className="text-lg font-bold text-amber-200">{DATA_ARCHITECTURE_HEADING}</h3>
         {DATA_ARCHITECTURE_CHAPTERS.map(chapter => <article key={chapter.youtubeId} className="overflow-hidden rounded-2xl border border-amber-400/25 bg-[#090e21]">
-          <img src={chapter.cover} alt="" width={chapter.width} height={chapter.height} loading="lazy" decoding="async" className="block h-auto w-full" />
+          {'cover' in chapter && <img src={chapter.cover} alt="" width={chapter.width} height={chapter.height} loading="lazy" decoding="async" className="block h-auto w-full" />}
           <div className="space-y-2 p-4">
             <h4 className="font-bold text-white">{chapter.title}</h4>
             <p className="text-sm text-slate-300">{chapter.description}</p>
