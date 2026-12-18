@@ -29,6 +29,21 @@ test('private widget is content-addressed with both actions, brand icon and lock
     assert.ok(a.html.includes(tag+"-src 'sha256-"+createHash('sha256').update(body).digest('base64')+"'"));
   }
 });
+test('smaller private header mark and fallback for unapproved branding input',()=>{
+  const base=buildPrivateWorkbench({brandIconBase64:null});
+  assert.match(base.html,/header img\{width:28px;height:28px;flex:none/);
+  assert.match(base.html,/header img\{width:24px;height:24px\}/);
+  for(const candidate of [Buffer.from('different PNG bytes').toString('base64'),'invalid base64','A'.repeat(13001)]) {
+    assert.equal(buildPrivateWorkbench({brandIconBase64:candidate}).sha256,base.sha256);
+  }
+  const approved=process.env.CAI_ACT_PRIVATE_BRAND_ICON_PNG_B64;
+  if (approved) {
+    const branded=buildPrivateWorkbench();
+    assert.notEqual(branded.sha256,base.sha256);
+    assert.ok(branded.html.includes('data:image/png;base64,'+approved));
+    assert.deepEqual(branded.update,base.update);
+  }
+});
 test('only the local private tool is advertised, with ChatGPT alias and actual HTML readback',()=>{
   const h=ready();
   const tools=request(h,'tools/list').result.tools;
@@ -250,7 +265,7 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
 
 test('Universe 7 exposes a single Action Intelligence entry and keeps local process stages',()=>{
  const {html,update}=buildPrivateWorkbench();
- assert.equal(update.version,'0.3.0+pilot.3');
+ assert.equal(update.version,'0.3.0+pilot.4');
  assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['prompt','blueprint','actions','analytics']);
  assert.doesNotMatch(html,/<section id="updates"|data-tab="updates"|id="update-version"|data-display="|id="compact-toggle"|id="intelligence-grid"/);
  assert.match(html,/<nav id="action-entry"[^>]*><button[^>]*data-tab="prompt"/);
@@ -282,7 +297,7 @@ test('visible release marker and resource identity agree across catalog and call
  assert.equal(call.resourceUri,tool._meta['openai/outputTemplate']);
  assert.equal(call.resourceUri,resource.uri);
  assert.equal(call.uiDigest,createHash('sha256').update(resource.text).digest('hex'));
- assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0\+pilot\.3/);
+ assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0\+pilot\.4/);
  assert.equal(call.update.reconciliation.automaticHostRefresh,false);
 });
 
