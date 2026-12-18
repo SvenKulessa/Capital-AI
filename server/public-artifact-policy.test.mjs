@@ -119,8 +119,14 @@ test('architecture cover is restricted to the reviewed WebP bytes', async t => {
   t.after(() => rm(root, {recursive: true, force: true}));
   const directory = join(root, 'learning', 'videos');
   await mkdir(directory, {recursive: true});
-  const target = join(directory, 'architektur-pipeline-filter.webp');
-  await writeFile(target, Buffer.alloc(127666));
-  await assert.rejects(assertKnownPublicSourceInventory(root), /Public media asset SHA256 mismatch/);
-  await assert.rejects(enforcePublicBuildInventory(root, []), /Public media asset SHA256 mismatch/);
+  for (const [file, size] of [
+    ['architektur-pipeline-filter.webp', 127666],
+    ['daten-architektur-kapitel-02.webp', 114894],
+  ]) {
+    const target = join(directory, file);
+    await writeFile(target, Buffer.alloc(size));
+    await assert.rejects(assertKnownPublicSourceInventory(root), /Public media asset SHA256 mismatch/);
+    await assert.rejects(enforcePublicBuildInventory(root, []), /Public media asset SHA256 mismatch/);
+    await rm(target);
+  }
 });

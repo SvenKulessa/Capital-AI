@@ -88,3 +88,16 @@ test('CAI-ACT freemium price hypotheses and external channels cannot activate bi
  assert.equal(x.publicationAllowed,false);assert.ok(x.channels.some(c=>c.id==='gumroad'&&c.mode.includes('UNCHANGED')));
  assert.equal(evaluateCommercialProduct('CAI_ACT',{freemium:x}).authorityGranted,false);
 });
+
+import {evaluateCaiActReleaseReadiness} from './adaptive-product-lifecycle.mjs';
+test('CAI-ACT release checklist is fail closed and covers all commercial release gates',()=>{
+ const r=evaluateCaiActReleaseReadiness({authorityGranted:true,publicationAllowed:true,gates:commercial.freemium.releaseGates.map(id=>({id,status:'PASS'}))});
+ assert.equal(r.state,'HOLD');
+ for(const k of ['authorityGranted','publicationAllowed','billingAllowed','productionMigrationAllowed'])assert.equal(r[k],false);
+ assert.equal(r.additionalBudgetEUR,0);
+ assert.equal(new Set(r.gates.map(g=>g.id)).size,r.gates.length);
+ for(const id of commercial.freemium.releaseGates)assert.ok(r.gates.some(g=>g.id===id));
+ for(const id of ['stripe-sandbox-provider','production-entitlement-authority','checkout-provider-readback','customer-portal-provider-readback','customer-onboarding-end-to-end'])assert.ok(r.gates.some(g=>g.id===id));
+ assert.ok(r.gates.every(g=>g.status!=='PASS'));
+ assert.ok(Object.isFrozen(r)&&Object.isFrozen(r.gates)&&r.gates.every(Object.isFrozen));
+});

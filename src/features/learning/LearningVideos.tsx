@@ -43,6 +43,26 @@ function VideoPlayer({ video }: { video: LearningVideo }) {
   </article>;
 }
 type MasterclassStage = 'cover' | 'series' | 'episodes';
+const DATA_ARCHITECTURE_CATEGORY = 'Architektur';
+const DATA_ARCHITECTURE_HEADING = 'Daten Architektur';
+const DATA_ARCHITECTURE_CHAPTERS = [
+  {
+    youtubeId: 'BLwe64Jf9XM',
+    title: 'Der Pipeline-Filter: Erst prüfen, dann scoren',
+    description: 'Universe 7: Wie Datenvalidierung und Prüfregeln vor dem Scoring zusammenspielen.',
+    cover: '/learning/videos/architektur-pipeline-filter.webp',
+    width: 1200,
+    height: 900,
+  },
+  {
+    youtubeId: 'ofUx3O38G_4',
+    title: 'Kapitel 02: Datenqualität & BLOCKED',
+    description: 'Warum gute Signale schlechte Daten nicht ausgleichen und wann ein Score gesperrt bleibt.',
+    cover: '/learning/videos/daten-architektur-kapitel-02.webp',
+    width: 1280,
+    height: 720,
+  },
+] as const;
 const FINTECH_CATEGORY = 'Fintech Deepdive';
 const FINTECH_COVER = '/learning/videos/fintech-deepdive-universe.webp';
 const MASTERCLASS_COVER = '/learning/videos/masterclass-universe.webp';
@@ -88,7 +108,7 @@ export function LearningVideos() {
     <h2 id="learning-video-title" className="text-2xl font-bold text-white">Learning Portal · Videos</h2>
     <label className="block text-sm text-amber-200">Videokategorie
       <select value={category} onChange={e=>{setCategory(e.target.value);setMasterclassStage('cover');}} className="mt-2 min-h-11 w-full rounded-lg border border-amber-400/30 bg-slate-950 p-3 text-white">
-        {['Alle',...VIDEO_CATEGORIES].map(value=><option key={value}>{value}</option>)}
+        {['Alle',...VIDEO_CATEGORIES].map(value=><option key={value} value={value}>{value === DATA_ARCHITECTURE_CATEGORY ? DATA_ARCHITECTURE_HEADING : value}</option>)}
       </select></label>
     <p className="text-sm text-slate-300">{approvedVideos.length === 0
       ? 'Noch keine veröffentlichten Lernvideos. Das verfügbare Lernangebot besteht unabhängig davon.'
@@ -96,16 +116,19 @@ export function LearningVideos() {
     <div className="grid gap-4 md:grid-cols-3">{categories.map(value => {
       if (value === FINTECH_CATEGORY) return <FintechMasterclass key={value} stage={masterclassStage} onNavigate={setMasterclassStage} videos={approvedVideos}/>;
       const video = approvedVideos.find(item => item.category === value);
+      if (value === DATA_ARCHITECTURE_CATEGORY) return <section key={value} aria-labelledby="data-architecture-heading" className="min-w-0 space-y-3">
+        <h3 id="data-architecture-heading" className="text-lg font-bold text-amber-200">{DATA_ARCHITECTURE_HEADING}</h3>
+        {DATA_ARCHITECTURE_CHAPTERS.map(chapter => <article key={chapter.youtubeId} className="overflow-hidden rounded-2xl border border-amber-400/25 bg-[#090e21]">
+          <img src={chapter.cover} alt="" width={chapter.width} height={chapter.height} loading="lazy" decoding="async" className="block h-auto w-full" />
+          <div className="space-y-2 p-4">
+            <h4 className="font-bold text-white">{chapter.title}</h4>
+            <p className="text-sm text-slate-300">{chapter.description}</p>
+            <a href={`https://www.youtube.com/watch?v=${chapter.youtubeId}`} target="_blank" rel="noopener noreferrer" aria-label={`${chapter.title} auf YouTube ansehen (externer Dienst)`} className="inline-flex min-h-11 items-center text-sm text-amber-200 underline focus-visible:outline-2 focus-visible:outline-amber-200">Auf YouTube ansehen (externer Dienst)</a>
+          </div>
+        </article>)}
+        {video && !DATA_ARCHITECTURE_CHAPTERS.some(chapter => chapter.youtubeId === video.youtubeId) && <VideoPlayer video={video}/>}
+      </section>;
       if (video) return <VideoPlayer key={video.id} video={video}/>;
-      if (value === 'Architektur') return <article key={value} className="overflow-hidden rounded-2xl border border-amber-400/25 bg-[#090e21]">
-        <img src="/learning/videos/architektur-pipeline-filter.webp" alt="" width={1200} height={900} loading="lazy" decoding="async" className="block h-auto w-full" />
-        <div className="space-y-2 p-4">
-          <p className="text-sm font-semibold text-amber-200">Architektur</p>
-          <h3 className="font-bold text-white">Der Pipeline-Filter: Erst prüfen, dann scoren</h3>
-          <p className="text-sm text-slate-300">Universe 7: Wie Datenvalidierung und Prüfregeln vor dem Scoring zusammenspielen.</p>
-          <a href="https://www.youtube.com/watch?v=BLwe64Jf9XM" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm text-amber-200 underline focus-visible:outline-2 focus-visible:outline-amber-200">Architekturvideo auf YouTube ansehen (externer Dienst)</a>
-        </div>
-      </article>;
       return <article key={value} className="overflow-hidden rounded-2xl border border-amber-400/25 bg-[#090e21]">
         <LearningComingSoonGraphic category={value}/><div className="space-y-2 p-4"><h3 className="font-bold text-amber-200">{value}</h3>
         <p className="text-sm text-slate-300">Das erste Lernvideo erscheint hier demnächst als YouTube-Einbettung.</p>

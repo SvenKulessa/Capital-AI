@@ -25,3 +25,24 @@ export function evaluateCommercialProduct(productId, input = {}) {
     nextRelease: commercialProduct.roadmap[0].version,
     customerMode: 'READ_ONLY', authorityGranted: false };
 }
+
+// Advisory release checklist: merged candidates are not production admissions.
+// No caller-supplied evidence, provider calls, or activation side effects.
+export function evaluateCaiActReleaseReadiness() {
+  const x = commercialProduct.freemium;
+  const gates = [
+    ['verified-user-isolation','CANDIDATE_ONLY'],
+    ['owner-exemption','CANDIDATE_ONLY'],
+    ['product-specific-price-binding',x.stripe.priceIds === 'NOT_CONFIGURED' ? 'BLOCKED' : 'NOT_PROVEN'],
+    ['stripe-sandbox-webhook-replay-refund','CANDIDATE_ONLY'],
+    ['marketplace-review','HOLD'],
+    ['consumer-legal-tax-review','NOT_PROVEN'],
+    ['market-price-validation','NOT_PROVEN'],
+    ['stripe-sandbox-provider','NOT_PROVEN'],
+    ['production-entitlement-authority','HOLD'],
+    ['checkout-provider-readback','NOT_PROVEN'],
+    ['customer-portal-provider-readback','NOT_PROVEN'],
+    ['customer-onboarding-end-to-end','NOT_PROVEN']
+  ].map(([id,status])=>Object.freeze({id,status}));
+  return Object.freeze({schema:'CAI_ACT_RELEASE_READINESS@1',productId:'CAI_ACT',state:'HOLD',evidenceStatus:'NOT_PROVEN',gates:Object.freeze(gates),authorityGranted:false,publicationAllowed:false,billingAllowed:false,productionMigrationAllowed:false,additionalBudgetEUR:0});
+}
