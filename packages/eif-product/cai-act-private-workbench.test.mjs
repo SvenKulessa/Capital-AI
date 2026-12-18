@@ -218,7 +218,7 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
 
 test('Universe 7 native resource keeps four primary modules and local scorer',()=>{
  const {html,update}=buildPrivateWorkbench();
- assert.equal(update.version,'0.3.0');
+ assert.equal(update.version,'0.3.0+pilot.2');
  assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['prompt','blueprint','actions','analytics']);
  assert.doesNotMatch(html,/<section id="updates"|data-tab="updates"|id="update-version"/);
  assert.match(html,/body::before\{[^}]*opacity:\.4/);
@@ -243,7 +243,7 @@ test('visible release marker and resource identity agree across catalog and call
  assert.equal(call.resourceUri,tool._meta['openai/outputTemplate']);
  assert.equal(call.resourceUri,resource.uri);
  assert.equal(call.uiDigest,createHash('sha256').update(resource.text).digest('hex'));
- assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0/);
+ assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0\+pilot\.2/);
  assert.equal(call.update.reconciliation.automaticHostRefresh,false);
 });
 
@@ -292,7 +292,7 @@ test('Analytics inventory is a read-only source projection, not MCP authorizatio
 
 test('adaptive prompt choices are explicit, bounded and non-authorizing',()=>{const js=buildPrivateWorkbench().html.split('<script>')[1].split('</script>')[0];const nodes=new Map();const node=()=>({append(){},setAttribute(){},replaceChildren(){},addEventListener(){}});const sandbox={document:{querySelectorAll:()=>[],getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},createElement:node}};vm.runInNewContext(js,sandbox,{timeout:1000});const run=s=>vm.runInNewContext(s,sandbox);assert.equal(run("adaptiveSuggestions({goal:'docker security'}).choices.length"),0);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker security',mode:'adaptive',ids:['quality'],context:'SHA 1'}).choices.length"),3);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',minutes:20}).estimate.startsWith('NOT_PROVEN')"),true);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',minutes:20,proof:'job 1'}).estimate.includes('15–30 min')"),true);assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',mode:'review'}).choices[0].label"),'Evidence und Risiken prüfen');assert.equal(run("adaptiveSuggestions({active:true,goal:'docker',mode:'__proto__'}).authorityGranted"),false);});
 
-import {processTools} from './cai-act-private-workbench.assets.mjs';
+import {processTools,projectSlots,projectReport} from './cai-act-private-workbench.assets.mjs';
 
 const projectCore=processTools(['quality','operations'],['enterprise'],['core']);
 const exampleProject=()=>({
@@ -357,12 +357,92 @@ test('encrypted project code survives full reload and rejects tampering or a wro
   await assert.rejects(offline.seal(data,pass));
 });
 
-test('project UI ships inside the private resource without origin storage or background upload',()=>{
+test('project UI ships inside the private resource with explicit encrypted device mode and no background upload',()=>{
   const {html}=buildPrivateWorkbench();
   for(const id of ['project-demo','project-open','process-form','process-prompt']) {
     assert.equal(html.split('id="'+id+'"').length,2);
   }
-  assert.doesNotMatch(html,/localStorage|sessionStorage|indexedDB|sendBeacon|navigator\.clipboard|setWidgetState/);
+  assert.doesNotMatch(html,/sessionStorage|indexedDB|sendBeacon|navigator\.clipboard|setWidgetState/);
   assert.match(html,/connect-src 'none'/);
   assert.ok(Buffer.byteLength(html)<=150000);
+});
+
+test('device drafts bind slot, format and unfinished note, without granting authority',async()=>{
+  const draft={project:exampleProject(),note:{role:'QA',reference:'Not yet submitted'}};
+  const pass='Local fixture only 042';
+  const session=await projectCore.device('1',pass);
+  const a=await session.encode(draft),b=await session.encode(draft);
+  assert.notEqual(a,b);
+  for(const s of [pass,draft.note.reference,draft.project.prompt.goal]) assert.ok(!a.includes(s));
+  assert.deepEqual((await projectCore.device('1',pass,a)).data,draft);
+  await assert.rejects(projectCore.device('2',pass,a));
+  await assert.rejects(projectCore.device('1',pass+'!',a));
+  await assert.rejects(projectCore.open(a,pass));
+  await assert.rejects(projectCore.device('1',pass,await projectCore.seal(draft.project,pass)));
+  await assert.rejects(projectCore.device('1',pass,a.slice(0,83)+(a[83]==='A'?'B':'A')+a.slice(84)));
+  await assert.rejects(projectCore.device('4',pass));
+  for (const patch of [{authorityGranted:true},{note:{...draft.note,approved:true}},
+    {note:{role:'a'.repeat(81),reference:'x'}},{note:{role:'QA',reference:'a\nb'}},
+    {project:{...draft.project,reviews:[{...draft.note,blocked:true}]}}]) {
+    assert.throws(()=>session.encode({...draft,...patch}));
+  }
+});
+
+test('project slots refuse stale, contended, plaintext and unconfirmed writes',async()=>{
+  const entries=new Map();
+  const storage={getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v),removeItem:k=>entries.delete(k)};
+  const locks={request:(key,options,callback)=>callback({name:key})};
+  const slots=projectSlots(storage,locks),yes=()=>true;
+  const first='CAI-ACT-D1.'+'a'.repeat(84),second='CAI-ACT-D1.'+'b'.repeat(84);
+  assert.equal(await slots.commit('2',null,first,()=>false),false);
+  assert.equal(entries.size,0);
+  assert.throws(()=>slots.read('__proto__'));
+  await assert.rejects(slots.commit('2',null,'plaintext',yes),/INVALID_DRAFT/);
+  assert.equal(await slots.commit('2',null,first,yes),true);
+  assert.equal(slots.read('1'),null);
+  await assert.rejects(slots.commit('2',null,second,yes),/DRAFT_CONFLICT/);
+  assert.equal(await slots.commit('2',first,second,yes),true);
+  await assert.rejects(slots.commit('2',first,null,yes),/DRAFT_CONFLICT/);
+  const busy=projectSlots(storage,{request:(key,opts,fn)=>fn(null)});
+  await assert.rejects(busy.commit('2',second,first,yes),/DRAFT_CONFLICT/);
+  const noWrite=projectSlots({...storage,setItem(){}},locks);
+  await assert.rejects(noWrite.commit('2',second,first,yes),/DRAFT_READBACK/);
+  const full=projectSlots({...storage,setItem(){throw Error('QUOTA');}},locks);
+  await assert.rejects(full.commit('2',second,first,yes),/QUOTA/);
+  assert.equal(slots.read('2'),second);
+  assert.equal(await slots.commit('2',second,null,yes),true);
+  assert.equal(entries.size,0);
+});
+
+test('report limits fields and distinguishes a blocker from a completed review',()=>{
+  const data=exampleProject();
+  const steps=['Beleg','Umfang','Abnahme','Rückweg'].map((name,i)=>[String(i+1),name]);
+  data.reflection='excluded reflection';
+  const note={role:'Service',reference:'Ticket 34',blocked:true};
+  data.reviews.push(note);
+  const blocked=projectReport(data,steps);
+  assert.match(blocked,/BLOCKIERT · 0 von 4/);
+  assert.match(blocked,/Offen · Service · Ticket 34/);
+  assert.ok(!blocked.includes(data.prompt.context) && !blocked.includes(data.reflection));
+  data.reviews=steps.map(()=>({...note,blocked:false}));
+  const full=projectReport(data,steps);
+  assert.match(full,/4 von 4/);
+  assert.match(full,/Keine Freigabe und keine Ausführung/);
+  assert.match(full,/verantwortliche Person/);
+});
+
+test('starting the actual widget never probes storage or requests locks',()=>{
+  const html=buildPrivateWorkbench().html, script=html.split('<script>')[1].split('</script>')[0];
+  const nodes=new Map();
+  function getElementById(id) {
+    if(!nodes.has(id)) nodes.set(id,{id,elements:{},children:[],dataset:{},
+      append(){},setAttribute(){},replaceChildren(){},addEventListener(){}});
+    return nodes.get(id);
+  }
+  let reads=0;
+  vm.runInNewContext(script,{document:{getElementById,querySelectorAll:()=>[],createElement:()=>getElementById('temp')},
+    FormData:class { *[Symbol.iterator](){} },get localStorage(){reads++;throw Error('DISABLED');},
+    navigator:{get locks(){reads++;throw Error('DISABLED');}}});
+  assert.equal(reads,0);
+  assert.equal(typeof getElementById('device-resume').onclick,'function');
 });

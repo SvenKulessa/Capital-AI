@@ -24,6 +24,82 @@ const evaluate = async expression => {
   return result.result?.value;
 };
 
+async function checkPersistence(width) {
+  const start=await evaluate(String.raw`(async()=>{
+    const q=id=>document.getElementById(id), key='cai-act.private.draft.v1.2';
+    const phrase='Ephemeral QA phrase';
+    const off=localStorage.getItem(key)===null;
+    q('sample-change').click();
+    const block=q('report-text').textContent.includes('BLOCKIERT · 2 von 4') &&
+      q('report-text').textContent.includes('TEST-17');
+    q('device-panel').open=q('device-new').open=q('report-panel').open=true;
+    q('device-slot').value='2';
+    const fit=document.documentElement.scrollWidth<=document.documentElement.clientWidth;
+    const touch=[...q('project').querySelectorAll('button,select,input,summary')]
+      .filter(el=>el.getClientRects().length).every(el=>el.getBoundingClientRect().height>=44);
+    q('device-pass').value=phrase;
+    q('device-repeat').value=phrase+'!';
+    await q('device-create').onclick();
+    const mismatch=!q('device-pass').value && !q('device-repeat').value && !localStorage.getItem(key);
+    q('device-pass').value=q('device-repeat').value=phrase;
+    await q('device-create').onclick();
+    const initial=localStorage.getItem(key);
+    const encrypted=!!initial && initial.startsWith('CAI-ACT-D1.') &&
+      !initial.includes(phrase) && !initial.includes('TEST-17') && q('project-demo').disabled;
+    q('process-back').click();
+    const field=q('process-form').elements.reference;
+    field.value='Testbericht noch offen';
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+    for(let i=0;i<80 && q('device-state').dataset.kind!=='saved';i++)
+      await new Promise(resolve=>setTimeout(resolve,50));
+    const updated=localStorage.getItem(key);
+    const automatic=!!updated && updated!==initial && !updated.includes(field.value) &&
+      q('device-state').dataset.kind==='saved';
+    return {off,block,fit,touch,mismatch,encrypted,automatic};
+  })()`);
+  for(const [name,value] of Object.entries(start)) assert.equal(value,true,'persistent '+name+' '+width);
+  await send('Page.navigate',{url:'about:blank'});
+  await send('Page.navigate',{url});
+  let fresh=false;
+  for(let i=0;i<100;i++){
+    try {
+      fresh=await evaluate("document.readyState==='complete' && document.getElementById('device-setup')?.hidden===false && !!document.querySelector('#skill-options input')");
+      if(fresh) break;
+    } catch { /* document is changing */ }
+    await pause(100);
+  }
+  assert.ok(fresh,'new persistence context '+width);
+  const end=await evaluate(String.raw`(async()=>{
+    const q=id=>document.getElementById(id), key='cai-act.private.draft.v1.2';
+    const phrase='Ephemeral QA phrase';
+    const locked=!q('pf').elements.goal.value && !q('report-text').textContent && !q('device-pass').value;
+    q('device-slot').value='2';
+    q('device-pass').value=phrase+'!';
+    await q('device-resume').onclick();
+    const denied=!q('pf').elements.goal.value && !q('device-pass').value && q('device-state').dataset.kind==='warn';
+    q('device-pass').value=phrase;
+    await q('device-resume').onclick();
+    const restored=q('process-form').elements.reference.value==='Testbericht noch offen' &&
+      !q('report-text').textContent.includes('Testbericht noch offen') && q('project-count').textContent==='2 / 4';
+    await q('device-close').onclick();
+    const closed=!q('pf').elements.goal.value && !q('report-text').textContent && !!localStorage.getItem(key);
+    q('sample-team').click();
+    const complete=q('report-text').textContent.includes('4 von 4') && q('report-text').textContent.includes('Keine Freigabe');
+    q('device-pass').value=phrase;
+    await q('device-resume').onclick();
+    const guarded=!q('project-confirm').hidden && q('report-text').textContent.includes('4 von 4');
+    q('project-yes').click();
+    q('device-remove').click();q('device-cancel').click();
+    const cancelled=!!localStorage.getItem(key) && q('device-confirm').hidden;
+    q('device-remove').click();await q('device-delete').onclick();
+    const removed=localStorage.getItem(key)===null && !q('device-setup').hidden &&
+      q('process-form').elements.reference.value==='Testbericht noch offen';
+    return {locked,denied,restored,closed,complete,guarded,cancelled,removed};
+  })()`);
+  for(const [name,value] of Object.entries(end)) assert.equal(value,true,'device '+name+' '+width);
+  console.log(JSON.stringify({width,persistentQA:{...start,...end},scope:'LOCAL_CHROMIUM_NOT_HOST'}));
+}
+
 async function checkProcess(width) {
   const before=await evaluate(String.raw`(async()=>{
     const q=id=>document.getElementById(id);
@@ -246,6 +322,7 @@ try {
     console.log(JSON.stringify({width,promptQA,scope:'LOCAL_CHROMIUM_NOT_HOST'}));
     const adaptiveQA=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id);const off=q('adaptive-panel').hidden;q('intelligence-active').click();q('skill-mode').value='adaptive';q('skill-mode').dispatchEvent(new Event('change',{bubbles:true}));const buttons=q('adaptive-options').querySelectorAll('button');const count=buttons.length;buttons[0].click();const output=q('adaptive-output').textContent.includes('Auftrag:');const unknown=q('adaptive-estimate').textContent.includes('NOT_PROVEN');q('adaptive-context').value='QA checkpoint';q('adaptive-context').dispatchEvent(new Event('input'));q('adaptive-options').querySelector('button').click();const context=q('adaptive-output').textContent.includes('QA checkpoint');q('adaptive-reset').click();const reset=q('adaptive-context').value==='';q('intelligence-active').click();return {off,count,output,unknown,context,reset,disabled:q('adaptive-panel').hidden};})()`);assert.equal(adaptiveQA.count,3);for(const k of ['off','output','unknown','context','reset','disabled'])assert.equal(adaptiveQA[k],true,'adaptive '+k);
     await checkProcess(width);
+    await checkPersistence(width);
     assert.equal(runtimeErrors.filter(e=>e.kind==='exception').length,0,'runtime exceptions');
     console.log(JSON.stringify({width,result,status:'PASS',scope:'LOCAL_CHROMIUM_NOT_HOST'}));
   }
