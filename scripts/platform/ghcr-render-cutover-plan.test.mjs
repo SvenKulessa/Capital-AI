@@ -113,3 +113,27 @@ test('the plan never reclassifies a fabricated legal reference as signed evidenc
   assert.equal(output.admission, 'BLOCKED');
   assert.equal(output.readyForCutover, false);
 });
+
+test('observed disk and credential metadata do not authorize a pull, recovery or cutover', () => {
+  const input = baseline();
+  input.profile.existingDiskBaseline = { mountPath: '/var/data', sizeGB: 5 };
+  input.profile.registryCredentialName = 'ghcr-capital-ai';
+  input.service.serviceDetails.disk = { id: 'dsk-fixture', mountPath: '/var/data/', sizeGB: 5 };
+  input.service.serviceDetails.envSpecificDetails = {
+    registryCredential: { name: 'ghcr-capital-ai', registry: 'GITHUB', token: 'fixture-must-not-leak' },
+  };
+  const good = evaluateGhcrRenderCutoverPlan(input);
+  assert.equal(check(good, 'RENDER_PERSISTENT_DISK_BASELINE'), 'VERIFIED');
+  assert.equal(check(good, 'RENDER_PRIVATE_REGISTRY_CONFIGURATION'), 'VERIFIED');
+  assert.equal(check(good, 'RENDER_PERSISTENT_DISK_RECOVERY'), 'NOT_PROVEN');
+  assert.equal(check(good, 'RENDER_REGISTRY_PULL_AUTHORITY'), 'NOT_PROVEN');
+  assert.equal(good.admission, 'BLOCKED');
+  assert.doesNotMatch(JSON.stringify(good), /fixture-must-not-leak|dsk-fixture/);
+  for (const disk of [null, { id: 'dsk-fixture', mountPath: '/data', sizeGB: 5 },
+    { id: 'dsk-fixture', mountPath: '/var/data', sizeGB: 1 }]) {
+    input.service.serviceDetails.disk = disk;
+    assert.equal(check(evaluateGhcrRenderCutoverPlan(input), 'RENDER_PERSISTENT_DISK_BASELINE'), 'BLOCKED');
+  }
+  input.service.serviceDetails.envSpecificDetails.registryCredential.registry = 'DOCKER';
+  assert.equal(check(evaluateGhcrRenderCutoverPlan(input), 'RENDER_PRIVATE_REGISTRY_CONFIGURATION'), 'NOT_PROVEN');
+});

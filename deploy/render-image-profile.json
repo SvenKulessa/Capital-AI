@@ -13,18 +13,26 @@
   "marketSymbols": "EUR/USD,EUR/JPY,EUR/CZK,EUR/DKK,EUR/GBP,EUR/HUF,EUR/PLN,EUR/RON,EUR/SEK,EUR/CHF,EUR/ISK,EUR/NOK,EUR/TRY,EUR/AUD,EUR/BRL,EUR/CAD,EUR/CNY,EUR/HKD,EUR/IDR,EUR/ILS",
   "requiredRuntimeSecrets": [
     "REDIS_URL",
-    "NATS_URL",
-    "NATS_APP_PASSWORD",
     "PUBLIC_APP_ORIGIN",
     "SUPABASE_URL",
     "SUPABASE_PUBLISHABLE_KEY",
     "SUPABASE_SECRET_KEY",
-    "AUTH_COOKIE_SIGNING_SECRET"
+    "AUTH_COOKIE_SIGNING_SECRET",
+    "BLUEPRINT_DISK_ENCRYPTION_KEY"
   ],
-  "natsRuntimeIdentity": {
-    "userEnvironmentVariable": "NATS_APP_USER",
-    "passwordSecret": "NATS_APP_PASSWORD",
-    "legacyTokenRequired": false
+  "marketDataPolicy": "OPEN_SOURCE_AND_OPEN_DATA_ONLY",
+  "registryCredentialName": "ghcr-capital-ai",
+  "existingDiskBaseline": {
+    "mountPath": "/var/data",
+    "sizeGB": 5
   },
-  "marketDataPolicy": "OPEN_SOURCE_AND_OPEN_DATA_ONLY"
+  "runtimeFlags": {
+    "MARKET_VALKEY_HEALTH_ENABLED": "true",
+    "MARKET_BROKER_PAUSED": "true",
+    "MARKET_PUBSUB_ENABLED": "false",
+    "MARKET_QUOTES_ENABLED": "false",
+    "MARKET_ECB_REFERENCE_RATES_ENABLED": "true",
+    "PRIVATE_PROVIDER_BRIDGE_ENABLED": "false",
+    "PRIVATE_PROVIDER_BRIDGE_PROBE_ENABLED": "false"
+  }
 }

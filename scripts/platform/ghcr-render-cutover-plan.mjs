@@ -48,6 +48,19 @@ export function evaluateGhcrRenderCutoverPlan({
     deploy?.status === 'live' && deploy?.commit?.id === currentMainSha &&
     !deploy?.image;
   const oldPlanMatches = profileValid && service?.serviceDetails?.plan === profile.plan;
+  const disk = service?.serviceDetails?.disk;
+  const normalizedMount = value => typeof value === 'string' ? value.replace(/\/+$/, '') : null;
+  const expectedDisk = profile?.existingDiskBaseline;
+  const diskMatches = gitService &&
+    /^dsk-[a-z0-9]+$/.test(disk?.id ?? '') &&
+    normalizedMount(expectedDisk?.mountPath) === '/var/data' &&
+    normalizedMount(disk?.mountPath) === '/var/data' &&
+    Number.isInteger(expectedDisk?.sizeGB) && expectedDisk.sizeGB > 0 &&
+    disk?.sizeGB === expectedDisk.sizeGB;
+  const registry = service?.serviceDetails?.envSpecificDetails?.registryCredential;
+  const registryConfigured = gitService && registry?.registry === 'GITHUB' &&
+    typeof profile?.registryCredentialName === 'string' && profile.registryCredentialName.length > 0 &&
+    registry.name === profile.registryCredentialName;
 
   const gates = [
     item('CURRENT_MAIN_SHA', sourceSame ? 'VERIFIED' : 'BLOCKED',
@@ -66,6 +79,12 @@ export function evaluateGhcrRenderCutoverPlan({
       'Requires registry-pulled image and digest-bound scan/SBOM from existing job'),
     item('VERIFIED_GITHUB_ATTESTATIONS', 'NOT_PROVEN',
       'Requires independent cryptographic provenance and SBOM verification at the immutable subject digest'),
+    item('RENDER_PRIVATE_REGISTRY_CONFIGURATION', registryConfigured ? 'VERIFIED' : 'NOT_PROVEN',
+      'Only supplied credential metadata is matched; this does not prove a registry pull'),
+    item('RENDER_PERSISTENT_DISK_BASELINE', diskMatches ? 'VERIFIED' : 'BLOCKED',
+      diskMatches ? 'Supplied persistent disk matches expected mount and capacity' : 'Existing persistent disk, mount or capacity cannot be bound'),
+    item('RENDER_PERSISTENT_DISK_RECOVERY', 'NOT_PROVEN',
+      'Requires proven backup and restore, preservation of encryption configuration, and an approved downtime and rollback plan'),
     item('RENDER_REGISTRY_PULL_AUTHORITY', 'NOT_PROVEN',
       'Existing registry credential metadata does not prove the candidate is pullable'),
     item('PINNED_IMAGE_ROLLBACK', 'NOT_PROVEN',
