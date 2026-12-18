@@ -118,7 +118,7 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   const securitySchemes=[{type:'oauth2',scopes:['openid']}];
   const tool=()=>({
     name:TOOL,title:'Privaten CAI-ACT Workbench öffnen',
-    description:'Private Workbench für Planung, Lernkarten und Lernanalyse öffnen. Folgeprompts im aktuellen Chat sind optional.',
+    description:'Private Action-Intelligence-Workbench öffnen: Aufgabe formulieren, nächsten Schritt planen und Nachweise prüfen. Versand bleibt manuell.',
     inputSchema:INPUT_SCHEMA,outputSchema:OUTPUT_SCHEMA,
     annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
     ...(hosted ? {securitySchemes} : {}),
@@ -126,7 +126,7 @@ export function createPrivateWorkbenchCatalog({ hosted = false } = {}) {
   });
   const readResource=(requested=uri)=>requested===MANIFEST_URI?{contents:[{...resources()[1],text:manifestText}]}:({contents:[{...resource(),text:html,_meta:{ui:{prefersBorder:true,
         csp:{connectDomains:[],resourceDomains:[],frameDomains:[],baseUriDomains:[]}}}}]});
-  const callTool=()=>({content:[{type:'text',text:'Privater Workbench: Prompt Intelligence, Enterprise Blueprint, Action Intelligence, Learning Hub, Lernanalyse, Analytics HUB (Inventar). Tool-Katalog ausschließlich manuell aktualisieren. Nicht ausgeführt.'}],
+  const callTool=()=>({content:[{type:'text',text:'Private Action-Intelligence-Workbench geöffnet. Aufgabe und Folgeprompt lokal vorbereiten. Nichts ausgeführt.'}],
         structuredContent:{resourceUri:uri,uiDigest:sha256,mode:hosted?'PRIVATE_OWNER_PLANNING_ONLY':'PRIVATE_LOCAL_PREVIEW',execution:'NOT_EXECUTED',liveScores:false,update}});
   return Object.freeze({name:TOOL,uri,manifestUri:MANIFEST_URI,tool,resource,resources,readResource,callTool});
 }

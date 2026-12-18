@@ -123,23 +123,34 @@ export function studioMarkup(html) {
 #studio select,#learn select,#chooser select{min-height:44px}
 #studio details,#learn details{border-top:1px solid #445576;margin-top:8px}
 #studio textarea,#learn textarea{font-size:1rem}
-#intelligence-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-#intelligence-grid button{min-width:0;min-height:44px;padding:4px 1px;font-size:clamp(.65rem,2.4vw,.95rem);overflow-wrap:anywhere;border:1px solid #485b7b}
-#intelligence-grid button:focus-visible,#intelligence-more summary:focus-visible{outline:2px solid #67e8f9;outline-offset:1px}
-#intelligence-grid .switch{grid-column:1/-1;background:#14233e;padding:4px 8px}
+#action-entry{grid-template-columns:1fr;margin:8px 0}
+#action-entry button{justify-content:space-between;font-size:1rem;padding:10px 12px}
+#action-entry button span{margin-right:auto}
+#action-entry button svg:last-child{width:18px}
+#action-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#action-power{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 10px;background:#172335;border:1px solid #879bb7;border-radius:20px;cursor:pointer;font-weight:700}
+#chat-auto{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+#action-power:focus-within{outline:2px solid #67e8f9;outline-offset:3px}
+#action-power:has(:disabled){opacity:.7;cursor:default}
+#action-power-dot{width:10px;height:10px;border-radius:50%;background:#fb7185;flex:none}
+#action-power:has(:checked) #action-power-dot{background:#4ade80}
+#action-power-dot[data-pulse]{animation:power-pulse 900ms ease-in-out 2}
+@keyframes power-pulse{50%{opacity:.42}}
+@media(prefers-reduced-motion:reduce){#action-power-dot[data-pulse]{animation:none}}
+@media(forced-colors:active){#action-power-dot{forced-color-adjust:none}}
+#action-step,#project-fold,#studio{margin:8px 0}
+#action-step>summary,#project-fold>summary{padding-left:8px;color:#67e8f9;background:#101827}
+#prompt h2,#actions h2{color:#67e8f9}
+#prompt textarea[name=goal]{min-height:84px}
+#prompt-settings{margin:8px 0;border-top:1px solid #52647a}
+#prompt-settings>summary{color:#67e8f9;font-weight:650}
+#prompt-settings[open]{margin-bottom:14px}
+#draft:empty,#gie-route:empty,#chat-review:empty,#chat-status:empty{display:none}
 `;
   const panel=`
-<section class="card" id="studio" aria-label="Prompt Intelligence im Chat">
-<div id="intelligence-grid" role="group" aria-label="Prompt Intelligence Schnellzugriff">
-${[['mode','Modus'],['skills','Skills'],['favorites','Favoriten'],['search','Suche'],['gie','GIE'],
-  ['prompt','Prompt'],['reflect','Reflection'],['diff','Prompt Diff'],['score','Scorer'],['more','Mehr']]
-  .map(([id,label])=>'<button type="button" data-intel="'+id+'">'+label+'</button>').join('')}
-<label class="switch"><input type="checkbox" role="switch" id="chat-auto" aria-describedby="chat-info">Persistent Mode · Chat</label></div>
-<details id="intelligence-more"><summary>Weitere Module</summary>
-<div class="tools">${[['blueprint','Enterprise Blueprint'],['updates','Update Manager'],['learning','Learning HUB'],['analytics','Analytics HUB'],['vie','VIE'],['spe','SPE']]
-  .map(([id,label])=>'<button type="button" data-intel="'+id+'">'+label+'</button>').join('')}</div>
-<p id="intelligence-module" role="status"></p></details>
-<p id="chat-info" class="hint">Aus. Persistent Mode bereitet den nächsten Schritt vor. Versand bleibt manuell.</p>
+<details class="card" id="studio">
+<summary>Skills, Domänen und Folgeprompt</summary>
+<p id="chat-info" class="hint">Der Modus bereitet lokal vor. Versand bleibt manuell.</p>
 <details id="domain-panel"><summary id="domain-summary">6 Domänen · 30 Skills</summary>
 <div id="studio-bundles"></div><p class="hint">Die Auswahl steuert Empfehlungen und Entwürfe. Schutzregeln gelten immer.</p></details>
 <p id="gie-route" role="status"></p>
@@ -147,8 +158,8 @@ ${[['mode','Modus'],['skills','Skills'],['favorites','Favoriten'],['search','Suc
 <label>Folgeprompt<textarea aria-label="Folgeprompt" id="chat-prompt" rows="5" readonly></textarea></label>
 <div class="tools"><button id="chat-manual" type="button">Im Chat anfragen</button><button type="button" class="secondary" id="chat-copy">Text markieren</button></div></details>
 <p id="chat-status" role="status"></p><p id="chat-review" class="hint" role="status"></p>
-</section>
-<details class="card" id="learn"><summary>Learning Hub · Karteikasten &amp; Lernanalyse</summary>
+</details>
+<div hidden><details class="card" id="learn"><summary>Learning Hub · Karteikasten &amp; Lernanalyse</summary>
 <p class="hint">Lokales Training. Die Ergebnisse sind Übungswerte. Dein Konto bleibt unverändert.</p>
 <details><summary>Karten aus dem Profil übernehmen</summary>
 <p>Im Profil unter „Mein Lernfeld“ die CAI-ACT-Datei sichern und hier öffnen. Die Auswahl ersetzt die aktuelle Runde erst nach Bestätigung.</p>
@@ -171,15 +182,27 @@ ${[['mode','Modus'],['skills','Skills'],['favorites','Favoriten'],['search','Suc
 <p role="status" id="study-delivery"></p></details>
 <p class="hint">Eigene Datei mit Begriffen und Antworten im Klartext aufbewahren. Beim Schließen geht die ungesicherte Runde verloren.</p>
 <button type="button" id="study-export" class="secondary">Lernstand sichern</button>
-</details>`;
+</details></div>`;
+  const power='<label id="action-power"><input type="checkbox" role="switch" id="chat-auto" aria-label="Persistent Mode" aria-describedby="chat-info"><span id="action-power-dot" aria-hidden="true"></span><span id="action-power-label" aria-hidden="true">Aus</span></label>';
   return html.replace('CAI-ACT · Prozesspilot</title>','CAI-ACT · Action Intelligence Center</title>').replace('</style>',style+'</style>')
-    .replace('<section class="card" id="project"',panel+'<section class="card" id="project"')
-    .replace('aria-controls="project prompt','aria-controls="studio learn project prompt')
+    .replace(/<div id="display-controls"[\s\S]*?<\/nav>/,()=>`<div id="action-top"><small>Folgeprompt vorbereiten · UI Fokus 1</small>${power}</div>
+<nav id="action-entry" aria-label="Hauptfunktion"><button type="button" data-tab="prompt" aria-pressed="true"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#67E8F9" stroke-width="2"><circle cx="5" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><path d="M8 5h11v7m-3-3 3 3 3-3M5 8v11h8"/></svg><span>Action Intelligence</span><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button></nav>
+<details id="action-step"><summary>Planungsschritte</summary><div class="tools"><button type="button" data-tab="blueprint" aria-pressed="false">Blueprint</button><button type="button" data-tab="actions" aria-pressed="false">Prozess &amp; Nachweise</button></div></details><div hidden><button type="button" data-tab="analytics">Analytics</button></div>`)
+    .replace('<section class="card" id="project"','<details id="project-fold"><summary>Projekt sichern oder öffnen</summary><section class="card" id="project"')
+    .replace('<section id="prompt" class="card"><h2>Prompt Intelligence</h2>','</details><section id="prompt" class="card"><h2>Aufgabe formulieren</h2>')
+    .replace(/<p class="hint">Aus deinen Angaben[\s\S]*?<form id="pf">/, '<p class="hint">Beschreibe dein Ziel. Der Entwurf bleibt lokal, bis du ihn bewusst übernimmst.</p><form id="pf">')
+    .replace('<section id="analytics"','<div hidden><section id="analytics"')
+    .replace('</main>','</div>'+panel+'</main>')
     .replace('Persistent Mode · lokal fortsetzen','Projektspeicher · lokal fortsetzen')
     .replace('<p>Skills auswählen. Favoriten bleiben lokal.</p>',
       '<label>Ergänzende Skills<select id="extra-skill"><option value="">Skill hinzufügen oder entfernen</option></select></label><p id="skill-picks"></p><details id="chooser"><summary>Suche und Favoriten</summary>')
     .replace('<p id="skill-primary-description"','</details><p id="skill-primary-description"')
-    .replace('<fieldset>','<fieldset id="skill-fields">');
+    .replace('<fieldset>','<fieldset id="skill-fields">')
+    .replace(/(<form id="pf">)([\s\S]*?)(<label>Ziel <textarea[^>]*><\/textarea><\/label>)([\s\S]*?)(<div class="tools"><button>Entwurf erstellen)/,
+      '$1$3<details id="prompt-settings"><summary>Rolle, Kontext und Skills</summary>$4$2<label class="intelligence-switch"><input type="checkbox" id="intelligence-active"> Weitere Entwurfsvarianten</label></details>$5')
+     .replace('<h2>Action Intelligence</h2>','<h2>Prozess &amp; Nachweise</h2>')
+    .replace('<input name="format" maxlength="2000">','<input name="format" maxlength="2000" value="Konkreter nächster Schritt">')
+    .replace('<textarea name="limits" maxlength="2000"></textarea>','<textarea name="limits" maxlength="2000">Nur planen. Nichts automatisch ausführen.</textarea>');
 }
 
 export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
@@ -221,6 +244,7 @@ export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
   function layout() {
     q('skill-fields').hidden=!manual();
     auto.disabled=!inline;
+    q('action-power-label').textContent=auto.checked?'An':'Aus';
     q('chat-info').textContent=!inline?'Manuelle Auswahl in dieser Ansicht. Chatversand pausiert.':
       (auto.checked?'An. ':'Aus. ')+'Der Modus bereitet lokal vor. Prüfe den Vorschlag und sende ihn nur bewusst im Chat.';
     options();calculate();
@@ -284,37 +308,21 @@ export function bindStudio({pf,bp,form,snapshot,reset,download,select}) {
     else selectedSkills.add(extra.value);
     renderSkills();options();update();refreshAdaptive();
   };
-  auto.onchange=()=>{if(!auto.checked){settledPreview='';q('chat-review').textContent='';}update();layout();chat.textContent=auto.checked?'Folgeprompt wird lokal vorbereitet.':'Persistent Mode aus.';};
+  auto.onchange=()=>{const dot=q('action-power-dot');dot.removeAttribute('data-pulse');void dot.offsetWidth;dot.setAttribute('data-pulse','');if(!auto.checked){settledPreview='';q('chat-review').textContent='';}update();layout();chat.textContent=auto.checked?'Folgeprompt wird lokal vorbereitet.':'Persistent Mode aus.';};
   bridge.observe(mode=>{inline=mode==='inline';if(!inline) auto.checked=false;update();layout();});
   q('chat-copy').onclick=()=>select(preview);
   q('chat-manual').onclick=e=>{if(e?.isTrusted&&navigator.userActivation?.isActive)void advance();};
   for(const f of [pf,bp,form]) f.addEventListener('input',update);
   pf.addEventListener('change',()=>{options();calculate();});
   pf.addEventListener('submit',applyRoute,true);
+  pf.addEventListener('submit',()=>{
+    if(!pf.elements.format.value.trim()||!pf.elements.limits.value.trim())q('prompt-settings').open=true;
+  });
   for(const id of ['skill-recommend','skill-reuse','process-back']) q(id).addEventListener('click',()=>{options();update();});
   // Without a verified host completion and conversation binding, even a
   // completed local planning phase only updates the preview.
   for(const f of [pf,bp,form]) f.addEventListener('submit',stageReview);
-  const tab=id=>[...document.querySelectorAll('[data-tab]')].find(button=>button.dataset.tab===id)?.click();
-  const focus=id=>{const el=q(id);if(!el)return;el.tabIndex=-1;el.focus();};
-  const open=id=>{q(id).open=true;focus(id);};
-  const actions={
-    mode:()=>{tab('prompt');if(manual())q('skill-mode').focus();else focus('gie-route');},
-    skills:()=>{tab('prompt');if(manual())q('extra-skill').focus();else open('domain-panel');},
-    favorites:()=>{tab('prompt');if(manual())open('chooser');else focus('gie-route');},
-    search:()=>{tab('prompt');if(manual()){q('chooser').open=true;q('skill-search').focus();}else focus('gie-route');},
-    gie:()=>{open('domain-panel');calculate();},prompt:()=>{tab('prompt');pf.elements.goal.focus();},
-    reflect:()=>{tab('prompt');focus('skill-reflect');},diff:()=>{tab('prompt');focus('skill-diff');},
-    score:()=>{tab('actions');focus('sf');},more:()=>open('intelligence-more'),
-    blueprint:()=>{tab('blueprint');focus('bpform');},learning:()=>open('learn'),
-    analytics:()=>{tab('analytics');focus('analytics');},
-    updates:()=>{q('intelligence-module').textContent='Update Manager: Host-Version nicht verifiziert. Tools bei Bedarf im Host manuell aktualisieren.';},
-    vie:()=>{q('intelligence-module').textContent='VIE: Separates privates Storyboard-Plugin. Keine lokale Medienausführung.';},
-    spe:()=>{q('intelligence-module').textContent='SPE: Separates privates Schnittplan-Plugin. Kein Videoexport in dieser Workbench.';}
-  };
-  for(const button of document.querySelectorAll('[data-intel]'))button.onclick=()=>{
-    if(Object.hasOwn(actions,button.dataset.intel))actions[button.dataset.intel]();
-  };
+  document.querySelector('#action-entry button').addEventListener('click',()=>pf.elements.goal.focus());
   const resetView=()=>{
     auto.checked=false;changeNo++;settledPreview='';q('chat-review').textContent='';
     const ids=allowed().map(s=>s.id);

@@ -216,11 +216,18 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
 });
 
 
-test('Universe 7 native resource keeps four primary modules and local scorer',()=>{
+test('Universe 7 exposes a single Action Intelligence entry and keeps local process stages',()=>{
  const {html,update}=buildPrivateWorkbench();
  assert.equal(update.version,'0.3.0+pilot.3');
  assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['prompt','blueprint','actions','analytics']);
- assert.doesNotMatch(html,/<section id="updates"|data-tab="updates"|id="update-version"/);
+ assert.doesNotMatch(html,/<section id="updates"|data-tab="updates"|id="update-version"|data-display="|id="compact-toggle"|id="intelligence-grid"/);
+ assert.match(html,/<nav id="action-entry"[^>]*><button[^>]*data-tab="prompt"/);
+ assert.match(html,/<span>Action Intelligence<\/span>/);
+ assert.doesNotMatch(html,/<span>Prompt Intelligence<\/span>/);
+ assert.match(html,/role="switch" id="chat-auto"/);
+ assert.match(html,/<details id="prompt-settings">/);
+ assert.match(html,/<div hidden><details class="card" id="learn"/);
+ assert.match(html,/<div hidden><section id="analytics"/);
  assert.match(html,/body::before\{[^}]*opacity:\.4/);
  assert.match(html,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(html,/prefers-reduced-motion:reduce/);

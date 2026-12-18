@@ -106,16 +106,10 @@ async function checkStudio(width) {
     q('project-clear').click();q('project-yes').click();
     const f=q('pf'),auto=q('chat-auto'),extra=q('extra-skill');
     const off=!auto.checked && !q('skill-fields').hidden && !q('chooser').open;
-    const grid=q('intelligence-grid');
-    const cells=[...grid.querySelectorAll('button')].map(e=>e.getBoundingClientRect());
-    const rows=[...new Set(cells.map(r=>Math.round(r.top)))];
-    const switchRect=auto.closest('label').getBoundingClientRect();
-    const fiveByThree=cells.length===10 && rows.length===2 &&
-      rows.every(y=>cells.filter(r=>Math.round(r.top)===y).length===5) &&
-      cells.every(r=>r.height>=44 && r.width>=44) &&
-      switchRect.width>=grid.clientWidth-1 && Math.round(switchRect.top)>rows[1];
-    grid.querySelector('[data-intel=more]').click();
-    const more=q('intelligence-more').open && q('intelligence-more').querySelectorAll('button').length===6;
+    const compact=q('action-entry').querySelectorAll('button').length===1 &&
+      !q('display-controls')&&!q('intelligence-grid')&&
+      auto.closest('label').getBoundingClientRect().height>=44;
+    q('studio').open=true;
 
     q('domain-panel').open=true;
     const boxes=[...q('studio-bundles').querySelectorAll('input')];
@@ -134,7 +128,8 @@ async function checkStudio(width) {
       q('chat-prompt').value.includes('QA-17') && q('chat-prompt').value.includes('Blueprint');
     auto.click();
     const manual=!q('skill-fields').hidden && extra.options.length===31;
-    q('learn').open=true;
+    const training=q('learn');const learningHidden=training.closest('[hidden]')!==null;
+    training.parentElement.hidden=false;training.open=true;
     const first=q('study-options').children[1];
     const touch=first.getBoundingClientRect().height>=44;
     first.click();first.click();
@@ -156,7 +151,7 @@ async function checkStudio(width) {
     await read({...deck,badge:'false'});
     const denied=q('study-confirm').hidden && q('study-index').options.length===1 &&
       q('study-file-status').textContent.includes('Ungültige');
-    return {off,six,picked,none,route,manual,touch,scored,fit,guarded,imported,denied,fiveByThree,more};
+    return {off,six,picked,none,route,manual,touch,scored,fit,guarded,imported,denied,compact,learningHidden};
   })()`);
   for(const [name,value] of Object.entries(studioQA)) assert.equal(value,true,'studio '+name+' '+width);
   console.log(JSON.stringify({width,studioQA,scope:'LOCAL_CHROMIUM_NOT_HOST'}));
@@ -165,6 +160,7 @@ async function checkStudio(width) {
 async function checkProcess(width) {
   const before=await evaluate(String.raw`(async()=>{
     const q=id=>document.getElementById(id);
+    q('project-fold').open=true;
     const f=q('process-form'), pass=q('project-pass');
     q('project-demo').click();
     const confirm=!q('project-confirm').hidden;
@@ -211,7 +207,7 @@ async function checkProcess(width) {
     await pause(100);
   }
   assert.ok(fresh,'fresh workbench '+width);
-  await evaluate("document.getElementById('project-backup').open=true;document.getElementById('project-code').focus()");
+  await evaluate("document.getElementById('project-fold').open=true;document.getElementById('project-backup').open=true;document.getElementById('project-code').focus()");
   await send('Input.insertText',{text:code});
   const after=await evaluate(String.raw`(async()=>{
     const q=id=>document.getElementById(id);
@@ -319,7 +315,8 @@ try {
     assert.ok(ready,'widget ready '+width);
     const result=await evaluate(String.raw`(()=>{
       const buttons=[...document.querySelectorAll('[data-tab]')], ids=['prompt','blueprint','actions','score','analytics'];
-      const visible=e=>e.getClientRects().length>0;
+      const visible=e=>e.getClientRects().length>0&&!e.closest('[hidden]')&&(!e.closest('details:not([open])')||e.matches('details:not([open]) > summary'));
+      const initiallySingle=buttons.filter(visible).length===1;
       const rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(Number);
       const lum=c=>rgb(c).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
       const contrast=e=>{const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
@@ -331,13 +328,13 @@ try {
         labels&&=[...document.querySelectorAll('input,textarea,select')].filter(visible).every(e=>e.labels?.length);
         ratio=Math.min(ratio,...buttons.map(contrast));
       }
-      buttons[0].click();buttons[0].focus();
-      return {overflow,touch,nav,scorer,labels,ratio,count:buttons.length,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches&&getComputedStyle(buttons[0]).animationName==='none'};
+      buttons[0].click();document.getElementById('chat-auto').focus();
+      return {overflow,touch,nav,scorer,labels,ratio,count:buttons.length,initiallySingle,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches&&getComputedStyle(buttons[0]).animationName==='none'};
     })()`);
-    assert.equal(result.overflow,0,'M01');assert.ok(result.touch,'M02');assert.ok(result.nav&&result.count===4,'M03');assert.ok(result.scorer,'M04');
+    assert.equal(result.overflow,0,'M01');assert.ok(result.touch,'M02');assert.ok(result.nav&&result.initiallySingle,'M03 '+JSON.stringify(result));assert.ok(result.scorer,'M04');
     await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
-    assert.ok(await evaluate("document.activeElement===document.querySelectorAll('[data-tab]')[1] && document.activeElement.matches(':focus-visible') && parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=2"),'M05');
+    assert.ok(await evaluate("document.activeElement===document.querySelector('#action-entry button') && document.activeElement.matches(':focus-visible') && parseFloat(getComputedStyle(document.activeElement).outlineWidth)>=2"),'M05');
     assert.ok(result.ratio>=4.5&&result.labels,'M06 navigation contrast and labels');assert.ok(result.reduced,'M07');
     assert.equal(await evaluate("fetch('/blocked').then(()=>false,()=>true)"),true,'M08 CSP fetch denied');
     assert.ok(!requests.includes('/blocked'),'M08 no request reached server');
@@ -351,9 +348,19 @@ try {
     const disclosure=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id),row=q('skill-options').firstElementChild,i=row.querySelector('input'),d=row.querySelector('.skill-description');const initial=d.hidden&&!d.textContent;i.click();const selected=!d.hidden&&!!d.textContent;i.click();const deselected=d.hidden&&!d.textContent;q('skill-primary').value=i.closest('.skill-row').querySelector('.skill-description').id.replace('skill-description-','');q('skill-primary').dispatchEvent(new Event('change',{bubbles:true}));const primary=!q('skill-primary-description').hidden;q('skill-primary').value='';q('skill-primary').dispatchEvent(new Event('change',{bubbles:true}));return {initial,selected,deselected,primary,cleared:q('skill-primary-description').hidden,manual:!q('updates')&&!document.querySelector('[data-tab="updates"]'),palette:['#67E8F9','#B794F4','#F9BF21','#F9A8D4','#F87171','#60A5FA','#4ADE80'].every(x=>document.querySelector('style').textContent.includes(x))};})()`); 
     for(const [key,value] of Object.entries(disclosure))assert.equal(value,true,'U7 '+key);
     console.log(JSON.stringify({width,disclosure}));
-    const compactQA=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id),b=q('compact-toggle');const before=b.getAttribute('aria-expanded')==='true';b.click();const closed=b.getAttribute('aria-expanded')==='false'&&getComputedStyle(q('prompt')).display==='none';document.querySelector('[data-tab="prompt"]').click();return {before,closed,reopened:b.getAttribute('aria-expanded')==='true',icons:[...document.querySelectorAll('[data-tab]')].every(e=>e.querySelector('svg[aria-hidden="true"]')&&e.textContent.trim()),fallback:[...document.querySelectorAll('[data-display]')].every(e=>e.hidden),touch:b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44};})()`);
-    for(const [key,value] of Object.entries(compactQA))assert.equal(value,true,'A11-A15 '+key);
-    console.log(JSON.stringify({width,compactQA,physicalTalkBack:'NOT_PROVEN',physicalScreenReader:'NOT_PROVEN',hostPiP:'NOT_PROVEN'}));
+    const compactQA=await evaluate(String.raw`(()=>{
+      const q=id=>document.getElementById(id),b=q('action-entry').querySelector('button'),sw=q('chat-auto'),dot=q('action-power-dot');
+      const initial=!sw.checked&&q('action-power-label').textContent==='Aus'&&getComputedStyle(dot).backgroundColor==='rgb(251, 113, 133)';
+      sw.click();const on=sw.checked&&q('action-power-label').textContent==='An'&&getComputedStyle(dot).backgroundColor==='rgb(74, 222, 128)';
+      const reduced=dot.hasAttribute('data-pulse')&&getComputedStyle(dot).animationName==='none';
+      sw.click();const off=!sw.checked&&q('action-power-label').textContent==='Aus';
+      b.click();
+      return {initial,on,reduced,off,focus:document.activeElement===q('pf').elements.goal,
+        advanced:!q('prompt-settings').open&&!q('studio').open&&!q('action-step').open,actionsOnly:!!q('learn').closest('[hidden]')&&!!q('analytics').closest('[hidden]'),
+        displayButtonsGone:!document.querySelector('[data-display]'),touch:b.getBoundingClientRect().height>=44};
+    })()`);
+    for(const [key,value] of Object.entries(compactQA))assert.equal(value,true,'Action Focus '+key);
+    console.log(JSON.stringify({width,compactQA,physicalTalkBack:'NOT_PROVEN',physicalScreenReader:'NOT_PROVEN'}));
     const analyticsQA=await evaluate(String.raw`(()=>{const q=id=>document.getElementById(id);document.querySelector('[data-tab="analytics"]').click();const all=q('analytics-list').children.length;q('analytics-asset').value='crypto';q('analytics-asset').dispatchEvent(new Event('change'));const filtered=q('analytics-list').children.length;const noOverflow=document.documentElement.scrollWidth<=document.documentElement.clientWidth;const labels=!!q('analytics-asset').labels.length;document.querySelector('[data-tab="prompt"]').click();return {all,filtered,noOverflow,labels};})()`);
     assert.equal(analyticsQA.all,38);assert.ok(analyticsQA.filtered>0&&analyticsQA.filtered<38&&analyticsQA.noOverflow&&analyticsQA.labels,'Analytics inventory mobile');
     const promptQA=await evaluate(String.raw`(()=>{

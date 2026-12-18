@@ -492,7 +492,10 @@ export const processClient = String.raw`
   const dirty=()=>JSON.stringify(snapshot())!==empty || unstaged() || !!q('adaptive-context').value ||
     !!q('adaptive-proof').value || !!q('adaptive-minutes').value || !!q('skill-evidence').value;
   const tabs=[...document.querySelectorAll('[data-tab]')];
-  const go=tab=>tabs.find(button=>button.dataset.tab===tab).click();
+  const go=tab=>{
+    if(tab==='blueprint'||tab==='actions')q('action-step').open=true;
+    tabs.find(button=>button.dataset.tab===tab).click();
+  };
   const select=field=>{field.focus();field.select();};
   const focusStep=()=>{go('actions');q('process-title').focus();};
   const hasDraft=()=>draftPrompt && !draftPrompt.missing.length;
