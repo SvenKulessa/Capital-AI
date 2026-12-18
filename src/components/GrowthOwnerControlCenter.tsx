@@ -1,3 +1,4 @@
+import { CaiActOrganicGrowthPanel } from './CaiActOrganicGrowthPanel';
 import { useRef, useState } from 'react';
 import { OpenAiProviderStatus } from './OpenAiProviderStatus';
 import { InteractiveArticleScene } from '../features/home/InteractiveArticleScene';
@@ -218,6 +219,7 @@ export function GrowthOwnerControlCenter() {
       <p className="mt-2 text-xs text-slate-400">Arbeitsstand in der aktuellen Sitzung; JSON-Export und freigegebenes verschlüsseltes Owner-Archiv zur Wiederverwendung. Bis zu 30 Versionen (4 MB Historie). Keine Tokens, Kundendaten oder Secrets eingeben. Dokumentierte Freigaben erteilen keine Berechtigungen.</p>
     </header>
     <OpenAiProviderStatus />
+    <CaiActOrganicGrowthPanel />
     <section aria-label="Policy Conflict Advisor" className="space-y-3 rounded-xl border border-indigo-400/40 p-3">
       <h3 className="font-bold">Policy Conflict Advisor</h3>
       <p className="text-sm">Nur lokaler Entscheidungsentwurf. Keine Freigabe, kein automatisches Archivieren.</p>
