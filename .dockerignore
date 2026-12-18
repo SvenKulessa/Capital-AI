@@ -656,6 +656,7 @@
 !scripts/growth/viral-template-cache.mjs
 !scripts/growth/viral-template-cache.test.mjs
 !scripts/growth/adaptive-product-lifecycle.mjs
+!scripts/growth/cai-act-organic-gtm.mjs
 !scripts/growth/adaptive-product-lifecycle.test.mjs
 
 # Build-only Workstream E offline regression inputs.
