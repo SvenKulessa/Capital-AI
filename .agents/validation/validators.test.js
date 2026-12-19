@@ -10,8 +10,7 @@ function fixture(fn) {
   mkdirSync(join(root,'.agents'),{recursive:true});
   mkdirSync(join(root,'.github/workflows'),{recursive:true});
   cpSync(join(ROOT,'.agents/skills'),join(root,'.agents/skills'),{recursive:true});
-  for(const name of ['AGENTS.md','README.md'])
-    cpSync(join(ROOT,name),join(root,name));
+  cpSync(join(ROOT,'AGENTS.md'),join(root,'AGENTS.md'));
   cpSync(join(ROOT,'.github/workflows/build-security.yml'),join(root,'.github/workflows/build-security.yml'));
   return fn(root);
  } finally {rmSync(root,{recursive:true,force:true});}
@@ -65,4 +64,10 @@ test('duplicate keys in JSON registry fail closed',()=>fixture(root=>{
  const p=regpath(root);
  writeFileSync(p,readFileSync(p,'utf8').replace('"ai-engineering": {','"ai-engineering": {}, "ai-engineering": {'));
  assert.match(inspect(root).errors.registry.join('\\n'),/duplicate JSON key: ai-engineering/);
+}));
+
+test('missing skill index entry fails without relying on the public landing page',()=>fixture(root=>{
+ const index=join(root,'.agents/skills/README.md');
+ writeFileSync(index,readFileSync(index,'utf8').replaceAll('revenue-engineering',''));
+ assert.match(inspect(root).errors.agents.join('\n'),/revenue-engineering: missing skill index reference/);
 }));
