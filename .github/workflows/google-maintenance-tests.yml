@@ -42,9 +42,6 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
-    env:
-      LANGSMITH_TRACING: 'false'
-      LANGCHAIN_TRACING_V2: 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -76,16 +73,30 @@ jobs:
           test -x /usr/bin/openssl
           test "$(command -v openssl)" = /usr/bin/openssl
           /usr/bin/python3 -B -m unittest discover -s scripts/growth-agent -p 'test_acode_script_*.py' -v
-      - name: Install pinned local graph dependencies
-        run: python3 -m pip install --disable-pip-version-check -r scripts/growth-agent/requirements.lock
-      - name: Test real LangGraph join and zero-paid-provider mode
-        run: python3 -m unittest discover -s scripts/growth-agent -p 'test_*.py'
       - name: Verify retired graph entry point before importing any worker
         run: |
           status=0
           output=$(python3 -I -S scripts/growth-agent/graph.py 2>&1) || status=$?
           test "$status" = 1
           test "$output" = GROWTH_GRAPH_CLI_RETIRED
+
+  legacy-graph:
+    # Preserve the historical offline regression suite without importing its
+    # dependencies into the maintenance or PostgreSQL recovery jobs.
+    name: Legacy Growth Graph (offline regression)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      LANGSMITH_TRACING: 'false'
+      LANGCHAIN_TRACING_V2: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install pinned local graph dependencies
+        run: python3 -m pip install --disable-pip-version-check -r scripts/growth-agent/requirements.lock
+      - name: Test real LangGraph join and zero-paid-provider mode
+        run: python3 -m unittest discover -s scripts/growth-agent -p 'test_*.py'
 
   pg-ledger:
     runs-on: ubuntu-24.04
