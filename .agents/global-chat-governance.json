@@ -1,4 +1,5 @@
 {
+  "enterpriseWorkflow": "AGENTS.md#enterprise-workflow-adr-005-revision-e23",
   "schema": "CAPITAL_AI_GLOBAL_CHAT_INTELLIGENCE@4-CANDIDATE",
   "inherits": [
     "CAPITAL_AI_GLOBAL_CHAT_INTELLIGENCE@3-CANDIDATE",
@@ -17,7 +18,10 @@
       "AGENTS.md",
       ".agents/app.prompt.json",
       ".agents/skills/registry.json",
-      "REGISTERED_DOMAIN_PROFILE"
+      "REGISTERED_DOMAIN_PROFILE",
+      "LIVE_MAIN_AND_COMPLETE_PR_INVENTORY",
+      "PRIVATE_DRIVE_DOCUMENTATION",
+      "NOTION_ROADMAP_AND_EVIDENCE"
     ],
     "verify": [
       "IDENTITY",
@@ -44,6 +48,9 @@
     },
     "authenticatedRuntimeRequired": true,
     "actualProviderAuthorizationRequired": true,
+    "requiredStatusChecks": ["Docker Security Gate", "Domain Governance"],
+    "additionalCheckEvidence": ["CodeQL"],
+    "separateRulesetControls": ["code_scanning", "code_quality"],
     "requiredChecks": [
       "Docker Security Gate",
       "Domain Governance",

@@ -7,6 +7,8 @@ on:
       - 'services/provider-bridge-rs/**'
       - 'deploy/Dockerfile.provider-bridge*'
       - 'deploy/render-provider-bridge.yaml'
+      - 'deploy/render-nats.yaml'
+      - 'render.yaml'
       - 'scripts/provider-bridge-deployment-contract.test.mjs'
       - 'scripts/private-market-broker-ci.sh'
       - '.github/workflows/provider-bridge-security.yml'

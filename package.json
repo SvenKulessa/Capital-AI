@@ -96,7 +96,6 @@
     "growth:learning-draft": "node --import tsx scripts/growth/learning-content-draft.mjs",
     "growth:google:mcp": "node scripts/google-maintenance-mcp.mjs",
     "test:google-maintenance": "node --test server/google-maintenance-api.test.mjs server/google-learning-setup.test.mjs scripts/google-search-config.test.mjs",
-    "growth:agents": "python3 scripts/growth-agent/graph.py",
     "test:cookie-consent-v3": "node --import tsx --test src/privacy/cookieConsentV3.test.ts src/utils/consentedAnalytics.test.ts && node --test server/learning-inquiry.test.mjs scripts/activate-learning-measurement.test.mjs && node --import tsx scripts/generate-cookie-storage-notice.mjs --check",
     "test:mail-templates": "node --test scripts/mail-templates.test.mjs scripts/supabase-auth-config.test.mjs server/learning-inquiry.test.mjs",
     "mail:templates:export": "node scripts/export-mail-templates.mjs --out-dir ./artifacts/mail",

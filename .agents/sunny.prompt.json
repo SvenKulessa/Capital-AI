@@ -1,4 +1,5 @@
 {
+  "enterpriseWorkflow": "AGENTS.md#enterprise-workflow-adr-005-revision-e23",
   "schema": "CAPITAL_AI_SUNNY_MERGE_GOVERNANCE@1-CANDIDATE",
   "authority": "AGENTS.md",
   "inherits": ".agents/global-chat-governance.json",
@@ -31,6 +32,7 @@
   "admission": {
     "verify": [
       "LIVE_ROOT_POLICY",
+      "OPERATION_SPECIFIC_ADR_005",
       "AUTHENTICATED_GITHUB_CONNECTOR_OR_AUTOMATION_SUNNY_HOST_IDENTITY",
       "CURRENT_OPERATION_PROVIDER_RIGHTS",
       "REPOSITORY_PROJECT_SCOPE",

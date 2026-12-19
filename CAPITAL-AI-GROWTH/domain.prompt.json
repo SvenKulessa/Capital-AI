@@ -1,4 +1,5 @@
 {
+  "enterpriseWorkflow": "AGENTS.md#enterprise-workflow-adr-005-revision-e23",
   "schema": "CAPITAL_AI_DOMAIN_EXECUTION_PROMPT@1",
   "domain": "GROWTH",
   "projectFolder": "CAPITAL-AI-GROWTH",

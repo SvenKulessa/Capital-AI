@@ -212,3 +212,11 @@ test('DR07 trusted conditional transition double with readback never grants merg
 test('DR08 stale read or uncertain effect fails closed without retry',async()=>{let writes=0;const writer=async()=>{writes++;throw Error('timeout')};assert.equal((await transitionDraft({expected,readCurrent:async()=>({main:head,pr:draftRow}),conditionalReady:writer})).state,'STALE');assert.equal(writes,0);assert.equal((await transitionDraft({expected,readCurrent:async()=>({main,pr:draftRow,overlaps:[],hostBinding}),conditionalReady:writer})).state,'EFFECT_NOT_PROVEN');assert.equal(writes,1)});
 test('DR09 post-transition drift is uncertain not success',async()=>{let writes=0;const r=await transitionDraft({expected,readCurrent:async()=>({main:writes?head:main,pr:{...draftRow,draft:writes===0},overlaps:[],hostBinding}),conditionalReady:async()=>{writes++;return {state:'APPLIED'}}});assert.equal(r.state,'EFFECT_NOT_PROVEN');assert.equal(writes,1)});
 test('DR10 existing queue reports drafts without granting rights',async()=>{const d={...p,draft:true};const r=await collectQueue(fixture(path=>path.startsWith('/pulls?')?[d]:path==='/pulls/1'?d:undefined),async()=>0);assert.equal(r.draftReadiness.length,1);assert.equal(r.draftReadiness[0].state,'DRAFT_WAIT');assert.equal(r.draftReadiness[0].mutationAllowed,false)});
+
+test('GOV-M03 inventory never issues a shadow identity',async()=>{
+  const r=await collectQueue(fixture(),async()=>0);
+  assert.equal(r.shadow.length,1);
+  assert.equal(r.shadow[0].state,'HOLD');
+  assert.equal('id' in r.shadow[0],false);
+  assert.equal(r.shadow[0].mergeAuthority,false);
+});

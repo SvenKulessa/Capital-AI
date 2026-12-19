@@ -61,7 +61,7 @@ export async function collectBacklogCorrelation(api,queue){
   for(const i of first.issues)for(const pr of refs(i.body,'pr',true))if(prs.has(pr))add(pr,i.number);
   const rows=first.prs.map((p,index)=>{
     const a=q[index],b=s[index];
-    requireThat(a.number===p.number&&b.number===p.number&&a.head===p.head&&b.head===p.head&&a.base===start&&b.main===start&&a.mergeAuthority===false&&b.mergeAuthority===false&&['HOLD','SHADOW_CANDIDATE'].includes(b.state)&&Array.isArray(b.reasons)&&b.reasons.every(x=>reasons.has(x)),'BACKLOG_QUEUE_DRIFT');
+    requireThat(a.number===p.number&&b.number===p.number&&a.head===p.head&&b.head===p.head&&a.base===start&&b.main===start&&a.mergeAuthority===false&&b.mergeAuthority===false&&b.state==='HOLD'&&Array.isArray(b.reasons)&&b.reasons.every(x=>reasons.has(x)),'BACKLOG_QUEUE_DRIFT');
     return {number:p.number,head:p.head,base:p.base,draft:p.draft,sameRepo:p.sameRepo,shadowState:b.state,shadowReasons:b.reasons,issueRefs:[...links.values()].filter(x=>x.pr===p.number).map(x=>x.issue).sort((a,b)=>a-b),mergeAuthority:false};
   });
   requireThat(hash(await read())===hash(first)&&await main()===start,'BACKLOG_SNAPSHOT_DRIFT');

@@ -8,7 +8,7 @@ export const SOLO2_RIGHTS = Object.freeze(['NONE', 'READ_REQUESTED', 'EXECUTE_RE
 export const SOLO2_MODES = Object.freeze(['OFFLINE_LOCAL', 'HYBRID_REVIEW']);
 export const SOLO2_PIPELINES = Object.freeze([
   'GROWTH_INSIGHT_DRAFT', 'MEDIA_CONTENT_CADS', 'SOCIAL_DRAFT_REVIEW',
-  'CI_READBACK', 'RAG_OFFLINE_RESEARCH', 'N8N_INTERNAL_CANDIDATE', 'TINYFISH_BROWSER_CANDIDATE',
+  'CI_READBACK', 'N8N_INTERNAL_CANDIDATE', 'TINYFISH_BROWSER_CANDIDATE',
 ]);
 /** Must remain aligned with .agents/skills/registry.json; see the drift test. */
 export const SOLO2_SKILLS = Object.freeze([
@@ -21,8 +21,6 @@ export const SOLO2_SKILLS = Object.freeze([
   'growth-advisory', 'growth-engineering', 'revenue-engineering', 'sales-enterprise', 'seo-engineering',
 ]);
 export const SOLO2_RESOURCES = Object.freeze([
-  { id: 'langgraph-python', kind: 'ORCHESTRATOR', origin: 'REPOSITORY', path: 'scripts/growth-agent/auto_loop.py' },
-  { id: 'offline-rag', kind: 'ENGINE', origin: 'REPOSITORY', path: 'scripts/growth-agent/agent_platform.py' },
   { id: 'growth-intelligence', kind: 'ENGINE', origin: 'REPOSITORY', path: 'src/contracts/growthIntelligenceContent.ts' },
   { id: 'content-engine', kind: 'ENGINE', origin: 'REPOSITORY', path: 'src/contracts/contentEngine.ts' },
   { id: 'social-media-engine', kind: 'ENGINE', origin: 'REPOSITORY', path: 'src/contracts/socialPublisherAdapter.ts' },
@@ -40,11 +38,11 @@ const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/;
 const shaPattern = /^[a-f0-9]{40}$/;
 const forbidden = /(?:secret|password|api.?key|token|bearer|session.?cookie|private.?key|recovery.?code|authorization|auth.?header|client.?secret|credential|webhook.?url)/i;
 const selectedDefaults = new Set([
-  'langgraph-python', 'offline-rag', 'growth-intelligence', 'content-engine',
+  'growth-intelligence', 'content-engine',
   'social-media-engine', 'media-content-engine', 'cads',
 ]);
 const defaultPipelines = new Set([
-  'GROWTH_INSIGHT_DRAFT', 'MEDIA_CONTENT_CADS', 'SOCIAL_DRAFT_REVIEW', 'RAG_OFFLINE_RESEARCH',
+  'GROWTH_INSIGHT_DRAFT', 'MEDIA_CONTENT_CADS', 'SOCIAL_DRAFT_REVIEW',
 ]);
 function fail(code) { throw new Error('SOLO2_CONFIG_' + code); }
 function record(value) {
@@ -78,7 +76,7 @@ export function createSolo2Profile(sourceSha, tenantRef = 'owner-preview') {
     sourceSha,
     tenantRef, // Declarative routing hint only; never an authenticated tenant identity.
     mode: 'OFFLINE_LOCAL',
-    offline: { rootAgent: 'langgraph-python', modelRef: 'NOT_CONFIGURED', ragRef: 'LOCAL_NOT_PROVEN' },
+    offline: { rootAgent: 'NONE', modelRef: 'NOT_CONFIGURED', ragRef: 'NOT_CONFIGURED' },
     online: { enabled: false, ciPollSeconds: 30, maxExternalCalls: 0 },
     domains: ['GROWTH', 'PLATFORM', 'TRUST'],
     skills: ['growth-engineering', 'ai-engineering', 'trust-engineering', 'legal-compliance'],
@@ -109,7 +107,7 @@ export function validateSolo2Profile(input) {
     || input.repository !== 'SvenKulessa/Capital-AI' || !shaPattern.test(input.sourceSha)
     || !safeId(input.tenantRef) || !SOLO2_MODES.includes(input.mode)) fail('IDENTITY');
   exactKeys(input.offline, ['rootAgent', 'modelRef', 'ragRef'], 'OFFLINE_KEYS');
-  if (input.offline.rootAgent !== 'langgraph-python'
+  if (input.offline.rootAgent !== 'NONE'
     || !safeId(input.offline.modelRef) || !safeId(input.offline.ragRef)) fail('OFFLINE_AUTHORITY');
   exactKeys(input.online, ['enabled', 'ciPollSeconds', 'maxExternalCalls'], 'ONLINE_KEYS');
   if (input.online.enabled !== false || !Number.isInteger(input.online.ciPollSeconds)

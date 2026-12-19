@@ -45,3 +45,9 @@ test('duplicate records and bounded pagination fail closed',async()=>{
   await assert.rejects(collectBacklogCorrelation(fixture(path=>path.startsWith('/issues?')?[issue,issue]:undefined),q),/BACKLOG_IDENTITY/);
   await assert.rejects(collectBacklogCorrelation(fixture(path=>path.startsWith('/issues?')?Array(101).fill(issue):undefined),q),/BACKLOG_PAGINATION/);
 });
+
+test('GOV-M03 rejects legacy candidates in live inventory',async()=>{
+  const stale=structuredClone(q);
+  stale.shadow[0].state='SHADOW_CANDIDATE';
+  await assert.rejects(collectBacklogCorrelation(fixture(),stale));
+});

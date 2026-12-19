@@ -797,9 +797,9 @@ function eddyAckCases(check) {
   const bound = {...ack,expiresAtMs:1900,revoked:false,replayState:'UNSEEN'};
   const e = (m=x,d=delivery,a=ack,b=bound,n=1000)=>evaluateEddyAcknowledgement(m,d,a,b,n);
   const noEffects = r=>!r.authorityGranted&&!r.dispatchAllowed&&!r.transportVerified&&!r.persistentReplayVerified&&!r.ackVerified;
-  check('E01 A-D evidence-only inbound to E never grants dispatch',()=>['A','B','C','D'].every(from=>{const m={...x,from};const v=evaluateWorkstreamHandoff(m,{...host,...m},1000);return v.status==='POLICY_MATCH_ONLY'&&noEffects(v);}));
+  check('E01 A-D evidence-only inbound to E never grants dispatch',()=>['A','B','C','D'].every(from=>{const m={...x,from};const v=evaluateWorkstreamHandoff(m,{...host,...m},1000);return v.status==='DENIED'&&v.reason==='A2A_RETIRED'&&noEffects(v);}));
   check('E02 E task, cancel, merge and outgoing handoff denied',()=>['TASK_OFFER','TASK_CANCEL','MERGE','EVIDENCE_ACK'].every(operation=>{const m={...x,operation};return evaluateWorkstreamHandoff(m,{...host,...m},1000).status==='DENIED';})&&evaluateWorkstreamHandoff({...x,from:'E',to:'A'},{...host,from:'E',to:'A'},1000).status==='DENIED');
-  check('E03 matching ACK is offline policy only, never authenticated receipt',()=>e().status==='ACK_POLICY_MATCH_ONLY'&&e().reason==='HOST_AUTHENTICATION_NOT_PROVEN'&&noEffects(e()));
+  check('E03 matching legacy ACK remains denied',()=>e().status==='DENIED'&&e().reason==='A2A_RETIRED'&&noEffects(e()));
   check('E04 original delivery must be separately bound',()=>e(x,null).reason==='DELIVERY_BINDING_REQUIRED'&&e(x,{...delivery,replayState:'UNSEEN'}).reason==='REPLAY_OR_UNKNOWN');
   check('E05 independent ACK binding required',()=>e(x,delivery,ack,null).reason==='ACK_BINDING_REQUIRED');
   check('E06 manual channel and task completion cannot masquerade as ACK',()=>['MANUAL','GITHUB','CHAT_COPY'].every(channel=>e(x,delivery,{...ack,channel},{...bound,channel}).reason==='ACK_CHANNEL_OR_OPERATION')&&e(x,delivery,{...ack,operation:'TASK_COMPLETE'},{...bound,operation:'TASK_COMPLETE'}).reason==='ACK_CHANNEL_OR_OPERATION');
@@ -822,8 +822,8 @@ function a2aPolicyCases(check) {
   const x = {repository:'SvenKulessa/Capital-AI',from:'A',to:'B',senderSession:'a'.repeat(32),recipientSession:'b'.repeat(32),tenantDigest:'c'.repeat(64),taskId:'d'.repeat(32),traceId:'e'.repeat(32),payloadDigest:'f'.repeat(64),protocolVersion:'1.0',operation:'TASK_OFFER'};
   const host = {...x,expiresAtMs:2000,revoked:false,replayState:'UNSEEN',taskOwnerSession:x.senderSession};
   const e = (m=x,b=host,t=1000)=>evaluateWorkstreamHandoff(m,b,t);
-  check('B01 valid policy match is never dispatch authority',()=>{const r=e();return r.status==='POLICY_MATCH_ONLY'&&!r.authorityGranted&&!r.dispatchAllowed&&!r.transportVerified&&!r.persistentReplayVerified;});
-  check('B02 all four workstreams can offer within distinct bound sessions',()=>['A','B','C','D'].every(from=>['A','B','C','D'].filter(to=>to!==from).every(to=>{const m={...x,from,to};return e(m,{...host,...m}).status==='POLICY_MATCH_ONLY';})));
+  check('B01 valid policy match is never dispatch authority',()=>{const r=e();return r.status==='DENIED'&&r.reason==='A2A_RETIRED'&&!r.authorityGranted&&!r.dispatchAllowed&&!r.transportVerified&&!r.persistentReplayVerified;});
+  check('B02 all role pairs remain retired even with distinct bound sessions',()=>['A','B','C','D'].every(from=>['A','B','C','D'].filter(to=>to!==from).every(to=>{const m={...x,from,to};return e(m,{...host,...m}).reason==='A2A_RETIRED';})));
   check('B03 missing host binding rejected',()=>e(x,null).reason==='HOST_BINDING_REQUIRED');
   check('B04 tenant, role, session, task, trace and payload spoof rejected',()=>['tenantDigest','senderSession','recipientSession','taskId','traceId','payloadDigest','to'].every(k=>{const v=k==='to'?'C':'9'.repeat(x[k].length);return e({...x,[k]:v}).reason==='BINDING_MISMATCH';}));
   check('B05 incompatible negotiated version rejected',()=>e({...x,protocolVersion:'2.0'}).reason==='BINDING_MISMATCH');
@@ -831,7 +831,7 @@ function a2aPolicyCases(check) {
   check('B07 Sunny and unknown role cannot route',()=>['Sunny','E','OWNER'].every(from=>{const m={...x,from};return e(m,{...host,...m}).reason==='ROUTE';}));
   check('B08 expired, revoked or excessive validity denied',()=>[ {...host,expiresAtMs:1000},{...host,revoked:true},{...host,expiresAtMs:301001}].every(b=>e(x,b).reason==='EXPIRED_OR_REVOKED'));
   check('B09 replay or unavailable state fails closed',()=>['SEEN','UNKNOWN',null].every(replayState=>e(x,{...host,replayState}).reason==='REPLAY_OR_UNKNOWN'));
-  check('B10 cancellation only by bound task owner, still no dispatch',()=>{const m={...x,operation:'TASK_CANCEL'},b={...host,...m};return e(m,b).status==='POLICY_MATCH_ONLY'&&e(m,{...b,taskOwnerSession:x.recipientSession}).reason==='TASK_OWNERSHIP';});
+  check('B10 even a bound task owner cannot dispatch cancellation',()=>{const m={...x,operation:'TASK_CANCEL'},b={...host,...m};return e(m,b).reason==='A2A_RETIRED'&&e(m,{...b,taskOwnerSession:x.recipientSession}).reason==='TASK_OWNERSHIP';});
   check('B11 unknown raw fields and malformed tokens rejected',()=>e({...x,rawPrompt:'fixture'}).reason==='MESSAGE_SHAPE'&&e({...x,taskId:'0'.repeat(32)}).reason==='IDENTITY_SHAPE');
   check('B12 same role, session or foreign repository rejected',()=>e({...x,to:'A'}).reason==='ROUTE'&&e({...x,recipientSession:x.senderSession}).reason==='IDENTITY_SHAPE'&&e({...x,repository:'other/repo'}).reason==='ROUTE');
 }

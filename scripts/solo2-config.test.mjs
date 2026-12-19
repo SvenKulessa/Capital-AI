@@ -124,3 +124,14 @@ test('owner interface mounts same local draft contract, no network write surface
   assert.match(ui, /JSON für CLI exportieren/);
   assert.doesNotMatch(ui, /fetch\(|localStorage|sessionStorage|api\/internal\/.*(?:write|configure)/);
 });
+
+test('GOV-M03 no default root orchestrator or legacy npm launcher',()=>{
+  const current=profile();
+  assert.equal(current.offline.rootAgent,'NONE');
+  assert.ok(!current.resources.some(r=>r.id==='langgraph-python'));
+  assert.ok(!current.resources.some(r=>r.id==='offline-rag'));
+  assert.ok(!current.pipelines.some(p=>p.id==='RAG_OFFLINE_RESEARCH'));
+  reject(p=>{p.offline.rootAgent='langgraph-python'},/OFFLINE_AUTHORITY/);
+  const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+  assert.equal('growth:agents' in pkg.scripts,false);
+});
