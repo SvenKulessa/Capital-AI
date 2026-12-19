@@ -62,6 +62,20 @@ jobs:
         run: node --test scripts/learning-historical-compatibility.test.mjs
       - name: Test durable agent-pilot security and migration contracts
         run: node --test server/agent-operations-pilot.test.mjs server/agent-operations-pilot-store.test.mjs scripts/agent-operations-pilot-migration.test.mjs
+      - name: Validate inactive operating contract candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s scripts/growth-agent -p test_operating_contract.py -v
+          python3 -B scripts/growth-agent/operating_contract.py
+          python3 -B -m unittest discover -s scripts/growth-agent -p test_cap146_host.py -v
+      - name: Verify synthetic signed Acode job and receipt roundtrip
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x /usr/bin/openssl
+          test "$(command -v openssl)" = /usr/bin/openssl
+          /usr/bin/python3 -B -m unittest discover -s scripts/growth-agent -p 'test_acode_script_*.py' -v
       - name: Install pinned local graph dependencies
         run: python3 -m pip install --disable-pip-version-check -r scripts/growth-agent/requirements.lock
       - name: Test real LangGraph join and zero-paid-provider mode
