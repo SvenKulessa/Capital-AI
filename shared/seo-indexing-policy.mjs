@@ -1,6 +1,6 @@
 import { ANALYSIS_DOCUMENTATION } from './analysis-documentation.mjs';
 import { SUPPORTED_LOCALES, localizedLandingPath } from './locale-policy.mjs';
-import { HUB_ROUTES, DOCUMENT_ROUTES } from './hub-routes.mjs';
+import { HUB_ROUTES } from './hub-routes.mjs';
 
 // Image eligibility is separate from the HTML route inventory and XML sitemap.
 // Only the first-party images referenced by public Search metadata are admitted.
@@ -28,7 +28,6 @@ const routes = [
   { path: '/governance-evidence-sprint', classification: 'NOINDEX', contentType: 'b2b-offer', reason: 'Manuell erbrachtes B2B-Pilotangebot; indexierbarer SSR-Content und Angebotsfreigabe separat prüfen.' },
   { path: '/checkout/confirmation', classification: 'NOINDEX', contentType: 'confirmation', reason: 'Öffentliche Zahlungsbestätigung ohne Search-Promotion.' },
   ...HUB_ROUTES.map(route => ({path:route.path,classification:'NOINDEX',contentType:'hub-subpage',reason:'Eigenständiger Hub-Abschnitt ohne Search-Promotion.'})),
-  ...Object.keys(DOCUMENT_ROUTES).map(path => ({path,classification:'NOINDEX',contentType:'documentation-static',reason:'Technische Dokumentation ohne Search-Promotion.'})),
   { path: '/', classification: 'INDEX', contentType: 'landing', reason: 'Öffentliche Startseite und kanonischer Marken-/Produkteinstieg.' },
   { path: '/blog', classification: 'INDEX', contentType: 'blog', reason: 'Öffentliche redaktionelle Lernbeiträge mit vollständigem HTTP-Fallback.' },
   { path: '/blog/barrierefreie-finanzcharts', classification: 'INDEX', contentType: 'article', reason: 'Originaler Bildungsartikel mit eigener Illustration und Primärquellen.' },
@@ -59,20 +58,15 @@ const routes = [
   })),
 
   { path: '/login', classification: 'NOINDEX', contentType: 'auth', reason: 'Öffentlicher Auth-Einstieg ohne eigenständigen Suchwert.' },
-  { path: '/architecture', classification: 'NOINDEX', contentType: 'product-doc', reason: 'Öffentlich erreichbar, aber noch nicht gegen SEO-Manifest/Claim-Evidence gehärtet.' },
   { path: '/provider-status', classification: 'NOINDEX', contentType: 'operations', reason: 'Operative Statusansicht; keine Search-Landingpage.' },
   { path: '/pipeline-builder', classification: 'NOINDEX', contentType: 'product-tool', reason: 'Interaktives Tool; erst nach SEO-/Claim-/State-Prüfung indexierbar.' },
   { path: '/studio', classification: 'NOINDEX', contentType: 'product-tool', reason: 'Interaktiver Studio-Hub; kein freigegebener SEO-Landingpage-Contract.' },
   { path: '/marketscreener', classification: 'NOINDEX', contentType: 'product-tool', reason: 'Interaktiver Screener; Datenrechte, Crawl-Fallback und Metadata werden separat gehärtet.' },
   { path: '/marketscreener/dokumentation', classification: 'NOINDEX', contentType: 'documentation', reason: 'Öffentliche synthetische Blueprint-Demos; eigenständige crawlbare Produkt-/Methodik-Landingpage mit belastbaren Angebotsangaben und Canonical noch nicht vollständig.' },
   { path: ANALYSIS_DOCUMENTATION, classification: 'NOINDEX', contentType: 'documentation', reason: 'Dokumentationsartikel ohne Search-Promotion.' },
-  { path: '/dokumentation', classification: 'NOINDEX', contentType: 'documentation', reason: 'Öffentlicher Dokumentations-Hub; Promotion erst nach eigenständiger crawlbarer Metadata/Canonical-Abnahme.' },
+  { path: '/lizenzen', classification: 'NOINDEX', contentType: 'legal', reason: 'Lizenzübersicht; Promotion erst nach eigenständiger crawlbarer Metadata/Canonical-Abnahme.' },
   { path: '/pricing', classification: 'NOINDEX', contentType: 'product-state', reason: 'Öffentlicher Tarif-Fallback vorhanden; vollständige Preis-, Checkout- und Entitlement-Belege für eine eigenständige Commerce-Landingpage fehlen noch.' },
 
-  { path: '/documentation/byok.html', classification: 'NOINDEX', contentType: 'documentation-static', reason: 'Öffentliche statische Präsentation; noch nicht in den kanonischen SEO-Contract aufgenommen.' },
-  { path: '/documentation/pipeline-architectures.html', classification: 'NOINDEX', contentType: 'documentation-static', reason: 'Öffentliche statische Präsentation; noch nicht in den kanonischen SEO-Contract aufgenommen.' },
-  { path: '/documentation/pricing-models.html', classification: 'NOINDEX', contentType: 'documentation-static', reason: 'Preis-/Produktdarstellung benötigt Claim-/Preisautoritäts- und Drift-Prüfung vor Indexierung.' },
-  { path: '/documentation/domains.html', classification: 'NOINDEX', contentType: 'documentation-static', reason: 'Öffentliche statische Präsentation; noch nicht in den kanonischen SEO-Contract aufgenommen.' },
 
   { path: '/profile/rights', classification:'PRIVATE',contentType:'account-rights',reason:'Persönliche Kontorechte; öffentliche Rechtstexte separat erreichbar.' },
   { path: '/profile/dashboard', classification:'PRIVATE',contentType:'private-dashboard',reason:'Private Lernbegriffe und Notizen.' },

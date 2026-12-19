@@ -14,9 +14,9 @@ test('all current sideboard tab links retain their hub and tab', () => {
   }
 });
 
-test('footer consolidates public license navigation into documentation', () => {
+test('footer consolidates public license navigation in a dedicated license index', () => {
   const footer = readFileSync(new URL('../src/components/Footer.tsx', import.meta.url), 'utf8');
-  assert.match(footer, /path:\s*'\/dokumentation'/);
+  assert.match(footer, /path:\s*'\/lizenzen'/);
   assert.doesNotMatch(footer, /href="\/blog"/);
   assert.match(footer, /OPEN_COOKIE_PREFERENCES_EVENT/);
 });
@@ -29,8 +29,8 @@ test('aliases and trailing slash normalize without losing query or hash', () => 
   assert.equal(resolveNavigationTarget('/roadmap?tab=console'), '/control-center?tab=console');
 });
 
-test('analysis articles are routed through Documentation and legacy Studio and Learning tabs are retired', () => {
-  const target = '/dokumentation/analyse-komponenten';
+test('analysis articles are routed through Learning and legacy Studio and Learning tabs are retired', () => {
+  const target = '/learning/analyse-komponenten';
   assert.equal(resolveAppRoute(target), target);
   assert.equal(resolveAppRoute('/architecture-hub'), target);
   assert.equal(resolveAppRoute('/financial-intelligence'), target);
@@ -48,10 +48,10 @@ test('Market Screener documentation aliases keep the dedicated blueprint documen
   assert.equal(resolveAppRoute('/blueprint-dokumentation'), '/marketscreener/dokumentation');
 });
 
-test('central documentation aliases keep the documentation hub', () => {
-  assert.equal(resolveAppRoute('/dokumentation'), '/dokumentation');
-  assert.equal(resolveNavigationTarget('/documentation?ref=hub#byok'), '/dokumentation?ref=hub#byok');
-  assert.equal(resolveNavigationTarget('/praesentationen?ref=menu'), '/dokumentation?ref=menu');
+test('legacy document links resolve to the license index', () => {
+  assert.equal(resolveAppRoute('/dokumentation'), '/lizenzen');
+  assert.equal(resolveNavigationTarget('/documentation?ref=hub#byok'), '/lizenzen?ref=hub#byok');
+  assert.equal(resolveNavigationTarget('/praesentationen?ref=menu'), '/lizenzen?ref=menu');
 });
 
 test('missing or invalid tab selects a safe default', () => {
@@ -157,8 +157,8 @@ test('canonical product routes and aliases resolve deterministically', () => {
     ['/screener', '/marketscreener'],
     ['/market-screener', '/marketscreener'],
     ['/builder', '/pipeline-builder'],
-    ['/architektur', '/architecture'],
-    ['/docs', '/dokumentation'],
+    ['/architektur', '/learning'],
+    ['/docs', '/lizenzen'],
     ['/providers', '/provider-status'],
     ['/preise', '/pricing'],
     ['/konto', '/profile'],
@@ -190,11 +190,11 @@ test('homepage hub directory shares the canonical catalog and excludes protected
   assert.doesNotMatch(directory, /aria-expanded|control-center|hub\.badge/);
 });
 
-test('documentation hub catalog links to the existing content instead of reopening the overview', () => {
+test('license index omits retired technical presentations', () => {
   const catalog = readFileSync(new URL('../src/components/HubCatalog.tsx', import.meta.url), 'utf8');
-  for (const route of ['/dokumentation/pipeline-architekturen','/dokumentation/preiskatalog','/dokumentation/domains']) assert.ok(catalog.includes(route));
-  assert.match(catalog, /badge: 'PENDING'/);
-  assert.match(catalog, /tab=blogs/);
+  assert.match(catalog, /mainPath: '\/lizenzen'/);
+  assert.doesNotMatch(catalog, /\/dokumentation\/|\/documentation\//);
+  for (const route of ['/lizenz','/datenprovider-lizenzen','/opensource-lizenzen','/fonts/OFL.txt']) assert.ok(catalog.includes(route));
 });
 
 
@@ -507,7 +507,7 @@ test('brand catalog exposes agreed hub names and leaves native responsive keyboa
   const nav = readFileSync(new URL('../src/components/HubNavigationPanel.tsx',import.meta.url),'utf8');
   assert.match(catalog,/name: 'Analytics HUB'/);
   assert.match(catalog,/name: 'Learning HUB'/);
-  assert.match(catalog,/name: 'Dokumentation'/);
+  assert.match(catalog,/name: 'Lizenzen'/);
   assert.match(nav,/ResizeObserver/);
   assert.match(nav,/hub-tab-strip/);
   assert.match(nav,/prefers-reduced-motion/);
@@ -738,7 +738,7 @@ test('v4 website branding uses exact approved bytes, local URLs and existing pub
 
 
 test('all admitted no-JS static documents share the pinned v4 canvas without publishing redirected BYOK files', () => {
-  const htmlPaths = ["public/agb/index.html","public/datenschutz/index.html","public/impressum/index.html","public/documentation/pipeline-architectures.html","public/documentation/pricing-models.html","public/documentation/domains.html","public/downloads/market-screener-hub-open-source.html"];
+  const htmlPaths = ["public/agb/index.html","public/datenschutz/index.html","public/impressum/index.html"];
   for (const path of htmlPaths) assert.ok(readFileSync(new URL('../' + path, import.meta.url), 'utf8').includes('href="/branding/universe/static-canvas-v4.css"'), path);
   const css = readFileSync(new URL('../public/branding/universe/static-canvas-v4.css', import.meta.url), 'utf8');
   assert.ok(css.includes('/branding/universe/owner-nebula-v4.webp'));
@@ -746,28 +746,16 @@ test('all admitted no-JS static documents share the pinned v4 canvas without pub
   assert.match(css, /forced-colors: active/);
   assert.match(css, /print/);
   const docker = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
-  assert.ok(docker.includes('public/documentation/presentation.css'));
+  assert.ok(!docker.includes('public/documentation/presentation.css'));
   const ignore = readFileSync(new URL('../.dockerignore', import.meta.url), 'utf8');
   assert.ok(ignore.includes('!public/branding/universe/static-canvas-v4.css'));
-  assert.ok(ignore.includes('!public/documentation/presentation.css'));
+  assert.ok(!ignore.includes('!public/documentation/presentation.css'));
   assert.ok(!ignore.includes('!public/documentation/byok.html'));
   assert.ok(!ignore.includes('!public/downloads/capital-ai-byok-presentation.html'));
 });
 
 
-test('public static pricing and source downloads omit repository operational references', () => {
-  const pricing = readFileSync(new URL('../public/documentation/pricing-models.html', import.meta.url), 'utf8');
-  assert.match(pricing, /Learning HUB Paket/i);
-  assert.doesNotMatch(pricing, /Market Vocabulary|Pricing Catalog|Webhook-E2E/);
-
-});
-
-
-test('public presentations do not expose internal operational identifiers and canvas color is bounded', () => {
-  for (const path of ['public/documentation/domains.html','public/documentation/pipeline-architectures.html','public/downloads/market-screener-hub-open-source.html']) {
-    const source = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-    assert.doesNotMatch(source, /MARKET_QUOTES_ENABLED|admittedSources|GitHub PR #\d+|Owner Decision|Legacy Isolation|NATS JetStream|Valkey/i, path);
-  }
+test('public canvas color is bounded', () => {
   for (const path of ['src/index.css','public/branding/universe/static-canvas-v4.css']) {
     const css = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
     assert.match(css, /grayscale\(1\)/);

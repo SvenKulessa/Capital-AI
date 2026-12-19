@@ -4,8 +4,8 @@ import { analysisArticles } from '../../../shared/analysis-documentation.mjs';
 export function AnalysisComponentsPage() {
   return <main className="hub-universe hub-universe--documentation min-h-screen px-3 py-6 text-slate-100 sm:px-6">
     <div className="mx-auto max-w-5xl space-y-6">
-      <a href="/dokumentation" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-300/40 px-4 font-semibold text-violet-100 focus-visible:outline-2 focus-visible:outline-violet-200">
-        <ArrowLeft size={16} aria-hidden="true" /> Dokumentation Hub
+      <a href="/learning" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-300/40 px-4 font-semibold text-violet-100 focus-visible:outline-2 focus-visible:outline-violet-200">
+        <ArrowLeft size={16} aria-hidden="true" /> Learning HUB
       </a>
       <header className="rounded-3xl border border-violet-300/40 bg-gradient-to-br from-violet-900/55 to-slate-950 p-5 sm:p-8">
         <Layers3 size={28} className="text-violet-200" aria-hidden="true" />

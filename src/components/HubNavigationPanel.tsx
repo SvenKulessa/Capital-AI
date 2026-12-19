@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { hubTabAccent } from '../../shared/hub-branding.mjs';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { canonicalHubTarget, DOCUMENT_ROUTES } from '../../shared/hub-routes.mjs';
+import { canonicalHubTarget } from '../../shared/hub-routes.mjs';
 import { MAIN_HUBS_CONFIG, type MainHubId } from './HubCatalog';
 
 /** Compact navigation links, not ARIA tabs: each item is a real route. */
@@ -69,7 +69,7 @@ export function HubNavigationPanel({ hubId, onNavigate }: { hubId: MainHubId; on
               <a key={page.id} href={page.path} data-page={page.id}
                 aria-current={activePath === canonicalHubTarget(page.path) ? 'page' : undefined}
                 onClick={event => {
-                  if (!Object.hasOwn(DOCUMENT_ROUTES, page.path) && !/\.(html|txt)$/.test(page.path) &&
+                  if (!/\.(html|txt)$/.test(page.path) &&
                     event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                     event.preventDefault();
                     onNavigate(page.path);

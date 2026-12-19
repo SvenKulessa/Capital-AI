@@ -127,6 +127,7 @@ test('commercial Blueprint artifacts remain absent from public client surfaces',
   assert.doesNotMatch(builder, /navigator\.clipboard\.writeText\(snippet\)/);
   assert.match(builder, /PRIVATE_TEST_OR_KEY_VAULT_EVIDENCE_REQUIRED/);
   assert.doesNotMatch(docs, /href=\{\x60\/downloads\/blueprints/);
+  assert.doesNotMatch(docs, /ByokArchitectureDiagram|SocialMediaArchitectureDiagram|BLUEPRINT_DETAILS|topologyNodes/);
   assert.match(docs, /Private Evidence prüfen/);
   assert.match(docs, /\/api\/profile\/provider-connections/);
 });
@@ -162,30 +163,30 @@ test('global header stays lazy and deprecated hub drawer is inactive', async () 
   assert.doesNotMatch(header, /<HubSidebarDrawer/);
 });
 
-test('footer uses locally bundled provider logos and consolidates license navigation into documentation', async () => {
+test('footer uses locally bundled provider logos and consolidates license navigation in a license index', async () => {
   const footer = await readFile(new URL('../src/components/Footer.tsx', import.meta.url), 'utf8');
   const docs = await readFile(new URL('../src/features/documentation/DocumentationHub.tsx', import.meta.url), 'utf8');
 
   assert.match(footer, /\/branding\/social\/\$\{id\}\.svg/);
   // Localized footer retains the German legally meaningful destination label.
   const dictionary = await readFile(new URL('../src/i18n/messages.ts', import.meta.url), 'utf8');
-  assert.match(footer, /path:'\/dokumentation',label:t\('docs'\)/);
+  assert.match(footer, /path:'\/lizenzen',label:t\('docs'\)/);
   assert.doesNotMatch(footer, /href="\/blog"/);
-  assert.match(dictionary, /'Dokumentation & Lizenzen'/);
+  assert.match(dictionary, /'Lizenzen'/);
   assert.doesNotMatch(footer, /footer-nav-forschung|footer-nav-oss-market-architecture|Schriftlizenz/);
-  assert.match(docs, /OSS Market Architektur/);
-  assert.match(docs, /dokumentation\/oss-market/);
+  assert.doesNotMatch(docs, /OSS Market Architektur/);
+  assert.doesNotMatch(docs, /dokumentation\/oss-market/);
   assert.match(docs, /Datenprovider-Lizenzen/);
   assert.match(docs, /Open-Source-Lizenzen/);
 });
 
-test('architecture is removed from drawer footer and remains reachable from documentation', async () => {
+test('technical architecture is absent from public navigation', async () => {
   const header = await readFile(new URL('../src/components/Header.tsx', import.meta.url), 'utf8');
   const docs = await readFile(new URL('../src/features/documentation/DocumentationHub.tsx', import.meta.url), 'utf8');
 
   assert.doesNotMatch(header, />\s*FinTech Architektur\s*</);
-  assert.match(docs, /title: 'FinTech Architektur'/);
-  assert.match(docs, /href: '\/architecture'/);
+  assert.doesNotMatch(docs, /title: 'FinTech Architektur'/);
+  assert.doesNotMatch(docs, /href: '\/architecture'/);
 });
 
 test('learning portal delegates video previews and never claims unrendered videos are published', async () => {

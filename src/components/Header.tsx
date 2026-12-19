@@ -548,7 +548,7 @@ export const Header: React.FC<HeaderProps> = ({
                       {path: '/studio', label: 'Studio-Werkzeuge'},
                       {path: '/social', label: HUB_BRANDING.social.name},
                       {path: '/blueprints', label: 'Blueprints'},
-                      {path: '/dokumentation', label: t('docs')},
+                      {path: '/lizenzen', label: t('docs')},
                       ...(isOwner ? [{path: '/control-center', label: 'Control Center'}] : []),
                     ].map(item => <a key={item.path} href={item.path} onClick={event => follow(event, item.path)}
                       aria-current={currentRoute === item.path ? 'page' : undefined}

@@ -4,7 +4,6 @@ import { pathToFileURL } from 'node:url';
 import { SEO_CONTENT_MANIFEST } from '../shared/seo-content-manifest.mjs';
 import { blogArticleForPath } from '../shared/blog-articles.mjs';
 import { SEO_ROUTE_POLICY } from '../shared/seo-indexing-policy.mjs';
-import { DOCUMENT_ROUTES } from '../shared/hub-routes.mjs';
 import { vocabularyMetadata } from '../shared/vocabulary-metadata.mjs';
 import { publicContentFindings } from '../shared/public-content-boundary.mjs';
 
@@ -65,7 +64,7 @@ export async function publicContentReadback({origin=CANONICAL_ORIGIN,fetchImpl=f
     ...SEO_CONTENT_MANIFEST.map(entry=>entry.path),
     ...vocabularyMetadata.map(entry=>entry.path),
     ...SEO_ROUTE_POLICY.filter(route=>!route.dynamic && ['INDEX','NOINDEX'].includes(route.classification) && !route.path.startsWith('/.well-known/')).map(route=>route.path),
-    ...Object.values(DOCUMENT_ROUTES),'/social','/social/news','/robots.txt','/sitemap.xml','/llms.txt','/sitemap.md','/index.md',
+    '/social','/social/news','/robots.txt','/sitemap.xml','/llms.txt','/sitemap.md','/index.md',
   ])].sort();
   const assets=new Set(), checks=[];
   const maxAssets=256, maxAssetBytes=12*1024*1024;

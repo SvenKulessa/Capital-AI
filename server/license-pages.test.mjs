@@ -160,15 +160,10 @@ test('Vocabulary remains public while only search-eligible terms enter the sitem
   }
 });
 
-test('hub paths and legacy documents redirect once and keep subpage metadata and content separate', async () => {
-  const { HUB_ROUTES, DOCUMENT_ROUTES } = await import('../shared/hub-routes.mjs');
+test('hub paths keep their metadata and retired documents cannot fall back to the SPA', async () => {
+  const { HUB_ROUTES } = await import('../shared/hub-routes.mjs');
   const root = await mkdtemp(path.join(tmpdir(),'capital-hub-routes-'));
   await writeFile(path.join(root,'index.html'),await readFile(new URL('../index.html',import.meta.url)));
-  for (const [route,legacy] of Object.entries(DOCUMENT_ROUTES)) {
-    await mkdir(path.dirname(path.join(root,legacy)),{recursive:true});
-    const source = await readFile(new URL('../public'+legacy,import.meta.url)).catch(()=>readFile(new URL('../dist'+legacy,import.meta.url)));
-    await writeFile(path.join(root,legacy),source);
-  }
   const server=createApp(root);
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin=`http://127.0.0.1:${server.address().port}`;
@@ -182,22 +177,18 @@ test('hub paths and legacy documents redirect once and keep subpage metadata and
       assert.equal(target.headers.get('x-robots-tag'),'noindex, nofollow');
       assert.ok((await target.text()).includes(route.title.replaceAll('&','&amp;')),route.path);
     }
-    for (const [route,legacy] of Object.entries(DOCUMENT_ROUTES)) {
-      const redirected=await fetch(origin+legacy,{redirect:'manual'});
-      assert.equal(redirected.status,301,legacy);
-      assert.equal(redirected.headers.get('location'),route);
-      const target=await fetch(origin+route);
-      assert.equal(target.status,200,route);
-      const html=await target.text();
-      assert.equal([...html.matchAll(/<footer\b/g)].length,1,route);
-      assert.match(html,/cookie-preferences=1/);
-      assert.doesNotMatch(html,/id="root"/);
+    for (const route of ['/dokumentation/pipeline-architekturen', '/dokumentation/oss-market',
+      '/dokumentation/preiskatalog', '/dokumentation/domains', '/documentation/domains.html',
+      '/downloads/market-screener-hub-open-source.html', '/downloads/capital-ai-byok-presentation.html',
+      '/public-agent-guide.md', '/architecture', '/dokumentation/byok']) {
+      const response = await fetch(origin + route, {redirect:'manual'});
+      assert.equal(response.status, 410, route);
+      assert.equal(await response.text(), '', route);
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
     }
-    for(const legacy of ['/downloads/capital-ai-byok-presentation.html','/documentation/byok.html']) {
-      const response=await fetch(origin+legacy,{redirect:'manual'});
-      assert.equal(response.status,301);
-      assert.equal(response.headers.get('location'),'/dokumentation/byok');
-    }
+    const index = await fetch(origin + '/dokumentation', {redirect:'manual'});
+    assert.equal(index.headers.get('location'), '/lizenzen');
+    assert.equal((await fetch(origin + '/lizenzen')).status, 200);
   } finally {
     server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
     await rm(root,{recursive:true});

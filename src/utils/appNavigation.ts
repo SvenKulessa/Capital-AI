@@ -1,5 +1,5 @@
 import { ANALYSIS_DOCUMENTATION } from '../../shared/analysis-documentation.mjs';
-import { canonicalHubTarget, hubRouteForPath, DOCUMENT_ROUTES } from '../../shared/hub-routes.mjs';
+import { canonicalHubTarget, hubRouteForPath } from '../../shared/hub-routes.mjs';
 /** Canonical protected Control Center subpages (kept in sync with the Hub catalog). */
 export const CONTROL_CENTER_SECTION_IDS = [
   'roadmap', 'components', 'tools', 'observability',
@@ -159,7 +159,7 @@ export function resolveAppRoute(rawPath: string): string {
     clean === '/kursdaten' ||
     clean === '/data-feed'
   ) {
-    return '/architecture';
+    return '/learning';
   }
   if (
     clean === '/tokenomics' ||
@@ -189,13 +189,14 @@ export function resolveAppRoute(rawPath: string): string {
     return '/marketscreener/dokumentation';
   }
   if (
+    clean === '/lizenzen' ||
     clean === '/dokumentation' ||
     clean === '/documentation' ||
     clean === '/docs' ||
     clean === '/presentations' ||
     clean === '/praesentationen'
   ) {
-    return '/dokumentation';
+    return '/lizenzen';
   }
   if (
     clean === '/marketscreener' ||
@@ -228,7 +229,6 @@ export function readHubTab<T extends string>(search: string, tabs: readonly T[],
 export function resolveNavigationTarget(target: string): string {
   const url = new URL(canonicalHubTarget(target), 'https://capital-ai.local');
   const hubRoute = hubRouteForPath(url.pathname);
-  if (Object.hasOwn(DOCUMENT_ROUTES,url.pathname)) return url.pathname + url.search + url.hash;
   return (hubRoute ? hubRoute.path : resolveAppRoute(url.pathname)) + url.search + url.hash;
 }
 
