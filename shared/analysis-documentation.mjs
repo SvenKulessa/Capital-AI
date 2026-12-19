@@ -1,4 +1,4 @@
-export const ANALYSIS_DOCUMENTATION = '/dokumentation/analyse-komponenten';
+export const ANALYSIS_DOCUMENTATION = '/learning/analyse-komponenten';
 
 export const analysisArticles = [
   {

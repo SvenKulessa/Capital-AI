@@ -153,15 +153,13 @@ test('prompt scope does not inherit old blanket bans into independent implementa
 });
 
 
-test('one canonical root AGENTS.md regardless of case; public navigation is informational',()=>{
+test('one canonical root AGENTS.md regardless of case; no public agent guide',()=>{
   const rootDir=new URL('../',import.meta.url);
   const names=readdirSync(rootDir).filter(x=>x.toLowerCase()==='agents.md');
   assert.deepEqual(names,['AGENTS.md']);
   assert.equal(readdirSync(new URL('../public/',import.meta.url)).some(x=>x.toLowerCase()==='agents.md'),false);
-  const guide=agentDiscoveryDocument('/public-agent-guide.md');
-  assert.match(guide.body,/not private engineering instructions/);
-  assert.equal(agentDiscoveryDocument('/AGENTS.md').body,guide.body);
-  assert.doesNotMatch(guide.body,/SOLO_MAINTAINER_FLOW|Merge-Admission/);
+  assert.equal(agentDiscoveryDocument('/public-agent-guide.md'),null);
+  assert.equal(agentDiscoveryDocument('/AGENTS.md'),null);
 });
 
 test('direct chat merges require operation authorization; automation remains Sunny-only', () => {

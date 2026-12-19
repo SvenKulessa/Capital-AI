@@ -69,3 +69,15 @@ In advisoryRouting.domains pflegt jede Domain ihr fachliches Berater-Team und em
     node scripts/skill-routing.mjs --plan --domain PRODUCT --related PLATFORM,TRUST "B2B-Onboarding mit DSGVO und OpenAPI"
 
 Im privaten Profil-Dashboard zeigt **Skill-Routing** die Primärdomain, ihre Berater-Skills und wählbare weitere Domains. Die Auswahl bleibt lokal für die Vorschau. Der Server liefert eine reduzierte Projektion an verifizierte IAM-Accounts (Owner, Admin, Supervisor) und Accounts mit gültigem Enterprise-Entitlement. Weitere B2B-Rollen erfordern ein belegtes Entitlement.
+
+## Domain-Zuordnung
+
+Quelle ist `.agents/skills/registry.json`.
+
+| Domain | Skills |
+|---|---|
+| PRODUCT | `product-engineering`, `product-advisory`, `mobile-engineering`, `customer-success`, `accessibility-audit`, `accessibility-advisory`, `accessibility-engineering`, `visual-chat` |
+| MARKET | `market-engineering`, `market-advisory`, `quant-research`, `data-engineering`, `analytics-intelligence`, `kpi-to-roi-translator` |
+| PLATFORM | `platform-engineering`, `platform-advisory`, `ai-engineering`, `platform-observability`, `integration-engineering`, `skill-lifecycle` |
+| TRUST | `trust-engineering`, `trust-advisory`, `legal-compliance`, `incident-response`, `agent-evaluation` |
+| GROWTH | `growth-engineering`, `growth-advisory`, `sales-enterprise`, `seo-engineering`, `revenue-engineering` |

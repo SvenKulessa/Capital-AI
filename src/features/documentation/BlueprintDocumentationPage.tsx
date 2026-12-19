@@ -5,20 +5,14 @@ import {
   BookOpen,
   ExternalLink,
   FileText,
-  KeyRound,
   Layers3,
-  Presentation,
   Search,
   Share2,
   ShieldCheck,
-  ShoppingBag,
 } from 'lucide-react';
 import { STUDIO_BLUEPRINTS } from '../../data/studioData';
-import { BLUEPRINT_EVIDENCE_CONTRACTS } from '../../data/blueprintEvidenceContracts';
 
-import { BLUEPRINT_DETAILS, VERIFIED_COMMERCE_STATE } from './blueprintDocumentationData';
 import { buildPublicBlueprintShareUrl, buildPublicBlueprintSocialDraft, readPublicBlueprintShareId, type PublicBlueprintDraftChannel } from '../../contracts/publicBlueprintShare';
-import { ByokArchitectureDiagram, SocialMediaArchitectureDiagram } from './ArchitectureGraphics';
 import { ScreenerBlueprintYamlPreview } from './ScreenerBlueprintYamlPreview';
 import { ScreenerBlueprintAudienceSection } from './ScreenerBlueprintAudienceSection';
 import { MarketBlueprintShowcase } from '../home/MarketBlueprintShowcase';
@@ -26,22 +20,6 @@ import { MarketBlueprintShowcase } from '../home/MarketBlueprintShowcase';
 type BlueprintDocumentationPageProps = {
   onNavigate?: (path: string) => void;
 };
-
-function SectionList({ title, items }: { title: string; items: string[] }) {
-  return (
-    <section className="rounded-2xl border border-slate-800 bg-[#081126]/80 p-4">
-      <h3 className="mb-3 text-sm font-bold text-white">{title}</h3>
-      <ul className="space-y-2 text-sm text-slate-300">
-        {items.map((item) => (
-          <li key={item} className="flex gap-2 leading-relaxed">
-            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 export const BlueprintDocumentationPage: React.FC<BlueprintDocumentationPageProps> = ({ onNavigate }) => {
   const [query, setQuery] = useState('');
@@ -64,8 +42,6 @@ export const BlueprintDocumentationPage: React.FC<BlueprintDocumentationPageProp
   }, [query]);
 
   const selected = STUDIO_BLUEPRINTS.find((blueprint) => blueprint.id === selectedId) ?? STUDIO_BLUEPRINTS[0];
-  const detail = selected ? BLUEPRINT_DETAILS[selected.id] : undefined;
-  const evidenceContract = selected ? BLUEPRINT_EVIDENCE_CONTRACTS[selected.id] : undefined;
 
   const verifyPrivateEvidenceContext = async () => {
     setPrivateEvidenceState('checking');
@@ -98,7 +74,7 @@ export const BlueprintDocumentationPage: React.FC<BlueprintDocumentationPageProp
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: 'CAPITAL-AI Blueprint-Dokumentation',
+          title: 'CAPITAL-AI Blueprint-Vorschau',
           text: 'Öffentliches Architekturkonzept, keine Live-Daten oder Produktfreigabe.',
           url,
         });
@@ -151,21 +127,17 @@ export const BlueprintDocumentationPage: React.FC<BlueprintDocumentationPageProp
                   <ArrowLeft className="h-3.5 w-3.5" /> Market Screener Hub
                 </button>
                 <span>/</span>
-                <span className="font-bold text-amber-300">Dokumentation</span>
+                <span className="font-bold text-amber-300">Vorschau</span>
               </div>
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-400/10">
                   <BookOpen className="h-6 w-6 text-amber-300" />
                 </div>
                 <div>
-                  <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">Dokumentations-Hub</h1>
-                  <p className="mt-1 text-sm text-slate-300">7 kanonische Datenkonzept-Blueprints · Architektur-Grafiken · BYOK-Konzept · Presentation</p>
+                  <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">Blueprint-Vorschau</h1>
+                  <p className="mt-1 text-sm text-slate-300">Synthetische Beispiele zur Bewertung von Marktdaten</p>
                 </div>
               </div>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2 lg:w-[430px]">
-              <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-cyan-400/30 px-4 py-2 text-sm text-cyan-200"><KeyRound className="h-4 w-4" /> BYOK <strong className="rounded-full border border-amber-400/40 px-2 py-1 text-xs text-amber-200">PENDING</strong></span>
-              <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-cyan-400/30 px-4 py-2 text-sm text-cyan-200"><KeyRound className="h-4 w-4" /> BYOK <strong className="rounded-full border border-amber-400/40 px-2 py-1 text-xs text-amber-200">PENDING</strong></span>
             </div>
           </div>
         </header>
@@ -175,16 +147,6 @@ export const BlueprintDocumentationPage: React.FC<BlueprintDocumentationPageProp
         <SentimentBlueprintDemo />
         <MarketBlueprintShowcase variant="documentation" onNavigate={onNavigate} />
 
-        <section className="rounded-2xl border border-amber-400/25 bg-amber-400/5 p-4">
-          <div className="flex gap-3">
-            <ShoppingBag className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-            <div>
-              <h2 className="text-sm font-bold text-amber-200">Verifizierter Kaufstatus · {VERIFIED_COMMERCE_STATE.checkedAt}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-slate-300">{VERIFIED_COMMERCE_STATE.note}</p>
-              <p className="mt-2 text-xs font-mono text-slate-500">Standalone Blueprint SKUs: {VERIFIED_COMMERCE_STATE.standaloneProducts} · Quelle: Stripe Live Read + src/data/pricingCatalog.ts</p>
-            </div>
-          </div>
-        </section>
 
         <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
           <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
@@ -203,10 +165,9 @@ export const BlueprintDocumentationPage: React.FC<BlueprintDocumentationPageProp
             </div>
           </aside>
 
-          {selected && detail ? (
+          {selected ? (
             <article className="space-y-4">
               <section className="overflow-hidden rounded-3xl border border-slate-800 bg-[#061024]">
-                <SocialMediaArchitectureDiagram title={selected.name} nodes={selected.topologyNodes} />
                 <div className="p-5 sm:p-6">
                   <div className="flex flex-wrap gap-2 text-[10px] font-mono">
                     <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-amber-200">{selected.id}</span>
@@ -216,7 +177,6 @@ export const BlueprintDocumentationPage: React.FC<BlueprintDocumentationPageProp
                   </div>
                   <h2 className="mt-4 text-xl font-black text-white sm:text-2xl">{selected.name}</h2>
                   <p className="mt-2 text-sm leading-relaxed text-slate-300">{selected.description}</p>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-400">{detail.architecture}</p>
 
                   <div className="mt-5 grid gap-3 sm:grid-cols-3">
                     <div className="rounded-xl border border-slate-800 bg-black/20 p-3"><div className="text-[10px] uppercase tracking-wider text-slate-500">Use Case</div><div className="mt-1 text-sm text-white">{selected.primaryUseCase}</div></div>
@@ -248,19 +208,7 @@ export const BlueprintDocumentationPage: React.FC<BlueprintDocumentationPageProp
                         {privateEvidenceState === 'checking' ? 'Privaten Kontext prüfen…' : 'Private Evidence prüfen'}
                       </button>
                     </div>
-                    {evidenceContract && (
-                      <div className="mt-3 rounded-xl border border-slate-800 bg-black/25 p-3">
-                        <div className="text-[11px] font-bold uppercase tracking-wide text-slate-300">
-                          {evidenceContract.schemaVersion} · {evidenceContract.requirements.length} Pflichtnachweise
-                        </div>
-                        <ul className="mt-2 grid gap-1 text-[11px] text-slate-400 sm:grid-cols-2">
-                          {evidenceContract.requirements.map(requirement => (
-                            <li key={requirement.id}>• {requirement.label}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    <div className="mt-3 text-xs font-mono">
+                    <div className="mt-3 text-xs" role="status">
                       {privateEvidenceState === 'idle' && <span className="text-slate-500">Status: OFFEN</span>}
                       {privateEvidenceState === 'verified-context' && (
                         <span className="text-emerald-300">
@@ -342,41 +290,12 @@ export const BlueprintDocumentationPage: React.FC<BlueprintDocumentationPageProp
                 </div>
               </section>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <SectionList title="Voraussetzungen" items={detail.prerequisites} />
-                <SectionList title="Trust- & Datenrechte-Grenzen" items={detail.trustBoundaries} />
-                <SectionList title="Betrieb & Observability" items={detail.operations} />
-                <SectionList title="Fehlermodi" items={detail.failureModes} />
-              </div>
-              <SectionList title="Technische Abnahmekriterien" items={detail.acceptanceCriteria} />
-
-              <section className="rounded-2xl border border-slate-800 bg-[#081126]/80 p-4">
-                <div className="flex items-center gap-2 text-sm font-bold text-white"><FileText className="h-4 w-4 text-amber-300" /> Topologie</div>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                  {selected.topologyNodes.map((node) => <div key={node.id} className="rounded-xl border border-slate-800 bg-black/20 p-3"><div className="text-[10px] font-mono text-cyan-300">{node.tier} · {node.type}</div><div className="mt-1 text-xs font-semibold text-slate-200">{node.name}</div></div>)}
-                </div>
-                <p className="mt-4 text-xs leading-relaxed text-slate-500">Latenz-, SLA-, Kosten- und Compliance-Angaben aus dem Studio-Katalog sind Design-/Planwerte. Sie sind weder Runtime-Messung noch Zertifizierung oder regulatorische Freigabe.</p>
-              </section>
             </article>
           ) : (
             <div className="rounded-2xl border border-slate-800 bg-[#071127] p-8 text-center text-slate-400">Kein Blueprint gefunden.</div>
           )}
         </div>
 
-        <section className="rounded-3xl border border-cyan-400/20 bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,0.1),transparent_35%),#061024] p-5 sm:p-6">
-          <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-mono text-cyan-300"><KeyRound className="h-4 w-4" /> BYOK · Bring Your Own Key</div>
-              <h2 className="mt-2 text-xl font-black text-white">Private Provider-Credentials bleiben außerhalb des öffentlichen Market-Data-Pfads.</h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">Private Provider-Verbindungen verwenden authentifizierte same-origin Requests, serverseitige Verifikation und einen privaten verschlüsselten Schlüsselspeicher. Private Konto- und Marktdaten erweitern keine öffentlichen Anzeige-, Scoring- oder Redistribution-Rechte.</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-cyan-400/30 px-4 py-2 text-sm text-cyan-200"><KeyRound className="h-4 w-4" /> BYOK <strong className="rounded-full border border-amber-400/40 px-2 py-1 text-xs text-amber-200">PENDING</strong></span>
-                <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-cyan-400/30 px-4 py-2 text-sm text-cyan-200"><KeyRound className="h-4 w-4" /> BYOK <strong className="rounded-full border border-amber-400/40 px-2 py-1 text-xs text-amber-200">PENDING</strong></span>
-              </div>
-            </div>
-            <ByokArchitectureDiagram />
-          </div>
-        </section>
       </div>
     </main>
   );

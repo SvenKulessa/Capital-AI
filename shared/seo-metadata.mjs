@@ -1,4 +1,4 @@
-import { hubRouteForPath, DOCUMENT_ROUTES } from './hub-routes.mjs';
+import { hubRouteForPath } from './hub-routes.mjs';
 import { blogArticleForPath } from './blog-articles.mjs';
 import { publicLearningVideoSchemas } from './seo-video.mjs';
 import { seoContentForPath } from './seo-content-manifest.mjs';
@@ -100,8 +100,7 @@ function primarySchema(entry) {
 
 export function seoJsonLdForPath(pathname) {
   if (Object.hasOwn(ROUTE_METADATA, pathname.replace(/\/+$/, '') || '/')) return null;
-  const documentRoute = DOCUMENT_ROUTES[pathname.replace(/\/+$/, '')];
-  const hubRoute = hubRouteForPath(pathname) ?? (documentRoute ? {title: ({'/dokumentation/pipeline-architekturen':'Pipeline-Architekturen','/dokumentation/preiskatalog':'Preiskatalog','/dokumentation/domains':'Domains','/dokumentation/oss-market':'OSS Market Architektur'})[pathname],path:pathname} : null);
+  const hubRoute = hubRouteForPath(pathname);
   if (hubRoute) return Object.freeze({title:`${hubRoute.title} | CAPITAL-AI`,description:`${hubRoute.title} im CAPITAL-AI Hub.`,canonical:SEO_SITE_ORIGIN+hubRoute.path,robots:'noindex, follow',language:'de',ogType:'website',ogSiteName:'Capital-AI',ogLocale:'de_DE',ogImage:SEO_SOCIAL_IMAGE,ogImageAlt:'Capital-AI',twitterCard:'summary_large_image',twitterSite:'@CapitalAIOnline',jsonLd:{'@context':'https://schema.org','@type':'WebPage',url:SEO_SITE_ORIGIN+hubRoute.path,name:hubRoute.title}});
   const entry = seoContentForPath(pathname);
   if (!entry) return null;
@@ -151,8 +150,7 @@ export function seoMetadataForPath(pathname) {
     });
   }
 
-  const documentRoute = DOCUMENT_ROUTES[pathname.replace(/\/+$/, '')];
-  const hubRoute = hubRouteForPath(pathname) ?? (documentRoute ? {title: ({'/dokumentation/pipeline-architekturen':'Pipeline-Architekturen','/dokumentation/preiskatalog':'Preiskatalog','/dokumentation/domains':'Domains','/dokumentation/oss-market':'OSS Market Architektur'})[pathname],path:pathname} : null);
+  const hubRoute = hubRouteForPath(pathname);
   if (hubRoute) return Object.freeze({title:`${hubRoute.title} | CAPITAL-AI`,description:`${hubRoute.title} im CAPITAL-AI Hub.`,canonical:SEO_SITE_ORIGIN+hubRoute.path,robots:'noindex, follow',language:'de',ogType:'website',ogSiteName:'Capital-AI',ogLocale:'de_DE',ogImage:SEO_SOCIAL_IMAGE,ogImageAlt:'Capital-AI',twitterCard:'summary_large_image',twitterSite:'@CapitalAIOnline',jsonLd:{'@context':'https://schema.org','@type':'WebPage',url:SEO_SITE_ORIGIN+hubRoute.path,name:hubRoute.title}});
   const entry = seoContentForPath(pathname);
   if (!entry) return null;

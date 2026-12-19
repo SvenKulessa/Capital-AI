@@ -151,8 +151,9 @@ async function checkPage(path, viewport) {
     })()`);
     record.publicHome = home;
     const expected = { marketscreener:'/marketscreener', learning:'/learning',
-      studio:'/studio', documentation:'/dokumentation' };
+      studio:'/studio', social:'/social', news:'/social/news' };
     if (!home.heading || home.ownerLink || home.internalPanel ||
+      home.links.length !== Object.keys(expected).length ||
       !Object.entries(expected).every(([id, path]) => home.links.some(link => link.id === id && link.path === path)) ||
       new Set(home.links.map(link => link.id)).size !== home.links.length ||
       home.links.some(link => !link.local || !link.name || !link.focusable || link.height < 44)) {

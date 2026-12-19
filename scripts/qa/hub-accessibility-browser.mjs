@@ -25,7 +25,7 @@ async function fixture(page,role='owner',tier='Free',available=true) {
 try {
  for(const width of [320,390,768,1440]) {
   const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});await fixture(page);
-  for(const route of ['/marketscreener','/learning?tab=flashcards','/dokumentation','/profile','/profile/rights','/login','/legal']) {
+  for(const route of ['/marketscreener','/learning?tab=flashcards','/lizenzen','/profile','/profile/rights','/login','/legal']) {
    await page.goto(`http://127.0.0.1:4175${route}`,{waitUntil:'networkidle'});
    const cookie=page.getByRole('button',{name:'Nur notwendige',exact:true});if(await cookie.isVisible())await cookie.click();
    await page.addScriptTag({path:process.env.AXE_MODULE_PATH});

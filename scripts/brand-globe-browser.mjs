@@ -430,8 +430,15 @@ try {
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', unmodifiedText: '\r', windowsVirtualKeyCode: 13 });
   await until(() => evaluate("location.pathname === '/learning' && !!document.querySelector('.hub-navigation')"), 'LEARNING_CTA_NAVIGATION');
   report.checks.push({ learningCtaKeyboardNavigation: 'PASS' });
-  // Verify real static documents, not just SPA routes. Redirected BYOK files remain outside this scope.
-  const staticRoutes = ['/agb', '/datenschutz', '/impressum', '/dokumentation/pipeline-architekturen', '/dokumentation/preiskatalog', '/dokumentation/domains', '/dokumentation/oss-market'];
+  // Retired presentations must not return branded HTML or the SPA shell.
+  for (const route of ['/dokumentation/pipeline-architekturen', '/dokumentation/preiskatalog', '/dokumentation/domains', '/dokumentation/oss-market']) {
+    const response = await fetch(origin + route, { redirect: 'manual' });
+    assert.equal(response.status, 410, route);
+    assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow', route);
+    assert.equal(await response.text(), '', route);
+    report.checks.push({route, retired: 'PASS'});
+  }
+  const staticRoutes = ['/agb', '/datenschutz', '/impressum'];
   for (const viewport of [{width:320,height:800,mobile:true},{width:1440,height:1000,mobile:false}]) {
     await send('Emulation.setDeviceMetricsOverride', {...viewport,deviceScaleFactor:1});
     for (const route of staticRoutes) {

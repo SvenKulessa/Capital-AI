@@ -20,10 +20,7 @@
       "AGENTS.md",
       "src/data/roadmapData.ts",
       "src/platform/Documentary/README.md",
-      "docs/growth/DOCUMENTATION-DRIFT-SELF-HEALING.md",
-      "docs/security/PRODUCTION-HANDOFF.md",
-      "docs/security/POST-MERGE-CORRELATION-SELF-HEALING.md",
-      "docs/architecture/RUNTIME-DEPENDENCY-BOUNDARY.md"
+      ".agents/skills/README.md"
     ],
     "prefixes": [
       "docs/governance/"

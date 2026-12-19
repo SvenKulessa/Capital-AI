@@ -123,14 +123,14 @@ export function inspect(root=ROOT) {
         if(!parts[f].includes(role+': '+value)) errors.ownership.push(id+': '+role+' mismatch in '+f);
    }
  }
- const agents=read(root,'AGENTS.md'),readme=read(root,'README.md'),q=String.fromCharCode(96);
+ const agents=read(root,'AGENTS.md'),readme=read(root,'.agents/skills/README.md'),q=String.fromCharCode(96);
  for(const domain of DOMAINS) if(!agents.includes(domain)||!readme.includes(domain))
    errors.agents.push('missing domain '+domain);
  if(!agents.includes('.agents/skills/registry.json') || !readme.includes('.agents/skills/registry.json'))
    errors.agents.push('registry reference missing');
  for(const id of ids) if(validId(id)) {
    if(!agents.includes(q+id+q)) errors.agents.push(id+': missing AGENTS reference');
-   if(!readme.includes(q+id+q)) errors.agents.push(id+': missing README reference');
+   if(!readme.includes(q+id+q)) errors.agents.push(id+': missing skill index reference');
  }
  return {root,registry,errors,ids,records:ids.filter(validId).map(id=>({id,...owners[id]}))};
 }

@@ -69,11 +69,6 @@ const PersonalWorkspacePage = lazy(() =>
 const AnalysisComponentsPage = lazy(() =>
   import('../../features/documentation/AnalysisComponentsPage').then(module => ({ default: module.AnalysisComponentsPage })),
 );
-const ArchitecturePage = lazy(() =>
-  import('../../components/ArchitecturePage').then((module) => ({
-    default: module.ArchitecturePage,
-  })),
-);
 const TokenomicsPage = lazy(() =>
   import('../../components/TokenomicsPage').then((module) => ({
     default: module.TokenomicsPage,
@@ -208,17 +203,6 @@ export function AppRoutes({
 
   if (currentRoute === ANALYSIS_DOCUMENTATION) return <AnalysisComponentsPage />;
 
-  if (currentRoute === '/architecture') {
-    return (
-      <ArchitecturePage
-        onBackToHome={() => navigateTo('/')}
-        onNavigateLogin={() => navigateTo('/login')}
-        onNavigateLegal={navigateTo}
-        onNavigateTokenomics={() => navigateTo('/tokenomics')}
-      />
-    );
-  }
-
   if (currentRoute === '/tokenomics') {
     return (
       <TokenomicsPage
@@ -242,12 +226,9 @@ export function AppRoutes({
     return <BlueprintDocumentationPage onNavigate={navigateTo} />;
   }
 
-  if (currentRoute === '/dokumentation') {
+  if (currentRoute === '/lizenzen') {
     return (
-      <DocumentationHub
-        onBackToHome={() => navigateTo('/')}
-        onNavigate={navigateTo}
-      />
+      <DocumentationHub onBackToHome={() => navigateTo('/')} />
     );
   }
 
@@ -268,7 +249,7 @@ export function AppRoutes({
               onClick={() => navigateTo('/marketscreener/dokumentation')}
               data-hub="documentation" className="hub-tab !text-xs"
             >
-              Dokumentation
+              Blueprint-Vorschau
             </button>
             <button
               type="button"

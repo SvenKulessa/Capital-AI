@@ -129,8 +129,8 @@ test('SEO-00 is fail-closed for private, claim-sensitive, alias and unknown rout
     assert.equal(isSeoIndexable(`/${locale}/`), true);
     assert.equal(isSeoIndexable(`/${locale}/profile`), false);
   }
-  assert.equal(resolveSeoIndexingPolicy('/dokumentation').classification, 'NOINDEX');
-  assert.equal(resolveSeoIndexingPolicy('/documentation/byok.html').classification, 'NOINDEX');
+  assert.equal(resolveSeoIndexingPolicy('/dokumentation').classification, 'BLOCKED');
+  assert.equal(resolveSeoIndexingPolicy('/documentation/byok.html').classification, 'BLOCKED');
   assert.equal(resolveSeoIndexingPolicy('/research').classification, 'BLOCKED');
   assert.equal(resolveSeoIndexingPolicy('/forschung').classification, 'BLOCKED');
   assert.equal(resolveSeoIndexingPolicy('/not-inventory').classification, 'BLOCKED');
@@ -232,8 +232,8 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
     assert.match(privateRoute.headers.get('x-robots-tag'), /noindex/);
     await privateRoute.arrayBuffer();
     const agentGuide = await fetch(origin + '/AGENTS.md');
-    assert.equal(agentGuide.status, 200);
-    assert.match(await agentGuide.text(), /public agent guide/);
+    assert.equal(agentGuide.status, 410);
+    assert.equal(await agentGuide.text(), '');
     for (const alias of ['/LEARNING/', '/learning/']) {
       const response = await fetch(origin + alias, { redirect: 'manual' });
       assert.equal(response.status, 301);
@@ -268,7 +268,7 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
     assert.equal(controlCenter.headers.get('x-robots-tag'), 'noindex, nofollow');
 
     const staticDoc = await fetch(origin + '/documentation/byok.html');
-    assert.equal(staticDoc.status, 200);
+    assert.equal(staticDoc.status, 410);
     assert.equal(staticDoc.headers.get('x-robots-tag'), 'noindex, nofollow');
 
     const api = await fetch(origin + '/api/not-real');
