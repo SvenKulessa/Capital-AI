@@ -49,3 +49,26 @@ with no billing conversion, no rights elevation and no permanent PDF download.
 The pre-existing three-day Enterprise trial must not be changed or reused as an
 authorization shortcut. Until both grants and expiry are tested against the real
 services, don't advertise the coupon or claim trial access.
+
+## Production groundwork in this PR
+
+- A release manifest binds the five Stripe live product/price identities
+  (still inactive) to immutable SHA-256 digests and sizes of the private PDFs.
+- The migration creates a private Storage bucket and service-only grants
+  with fixed 168-hour Mission 7 eligibility, one claim per account,
+  mode isolation, idempotent fulfillment and refund-before-payment safety.
+  The existing paid and Enterprise learning rules are retained.
+- The production evidence validator requires provider-fetched, live Checkout
+  evidence bound to a reserved authenticated order and confirmed licence and
+  consent. It must only be invoked after signature verification.
+- The download BFF is disabled unless `COMPACT_PRIVATE_DELIVERY_ENABLED=true`.
+  Even then it verifies the account and paid grant, reads a bounded object
+  through authenticated Storage, checks the exact release bytes and streams
+  the PDF as an attachment without leaking a public or signed Storage URL.
+  Trial access does not unlock any permanent PDF download.
+
+Still needed: wiring a live checkout order/confirmation store and signed
+webhook consumer to the validator, protected online-only Bundle A trial
+reader, deployment of the explicitly approved migration and private objects,
+fresh sandbox E2E and controlled Stripe activation. The migration and
+files are not applied by merging; leave the live CTA and coupon off.

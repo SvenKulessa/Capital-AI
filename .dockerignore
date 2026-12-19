@@ -35,6 +35,11 @@
 !server/index.mjs
 !server/compact-bundle-checkout.mjs
 !server/compact-bundle-checkout.test.mjs
+!server/compact-release-admission.mjs
+!server/compact-release-admission.test.mjs
+!server/compact-private-delivery.mjs
+!server/compact-private-delivery.test.mjs
+!supabase/migrations/20261219075400_compact_commerce_entitlements.sql
 !server/seo-agent-discovery.mjs
 !server/chat-buddy-keys.mjs
 !server/chat-buddy-learn.mjs

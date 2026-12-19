@@ -3,6 +3,8 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { BILLING_CATALOG } from '../server/billing-catalog.mjs';
 import '../server/compact-bundle-checkout.test.mjs';
+import '../server/compact-release-admission.test.mjs';
+import '../server/compact-private-delivery.test.mjs';
 
 test('public billing IDs and version match the frontend projection', () => {
   const frontend = readFileSync(new URL('../src/data/pricingCatalog.ts', import.meta.url), 'utf8');
@@ -162,4 +164,17 @@ test('Docker admits only the named Skyline asset and ships the Compact server de
   assert.match(build, /COPY [^\n]*server\/compact-bundle-checkout\.mjs/);
   assert.match(runtime, /COPY [^\n]*server\/compact-bundle-checkout\.mjs/);
   assert.doesNotMatch(runtime, /COPY [^\n]*server\/compact-bundle-checkout\.test\.mjs/);
+});
+
+test('Compact database draft adds a service-only, account-bound 168-hour trial without changing paid tiers', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20261219075400_compact_commerce_entitlements.sql', import.meta.url), 'utf8');
+  assert.match(sql, /create unique index compact_trial_once_per_account on private\.compact_commerce_grants \(user_id\) where kind = 'trial'/);
+  assert.match(sql, /expires_at - starts_at = interval '168 hours'/);
+  assert.match(sql, /g\.expires_at is null or g\.expires_at > now\(\)/);
+  assert.match(sql, /enable row level security/i);
+  assert.match(sql, /from public, anon, authenticated, service_role;/i);
+  assert.match(sql, /create table private\.compact_commerce_revocations/);
+  assert.match(sql, /cs_live_/);
+  assert.doesNotMatch(sql, /cs_test_/);
+  assert.doesNotMatch(sql, /update public\.subscriptions/i);
 });

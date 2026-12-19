@@ -187,7 +187,9 @@ COPY supabase/migrations/20261011231207_capital_ai_private_blueprint_bucket_fail
 COPY supabase/migrations/20261012194631_capital_ai_private_blueprint_commerce_tables_v1.sql supabase/migrations/20261012194652_capital_ai_private_blueprint_rpc_shell_v1.sql supabase/migrations/20261012194709_capital_ai_private_blueprint_rpc_full_v1.sql supabase/migrations/20261013002248_blueprint_contract_confirmation_receipt_20261013.sql ./supabase/migrations/
 COPY shared ./shared
 COPY server/compact-bundle-checkout.test.mjs ./server/
-COPY server/compact-bundle-checkout.mjs ./server/
+COPY server/compact-release-admission.test.mjs server/compact-private-delivery.test.mjs ./server/
+COPY supabase/migrations/20261219075400_compact_commerce_entitlements.sql ./supabase/migrations/
+COPY server/compact-bundle-checkout.mjs server/compact-release-admission.mjs server/compact-private-delivery.mjs ./server/
 COPY contracts/private-provider-query-operations.json ./contracts/private-provider-query-operations.json
 COPY CAPITAL-AI-GROWTH/finance-social-market-source-target-manifest.json CAPITAL-AI-GROWTH/social-engine-completion-gate.json CAPITAL-AI-GROWTH/social-media-tool-admission.yaml CAPITAL-AI-GROWTH/FINANCE-SOCIAL-MARKET-MIGRATION-WORKPACKAGE-20261005.yaml ./CAPITAL-AI-GROWTH/
 COPY CAPITAL-AI-GROWTH/social-tool-license-evidence-20261006.json ./CAPITAL-AI-GROWTH/social-tool-license-evidence-20261006.json
@@ -322,7 +324,7 @@ COPY scripts/verify-private-brokers.mjs ./scripts/
 COPY --from=build /app/supabase/email-templates/capital-ai-auth-email-shell.html ./supabase/email-templates/capital-ai-auth-email-shell.html
 COPY src/i18n/messages.ts src/i18n/landingSectionCopy.ts ./src/i18n/
 COPY shared ./shared
-COPY server/compact-bundle-checkout.mjs ./server/
+COPY server/compact-bundle-checkout.mjs server/compact-release-admission.mjs server/compact-private-delivery.mjs ./server/
 COPY docs/licenses/node-v26.15.0-LICENSE.txt ./licenses/Node-LICENSE.txt
 COPY server/ecb-reference-rates.LICENSE.txt ./licenses/ECB-Reference-Rate-Adapter-MIT.txt
 RUN rm -rf /usr/local/lib/node_modules/corepack /usr/local/bin/corepack /usr/local/bin/pnpm* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /opt/yarn* /usr/local/bin/yarn* \
