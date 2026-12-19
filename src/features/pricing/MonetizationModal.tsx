@@ -27,6 +27,7 @@ import {
   annualDiscountPercent,
   displayPriceEur,
 } from '../../data/pricingCatalog';
+import { CompactBundleOffers } from './CompactBundleOffers';
 import { ADDITIONAL_PRODUCTS_CATALOG } from '../../data/additionalProductsCatalog';
 import { INITIAL_COMMERCE_STATE, readCommerceState } from './commerceState';
 import { NewsDesignCatalog } from './NewsDesignCatalog';
@@ -497,6 +498,7 @@ export const MonetizationModal: React.FC<MonetizationModalProps> = ({
                 </div>
               </section>
             ))}
+            <CompactBundleOffers />
             <NewsDesignCatalog />
             <section
               aria-labelledby="screener-blueprint-preview"
