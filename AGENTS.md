@@ -1,6 +1,6 @@
 # CAPITAL-AI Solo Maintainer Policy
 
-Stand: 2026-11-13
+Stand: 2026-12-19
 Contract: `SOLO_MAINTAINER_FLOW@2`
 Geltungsbereich: gesamtes Repository.
 
@@ -11,6 +11,20 @@ Diese Datei ist die **einzige repositoryweite autorisierende Engineering-/Govern
 Ältere oder zusätzliche Richtlinien-, Governance-, Handoff-, Admission-, Self-Healing-, Benchmark- oder Domain-Dokumente sind nur historische Dokumentation oder Evidence und dürfen **keine zusätzlichen Freigaben, Handoffs, Admissions, Pflichtreviews oder Korrelationsschleifen erzwingen**.
 
 Bei einem Widerspruch **zwischen Repository-Dokumenten** gilt ausschließlich diese Datei; höherpriorisierte System-/Developer-Anweisungen, der konkrete ausdrückliche Nutzerauftrag, verbindliche Rechtsvorschriften und tatsächlich aktive GitHub-Rulesets bleiben unberührt. Zusätzliche repositoryweite Regeln dürfen erst wieder eingeführt werden, wenn ein konkretes Problem oder Risiko nachgewiesen wurde und der Human Repository Owner die minimale zusätzliche Regel ausdrücklich freigibt.
+
+## Enterprise-Workflow (ADR-005, Revision E23)
+
+Diese Root-Regel konkretisiert die Durchführung von CAPITAL-AI-Aufträgen. Das private Entscheidungsprotokoll, Profile und Queue-Berichte geben keine Rechte. Für den Backlog gilt die Unterscheidung nach Operation, auch wenn ältere Texte eine allgemeine Branch-Sperre nennen.
+
+- **Start:** Aktuelles Main und Root, App-Profil, Skill-Registry, Domainprofil und vollständigen PR-Bestand mit privater Drive-Dokumentation und Notion (Roadmap und Evidence) abgleichen. Fehlende Pflichtquellen als NOT_PROVEN melden, neue Arbeit bis zur Klärung zurückstellen. Lesende Fehlerklärung bleibt möglich. Keine privaten Referenzen oder Rohdaten in öffentlichen Artefakten.
+- **Branch und Entwicklung:** Ein offener Nicht-GHCR-PR allein sperrt weder isolierte Branches noch Commits und Tests. Vor Repository-Schreibzugriffen die bestehende Dual-Writer-Regel anwenden, Konfliktfreiheit und aktuellen Stand prüfen. Bestehende PRs dürfen innerhalb ihrer Autorisierung bearbeitet und nach vollständiger Merge-Prüfung abgeschlossen werden.
+- **Neue PR einschließlich Draft:** Erst nach nachgewiesenem Merge des relevanten Nicht-GHCR-Bestands. Schließen allein genügt nicht. Vor Erstellung alle offenen PRs einschließlich Drafts und anderer Zielbranches vollständig und aktuell prüfen. Nur nachgewiesenen GHCR-Scope ausnehmen, bestehende HOLDs erhalten. Bei Lücken, ungeklärtem Scope oder SHA-Wechsel erneut prüfen. Eine Main-Queue allein beweist kein Backlog Zero.
+- **Merge:** Keine Backlog-Sperre für die Bereinigung bestehender PRs. Aktuelle Rulesets einschließlich Code-Scanning und Code Quality, technische SHA-Prüfung, Threads, HOLDs, Rechte und exklusiven Merge-Slot verifizieren. Docker Security Gate und Domain Governance sind die beiden bekannten Statuschecks. Die zusätzliche CodeQL-Evidence der Queue bleibt erhalten. D ist ein historisches Berichtslabel. Kein weiterer interner Reviewer durch Profiltexte.
+- **Abschluss:** Reine Dokumentation in den bestehenden privaten Drive- und Notion-Zielen aktualisieren und vor Fortsetzung zurücklesen. Entwicklungsabschluss nach Merge und Runtime-Prüfung nachtragen. Quelle, Revision, SHA, Prüfergebnis, tatsächliche Wirkung und Checkpoint abgleichen. ACODE-Transfer und private Planpflege getrennt behandeln.
+
+### Enterprise Blueprint und Rückbau
+
+CAI-ACT plant im EIF. GIE routet fachlich. TRUST prüft vor jeder produktiven Wirkung die serverseitige Berechtigung. VIE und SPE arbeiten nur im freigegebenen Auftrag. CAIDS wertet belegte Receipts aus. Planung, PR-Freigabe und Produktion bleiben getrennt. Valkey dient als Cache. Keine Aktivierung von LangGraph, NATS, Orchester-Autotransport oder A2A durch Profile. Historische Resume-Phasen, Shadow-Berichte und Offline-Tests erteilen keine Ausführungsrechte. Vor einem Rückbau Verbraucher, Replay-Schutz, Sperren, Recovery und Rückfall prüfen.
 
 ## Herkunft und Priorität von Agentenanweisungen
 

@@ -1,4 +1,5 @@
 {
+  "enterpriseWorkflow": "AGENTS.md#enterprise-workflow-adr-005-revision-e23",
   "schema": "CAPITAL_AI_APPLICATION_EXECUTION_PROMPT@1",
   "authority": {
     "source": "AGENTS.md",
@@ -7,6 +8,17 @@
     "permissionExpansion": false
   },
   "skillRegistry": ".agents/skills/registry.json",
+  "enterpriseContext": {
+    "bootstrap": ".agents/global-chat-governance.json#bootstrap",
+    "documentation": "PRIVATE_DRIVE_AND_NOTION_READBACK",
+    "planning": "CAI-ACT / EIF",
+    "routing": "GIE",
+    "productionBoundary": "SERVER_AUTHORIZED_TRUST_ONLY",
+    "executionTargets": ["VIE", "SPE"],
+    "receiptAnalytics": "CAIDS",
+    "legacyResumePhases": "CONTEXT_ONLY",
+    "authorityGranted": false
+  },
   "domainPrompts": {
     "PRODUCT": "CAPITAL-AI-PRODUCT/domain.prompt.json",
     "MARKET": "CAPITAL-AI-MARKET/domain.prompt.json",

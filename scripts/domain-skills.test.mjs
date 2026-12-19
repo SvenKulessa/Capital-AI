@@ -476,3 +476,25 @@ test('Universe identity ring is deterministic, seven-color, bounded and non-auth
  assert.doesNotMatch(svg,/<(?:script|image|use)\b|href=/i);
  assert.equal((svg.match(/<circle/g)||[]).length,8);
 });
+
+test('GOV-M02: profiles bind the same root workflow and preserve separate security controls', () => {
+  const link = 'AGENTS.md#enterprise-workflow-adr-005-revision-e23';
+  assert.ok(read('AGENTS.md').includes('## Enterprise-Workflow (ADR-005, Revision E23)'));
+  const app = JSON.parse(read('.agents/app.prompt.json'));
+  const global = JSON.parse(read('.agents/global-chat-governance.json'));
+  const sunny = JSON.parse(read('.agents/sunny.prompt.json'));
+  for (const profile of [app, global, sunny]) assert.equal(profile.enterpriseWorkflow, link);
+  for (const path of Object.values(app.domainPrompts)) {
+    const profile = JSON.parse(read(path));
+    assert.equal(profile.enterpriseWorkflow, link);
+    assert.ok(read(profile.chatAgent).includes('../../' + link));
+  }
+  assert.equal(app.enterpriseContext.authorityGranted, false);
+  for (const source of ['LIVE_MAIN_AND_COMPLETE_PR_INVENTORY', 'PRIVATE_DRIVE_DOCUMENTATION', 'NOTION_ROADMAP_AND_EVIDENCE'])
+    assert.ok(global.bootstrap.load.includes(source));
+  assert.deepEqual(global.merge.requiredStatusChecks, ['Docker Security Gate', 'Domain Governance']);
+  assert.deepEqual(global.merge.additionalCheckEvidence, ['CodeQL']);
+  assert.deepEqual(global.merge.requiredChecks, [...global.merge.requiredStatusChecks, ...global.merge.additionalCheckEvidence]);
+  assert.deepEqual(global.merge.separateRulesetControls, ['code_scanning', 'code_quality']);
+  assert.equal(sunny.review.technicalReviewRequired, true);
+});

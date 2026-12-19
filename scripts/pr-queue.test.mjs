@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {projectQueue} from './pr-queue.mjs';
 const main='a'.repeat(40),head='b'.repeat(40);
-const p={number:1,head,observedHead:head,base:main,filesComplete:true,files:['a'],draft:false,sameRepo:true,open:true,behind:0,mergeable:true,mergeState:'clean',hold:false,unresolvedThreads:0,checksComplete:true,checkRef:head,checks:['Docker Security Gate','Domain Governance'].map(name=>({name,status:'completed',conclusion:'success'}))};
+const p={number:1,head,observedHead:head,base:main,filesComplete:true,files:['a'],draft:false,sameRepo:true,open:true,behind:0,mergeable:true,mergeState:'clean',hold:false,unresolvedThreads:0,checksComplete:true,checkRef:head,checks:['Docker Security Gate','Domain Governance'].map(name=>({name,head_sha:head,app:{id:15368},status:'completed',conclusion:'success'}))};
 const snap=(prs=[p])=>({mainSha:main,endMainSha:main,complete:true,prs});
 test('PRQ-01 incomplete pagination',()=>assert.throws(()=>projectQueue({...snap(),complete:false})));
 test('PRQ-02 stale main',()=>assert.throws(()=>projectQueue({...snap(),endMainSha:head})));
@@ -102,3 +102,30 @@ test('V5-10 explicit HOLD cannot be cleared by lease',async()=>{const f=v5Fixtur
 test('V5-11 failed checks block',async()=>{const f=v5Fixture({snapshot:{allApplicableChecksPassed:false}});assert.equal((await f.run(f.scope)).state,'ADMISSION_HOLD')});
 test('V5-12 verified merge releases, mismatched effect retains',async()=>{const f=v5Fixture();assert.equal((await f.run(f.scope)).state,'MERGED_VERIFIED');assert.equal(f.stats().released,1);const g=v5Fixture({effect:{mergedHead:main}});assert.equal((await g.run(g.scope)).state,'EFFECT_NOT_PROVEN');assert.equal(g.stats().locked,true)});
 test('V5-13 no host cannot grant authority',async()=>{assert.equal((await createMergeLeaseAdapter()(v5Fixture().scope)).state,'HOST_UNAVAILABLE')});
+
+import { STATUS_CONTEXTS, CHECK_EVIDENCE, checkEvidence } from './pr-shadow-admission.mjs';
+test('GOV-M02: status projection cannot replace the supplemental CodeQL check', () => {
+  assert.deepEqual(STATUS_CONTEXTS, ['Docker Security Gate', 'Domain Governance']);
+  assert.deepEqual(CHECK_EVIDENCE, [...STATUS_CONTEXTS, 'CodeQL']);
+  assert.equal(checkEvidence(p, 'CodeQL'), null);
+  const report = projectQueue(snap());
+  assert.equal(report.queue[0].state, 'CANDIDATE_ONLY');
+  assert.equal(report.controlledAutoMerge.next, null);
+  assert.equal(report.mergeAuthority, false);
+});
+test('GOV-M02: reject missing origin, wrong SHA, spoofed app and duplicate contexts', () => {
+  const [first, second] = p.checks;
+  for (const checks of [[{...first, app:null}, second], [{...first, head_sha:main}, second],
+      [{...first, app:{id:57789}}, second], [first, second, first], []]) {
+    const row = {...p, checks};
+    assert.equal(checkEvidence(row, first.name), null);
+    assert.ok(projectQueue(snap([row])).queue[0].reasons.includes('CI_NOT_PROVEN'));
+  }
+});
+test('GOV-M02: check success cannot substitute for explicit live ruleset verification', () => {
+  for (const rulesetVerified of [false, null, 'false', 1, {}]) {
+    const report = admit({}, {rulesetVerified});
+    assert.ok(report.reasons.includes('RULESET'));
+    assert.equal(report.mergeAuthority, false);
+  }
+});

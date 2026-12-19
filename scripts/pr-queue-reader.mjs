@@ -1,5 +1,5 @@
 import {projectQueue,shadowAdmission} from './pr-queue.mjs';
-import {shadowConflictGraph} from './pr-shadow-admission.mjs';
+import {shadowConflictGraph, CHECK_EVIDENCE, checkEvidence} from './pr-shadow-admission.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 const REPO='SvenKulessa/Capital-AI', SHA=/^[a-f0-9]{40}$/;
@@ -42,7 +42,7 @@ export function scopedChecks(checks,p){
       p.base.ref==='main' && typeof p.head.ref==='string' && p.head.ref.length>0));
 }
 // Draft readiness is not merge admission. No mutation or new rights in this reader.
-const DRAFT_REQUIRED = ['Docker Security Gate','Domain Governance','CodeQL'];
+// Draft and shadow consumers require the same SHA-bound evidence.
 export function draftReadiness(p, main, overlaps = []) {
   const reasons=[];
   if(p.draft!==true) return null;
@@ -55,10 +55,7 @@ export function draftReadiness(p, main, overlaps = []) {
   if(p.unresolvedThreads!==0) reasons.push('REVIEW_THREADS');
   if(p.hold===true) reasons.push('EXPLICIT_HOLD');
   else if(p.hold!==false) reasons.push('HOLD_CLEARANCE_NOT_PROVEN');
-  if(p.checksComplete!==true||p.checkRef!==p.head||!Array.isArray(p.checks)||!DRAFT_REQUIRED.every(name=>{
-    const checks=p.checks.filter(c=>c.name===name);
-    return checks.length===1&&checks[0].status==='completed'&&checks[0].conclusion==='success'&&checks[0].head_sha===p.head&&checks[0].app?.id===(name==='CodeQL'?57789:15368);
-  })) reasons.push('CI');
+  if (!CHECK_EVIDENCE.every(name => checkEvidence(p, name))) reasons.push('CI');
   return {number:p.number,head:p.head,main,reasons,state:reasons.length?'DRAFT_WAIT':'DRAFT_READY_CANDIDATE',
     operation:'MARK_READY_FOR_REVIEW',mutationAllowed:false,mergeAuthority:false};
 }

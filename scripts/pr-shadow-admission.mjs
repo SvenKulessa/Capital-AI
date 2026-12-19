@@ -2,7 +2,21 @@
 import {createHash} from 'node:crypto';
 const SHA=/^[a-f0-9]{40}$/;
 const REPO=1293009324;
-const REQUIRED=['Docker Security Gate','Domain Governance','CodeQL'];
+// The two native status contexts are distinct from the supplemental CodeQL
+// run. Neither set replaces live code-scanning or code-quality rules.
+export const STATUS_CONTEXTS = Object.freeze(['Docker Security Gate', 'Domain Governance']);
+export const CHECK_EVIDENCE = Object.freeze([...STATUS_CONTEXTS, 'CodeQL']);
+
+export function checkEvidence(pr, name) {
+  if (!CHECK_EVIDENCE.includes(name) || pr.checksComplete !== true ||
+      !SHA.test(pr.head ?? '') || pr.checkRef !== pr.head || !Array.isArray(pr.checks)) return null;
+  const matches = pr.checks.filter(check => check?.name === name);
+  if (matches.length !== 1) return null;
+  const check = matches[0];
+  return check.status === 'completed' && check.conclusion === 'success' &&
+    check.head_sha === pr.head && check.app?.id === (name === 'CodeQL' ? 57789 : 15368)
+    ? check : null;
+}
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 // Inputs from trusted provider readers only. A receipt is evidence, never authority.
 export function shadowAdmission(p, main, {clearance=null, dependencies=[], merged=[], rulesetVerified=false}={}) {
@@ -10,13 +24,10 @@ export function shadowAdmission(p, main, {clearance=null, dependencies=[], merge
   if(!SHA.test(main??'')||!SHA.test(p.head??'')||p.base!==main||p.observedHead!==p.head||p.behind!==0) reasons.push('STALE');
   if(p.sameRepo!==true||p.open!==true||p.draft!==false||p.repositoryId!==REPO) reasons.push('IDENTITY');
   if(p.mergeable!==true||p.mergeState!=='clean'||p.unresolvedThreads!==0) reasons.push('REVIEW');
-  if(!rulesetVerified) reasons.push('RULESET');
+  if(rulesetVerified!==true) reasons.push('RULESET');
   // No PR title, body, label or event payload can clear a HOLD.
   if(p.hold===true||clearance?.verified!==true||clearance?.repositoryId!==REPO||clearance?.pr!==p.number||clearance?.head!==p.head||clearance?.main!==main) reasons.push('HOLD');
-  if(!p.checksComplete||p.checkRef!==p.head||!REQUIRED.every(name=>{
-    const checks=(p.checks??[]).filter(c=>c.name===name);
-    return checks.length===1&&checks[0].status==='completed'&&checks[0].conclusion==='success'&&checks[0].head_sha===p.head&&checks[0].app?.id===(name==='CodeQL'?57789:15368);
-  })) reasons.push('CI');
+  if (!CHECK_EVIDENCE.every(name => checkEvidence(p, name))) reasons.push('CI');
   if(dependencies.some(n=>!merged.includes(n))) reasons.push('DEPENDENCY');
   const id=digest([REPO,p.number,p.head,main]);
   return {id,number:p.number,head:p.head,main,reasons,state:reasons.length?'HOLD':'SHADOW_CANDIDATE',mergeAuthority:false};
