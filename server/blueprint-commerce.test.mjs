@@ -18,7 +18,6 @@ const json = (res, status, data) => { res.statusCode = status; res.payload = dat
 const req = (method, data, headers = {}) => Object.assign(Readable.from(data === undefined ? [] : [Buffer.from(typeof data === 'string' ? data : JSON.stringify(data))]), { method, headers: { 'content-type': 'application/json', ...headers } });
 const url = suffix => new URL(`https://capital-ai.online/api/billing/blueprints/${suffix}`);
 const response = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } });
-const item = { id: productId, active: true, default_price: priceId, tax_code: 'txcd_10503000', metadata: { license_version: '1.0.0' } };
 const price = { id: priceId, active: true, currency: 'eur', unit_amount: 5000, product: productId, type: 'one_time', recurring: null, tax_behavior: 'exclusive' };
 const session = { id: 'cs_live_fixture_12345678', client_reference_id: userId, metadata: {
   sku, user_id: userId, account_email: 'buyer@example.org', release_version: '1.0.0', license_version: '1.0.0', licensee_name: 'Beispiel GmbH', license_accepted: 'true', immediate_delivery_consent: 'true', withdrawal_loss_acknowledged: 'true',
@@ -41,11 +40,8 @@ function fixtureFetch(endpoint, options) {
     if (input._action === 'revoke') return Promise.resolve(response({ revoked: 1 }));
   }
   if (String(endpoint).includes('/payment_intents/')) return Promise.resolve(response({ id: session.payment_intent, status: 'succeeded', currency: 'eur', amount_received: 5950, latest_charge: 'ch_live_12345' }));
-  if (String(endpoint).includes('/prices/')) return Promise.resolve(response(price));
-  if (String(endpoint).includes('/products/')) return Promise.resolve(response(item));
   if (String(endpoint).endsWith('/line_items?limit=2')) return Promise.resolve(response(lineItems));
   if (String(endpoint).includes('/checkout/sessions/') && (options?.method || 'GET') === 'GET') return Promise.resolve(response(session));
-  if (String(endpoint).endsWith('/checkout/sessions')) return Promise.resolve(response({ id: session.id, mode: 'payment', livemode: true, url: 'https://checkout.stripe.com/c/pay/cs_live_fixture' }));
   if (String(endpoint).includes('/charges/')) return Promise.resolve(response({ payment_intent: session.payment_intent, paid: true, refunded: false, amount_refunded: 0, amount: 5950, disputed: false }));
   throw new Error(`unexpected_fixture_route: ${endpoint}`);
 }
@@ -64,40 +60,19 @@ function sign(body, now = Date.now()) {
   return `t=${ts},v1=${sig}`;
 }
 
-test('public offer is fail-closed when commerce is disabled', async () => {
-  const r = await handle('offer', 'GET', undefined, { config: { ...env, STRIPE_BLUEPRINT_CHECKOUT_ENABLED: 'false' } });
+test('retired public offer returns no SKUs even with previous checkout flags set', async () => {
+  const neverFetch = async () => assert.fail('retired offer must not contact a provider');
+  const r = await handle('offer', 'GET', undefined, { config: env, fetchImpl: neverFetch });
   assert.equal(r.statusCode, 200);
-  assert.equal(r.payload.checkoutEnabled, false);
-  assert.equal(r.payload.products.length, 2);
-  assert.equal(r.payload.products[0].taxBehavior, 'exclusive');
+  assert.deepEqual(r.payload, { checkoutEnabled: false, products: [] });
+  assert.equal(r.headers['Cache-Control'], 'private, no-store');
 });
-test('checkout requires authenticated same-origin, independent license and withdrawal acknowledgments', async () => {
-  assert.equal((await handle('checkout', 'POST', body, { auth: makeAuth(userId, false) })).statusCode, 403);
-  assert.equal((await handle('checkout', 'POST', body, { auth: makeAuth(null) })).statusCode, 401);
-  assert.equal((await handle('checkout', 'POST', { ...body, withdrawalLossAcknowledged: false })).statusCode, 400);
-  assert.equal((await handle('checkout', 'POST', { ...body, licenseAccepted: false })).statusCode, 400);
-  assert.equal((await handle('checkout', 'POST', { ...body, licenseeName: '' })).statusCode, 400);
-  assert.equal((await handle('checkout', 'POST', body, { config: { ...env, STRIPE_BLUEPRINT_TAX_ENABLED: 'false' } })).statusCode, 503);
-});
-test('checkout uses pinned Stripe price, tax calculation, and signed-in user identity', async () => {
-  captured.length = 0;
-  const r = await handle('checkout', 'POST', body);
-  assert.equal(r.statusCode, 200);
-  assert.ok(r.payload.checkoutUrl.startsWith('https://checkout.stripe.com/'));
-  const stripeCreate = captured.find(x => x.endpoint.endsWith('/checkout/sessions') && x.method === 'POST');
-  const form = new URLSearchParams(stripeCreate.body);
-  assert.equal(form.get('line_items[0][price]'), priceId);
-  assert.equal(form.get('automatic_tax[enabled]'), 'true');
-  assert.equal(form.get('billing_address_collection'), 'required');
-  assert.equal(form.get('client_reference_id'), userId);
-  assert.equal(form.get('customer_email'), 'buyer@example.org');
-  assert.equal(form.get('metadata[licensee_name]'), 'Beispiel GmbH');
-});
-test('checkout rejects stale inclusive/foreign/inactive Stripe prices before accepting money', async () => {
-  const fetchImpl = (endpoint, options) => String(endpoint).includes('/prices/') ? Promise.resolve(response({ ...price, tax_behavior: 'inclusive' })) : fixtureFetch(endpoint, options);
-  const r = await handle('checkout', 'POST', body, { fetchImpl });
-  assert.equal(r.statusCode, 503);
-  assert.equal(r.payload.error, 'checkout_not_ready');
+
+test('legacy checkout is gone before a purchase, login or provider request can be started', async () => {
+  const never = async () => assert.fail('retired checkout must not invoke integrations');
+  const r = await handle('checkout', 'POST', body, { auth: { verify: never }, fetchImpl: never });
+  assert.equal(r.statusCode, 410);
+  assert.deepEqual(r.payload, { error: 'blueprint_checkout_retired' });
 });
 test('unsigned, stale and forged webhook do not grant access', async () => {
   const raw = JSON.stringify({ id: 'evt_123', type: 'checkout.session.completed', livemode: true, data: { object: { id: session.id } } });
@@ -205,19 +180,19 @@ test('SMTP failure returns retryable 503 and releases receipt lease', async () =
   assert.ok(captured.some(x => x.endpoint.includes('/rest/v1/rpc/') && JSON.parse(x.body)._action === 'confirmation_release'));
 });
 
-test('checkout denies unverified buyer mail and missing SMTP', async () => {
-  const unverified = await handle('checkout', 'POST', body, { auth: { sameOrigin:()=>true, verify:async()=>({userId,email:'buyer@example.org',emailVerified:false}) } });
-  assert.equal(unverified.statusCode, 403);
-  assert.equal(unverified.payload.error, 'verified_email_required');
-  const missingSmtp = await handle('offer','GET',undefined,{config:{...env, SMTP_HOST:''}});
-  assert.equal(missingSmtp.payload.checkoutEnabled, false);
-});
-
-test('unreleased public offer hides unreviewed net price; license uses digital-content BGB §356(6)', () => {
+test('public preview has no legacy offers but historical downloads and original license stay discoverable for buyers', () => {
   const panel = readFileSync(new URL('../src/features/studio/BlueprintCommercePanel.tsx', import.meta.url), 'utf8');
+  const studio = readFileSync(new URL('../src/features/studio/StudioPage.tsx', import.meta.url), 'utf8');
+  const preview = readFileSync(new URL('../src/features/pricing/BlueprintOfferPage.tsx', import.meta.url), 'utf8');
   const license = readFileSync(new URL('../docs/licenses/CAPITAL-AI-BLUEPRINT-COMPANY-LICENSE-1.0.md', import.meta.url), 'utf8');
-  assert.match(panel, /offers\?\.checkoutEnabled \? "50,00 €/);
-  assert.match(panel, /Preis nach Freigabe verfügbar/);
+  assert.match(studio, /verifiedSession === 'authenticated' && <BlueprintAccessPanel/);
+  assert.match(panel, /blueprints\/access/);
+  assert.match(panel, /blueprints\/download/);
+  assert.match(panel, /blueprints\/license/);
+  assert.doesNotMatch(panel, /blueprints\/(offer|checkout)|vormerken/);
+  assert.doesNotMatch(preview, /BlueprintCommercePanel|BlueprintAccessPanel|CAP-BP-00[12]|50,00 €/);
+  assert.match(preview, /BlueprintGeneratorPreview/);
+  assert.match(preview, /href="\/pricing"/);
   assert.match(license, /§ 356 Abs\. 6 BGB/);
   assert.doesNotMatch(license, /§ 356 Abs\. 5 BGB/);
 });

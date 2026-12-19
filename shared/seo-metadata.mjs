@@ -123,8 +123,8 @@ export function seoJsonLdForPath(pathname) {
 const ROUTE_METADATA = Object.freeze({
   '/marketscreener': { title: 'Analyse-Demo: Daten prüfen und Bewertungen nachvollziehen | Capital-AI', description: 'Synthetische Analyse-Demo: Datenqualität prüfen, Faktoren vergleichen und verstehen, wie nachvollziehbare Bewertungen entstehen. Keine Live-Kurse, keine Handelssignale.' },
   '/marketscreener/scorer': { title: 'Scoring-Methodik: gewichteter Score Schritt für Schritt | Capital-AI', description: 'Methodik-Demo mit Faktoren, Gewichten und Beiträgen: So entsteht ein erklärbarer Score. Synthetisches Beispiel, kein Ranking und kein Handelssignal.' },
-  '/studio/blueprints': { title: 'Digitale Blueprints: Daten- und Analysemethoden | Capital-AI', description: 'Blueprints dokumentieren Daten- und Analysemethoden verständlich. Verkauf noch nicht freigeschaltet; Vormerkung über Kontakt möglich.' },
-  '/blueprints': { title: 'Blueprints: Architekturkonzepte für Screener-Komponenten | Capital-AI', description: 'Versionierte Blueprint-Dokumente zu Screener-Komponenten und Datenkonzepten. Kein ausführbarer Produktionscode, keine Marktdatenrechte.' },
+  '/studio/blueprints': { title: 'Digitale Blueprints: Daten- und Analysemethoden | Capital-AI', description: 'Synthetische Beispiele für Daten- und Analysemethoden im Studio, ohne Produktionsdaten oder Kaufangebot.' },
+  '/blueprints': { title: 'Blueprints: Architekturkonzepte für Screener-Komponenten | Capital-AI', description: 'Synthetische Architekturbeispiele für Screener und Datenkonzepte. Ohne Kauf, Live-Daten oder Produktionsfreigabe.' },
   '/pricing': { title: 'Tarife und Leistungen | Capital-AI', description: 'Tarifinformationen und Learning-Zugang: Starter, Pro und Enterprise mit Preisen, Verfügbarkeit und Checkout-Voraussetzungen prüfen.' },
   '/login': { title: 'Anmelden | Capital-AI', description: 'Bei Capital-AI anmelden mit Passkey, Google oder E-Mail und Passwort, optional mit TOTP-Authenticator über eine geschützte Sitzung.' },
   '/kontakt': { title: 'Kontakt | Capital-AI', description: 'Kontakt zu Capital-AI: Fragen zu Learning Hub, Blueprints, Tarifen und Datenschutz stellen.' },

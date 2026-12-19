@@ -298,6 +298,14 @@ try {
         overflow:Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth)};
     })()`);
     assert.deepEqual(blueprint.colors,expected);
+    const publicOffers=await evaluate(String.raw`(() => {
+      const root=document.querySelector('[aria-labelledby="blueprint-offer-heading"]');
+      const text=root?.innerText || '';
+      return {legacy:/CAP-BP-00[12]|Market Integrity Gate|Data Quality Scorer|Blueprint vormerken|50,00 €/.test(text),
+        commerce:!!root?.querySelector('[href*="/api/billing/blueprints/"]'),
+        prices:!!root?.querySelector('#blueprint-current-products') && !!root?.querySelector('a[href="/pricing"]')};
+    })()`);
+    assert.deepEqual(publicOffers,{legacy:false,commerce:false,prices:true});
     assert.equal(blueprint.decorative,true);
     assert.ok(blueprint.left>=-1&&blueprint.right<=viewport.width+1&&blueprint.overflow<=2);
     evidence.blueprintBrand=blueprint;

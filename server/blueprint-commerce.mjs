@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { boundedJson, readJson, secureUrl } from './http-security.mjs';
+import { boundedJson, secureUrl } from './http-security.mjs';
 import nodemailer from 'nodemailer';
 import { CONTROLLER } from '../shared/legal-identity.mjs';
 
@@ -68,27 +68,15 @@ function rpcHeaders(key) {
   return headers;
 }
 
-function safeCheckoutUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && url.hostname === 'checkout.stripe.com' && !url.port && !url.username && !url.password;
-  } catch { return false; }
-}
-
 export function createBlueprintCommerce({ env = process.env, fetchImpl = fetch, auth, sendMailImpl, privateCloud = null } = {}) {
   const stripeKey = String(env.STRIPE_SECRET_KEY || '');
   const webhookSecret = String(env.STRIPE_BLUEPRINT_WEBHOOK_SECRET || '');
   const db = adminConfig(env);
-  const enabled = env.STRIPE_BLUEPRINT_CHECKOUT_ENABLED === 'true' &&
-    env.STRIPE_BLUEPRINT_TAX_ENABLED === 'true' && smtpConfigured(env) && Boolean(db && auth && stripeKey && webhookSecret.length >= 16);
-  const base = String(env.PUBLIC_BASE_URL || 'https://capital-ai.online').replace(/\/$/, '');
-
-  async function stripe(path, body) {
+  async function stripe(path) {
     if (!stripeKey) throw new Error('stripe_not_configured');
     const response = await fetchImpl(`https://api.stripe.com/v1${path}`, {
-      method: body ? 'POST' : 'GET',
-      headers: { Authorization: `Bearer ${stripeKey}`, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
-      body, redirect: 'error', signal: AbortSignal.timeout(7000),
+      headers: { Authorization: `Bearer ${stripeKey}` },
+      redirect: 'error', signal: AbortSignal.timeout(7000),
     });
     return boundedJson(response, 131072);
   }
@@ -109,17 +97,6 @@ export function createBlueprintCommerce({ env = process.env, fetchImpl = fetch, 
       return null;
     }
     return user;
-  }
-
-  async function priceReady(item) {
-    const [price, product] = await Promise.all([
-      stripe(`/prices/${encodeURIComponent(item.priceId)}`),
-      stripe(`/products/${encodeURIComponent(item.productId)}`),
-    ]);
-    return Boolean(price.active && product.active && product.default_price === item.priceId &&
-      price.product === item.productId && price.currency === 'eur' && price.unit_amount === 5000 &&
-      price.type === 'one_time' && !price.recurring && price.tax_behavior === 'exclusive' &&
-      product.tax_code === 'txcd_10503000' && product.metadata?.license_version === LICENSE_VERSION);
   }
 
   // A contract confirmation is not the Stripe receipt. The buyer receives the
@@ -312,11 +289,8 @@ export function createBlueprintCommerce({ env = process.env, fetchImpl = fetch, 
         return true;
       }
       if (url.pathname === '/api/billing/blueprints/offer' && req.method === 'GET') {
-        json(res, 200, {
-          licenseVersion: LICENSE_VERSION, checkoutEnabled: enabled,
-          products: SKU_VALUES.map(sku => ({ sku, name: PRODUCTS[sku].name, amountCents: 5000,
-            currency: 'eur', taxBehavior: 'exclusive', version: RELEASE_VERSION, fulfillment: 'authenticated_download' })),
-        });
+        // Compatibility for cached pre-retirement clients: never expose legacy offer metadata.
+        json(res, 200, { checkoutEnabled: false, products: [] });
         return true;
       }
       if (url.pathname === '/api/billing/blueprints/webhook' && req.method === 'POST') {
@@ -409,56 +383,8 @@ export function createBlueprintCommerce({ env = process.env, fetchImpl = fetch, 
         return true;
       }
       if (url.pathname === '/api/billing/blueprints/checkout' && req.method === 'POST') {
-        if (!enabled) { json(res, 503, { error: 'checkout_not_released' }); return true; }
-        if (!auth?.sameOrigin?.(req)) { json(res, 403, { error: 'forbidden_origin' }); return true; }
-        const user = await userSession(req, res, json);
-        if (!user) return true;
-        let input;
-        try { input = await readJson(req, 4096); }
-        catch { json(res, 400, { error: 'invalid_request' }); return true; }
-        const item = PRODUCTS[input?.sku];
-        if (!item || !validLegalName(input?.licenseeName) || input?.licenseVersion !== LICENSE_VERSION ||
-            input?.licenseAccepted !== true || input?.immediateDeliveryConsent !== true ||
-            input?.withdrawalLossAcknowledged !== true) {
-          json(res, 400, { error: 'checkout_terms_required' }); return true;
-        }
-        if (!user.emailVerified || !validBuyerEmail(user.email)) { json(res, 403, { error: 'verified_email_required' }); return true; }
-        try {
-          if (!(await priceReady(item))) throw new Error('price_mismatch');
-          const released = await rpc('readiness', { _sku: input.sku });
-          if (!released?.ready) throw new Error('asset_unavailable');
-          const purchases = await rpc('access', { _user_id: user.userId });
-          if (Array.isArray(purchases) && purchases.some(p => p.sku === input.sku && p.version === RELEASE_VERSION)) {
-            json(res, 409, { error: 'already_purchased' }); return true;
-          }
-        } catch { json(res, 503, { error: 'checkout_not_ready' }); return true; }
-        const form = new URLSearchParams({
-          mode: 'payment',
-          'line_items[0][price]': item.priceId,
-          'line_items[0][quantity]': '1',
-          'automatic_tax[enabled]': 'true',
-          'billing_address_collection': 'required',
-          'tax_id_collection[enabled]': 'true',
-          success_url: `${base}/checkout/confirmation?session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: `${base}/studio?tab=blueprints&blueprint_payment=cancel`,
-          client_reference_id: user.userId,
-          customer_email: user.email,
-          'metadata[account_email]': user.email,
-          'metadata[sku]': input.sku,
-          'metadata[user_id]': user.userId,
-          'metadata[release_version]': RELEASE_VERSION,
-          'metadata[license_version]': LICENSE_VERSION,
-          'metadata[licensee_name]': input.licenseeName.trim(),
-          'metadata[license_accepted]': 'true',
-          'metadata[immediate_delivery_consent]': 'true',
-          'metadata[withdrawal_loss_acknowledged]': 'true',
-        });
-        try {
-          const session = await stripe('/checkout/sessions', form);
-          if (!stripeId(session.id, 'cs_') || !safeCheckoutUrl(session.url) ||
-              session.mode !== 'payment' || session.livemode !== (stripeKey.startsWith('sk_live_') || stripeKey.startsWith('rk_live_'))) throw new Error('session_mismatch');
-          json(res, 200, { checkoutUrl: session.url });
-        } catch { json(res, 502, { error: 'stripe_checkout_unavailable' }); }
+        // No new purchases. Historical webhook handling and downloads remain separate.
+        json(res, 410, { error: 'blueprint_checkout_retired' });
         return true;
       }
       res.setHeader('Allow', 'GET, POST');

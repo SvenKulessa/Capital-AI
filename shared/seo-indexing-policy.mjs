@@ -24,7 +24,7 @@ export const SEO_INDEXING_STATES = Object.freeze({
 });
 
 const routes = [
-  { path: '/blueprints', classification: 'NOINDEX', contentType: 'offer', reason: 'Öffentliches Blueprint-Angebot; Suchindexierung separat prüfen.' },
+  { path: '/blueprints', classification: 'NOINDEX', contentType: 'concept-preview', reason: 'Öffentliche synthetische Konzeptvorschau ohne Kaufangebot.' },
   { path: '/governance-evidence-sprint', classification: 'NOINDEX', contentType: 'b2b-offer', reason: 'Manuell erbrachtes B2B-Pilotangebot; indexierbarer SSR-Content und Angebotsfreigabe separat prüfen.' },
   { path: '/checkout/confirmation', classification: 'NOINDEX', contentType: 'confirmation', reason: 'Öffentliche Zahlungsbestätigung ohne Search-Promotion.' },
   ...HUB_ROUTES.map(route => ({path:route.path,classification:'NOINDEX',contentType:'hub-subpage',reason:'Eigenständiger Hub-Abschnitt ohne Search-Promotion.'})),
