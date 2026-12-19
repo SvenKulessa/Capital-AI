@@ -78,6 +78,8 @@ import {
 import { BILLING_CATALOG } from './billing-catalog.mjs';
 import { createVocabularyCheckout } from './vocabulary-checkout.mjs';
 import { createBlueprintCommerce } from './blueprint-commerce.mjs';
+import { createCompactBundleCheckout } from './compact-bundle-checkout.mjs';
+import { createCompactPrivateDelivery } from './compact-private-delivery.mjs';
 import { createBlueprintDiskVault } from './blueprint-private-cloud.mjs';
 import { createPrivateKnowledgeVault } from './private-knowledge-vault.mjs';
 import { createPrivateKnowledgeApi } from './private-knowledge-api.mjs';
@@ -520,6 +522,8 @@ export function createApp(root = defaultRoot, options = {}) {
   const scorerProxy = createScorerProxy({ env: runtimeEnv, fetchImpl: options.fetchImpl || fetch, sourcePolicy: options.sourcePolicy });
   const vocabularyCheckout = createVocabularyCheckout({ env: runtimeEnv, fetchImpl: options.fetchImpl || fetch, auth });
   const privateBlueprintCloud = options.privateBlueprintCloud || createBlueprintDiskVault({ keyHex: runtimeEnv.BLUEPRINT_DISK_ENCRYPTION_KEY });
+  const compactBundleCheckout = createCompactBundleCheckout({ env: runtimeEnv, fetchImpl: options.fetchImpl || fetch, auth });
+  const compactPrivateDelivery = createCompactPrivateDelivery({ env: runtimeEnv, fetchImpl: options.fetchImpl || fetch, auth });
   const blueprintCommerce = createBlueprintCommerce({ env: runtimeEnv, fetchImpl: options.fetchImpl || fetch, auth, privateCloud: privateBlueprintCloud });
   const knowledgeVault = options.knowledgeVault || createPrivateKnowledgeVault({keyHex:runtimeEnv.BLUEPRINT_DISK_ENCRYPTION_KEY});
   const privateKnowledgeApi = createPrivateKnowledgeApi({auth,vault:knowledgeVault});
@@ -607,6 +611,8 @@ export function createApp(root = defaultRoot, options = {}) {
   if (await privacy(req, res, url, json)) return;
   if (await telegram(req, res, url, json)) return;
   if (await vocabularyCheckout.handle(req, res, url, json)) return;
+  if (await compactPrivateDelivery.handle(req, res, url, json)) return;
+  if (await compactBundleCheckout.handle(req, res, url, json)) return;
   if (await blueprintCommerce.handle(req, res, url, json)) return;
   if (await privateKnowledgeApi.handle(req, res, url, json)) return;
   if (await founderAccess.handle(req, res, url, json)) return;

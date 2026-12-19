@@ -1,6 +1,6 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { mkdtemp, mkdir, writeFile, rm, symlink, access } from 'node:fs/promises';
+import { readFile, mkdtemp, mkdir, writeFile, rm, symlink, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -130,4 +130,19 @@ test('architecture cover is restricted to the reviewed WebP bytes', async t => {
     await assert.rejects(enforcePublicBuildInventory(root, []), /Public media asset SHA256 mismatch/);
     await rm(target);
   }
+});
+
+test('website background candidate admits only the exact reviewed skyline JPEG', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'cai-skyline-candidate-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'assets'));
+  const target = join(root, 'assets', 'ny-skyline-hell.jpg');
+  const bytes = await readFile(new URL('../public/assets/ny-skyline-hell.jpg', import.meta.url));
+  await writeFile(target, bytes);
+  assert.equal(await assertKnownPublicSourceInventory(root), 1);
+  assert.equal((await enforcePublicBuildInventory(root, [])).admitted, 1);
+  bytes[bytes.length - 1] ^= 1;
+  await writeFile(target, bytes);
+  await assert.rejects(assertKnownPublicSourceInventory(root), /Public media asset SHA256 mismatch/);
+  await assert.rejects(enforcePublicBuildInventory(root, []), /Public media asset SHA256 mismatch/);
 });

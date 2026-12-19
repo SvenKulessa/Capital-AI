@@ -5,6 +5,7 @@ import { HubNavigationPanel } from '../../components/HubNavigationPanel';
 import { BRAND_COLORS, NEWS_HUB_BRANDING } from '../../../shared/hub-branding.mjs';
 import { BrandLogo } from '../../components/BrandLogo';
 import { LearningArticles } from '../learning/LearningArticles';
+import { BundleCompactSection } from '../../components/BundleCompactSection';
 import { AnalyticsNewsOverview, AnalyticsNewsArchive } from '../analysis/AnalyticsNews';
 import { lazy, Suspense, useState } from 'react';
 import { useHubTab } from '../../hooks/useHubTab';
@@ -64,6 +65,8 @@ export function NewsHubPage({ onNavigate }: { onNavigate: (path: string) => void
       const config=id==='all'?null:MAIN_HUBS_CONFIG[id==='analytics'?'marketscreener':id];
       return <button key={id} type="button" data-news-hub={id} aria-pressed={hub===id} onClick={()=>setHub(id)} className="hub-tab" style={{'--tab-accent':config?.color??NEWS_HUB_BRANDING.color} as CSSProperties}><span aria-hidden="true">{config?.icon??<Newspaper className="h-4 w-4"/>}</span>{label}</button>;
     })}</div></div></div>
+    {show("analytics")&&<BundleCompactSection variant="analytics" />}
+    {hub==="studio"&&<BundleCompactSection variant="studio" />}
     {show("analytics")&&<div data-news-section="analytics" className="space-y-6"><Suspense fallback={<p role="status">Redaktionelle Übersicht wird geladen …</p>}><EditorialNews /></Suspense><AnalyticsNewsOverview /><AnalyticsNewsArchive /></div>}
     {show("learning")&&<div data-news-section="learning"><LearningArticles /></div>}
     {hub!=="all"&&hub!=="learning"&&hub!=="analytics"&&blogs.length===0&&<p role="status">Keine freigegebenen Beiträge für diesen HUB.</p>}

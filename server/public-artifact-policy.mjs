@@ -71,6 +71,7 @@ const STATIC_SOURCE_BASELINE = new Set([
   "assets/jaja-avatar-transparent.webp",
   "assets/jaja-figure.glb",
   "assets/capital-ai-products-video-cover.webp",
+  "assets/ny-skyline-hell.jpg",
   "assets/capital-ai-skill-suite-cover.jpg",
   "assets/capital-ai-skill-suite-video.mp4",
   "bootstrap-failure.js",
@@ -389,6 +390,8 @@ const STATIC_SOURCE_BASELINE = new Set([
 
 // Only these reviewed source bytes may enter the public build.
 const PINNED_MEDIA_ASSETS = Object.freeze({
+  // #1374: only the exact website-use candidate, not all JPG or template files.
+  'assets/ny-skyline-hell.jpg': [644898, '1c41fcedc9e324b9a43959bd2cc8b069e26e1c122c3cb469e544fee79582afe0'],
   'assets/capital-ai-products-video-cover.webp': [126038, '63116db086390db2620313922c991f66e797a8263cc459600ded658e72b3a240'],
   'learning/videos/daten-pipeline-architektur-cover.webp': [43922, '907a5ff3948cd401ae82b63fa48947225d672dcaf25572af989985d35b57d15b'],
   'learning/videos/daten-architektur-kapitel-02.webp': [114894, 'ca145c45fc365b6d19c1578f867535ea8ed6f5b5dba08a42118b91e9693f78e2'],

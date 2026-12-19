@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { BILLING_CATALOG } from '../server/billing-catalog.mjs';
+import '../server/compact-bundle-checkout.test.mjs';
+import '../server/compact-release-admission.test.mjs';
+import '../server/compact-private-delivery.test.mjs';
 
 test('public billing IDs and version match the frontend projection', () => {
   const frontend = readFileSync(new URL('../src/data/pricingCatalog.ts', import.meta.url), 'utf8');
@@ -133,4 +136,56 @@ test('Analytics HUB and pricing show the same external download without a billin
   assert.match(offer, /target="_blank"\s+rel="noopener noreferrer"/);
   assert.match(offer, /focus-visible:outline/);
   assert.doesNotMatch(offer, /fetch\(|onClick|\.zip\b|\/api\/|stripe|token=|priceId/i);
+});
+
+test('same Compact catalog powers the five homepage and pricing offers', async () => {
+  const { COMPACT_BUNDLES, COMPACT_BUNDLE_BASE_CENTS } = await import('../shared/compact-bundle-catalog.mjs');
+  assert.equal(COMPACT_BUNDLE_BASE_CENTS, 4900);
+  assert.deepEqual(COMPACT_BUNDLES.map(product => product.id), ['A', 'B', 'C', 'D', 'E']);
+  assert.equal(new Set(COMPACT_BUNDLES.map(product => product.href)).size, 5);
+  for (const path of ['../src/components/BundleCompactSection.tsx', '../src/features/pricing/CompactBundleOffers.tsx']) {
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+    assert.match(source, /COMPACT_BUNDLES\.map/);
+    assert.match(source, /<CompactBundleBadge/);
+  }
+  const pricing = readFileSync(new URL('../src/features/pricing/MonetizationModal.tsx', import.meta.url), 'utf8');
+  assert.match(pricing, /<CompactBundleOffers \/>/);
+});
+
+test('Docker admits only the named Skyline asset and ships the Compact server dependencies', () => {
+  const ignore = readFileSync(new URL('../.dockerignore', import.meta.url), 'utf8');
+  const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
+  for (const artifact of ['public/assets/ny-skyline-hell.jpg', 'server/compact-bundle-checkout.mjs',
+    'server/compact-bundle-checkout.test.mjs', 'shared/compact-bundle-catalog.mjs']) {
+    assert.ok(ignore.split('\n').includes('!' + artifact), artifact);
+  }
+  assert.ok(dockerfile.includes('COPY public/assets/ny-skyline-hell.jpg ./public/assets/ny-skyline-hell.jpg'));
+  const [build, runtime] = dockerfile.split('FROM crypto-base AS runtime\n');
+  assert.match(build, /COPY [^\n]*server\/compact-bundle-checkout\.mjs/);
+  assert.match(runtime, /COPY [^\n]*server\/compact-bundle-checkout\.mjs/);
+  assert.doesNotMatch(runtime, /COPY [^\n]*server\/compact-bundle-checkout\.test\.mjs/);
+});
+
+test('Compact database draft adds a service-only, account-bound 168-hour trial without changing paid tiers', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20261219075400_compact_commerce_entitlements.sql', import.meta.url), 'utf8');
+  assert.match(sql, /create unique index compact_trial_once_per_account on private\.compact_commerce_grants \(user_id\) where kind = 'trial'/);
+  assert.match(sql, /expires_at - starts_at = interval '168 hours'/);
+  assert.match(sql, /g\.expires_at is null or g\.expires_at > now\(\)/);
+  assert.match(sql, /enable row level security/i);
+  assert.match(sql, /from public, anon, authenticated, service_role;/i);
+  assert.match(sql, /create table private\.compact_commerce_revocations/);
+  assert.match(sql, /cs_live_/);
+  assert.doesNotMatch(sql, /cs_test_/);
+  assert.doesNotMatch(sql, /update public\.subscriptions/i);
+});
+
+test('Compact sales links route only to a known catalog card, never directly to checkout', async () => {
+  const { COMPACT_BUNDLES, readCompactOfferSelection } = await import('../shared/compact-bundle-catalog.mjs');
+  for (const { id } of COMPACT_BUNDLES) assert.equal(readCompactOfferSelection('?compact=' + id), id);
+  for (const bad of ['', '?compact=F', '?compact=A&compact=B', '?compact=https%3A%2F%2Fexample.com', '?compact=price_123']) {
+    assert.equal(readCompactOfferSelection(bad), null);
+  }
+  const article = readFileSync(new URL('../src/components/BundleCompactSection.tsx', import.meta.url), 'utf8');
+  assert.match(article, /\/pricing\?compact=/);
+  assert.doesNotMatch(article, /checkout\.stripe|startCheckout/);
 });
