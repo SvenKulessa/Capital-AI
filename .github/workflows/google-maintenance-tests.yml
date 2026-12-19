@@ -20,6 +20,9 @@ on:
       - 'server/agent-operations-pilot*.mjs'
       - 'scripts/agent-operations-pilot-migration.test.mjs'
       - 'scripts/agent-operations-pilot-pg-integration.mjs'
+      - 'scripts/outbox-acl-candidate-ci.sql'
+      - 'supabase/migrations/*outbox*.sql'
+      - 'supabase/migration-candidates/20261219171500_outbox_truncate_least_privilege.sql'
       - 'scripts/test-learning-access-postgres.mjs'
       - 'scripts/learning-historical-compatibility.test.mjs'
       - 'supabase/migration-candidates/20261130050000_learning_entitlement_revocation.sql'
@@ -172,6 +175,8 @@ jobs:
           docker start "$container" >/dev/null
           wait_for_postgres
           node scripts/agent-operations-pilot-pg-integration.mjs --after-restart "$prior_boot"
+          createdb -w --maintenance-db=agent_pilot_ci outbox_acl_ci
+          PGDATABASE=outbox_acl_ci psql -X -w -qAt -f scripts/outbox-acl-candidate-ci.sql
           if [[ "$LEARNING_CANDIDATE_PRESENT" == true ]]; then
             createdb -w --maintenance-db=agent_pilot_ci learning_lifecycle_ci
             PGDATABASE=learning_lifecycle_ci CAPITAL_AI_LEARNING_PG17_CI=1 \
