@@ -120,7 +120,7 @@ export const hostLifecycle = String.raw`
     }
   }
   window.addEventListener('message',onMessage);
-  send({id,method:'ui/initialize',params:{appInfo:{name:'CAI-ACT Private Workbench',version:'0.3.0+pilot.4'},protocolVersion:version,appCapabilities:{availableDisplayModes:modes}}});
+  send({id,method:'ui/initialize',params:{appInfo:{name:'CAI-ACT Private Workbench',version:'0.3.0+pilot.5'},protocolVersion:version,appCapabilities:{availableDisplayModes:modes}}});
 })();
 `;
 
@@ -1034,3 +1034,70 @@ let previewHostPreset;
   if(typeof window!=='undefined'&&window.parent!==window)previewHostPreset?.(window.openai?.toolOutput);
 })();
 `;
+
+// A deliberately bounded pilot; no storage or host transport.
+export function guidedMarkup(html) {
+ return html.replace('<style>','<style>#guide-state{white-space:pre-line;overflow-wrap:anywhere}#guide select{min-height:44px}#guide [data-guide]{background:#172335;color:#fff;border:1px solid #879bb7}#guide [aria-pressed=true]{background:#123629;border-color:#67e8f9;color:#a5f3fc}')
+  .replace('<details id="preset-card"',()=>`<section class="card" id="guide" aria-labelledby="guide-title">
+<h2 id="guide-title">Geführter Einstieg</h2>
+<div class="tools" role="group" aria-label="Leitstand">
+<button type="button" aria-pressed="true" data-guide="now">Jetzt</button>
+<button type="button" aria-pressed="false" data-guide="flow">Prozess</button>
+<button type="button" aria-pressed="false" data-guide="log">Verlauf</button>
+</div>
+<div id="guide-now"><h3>CAI-ACT-Onboarding planen</h3>
+<p id="guide-state" role="status">Die Zielgruppe fehlt.</p>
+<label>Für wen ist das erste Onboarding?
+<select id="guide-audience"><option value="">Bitte auswählen</option>
+<option>Solo-Entwickler</option><option>Kleine Engineering-Teams</option></select></label>
+<button type="button" id="guide-next">Plan vorschlagen</button>
+<label id="guide-result" hidden>Übergabe zum Kopieren<textarea id="guide-copy" rows="7" readonly></textarea></label>
+</div>
+<div id="guide-flow" hidden><ol><li>Zielgruppe klären · du</li><li>Einstieg und Erfolgskriterium vorschlagen · CAI-ACT</li><li>Plan für die Übergabe freigeben · du</li><li>Übergabe manuell kopieren · du</li></ol></div>
+<div id="guide-log" hidden><p>Quelle: deine Eingabe in dieser Sitzung. Keine externe Ausführung oder geprüften Nachweise.</p><ol id="guide-events"></ol></div>
+</section><details id="preset-card"`);
+}
+
+export function bindGuide() {
+ const a=q('guide-audience'), b=q('guide-next'), s=q('guide-state');
+ const out=q('guide-copy'), result=q('guide-result'), log=q('guide-events');
+ const power=q('chat-auto'), tabs=[...document.querySelectorAll('[data-guide]')];
+ if(tabs.length!==3 || tabs.some(t=>!t.dataset.guide))return;
+ const goal='Eine neue Onboarding-Strecke für CAI-ACT planen';
+ let phase=0, plan='';
+ const note=text=>{const li=document.createElement('li');li.textContent=text;log.append(li);};
+ for(const tab of tabs)tab.onclick=()=>{
+   for(const t of tabs){
+     const active=t===tab;
+     t.setAttribute('aria-pressed',String(active));
+     q('guide-'+t.dataset.guide).hidden=!active;
+   }
+ };
+ const reset=()=>{
+   phase=0;plan='';result.hidden=true;out.value='';log.replaceChildren();
+   b.textContent='Plan vorschlagen';s.textContent=a.value?'Zielgruppe erfasst.':'Die Zielgruppe fehlt.';
+ };
+ const propose=()=>{
+   const route=gieRoute(masterCatalog,routeMasterSkills,activeDomains,{
+     goal:goal+' · UX-Design',context:a.value,scope:'Onboarding-Prototyp',step:'Abnahmetest und Nachweis'
+   });
+   const skills=masterCatalog.filter(x=>route.skills.includes(x.id)).map(x=>x.name).join(', ');
+   plan=[goal,'Zielgruppe: '+a.value,'1. Eine Beispielaufgabe als Einstieg anbieten.',
+     '2. Im Test die erste eigenständige Übergabe beobachten.',
+     '3. Abnahme: Übergabe ohne Erklärung finden und kopieren.',
+     'Skills: '+(skills||'keine passende Empfehlung'),'Offen: Nutzerprobe und Messung.'].join('\n');
+   phase=1;s.textContent=plan;b.textContent='Übergabe freigeben';note('Plan vorgeschlagen, noch nicht freigegeben.');
+ };
+ a.onchange=()=>{reset();if(power.checked && a.value)propose();};
+ power.addEventListener('change',()=>{if(!power.checked&&phase===1)reset();});
+ b.onclick=()=>{
+   if(!a.value){s.textContent='Bitte zuerst eine Zielgruppe wählen.';a.focus();return;}
+   if(phase===0)return propose();
+   if(phase===1){
+     phase=2;out.value='Zur manuellen Übergabe freigegeben. Nicht gesendet.\n'+plan;
+     result.hidden=false;s.textContent='Übergabe bereit. Nichts gesendet.';
+     note('Übergabe lokal freigegeben.');b.textContent='Übergabetext markieren';
+   }
+   out.focus();out.select();
+ };
+}

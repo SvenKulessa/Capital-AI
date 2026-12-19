@@ -136,6 +136,44 @@ async function checkPresets(width) {
   console.log(JSON.stringify({width,presetQA:{...before,...after},scope:'LOCAL_CHROMIUM_NOT_HOST'}));
 }
 
+async function checkGuidedOnboarding(width) {
+  const checks=await evaluate(String.raw`(()=>{
+    const q=id=>document.getElementById(id), a=q('guide-audience'), b=q('guide-next');
+    const off=q('chat-auto'), output=q('guide-copy');
+    const tab=id=>document.querySelector('[data-guide='+id+']');
+    const choose=index=>{a.selectedIndex=index;a.dispatchEvent(new Event('change'));};
+    const startsOnNow=tab('now').getAttribute('aria-pressed')==='true' && q('guide-flow').hidden;
+    b.click();
+    const question=document.activeElement===a && q('guide-state').textContent.includes('Zielgruppe');
+    choose(1);
+    const offWaits=b.textContent==='Plan vorschlagen' && !output.value;
+    b.click();
+    const proposed=q('guide-state').textContent.includes('Solo-Entwickler') &&
+      q('guide-state').textContent.includes('Design Intelligence') &&
+      q('guide-state').textContent.includes('Quality Intelligence') && !output.value;
+    tab('flow').click();
+    const navigation=q('guide-now').hidden && !q('guide-flow').hidden &&
+      tab('flow').getAttribute('aria-pressed')==='true';
+    tab('now').click();b.click();b.click();
+    const manual=output.value.includes('Nicht gesendet.') && document.activeElement===output &&
+      output.selectionEnd===output.value.length && q('guide-events').children.length===2;
+    tab('log').click();
+    const trace=!q('guide-log').hidden && q('guide-events').children.length===2 &&
+      q('guide-events').textContent.includes('lokal freigegeben');
+    tab('now').click();off.click();choose(2);
+    const onPrepares=b.textContent==='Übergabe freigeben' && !output.value &&
+      q('guide-state').textContent.includes('Kleine Engineering-Teams');
+    off.click();
+    const stops=b.textContent==='Plan vorschlagen' && !output.value && q('guide-result').hidden;
+    const touch=[...q('guide').querySelectorAll('button,select')].every(e=>e.getBoundingClientRect().height>=44);
+    const fit=document.documentElement.scrollWidth===document.documentElement.clientWidth;
+    choose(0);
+    return {startsOnNow,question,offWaits,proposed,navigation,manual,trace,onPrepares,stops,touch,fit};
+  })()`);
+  for(const [name,value] of Object.entries(checks))assert.equal(value,true,'onboarding '+name+' '+width);
+  console.log(JSON.stringify({width,guidedOnboarding:checks,scope:'LOCAL_CHROMIUM_NOT_HOST'}));
+}
+
 async function checkStudio(width) {
   const studioQA=await evaluate(String.raw`(async()=>{
     const q=id=>document.getElementById(id);
@@ -434,6 +472,7 @@ try {
     await checkPersistence(width);
     await checkStudio(width);
     await checkPresets(width);
+    await checkGuidedOnboarding(width);
     assert.equal(runtimeErrors.filter(e=>e.kind==='exception').length,0,'runtime exceptions');
     console.log(JSON.stringify({width,result,status:'PASS',scope:'LOCAL_CHROMIUM_NOT_HOST'}));
   }
