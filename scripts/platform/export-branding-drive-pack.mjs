@@ -49,8 +49,12 @@ for(const path of paths){
 }
 for(const domain of ['growth','market','platform','product','trust']){
  const alias='public/documentation/badges/'+domain+'.svg',source='CAPITAL-AI-'+domain.toUpperCase()+'/badge.svg';
- const bytes=read(alias);if(sha(bytes)!==sha(read(source)))throw Error('Domain alias differs: '+alias);
- put('branding',alias,bytes);records.push({path:alias,sha256:sha(bytes),bytes:bytes.length,aliasOf:source,classification:'BYTE_IDENTICAL_ALIAS'});
+ // Preserve the export layout without hosting duplicate badges in the web root.
+ const bytes=read(source);
+ put('branding',alias,bytes);
+ const digest=sha(bytes);
+ if(sha(readFileSync(join(output,'branding',alias)))!==digest)throw Error('Domain alias differs: '+alias);
+ records.push({path:alias,sha256:digest,bytes:bytes.length,aliasOf:source,classification:'BYTE_IDENTICAL_ALIAS'});
 }
 for(const path of [...manifests,...licenseDocs])put('licenses',path,read(path));
 for(const path of ['docs/branding/UNIVERSE-VIEW-BRANDING-20261126.md','public/branding/asset-pack/meta/social-render-tokens.json'])put('branding',path,read(path));
