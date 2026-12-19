@@ -1,20 +1,20 @@
 {
   "schema": "CAPITAL_AI_ROADMAP_MERGE_AUDIT@1",
   "state": "RECONCILED_CODE_AND_DOCUMENTS",
-  "lastReconciledPr": 1360,
-  "mergeCount": 1040,
-  "fromPr": 1350,
-  "toPr": 1360,
-  "sourceSha": "a5e5bcfbdd7758633fbd7448024cf6d5c8dd49d3",
-  "reconciledAt": "2026-12-18T09:13:34.054Z",
+  "lastReconciledPr": 1371,
+  "mergeCount": 1050,
+  "fromPr": 1361,
+  "toPr": 1371,
+  "sourceSha": "f042cb0118b209c575fbca660370477da8ec8b1e",
+  "reconciledAt": "2026-12-19T02:08:47.507Z",
   "sourceDigests": [
     {
       "path": "src/data/roadmapData.ts",
-      "sha256": "6bbbf5c1f907533a86a7be4fa8b06c07f6691aa53892a8d163cd224b54e08509"
+      "sha256": "01a96539f14b1309f43ef47596b534d91248fe5c6c7dd0a8ef64ccaebfae2989"
     },
     {
       "path": "src/data/roadmapCurrentMainState.ts",
-      "sha256": "db92aa9ef58f2bd151c47ec149a56604220dfa834b82376cf3f3923b63e5f1af"
+      "sha256": "f7491582258b794fb6bda705b568d7c21fc03657ec48196a878ea6673cb032f0"
     },
     {
       "path": "src/data/productionWebsiteWorkPackage.ts",
@@ -22,11 +22,11 @@
     },
     {
       "path": "src/data/socialContentRoadmap.ts",
-      "sha256": "7f00f6453a906ed428fc124a2d8158820982ea730e5053e309826fe2fcdbbe00"
+      "sha256": "c425438b46f545f4a102cce3536594853f1db6f0229b88dfb4aabfda21fcd9e4"
     },
     {
       "path": "src/data/trustArchitectureAWorkPackages.ts",
-      "sha256": "099a0013fade084887382a470930dd012a2417330497574f639da70a77dc45a9"
+      "sha256": "37324ac1d74b460f124c2e0c2e7bf5d59cd9ba50a07bc71c141494c041fadc4e"
     },
     {
       "path": "src/components/RoadmapPanel.tsx",
