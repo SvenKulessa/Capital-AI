@@ -1,0 +1,116 @@
+.bundle-compact {
+  isolation: isolate;
+  position: relative;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid rgb(148 190 229 / 46%);
+  border-radius: 1.5rem;
+  /* Typography inherits the first-party Plus Jakarta Sans from the site. */
+  background: var(--color-brand-canvas);
+  background-image: var(--bundle-background, none);
+  background-size: cover;
+  background-position: center 54%;
+}
+.bundle-compact::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgb(5 14 32 / 45%), rgb(5 14 32 / 10%) 49%, rgb(5 14 32 / 72%));
+  pointer-events: none;
+}
+.bundle-compact__intro, .bundle-compact__note {
+  border-radius: .75rem;
+  padding: .8rem 1rem;
+  background: rgb(5 14 32 / 86%);
+}
+.bundle-compact__intro {
+  max-width: 46rem;
+  border-inline-start: 3px solid var(--universe-cyan);
+}
+.bundle-compact__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .75rem;
+  margin: clamp(4rem, 11vw, 9rem) 0 1rem;
+}
+.bundle-compact__card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .6rem;
+  padding: .85rem;
+  border: 1px solid color-mix(in srgb, var(--bundle-accent) 52%, #7591aa);
+  border-radius: 1rem;
+  background: rgb(6 15 34 / 84%);
+  transition: box-shadow .22s ease, border-color .22s ease, transform .22s ease;
+}
+.bundle-compact__badge {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  border: 1px solid currentColor;
+  border-radius: .72rem;
+  color: var(--bundle-accent);
+  background: rgb(7 17 38 / 80%);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.bundle-compact__content { min-width: 0; overflow-wrap: anywhere; }
+.bundle-compact__offer { margin-block-start: auto; }
+.bundle-compact__card summary, .bundle-compact__card a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f8fafc;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  font-size: .75rem;
+  font-weight: 700;
+}
+.bundle-compact__card :is(summary, a):focus-visible {
+  outline: 2px solid #f8fafc;
+  outline-offset: 3px;
+  border-radius: .2rem;
+}
+.bundle-compact__card:focus-within, .bundle-compact__card:has(details[open]) {
+  border-color: var(--bundle-accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--bundle-accent) 58%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bundle-compact__card:hover {
+    transform: translateY(-2px);
+    border-color: var(--bundle-accent);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--bundle-accent) 68%, transparent);
+  }
+}
+@keyframes bundle-universe-pulse {
+  0%, 100% { border-color: var(--universe-cyan); box-shadow: 0 0 .45rem var(--universe-cyan); }
+  14% { border-color: var(--universe-gold); box-shadow: 0 0 .75rem var(--universe-gold); }
+  28% { border-color: var(--universe-violet); box-shadow: 0 0 .45rem var(--universe-violet); }
+  42% { border-color: var(--universe-pink); box-shadow: 0 0 .75rem var(--universe-pink); }
+  56% { border-color: var(--universe-green); box-shadow: 0 0 .45rem var(--universe-green); }
+  70% { border-color: var(--universe-blue); box-shadow: 0 0 .75rem var(--universe-blue); }
+  84% { border-color: var(--universe-rose); box-shadow: 0 0 .45rem var(--universe-rose); }
+}
+@media (max-width: 66rem) {
+  .bundle-compact__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 42rem) {
+  .bundle-compact { background-size: auto min(780px, 95vh); background-position: 54% top; background-repeat: no-repeat; }
+  .bundle-compact__grid { grid-template-columns: minmax(0, 1fr); margin-top: clamp(4.5rem, 22vw, 8rem); }
+  .bundle-compact__card { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(3.1rem, 5rem); }
+  .bundle-compact__offer { align-self: start; text-align: right; }
+  .bundle-compact__offer a { justify-content: flex-end; }
+  .bundle-compact__card:has(details[open]) { animation: bundle-universe-pulse 4.2s ease-in-out 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bundle-compact .bundle-compact__card, .bundle-compact__card:has(details[open]) { animation: none; transition: none; transform: none; }
+}
+@media (forced-colors: active) {
+  .bundle-compact__card { border: 1px solid CanvasText; }
+  .bundle-compact__card :is(summary, a):focus-visible { outline-color: Highlight; }
+}

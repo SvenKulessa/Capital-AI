@@ -813,3 +813,24 @@ test('central news hub retires duplicate news and whale registers while preservi
 });
 
 test('retired analytics routes resolve to overview',()=>{for(const path of ['/marketscreener/scorer','/marketscreener/terminal','/marketscreener/krypto','/marketscreener?tab=binance'])assert.equal(resolveNavigationTarget(path),'/marketscreener/uebersicht');});
+
+test('first background template binds the exact asset and is opt-in only for Bundle Compact', async () => {
+  const { createHash } = await import('node:crypto');
+  const { WEBSITE_BACKGROUND_TEMPLATES, resolveWebsiteBackgroundTemplate } = await import('../src/data/websiteBackgroundTemplates.ts');
+  assert.equal(WEBSITE_BACKGROUND_TEMPLATES.length, 1);
+  const [candidate] = WEBSITE_BACKGROUND_TEMPLATES;
+  assert.equal(candidate.status, 'candidate');
+  assert.equal(candidate.decorative, true);
+  assert.equal(candidate.sourcePullRequest, 1374);
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../public' + candidate.imagePath, import.meta.url))).digest('hex'), candidate.sha256);
+  for (const scope of ['homepage', 'analytics', 'studio']) {
+    assert.equal(resolveWebsiteBackgroundTemplate(candidate.id, 'bundle-compact:' + scope), candidate);
+  }
+  assert.equal(resolveWebsiteBackgroundTemplate(candidate.id, 'website:default'), null);
+  assert.equal(resolveWebsiteBackgroundTemplate('unknown', 'bundle-compact:homepage'), null);
+  const css = readFileSync(new URL('../src/components/BundleCompactSection.css', import.meta.url), 'utf8');
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  for (const accent of ['cyan', 'gold', 'violet', 'pink', 'green', 'blue', 'rose']) {
+    assert.ok(css.includes('var(--universe-' + accent + ')'));
+  }
+});

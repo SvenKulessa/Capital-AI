@@ -20,6 +20,18 @@
   }
 }
 
+
+/* Shared Universe-7 brand accents for scoped, non-status decoration. */
+:root {
+  --universe-cyan: #67E8F9;
+  --universe-gold: #F9BF21;
+  --universe-violet: #B794F4;
+  --universe-pink: #F9A8D4;
+  --universe-green: #4ADE80;
+  --universe-blue: #60A5FA;
+  --universe-rose: #F87171;
+}
+
 /* Custom scrollbar hiding for horizontal carousels */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
