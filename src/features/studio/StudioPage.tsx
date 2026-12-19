@@ -63,7 +63,7 @@ import { ScoringEngineService } from '../../services/scoringEngine';
 import { PipelineConfiguratorService } from '../../services/pipelineConfigurator';
 import { useHubTab } from '../../hooks/useHubTab';
 import { ContentStudioPanel } from './ContentStudioPanel';
-import { BlueprintCommercePanel } from './BlueprintCommercePanel';
+import { BlueprintAccessPanel } from './BlueprintCommercePanel';
 import { FounderPrivateBlueprintCloud } from './FounderPrivateBlueprintCloud';
 import { FounderKnowledgeLibrary } from './FounderKnowledgeLibrary';
 import { ContactForm } from '../../components/ContactForm';
@@ -620,7 +620,7 @@ export const StudioPage: React.FC<StudioPageProps> = ({
       {/* ========================================================================= */}
       {activeTab === 'blueprints' && (
         <div className="space-y-6">
-          <BlueprintCommercePanel onNavigateLogin={onNavigateLogin} />
+          {verifiedSession === 'authenticated' && <BlueprintAccessPanel />}
           <FounderPrivateBlueprintCloud />
           <FounderKnowledgeLibrary />
           <section aria-label="Synthetische Blueprint Demo-Scorings" className="rounded-2xl border border-cyan-400/35 bg-[#071427] p-4 sm:p-5">
@@ -650,8 +650,8 @@ export const StudioPage: React.FC<StudioPageProps> = ({
           <section aria-label="Screener Component Blueprint Library" className="rounded-2xl border border-amber-400/30 bg-[#0d1530] p-5 space-y-3">
             <div className="text-xs font-mono uppercase tracking-wider text-amber-300">Screener Component Blueprints · Konzeptbibliothek</div>
             <h2 className="text-xl font-bold text-white">50 technische Analysekomponenten</h2>
-            <p className="text-sm leading-relaxed text-slate-300">Component Blueprints beschreiben Datenverträge, geplante Pipelines, Formeln, Gewichtungen, Risiko-Gates und UI-Konzepte. Keine produktiven Daten, Providerrechte, validierten Scores oder Handelsfunktionen. CAP-BP-001 Market Integrity Gate und CAP-BP-002 Data Quality Scorer sind privat gesicherte Konzeptdokumente. Die Einmalkauf-Produkte sind als 50,00 € netto zuzüglich anfallender Steuer in Stripe vorbereitet; der Checkout bleibt bis zur vollständigen Auslieferungsprüfung gesperrt.</p>
-            <p className="text-xs text-amber-200">CONCEPT / DESIGNED · DATA EVIDENCE NOT_PROVEN · Kein Checkout freigeschaltet</p>
+            <p className="text-sm leading-relaxed text-slate-300">Component Blueprints beschreiben Datenverträge, geplante Pipelines, Formeln, Gewichtungen, Risiko-Gates und UI-Konzepte. Keine produktiven Daten, Providerrechte, validierten Scores oder Handelsfunktionen.</p>
+            <p className="text-xs text-amber-200">Konzeptbibliothek · Keine Produktions- oder Datenfreigabe</p>
             <div className="flex flex-wrap gap-3">
               <button type="button" onClick={() => onNavigate?.('/marketscreener/dokumentation')} className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/5">Öffentliche Blueprint-Vorschau</button>
             </div>
