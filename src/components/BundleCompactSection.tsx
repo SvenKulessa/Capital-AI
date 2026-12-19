@@ -35,7 +35,7 @@ export function BundleCompactSection({ variant = 'homepage' }: { variant?: keyof
       aria-labelledby={titleId}
       data-bundle-compact={variant}
       className="relative overflow-hidden rounded-3xl border border-cyan-300/25 bg-[#02050E] bg-cover bg-center px-4 py-10 sm:px-6"
-      style={{ backgroundImage: 'linear-gradient(180deg, rgba(2,5,14,.55), rgba(2,5,14,.92) 78%), url(/assets/bundle-ny-skyline.svg)' }}
+      style={{ backgroundImage: 'linear-gradient(180deg, rgba(2,5,14,.55), rgba(2,5,14,.92) 78%), url(/assets/ny-skyline-hell.jpg)' }}
     >
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-200">{copy.eyebrow}</p>
       <h2 id={titleId} className="mt-2 max-w-3xl text-2xl font-black text-white sm:text-3xl">{copy.title}</h2>
