@@ -265,7 +265,7 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
 
 test('Universe 7 exposes a single Action Intelligence entry and keeps local process stages',()=>{
  const {html,update}=buildPrivateWorkbench();
- assert.equal(update.version,'0.3.0+pilot.4');
+ assert.equal(update.version,'0.3.0+pilot.5');
  assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['prompt','blueprint','actions','analytics']);
  assert.doesNotMatch(html,/<section id="updates"|data-tab="updates"|id="update-version"|data-display="|id="compact-toggle"|id="intelligence-grid"/);
  assert.match(html,/<nav id="action-entry"[^>]*><button[^>]*data-tab="prompt"/);
@@ -297,7 +297,7 @@ test('visible release marker and resource identity agree across catalog and call
  assert.equal(call.resourceUri,tool._meta['openai/outputTemplate']);
  assert.equal(call.resourceUri,resource.uri);
  assert.equal(call.uiDigest,createHash('sha256').update(resource.text).digest('hex'));
- assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0\+pilot\.4/);
+ assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0\+pilot\.5/);
  assert.equal(call.update.reconciliation.automaticHostRefresh,false);
 });
 
@@ -418,7 +418,7 @@ test('project UI ships inside the private resource with explicit encrypted devic
   }
   assert.doesNotMatch(html,/sessionStorage|indexedDB|sendBeacon|navigator\.clipboard|setWidgetState/);
   assert.match(html,/connect-src 'none'/);
-  assert.ok(Buffer.byteLength(html)<=150000);
+  assert.ok(Buffer.byteLength(html)<=151000);
 });
 
 test('device drafts bind slot, format and unfinished note, without granting authority',async()=>{

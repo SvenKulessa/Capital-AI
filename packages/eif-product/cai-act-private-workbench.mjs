@@ -8,12 +8,12 @@ import { ARCHITECTURE_GOVERNANCE_VOCABULARY } from '../../shared/architecture-go
 import { nextLeitnerReview, LEITNER_INTERVAL_DAYS } from '../../shared/vocabulary-companion/core.mjs';
 import { studioMarkup, gieRoute, followUp, delivery, studyChoices, replayStudy, bindStudio, bindStudy } from '../../shared/cai-act-chat-learning.mjs';
 import { masterSkills, routeMasterSkills } from './cai-act-master-skills.mjs';
-import { template as baseTemplate, clientSource, hostLifecycle, projectSlots, projectReport, processTools, processClient, withProcessPanel } from './cai-act-private-workbench.assets.mjs';
+import { template as baseTemplate, clientSource, hostLifecycle, projectSlots, projectReport, processTools, processClient, withProcessPanel, guidedMarkup, bindGuide } from './cai-act-private-workbench.assets.mjs';
 
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
-const VERSION='0.3.0+pilot.4';
+const VERSION='0.3.0+pilot.5';
 const OWNER_BRAND_ICON_SHA256='92c60f27ce3b259889b846e5e7050a5524c8f638020ebed71a13e05cf8f746e5';
 const MAX_OWNER_BRAND_BASE64=13000;
 const TOOL='cai_act_open_private_workbench';
@@ -103,7 +103,7 @@ export function buildPrivateWorkbench({brandIconBase64=process.env.CAI_ACT_PRIVA
   const update=Object.freeze({version:VERSION,catalogSha256:catalogDigest([{name:TOOL,schemaSha256:inputSchemaSha256}]),
     inputSchemaSha256,reconciliation:reconcile()});
   const setup='const efdBlueprint='+JSON.stringify(blueprintProfiles())+';\n';
-  const template=studioMarkup(withProcessPanel(baseTemplate));
+  const template=guidedMarkup(studioMarkup(withProcessPanel(baseTemplate)));
   const glossary=ARCHITECTURE_GOVERNANCE_VOCABULARY;
   const cards=['lambda-architecture','event-sourcing','change-data-capture','materialized-view','backpressure',
     'data-contract','data-lineage','checkpointing'].map(id=>{
@@ -116,12 +116,12 @@ export function buildPrivateWorkbench({brandIconBase64=process.env.CAI_ACT_PRIVA
     'let activeDomains=[...new Set(masterCatalog.map(s=>s.domain))];\n';
   const code=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
     'const privatePresets='+JSON.stringify(PRESETS)+';\nconst masterSkills='+JSON.stringify(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+studio+clientSource+'\n'+
-    projectSlots.toString()+'\n'+projectReport.toString()+'\n'+processTools.toString()+'\n'+processClient+'\n'+hostLifecycle).replace(/<\/script/gi,'<\\/script');
+    projectSlots.toString()+'\n'+projectReport.toString()+'\n'+processTools.toString()+'\n'+processClient+'\n'+bindGuide.toString()+'\nbindGuide();\n'+hostLifecycle).replace(/<\/script/gi,'<\\/script');
   const style=template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
   if(!style||['__STYLE_HASH__','__HASH__','__ICON__','__JS__','__VERSION__'].some(x=>template.split(x).length!==2))throw Error('WORKBENCH_TEMPLATE');
   const html=template.replace('__STYLE_HASH__',sum(style,'base64')).replace('__HASH__',sum(code,'base64'))
     .replace('__VERSION__',VERSION).replace('__ICON__',icon.toString('base64')).replace('__JS__',()=>code);
-  if(Buffer.byteLength(html)>150_000)throw Error('WORKBENCH_SIZE');
+  if(Buffer.byteLength(html)>151_000)throw Error('WORKBENCH_SIZE');
   const sha256=sum(html);
   return Object.freeze({html,sha256,update,uri:'ui://cai-act/private-workbench/'+sha256+'.html'});
 }
