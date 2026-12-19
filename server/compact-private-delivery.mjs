@@ -42,6 +42,32 @@ export function createCompactPrivateDelivery({ env = process.env, auth, fetchImp
   const config = serviceConfig(env);
   const enabled = env.COMPACT_PRIVATE_DELIVERY_ENABLED === 'true' && Boolean(config);
   const allow = createLimiter(10, 60_000);
+  // Build every outbound target at startup from configuration and release
+  // pins only. An incoming URL can select a target but cannot construct one.
+  const objectPrefix = config?.origin + '/storage/v1/object/authenticated/' + STORAGE_BUCKET + '/';
+  const pinnedObject = (sku) => {
+    const item = compactReleasePin(sku);
+    return { item, url: new URL(objectPrefix + item.sku + '/' + item.sha256 + '.pdf').href };
+  };
+  const targets = enabled ? {
+    A: pinnedObject('A'),
+    B: pinnedObject('B'),
+    C: pinnedObject('C'),
+    D: pinnedObject('D'),
+    E: pinnedObject('E'),
+  } : null;
+
+  function selectTarget(sku) {
+    switch (sku) {
+      case 'A': return targets.A;
+      case 'B': return targets.B;
+      case 'C': return targets.C;
+      case 'D': return targets.D;
+      case 'E': return targets.E;
+      default: return null;
+    }
+  }
+
 
   return {
     async handle(req, res, url, json) {
@@ -57,7 +83,9 @@ export function createCompactPrivateDelivery({ env = process.env, auth, fetchImp
           json(res, 401, { error: 'verified_account_required' }); return true;
         }
         if (!allow(account.userId)) { json(res, 429, { error: 'try_later' }); return true; }
-        const item = compactReleasePin(match[1]);
+        const target = selectTarget(match[1]);
+        if (!target) { json(res, 404, { error: 'compact_artifact_unknown' }); return true; }
+        const { item } = target;
         const headers = { apikey: config.key, ...(config.key.startsWith('eyJ') ? { Authorization: 'Bearer ' + config.key } : {}) };
         const rpc = await fetchImpl(config.origin + '/rest/v1/rpc/capital_ai_compact_access', {
           method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
@@ -71,8 +99,7 @@ export function createCompactPrivateDelivery({ env = process.env, auth, fetchImp
             !access.purchases.some(grant => grant.sku === item.sku && grant.sha256 === item.sha256)) {
           json(res, 403, { error: 'compact_purchase_required' }); return true;
         }
-        const object = await fetchImpl(config.origin + '/storage/v1/object/authenticated/' + STORAGE_BUCKET +
-          '/' + item.sku + '/' + item.sha256 + '.pdf', {
+        const object = await fetchImpl(target.url, {
           headers, redirect: 'error', signal: AbortSignal.timeout(6000),
         });
         const bytes = await fixedBytes(object, item.bytes);

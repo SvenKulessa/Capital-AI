@@ -71,3 +71,25 @@ test('Compact paid grant still refuses a replaced or oversized object at the exa
     assert.equal(calls.some(url => url.includes('/public/') || url.includes('drive.google')), false);
   }
 });
+
+
+test('every allowed SKU uses only its fixed authenticated release object', async () => {
+  for (const sku of ['A', 'B', 'C', 'D', 'E']) {
+    const {sha256} = compactReleasePin(sku);
+    const calls = [];
+    const app = createCompactPrivateDelivery({ env, auth, fetchImpl: async (target, options) => {
+      calls.push(target);
+      assert.equal(new URL(target).origin, env.SUPABASE_URL);
+      assert.equal(options.redirect, 'error');
+      assert.equal(options.headers.apikey, env.SUPABASE_SECRET_KEY);
+      return options.method === 'POST'
+        ? Response.json({ purchases: [{sku, sha256}] })
+        : new Response(null, {status: 404});
+    } });
+    assert.equal((await invoke(app, sku)).data.error, 'compact_artifact_not_verified');
+    assert.deepEqual(calls, [
+      env.SUPABASE_URL + '/rest/v1/rpc/capital_ai_compact_access',
+      env.SUPABASE_URL + '/storage/v1/object/authenticated/compact-bundle-releases/' + sku + '/' + sha256 + '.pdf',
+    ]);
+  }
+});
