@@ -27,6 +27,8 @@ import {
   annualDiscountPercent,
   displayPriceEur,
 } from '../../data/pricingCatalog';
+import { CompactBundleOffers } from './CompactBundleOffers';
+import { readCompactOfferSelection } from '../../../shared/compact-bundle-catalog.mjs';
 import { ADDITIONAL_PRODUCTS_CATALOG } from '../../data/additionalProductsCatalog';
 import { INITIAL_COMMERCE_STATE, readCommerceState } from './commerceState';
 import { NewsDesignCatalog } from './NewsDesignCatalog';
@@ -100,6 +102,7 @@ export const MonetizationModal: React.FC<MonetizationModalProps> = ({
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('annual');
   const [candidateCycle, setCandidateCycle] = useState<BillingCycle>('monthly');
   const [activeTab, setActiveTab] = useState<PricingTab>('plans');
+  const offerSelectionRef = useRef<string | null>(null);
   const [commerce, setCommerce] = useState(INITIAL_COMMERCE_STATE);
   const [statusAttempt, setStatusAttempt] = useState(0);
   const [pendingTier, setPendingTier] = useState<string | null>(null);
@@ -164,6 +167,20 @@ export const MonetizationModal: React.FC<MonetizationModalProps> = ({
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, statusAttempt]);
+
+  useEffect(() => {
+    if (!isOpen || window.location.pathname !== '/pricing') return;
+    offerSelectionRef.current = readCompactOfferSelection(window.location.search);
+    if (offerSelectionRef.current) setActiveTab('products');
+    return () => { offerSelectionRef.current = null; };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || activeTab !== 'products' || !offerSelectionRef.current) return;
+    const offerId = 'compact-offer-' + offerSelectionRef.current;
+    offerSelectionRef.current = null;
+    document.getElementById(offerId)?.focus();
+  }, [isOpen, activeTab]);
 
   const startSubscriptionCheckout = async (tier: 'starter' | 'pro' | 'enterprise', trial = false) => {
     if (checkoutRequest.current) return;
@@ -497,6 +514,7 @@ export const MonetizationModal: React.FC<MonetizationModalProps> = ({
                 </div>
               </section>
             ))}
+            <CompactBundleOffers />
             <NewsDesignCatalog />
             <section
               aria-labelledby="screener-blueprint-preview"

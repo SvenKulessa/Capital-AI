@@ -33,6 +33,13 @@
 !Chat Buddy/src/**
 !server/
 !server/index.mjs
+!server/compact-bundle-checkout.mjs
+!server/compact-bundle-checkout.test.mjs
+!server/compact-release-admission.mjs
+!server/compact-release-admission.test.mjs
+!server/compact-private-delivery.mjs
+!server/compact-private-delivery.test.mjs
+!supabase/migrations/20261219075400_compact_commerce_entitlements.sql
 !server/seo-agent-discovery.mjs
 !server/chat-buddy-keys.mjs
 !server/chat-buddy-learn.mjs
@@ -165,6 +172,7 @@
 !shared/solo2-commercial-policy.test.mjs
 !shared/hub-routes.mjs
 !shared/analysis-documentation.mjs
+!shared/compact-bundle-catalog.mjs
 !shared/x-url-context.mjs
 !shared/blog-articles.mjs
 !shared/learning-journey.mjs
@@ -405,6 +413,7 @@
 !public/branding/universe/hero-universe-orbit.svg
 !public/assets/
 !public/assets/jaja-avatar-transparent.webp
+!public/assets/ny-skyline-hell.jpg
 !CAPITAL-AI-PRODUCT/
 !CAPITAL-AI-PRODUCT/badge.svg
 !CAPITAL-AI-PRODUCT/domain.prompt.json

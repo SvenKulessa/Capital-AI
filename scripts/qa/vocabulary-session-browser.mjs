@@ -295,10 +295,25 @@ try{
     notes={userId:'qa-alice',notes:'Legacy note',revision:'1'};noteWrites=0;await navigate('/notes',width);
     await press('#dashboard-notes-tab');await until(()=>hasText('#dashboard-notes','Legacy note'),'legacy note visible');
     const fill=async value=>evaluate("(()=>{const e=document.querySelector('#private-notes');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
-    await fill('New card\\n\\nSecond line');await press('#dashboard-notes form button:not([type])');await until(()=>noteWrites===1,'card create');await until(()=>hasText('#dashboard-notes','Second line'),'card acknowledged');
-    const clickText=async label=>evaluate("(()=>{const b=[...document.querySelectorAll('#dashboard-notes button')].find(x=>x.textContent.trim()==="+JSON.stringify(label)+"&&!x.disabled);if(!b)return false;b.click();return true})()");
-    assert.equal(await clickText('Bearbeiten'),true);await fill('Edited legacy');forceConflict=true;await press('#dashboard-notes form button:not([type])');await until(()=>hasText('#dashboard-notes','Notizkonflikt erkannt'),'OCC conflict');assert.equal(noteWrites,1);assert.equal(await clickText('Serverfassung übernehmen'),true);
-    await until(()=>evaluate("!document.querySelector('#dashboard-notes [role=alert]')"),'server accepted');assert.equal(await clickText('Löschen'),true);assert.equal(await clickText('Löschen bestätigen'),true);await until(()=>noteWrites===2,'card delete');
+    await fill('New card\n\nSecond line');
+    await press('#dashboard-notes form button:not([type])');
+    await until(()=>noteWrites===1,'card create');
+    // The form's textContent can contain the unsaved textarea value while the
+    // POST has reached the fixture but the UI has not committed the response.
+    await until(()=>evaluate("[...document.querySelectorAll('#dashboard-notes article p')].some(card=>card.textContent.includes('Second line')) && document.querySelector('#private-notes').value==='' && document.querySelector('#dashboard-notes form [role=status]')?.textContent==='Notizen gespeichert.'"),'new card rendered after save acknowledgement');
+    const clickText=async (label,scope='#dashboard-notes')=>evaluate("(()=>{const b=[...document.querySelectorAll("+JSON.stringify(scope+' button')+")].find(x=>x.textContent.trim()==="+JSON.stringify(label)+"&&!x.disabled);if(!b)return false;b.click();return true})()");
+    assert.equal(await clickText('Bearbeiten','#dashboard-notes article'),true,'saved card edit control enabled');
+    await until(()=>evaluate("document.querySelector('#private-notes').value==='Legacy note'"),'legacy card loaded into editor');
+    await fill('Edited legacy');
+    forceConflict=true;
+    await press('#dashboard-notes form button:not([type])');
+    await until(()=>hasText('#dashboard-notes','Notizkonflikt erkannt'),'OCC conflict');
+    assert.equal(noteWrites,1,'conflicting change must not persist');
+    await until(()=>clickText('Serverfassung übernehmen'),'conflict action ready after POST');
+    await until(()=>evaluate("!document.querySelector('#dashboard-notes [role=alert]') && document.querySelector('#dashboard-notes form [role=status]')?.textContent==='Serverfassung übernommen.'"),'server version accepted');
+    assert.equal(await clickText('Löschen','#dashboard-notes article'),true,'delete action available on saved card');
+    await until(()=>clickText('Löschen bestätigen'),'explicit delete confirmation');
+    await until(()=>noteWrites===2,'card delete');
     await until(()=>evaluate("document.querySelectorAll('#dashboard-notes article').length===1"),'remaining card');assert.equal(await clickText('Convert to Prompt'),true);await until(()=>evaluate("!!document.querySelector('#note-prompt')"),'prompt generated');assert.equal(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth+2'),true);await screenshot('notes-'+width);await cookie('qa-bob');await evaluate("window.dispatchEvent(new Event('focus'));true");await until(()=>evaluate("!document.querySelector('#note-prompt')&&document.querySelectorAll('#dashboard-notes article').length===0"),'session clears notes');
     results.push({width,notesCrud:true,notesConflict:true,notesSessionClear:true,keyboard:true,focusIndicator:true,options:4,touch44:true,overflow:false,leitnerPromotion:2,leitnerReset:1,staleQuestionRejected:true,staleSessionReadWriteRejected:true,noForeignRpc:true,lateResponseDiscarded:true,reducedMotion:true,freeDeckReviewBound:true});
   }
