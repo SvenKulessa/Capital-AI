@@ -34,17 +34,48 @@ function payload(runId) {
   const hash = createHash('sha256').update(JSON.stringify(sorted)).digest('hex');
   return { json: literal({ ...base, receiptSha256: hash }), hash };
 }
-function create(user, n, key, requestHash = HASH) {
+async function createResult(user, n, key, requestHash = HASH) {
   const id = RUN(n);
   const receipt = payload(id);
-  return psql('set role service_role; select public.capital_ai_create_agent_pilot_run(' +
+  return JSON.parse(await psql('set role service_role; select public.capital_ai_create_agent_pilot_run(' +
     "'" + id + "'::uuid,'" + user + "'::uuid,'starter','ci-evidence','" + key +
     "','" + requestHash + "'," + receipt.json + ",'" + receipt.hash +
-    "') ->> 'state';");
+    "');"));
 }
+async function create(user, n, key, requestHash = HASH) {
+  return (await createResult(user, n, key, requestHash)).state;
+}
+
+async function verifyAfterRestart(priorBoot) {
+  assert.equal(process.env.PGHOST, 'localhost');
+  assert.equal(process.env.PGDATABASE, 'agent_pilot_ci');
+  assert.match(priorBoot, /^\d{16}$/u);
+  const started = await psql('select (extract(epoch from pg_postmaster_start_time()) * 1000000)::bigint;');
+  assert.match(started, /^\d{16}$/u);
+  assert.ok(BigInt(started) > BigInt(priorBoot), 'independent PostgreSQL server restart required');
+  assert.equal(await psql('select pg_is_in_recovery();'), 'f');
+
+  const ownHash = payload(RUN(1)).hash;
+  const replay = await createResult(ALICE, 1000, 'alpha-key-00001');
+  assert.equal(replay.state, 'replayed');
+  assert.equal(replay.receipt.id, RUN(1), 'return the original run ID, not the retry ID');
+  assert.equal(replay.receiptSha256, ownHash);
+  assert.equal(replay.receipt.receiptSha256, ownHash);
+  assert.deepEqual(await createResult(ALICE, 1001, 'alpha-key-00001', 'b'.repeat(64)), { state: 'conflict' });
+  assert.equal(await psql('set role service_role; select public.capital_ai_get_agent_pilot_run(' +
+    "'" + BOB + "'::uuid,'" + RUN(1) + "'::uuid) is null;"), 't');
+  assert.equal(await psql('select count(*) from public.agent_operations_pilot_runs;'), '5');
+  console.log('VERIFIED: PostgreSQL17 restarted after forced stop; existing receipt replayed once, conflict and tenant isolation retained');
+}
+
 async function main() {
   assert.ok(process.env.PGHOST && process.env.PGPASSWORD && process.env.PGDATABASE,
     'Requires disposable CI PostgreSQL service');
+  if (process.argv[2] === '--after-restart' && process.argv.length === 4) {
+    await verifyAfterRestart(process.argv[3]);
+    return;
+  }
+  assert.equal(process.argv.length, 2, 'Unexpected verification mode');
   await psql("create role anon nologin; create role authenticated nologin; create role service_role nologin;");
   await psql('create schema auth; create table auth.users(id uuid primary key);');
   await psql("insert into auth.users(id) values ('" + ALICE + "'),('" + BOB + "'),('" + CAROL + "');");
