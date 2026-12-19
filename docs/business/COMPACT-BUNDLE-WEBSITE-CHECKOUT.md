@@ -30,3 +30,22 @@ origins fail closed. No PDF delivery, entitlement or case closure is claimed.
 - One actual sandbox purchase through to delivery and refund for each mapped SKU,
   including wrong account, wrong/revoked SKU, repeat delivery and expired flow checks.
   Verify any production activation separately; no deploy setting is changed here.
+
+## Mission 7 coupon draft
+
+Use `UNIVERSE7` as the sandbox campaign code. No provider coupon or public
+promotion is created by a merge. In the Stripe sandbox, configure a single-use,
+100% discount limited to Bundle A, provide its promotion object as
+`STRIPE_COMPACT_TRIAL_TEST_PROMOTION_ID`, and the display code as
+`STRIPE_COMPACT_TRIAL_TEST_CODE`. Set `STRIPE_COMPACT_TRIAL_TEST_ENABLED=true`
+only for a verified owner QA deployment; the app validates the actual 0 EUR
+session before returning a URL. An anonymous visitor only sees a Bundle A
+navigation link, never a coupon advertisement or live purchase CTA.
+
+A real trial needs a separate account-bound grant that starts after verified
+0 EUR completion, expires after 168 hours, and is issued at most once per
+account. Scope is the customer-facing Learning Hub and online Bundle A access,
+with no billing conversion, no rights elevation and no permanent PDF download.
+The pre-existing three-day Enterprise trial must not be changed or reused as an
+authorization shortcut. Until both grants and expiry are tested against the real
+services, don't advertise the coupon or claim trial access.

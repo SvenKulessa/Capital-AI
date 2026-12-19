@@ -29,6 +29,10 @@ export function createCompactBundleCheckout({ env = process.env, auth, fetchImpl
     /^(?:sk|rk)_test_[a-zA-Z0-9]{10,250}$/u.test(key) &&
     Object.values(priceIds).every(id => SAFE_PRICE_ID.test(id)) &&
     new Set(Object.values(priceIds)).size === COMPACT_BUNDLES.length;
+  const code = String(env.STRIPE_COMPACT_TRIAL_TEST_CODE || '');
+  const promo = String(env.STRIPE_COMPACT_TRIAL_TEST_PROMOTION_ID || '');
+  const trialEnabled = enabled && env.STRIPE_COMPACT_TRIAL_TEST_ENABLED === 'true' &&
+    /^[A-Z0-9-]{5,24}$/u.test(code) && /^promo_[a-zA-Z0-9]{6,96}$/u.test(promo);
   const allow = createLimiter(4, 60_000);
 
   async function stripe(path, body) {
@@ -55,11 +59,12 @@ export function createCompactBundleCheckout({ env = process.env, auth, fetchImpl
         let canTest = false;
         try { canTest = enabled && Boolean(await owner(req, res)); }
         catch { /* Fail closed without disclosing service details. */ }
-        json(res, 200, { live: false, test: canTest }); return true;
+        json(res, 200, { live: false, test: canTest, ...(canTest && trialEnabled ? { trialTest: { code, days: 7 } } : {}) }); return true;
       }
-      if (url.pathname !== API + 'checkout') { json(res, 404, { error: 'not_found' }); return true; }
+      const isTrial = url.pathname === API + 'trial-checkout';
+      if (!isTrial && url.pathname !== API + 'checkout') { json(res, 404, { error: 'not_found' }); return true; }
       if (req.method !== 'POST') { json(res, 405, { error: 'method_not_allowed' }); return true; }
-      if (!enabled) { json(res, 503, { error: 'compact_checkout_not_released' }); return true; }
+      if (!enabled || (isTrial && !trialEnabled)) { json(res, 503, { error: 'compact_checkout_not_released' }); return true; }
       if (!auth?.sameOrigin?.(req)) { json(res, 403, { error: 'origin_invalid' }); return true; }
       try {
         const user = await owner(req, res);
@@ -68,17 +73,19 @@ export function createCompactBundleCheckout({ env = process.env, auth, fetchImpl
         let input;
         try { input = await readJson(req, 500); }
         catch { json(res, 400, { error: 'invalid_checkout_request' }); return true; }
-        if (!input || Object.keys(input).length !== 1 || !COMPACT_BUNDLES.some(bundle => bundle.id === input.bundle)) {
-          json(res, 400, { error: 'invalid_bundle' }); return true;
+        if (!input || Object.keys(input).length !== 1 ||
+            (isTrial ? input.code !== code : !COMPACT_BUNDLES.some(bundle => bundle.id === input.bundle))) {
+          json(res, 400, { error: isTrial ? 'invalid_trial_code' : 'invalid_bundle' }); return true;
         }
-        const priceId = priceIds[input.bundle];
+        const bundleId = isTrial ? 'A' : input.bundle;
+        const priceId = priceIds[bundleId];
         const price = await stripe('/prices/' + priceId + '?expand%5B%5D=product');
         if (price.livemode !== false || price.active !== true || price.id !== priceId ||
           price.type !== 'one_time' || price.currency !== COMPACT_BUNDLE_CURRENCY ||
           price.unit_amount !== COMPACT_BUNDLE_BASE_CENTS || price.tax_behavior !== 'exclusive' ||
           price.product?.livemode !== false || price.product?.active !== true ||
           price.product?.tax_code !== COMPACT_BUNDLE_TAX_CODE ||
-          price.product?.metadata?.catalog_sku !== 'compact-' + input.bundle) {
+          price.product?.metadata?.catalog_sku !== 'compact-' + bundleId) {
           json(res, 503, { error: 'compact_price_not_ready' }); return true;
         }
         const session = await stripe('/checkout/sessions', new URLSearchParams({
@@ -89,12 +96,16 @@ export function createCompactBundleCheckout({ env = process.env, auth, fetchImpl
           'line_items[0][quantity]': '1',
           'automatic_tax[enabled]': 'true',
           billing_address_collection: 'required',
-          'metadata[catalog_sku]': 'compact-' + input.bundle,
+          'metadata[catalog_sku]': 'compact-' + bundleId,
           'metadata[fulfillment]': 'test_only_no_delivery',
+          ...(isTrial ? { 'discounts[0][promotion_code]': promo, 'metadata[campaign]': 'compact-learning-7d-test' } : {}),
         }));
         if (session.livemode !== false || session.mode !== 'payment' || !SAFE_TEST_SESSION.test(session.id) ||
             !trustedStripeCheckoutUrl(session.url, session.id)) throw new Error('test_session_unverified');
-        json(res, 200, { url: session.url, mode: 'test' });
+        if (isTrial && (session.currency !== COMPACT_BUNDLE_CURRENCY ||
+          session.amount_subtotal !== COMPACT_BUNDLE_BASE_CENTS || session.amount_total !== 0 ||
+          session.total_details?.amount_discount !== COMPACT_BUNDLE_BASE_CENTS)) throw new Error('trial_discount_unverified');
+        json(res, 200, { url: session.url, mode: 'test', ...(isTrial ? { amountTotal: 0 } : {}) });
       } catch {
         json(res, 503, { error: 'compact_checkout_unavailable' });
       }

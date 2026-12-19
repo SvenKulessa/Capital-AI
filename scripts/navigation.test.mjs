@@ -626,7 +626,7 @@ test('mobile account drawer collapses by default and preserves authorized action
 test('homepage leads with public intent, trust, approved learning and pricing', () => {
   const homepage = readFileSync(new URL('../src/features/home/HomePage.tsx', import.meta.url), 'utf8');
   const directory = readFileSync(new URL('../src/components/HomeHubDirectory.tsx', import.meta.url), 'utf8');
-  const markers = ['<Hero />', '<SkillSuiteVideoSection />', '<GumroadProductsSection />', '<BundleCompactSection variant="homepage" />', '<HomeSearchFocus />', 'id="public-benefits-title"', '<HomeHubDirectory', 'id="public-trust-title"', '<HomeLatestLearning', '<HomeEditorialNews />', '<CommerceEntrySection', 'id="public-final-cta-title"'];
+  const markers = ['<Hero />', '<BundleCompactSection variant="homepage" />', '<SkillSuiteVideoSection />', '<GumroadProductsSection />', '<HomeSearchFocus />', 'id="public-benefits-title"', '<HomeHubDirectory', 'id="public-trust-title"', '<HomeLatestLearning', '<HomeEditorialNews />', '<CommerceEntrySection', 'id="public-final-cta-title"'];
   const offsets = markers.map(marker => homepage.indexOf(marker));
   assert.ok(offsets.every((offset, index) => offset >= 0 && (index === 0 || offset > offsets[index - 1])), String(offsets));
   assert.match(directory, /keine verifizierten Live-Kurse oder Handlungssignale/);
@@ -833,4 +833,14 @@ test('first background template binds the exact asset and is opt-in only for Bun
   for (const accent of ['cyan', 'gold', 'violet', 'pink', 'green', 'blue', 'rose']) {
     assert.ok(css.includes('var(--universe-' + accent + ')'));
   }
+});
+
+test('Compact shows the same Skyline article in the News Hub default and Product filters', () => {
+  const news = readFileSync(new URL('../src/features/social/SocialHubPage.tsx', import.meta.url), 'utf8');
+  assert.match(news, /hub==='all'\|\|hub===id/);
+  assert.match(news, /show\("analytics"\)&&<BundleCompactSection variant="analytics"/);
+  assert.match(news, /hub==="studio"&&<BundleCompactSection variant="studio"/);
+  const compact = readFileSync(new URL('../src/components/BundleCompactSection.tsx', import.meta.url), 'utf8');
+  assert.match(compact, /'section' : 'article'/);
+  assert.match(compact, /resolveWebsiteBackgroundTemplate\('ny-skyline'/);
 });

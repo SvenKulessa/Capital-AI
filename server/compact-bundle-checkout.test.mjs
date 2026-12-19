@@ -88,3 +88,32 @@ test('Compact: changed price, tax, bundle binding or external/live Checkout URL 
     assert.equal((await invoke(app, 'checkout')).status, 503);
   }
 });
+
+test('Mission 7 submits only Bundle A, uses the pinned sandbox promotion and validates an actual zero total', async () => {
+  const env = { ...testEnv, STRIPE_COMPACT_TRIAL_TEST_ENABLED: 'true',
+    STRIPE_COMPACT_TRIAL_TEST_CODE: 'UNIVERSE7', STRIPE_COMPACT_TRIAL_TEST_PROMOTION_ID: 'promo_Fixture1234' };
+  const discounted = { ...session, currency: 'eur', amount_subtotal: 4900,
+    amount_total: 0, total_details: { amount_discount: 4900 } };
+  const calls = [];
+  const app = createCompactBundleCheckout({ env, auth: ownerAuth,
+    fetchImpl: async (url, opts) => { calls.push([url, opts]); return Response.json(opts.method === 'POST' ? discounted : price); } });
+  assert.deepEqual((await invoke(app, 'readiness', { method: 'GET' })).data,
+    { live: false, test: true, trialTest: { code: 'UNIVERSE7', days: 7 } });
+  assert.equal((await invoke(app, 'trial-checkout', { payload: { code: 'OTHER' } })).status, 400);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await invoke(app, 'trial-checkout', { payload: { code: 'UNIVERSE7' } }),
+    { status: 200, data: { mode: 'test', url: session.url, amountTotal: 0 } });
+  const form = calls[1][1].body;
+  assert.equal(form.get('mode'), 'payment');
+  assert.equal(form.get('line_items[0][price]'), priceId);
+  assert.equal(form.get('discounts[0][promotion_code]'), 'promo_Fixture1234');
+  assert.equal(form.get('metadata[fulfillment]'), 'test_only_no_delivery');
+  assert.equal(form.get('subscription_data[trial_period_days]'), null);
+  const disallowPaid = createCompactBundleCheckout({ env, auth: ownerAuth,
+    fetchImpl: async (_url, opts) => Response.json(opts.method === 'POST' ? { ...discounted, amount_total: 1 } : price) });
+  assert.equal((await invoke(disallowPaid, 'trial-checkout', { payload: { code: 'UNIVERSE7' } })).status, 503);
+  const closed = createCompactBundleCheckout({ env: testEnv, auth: ownerAuth, fetchImpl: async () => assert.fail() });
+  assert.equal((await invoke(closed, 'trial-checkout', { payload: { code: 'UNIVERSE7' } })).status, 503);
+  const nonOwner = createCompactBundleCheckout({ env, auth: { ...ownerAuth, authorizeIamRole: async () => false }, fetchImpl: async () => assert.fail() });
+  assert.deepEqual((await invoke(nonOwner, 'readiness', { method: 'GET' })).data, { live: false, test: false });
+});

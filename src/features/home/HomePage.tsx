@@ -50,9 +50,9 @@ export function HomePage({ onNavigate, onOpenModule, onOpenSectorAnalysis, onOpe
   return (
     <>
       <Hero />
+      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6"><BundleCompactSection variant="homepage" /></div>
       <SkillSuiteVideoSection />
       <GumroadProductsSection />
-      <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6"><BundleCompactSection variant="homepage" /></div>
       <HomeSearchFocus />
       <section lang="de" aria-labelledby="public-benefits-title" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <h2 id="public-benefits-title" className="text-2xl font-bold text-white sm:text-3xl">Von der Finanzfrage zur nachvollziehbaren Einordnung</h2>
