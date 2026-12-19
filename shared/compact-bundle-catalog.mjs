@@ -10,3 +10,10 @@ export const COMPACT_BUNDLES = Object.freeze([
   { id: 'D', title: 'Sentiment, Narrative & Crowd-Verhalten', components: '25, 26, 27, 28, 33, 34, 35, 36, 37, 48', href: 'https://kulessa.gumroad.com/l/yhtnvo', accent: 'pink' },
   { id: 'E', title: 'Fundamentals, Schätzungen & Positionierung', components: '38, 39, 40, 41, 42, 43, 44, 45, 46, 49', href: 'https://kulessa.gumroad.com/l/zzvid', accent: 'green' },
 ].map(bundle => Object.freeze(bundle)));
+
+// This selects a displayed offer, never a provider price or a checkout action.
+export function readCompactOfferSelection(search) {
+  const values = new URLSearchParams(search).getAll('compact');
+  if (values.length !== 1) return null;
+  return COMPACT_BUNDLES.some(bundle => bundle.id === values[0]) ? values[0] : null;
+}

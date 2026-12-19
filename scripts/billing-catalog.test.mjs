@@ -178,3 +178,14 @@ test('Compact database draft adds a service-only, account-bound 168-hour trial w
   assert.doesNotMatch(sql, /cs_test_/);
   assert.doesNotMatch(sql, /update public\.subscriptions/i);
 });
+
+test('Compact sales links route only to a known catalog card, never directly to checkout', async () => {
+  const { COMPACT_BUNDLES, readCompactOfferSelection } = await import('../shared/compact-bundle-catalog.mjs');
+  for (const { id } of COMPACT_BUNDLES) assert.equal(readCompactOfferSelection('?compact=' + id), id);
+  for (const bad of ['', '?compact=F', '?compact=A&compact=B', '?compact=https%3A%2F%2Fexample.com', '?compact=price_123']) {
+    assert.equal(readCompactOfferSelection(bad), null);
+  }
+  const article = readFileSync(new URL('../src/components/BundleCompactSection.tsx', import.meta.url), 'utf8');
+  assert.match(article, /\/pricing\?compact=/);
+  assert.doesNotMatch(article, /checkout\.stripe|startCheckout/);
+});

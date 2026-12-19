@@ -62,7 +62,7 @@ export function CompactBundleOffers() {
           <li key={bundle.id} data-compact-offer={bundle.id} className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-600 bg-slate-950/60 p-3">
             <CompactBundleBadge id={bundle.id} accent={bundle.accent} className="h-16 w-16 shrink-0 sm:h-20 sm:w-20" />
             <div className="min-w-0">
-              <h4 className="break-words text-sm font-bold text-white">Bundle {bundle.id}: {bundle.title}</h4>
+              <h4 id={'compact-offer-' + bundle.id} tabIndex={-1} className="break-words text-sm font-bold text-white focus:outline focus:outline-2 focus:outline-cyan-300">Bundle {bundle.id}: {bundle.title}</h4>
               <p className="mt-1 text-sm text-slate-100"><strong>{priceLabel}</strong> Grundpreis · einmalig</p>
               <p className="text-xs text-slate-300">Ggf. zzgl. USt. im Gumroad-Checkout.</p>
               <a className="inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-cyan-200"

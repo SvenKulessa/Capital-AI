@@ -57,9 +57,9 @@ export function BundleCompactSection({ variant = 'homepage' }: { variant?: keyof
             </div>
             <div className="bundle-compact__offer">
               <strong className="text-base text-amber-200">{COMPACT_BUNDLE_BASE_CENTS / 100} €</strong>
-              <a href={bundle.href} target="_blank" rel="noopener noreferrer"
-                aria-label={`Bundle ${bundle.id} auf Gumroad ansehen (neuer Tab)`}>
-                Auf Gumroad ansehen
+              <a href={`/pricing?compact=${bundle.id}`}
+                aria-label={`Kaufoptionen für Bundle ${bundle.id} anzeigen`}>
+                Kaufoptionen
               </a>
             </div>
           </li>
