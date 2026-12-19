@@ -19,7 +19,7 @@ export function checkEvidence(pr, name) {
 }
 const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 // Inputs from trusted provider readers only. A receipt is evidence, never authority.
-export function shadowAdmission(p, main, {clearance=null, dependencies=[], merged=[], rulesetVerified=false}={}) {
+export function reviewBlockers(p, main, {clearance=null, dependencies=[], merged=[], rulesetVerified=false}={}) {
   const reasons=[];
   if(!SHA.test(main??'')||!SHA.test(p.head??'')||p.base!==main||p.observedHead!==p.head||p.behind!==0) reasons.push('STALE');
   if(p.sameRepo!==true||p.open!==true||p.draft!==false||p.repositoryId!==REPO) reasons.push('IDENTITY');
@@ -29,8 +29,12 @@ export function shadowAdmission(p, main, {clearance=null, dependencies=[], merge
   if(p.hold===true||clearance?.verified!==true||clearance?.repositoryId!==REPO||clearance?.pr!==p.number||clearance?.head!==p.head||clearance?.main!==main) reasons.push('HOLD');
   if (!CHECK_EVIDENCE.every(name => checkEvidence(p, name))) reasons.push('CI');
   if(dependencies.some(n=>!merged.includes(n))) reasons.push('DEPENDENCY');
-  const id=digest([REPO,p.number,p.head,main]);
-  return {id,number:p.number,head:p.head,main,reasons,state:reasons.length?'HOLD':'SHADOW_CANDIDATE',mergeAuthority:false};
+  return reasons;
+}
+
+// Legacy inventory only. Never mint an admission identity.
+export function shadowAdmission(p, main, options) {
+  return {number:p.number,head:p.head,main,reasons:reviewBlockers(p,main,options),state:'HOLD',mergeAuthority:false};
 }
 export function dependencyOrder(ids, edges){
   const remaining=new Set(ids), order=[];
@@ -62,31 +66,9 @@ export function createGitHubReplayStore(request) {
   }});
 }
 
-// No process-local replay set. A host must inject a persistent reservation store.
-// Busy is only a local guard, not a distributed lock across different receipts.
-export function createShadowAdapter({replayStore}={}) {
-  let busy=false;
-  return async (receipt,readCurrent)=>{
-    if(busy) return 'BUSY';
-    if(receipt?.state!=='SHADOW_CANDIDATE'||receipt.mergeAuthority!==false||
-       !Number.isSafeInteger(receipt.number)||receipt.number<1||
-       !SHA.test(receipt.head??'')||!SHA.test(receipt.main??'')||
-       receipt.id!==digest([REPO,receipt.number,receipt.head,receipt.main])) return 'HOLD';
-    if(typeof replayStore?.reserve!=='function'||typeof readCurrent!=='function') return 'REPLAY_STORE_UNAVAILABLE';
-    busy=true;
-    try{
-      const current=await readCurrent();
-      if(current?.head!==receipt.head||current?.main!==receipt.main) return 'STALE';
-      const reserved=await replayStore.reserve(receipt.id,receipt.head);
-      if(reserved==='REPLAY') return 'REPLAY';
-      if(reserved!=='RESERVED') return 'REPLAY_STORE_UNAVAILABLE';
-      // Consume reservations even if the second read fails or drifts.
-      const after=await readCurrent();
-      if(after?.head!==receipt.head||after?.main!==receipt.main) return 'STALE';
-      return 'SHADOW_ONLY';
-    }catch{return 'REPLAY_STORE_UNAVAILABLE';}
-    finally{busy=false}
-  };
+// Fail closed even for previously issued receipts. No provider calls.
+export function createShadowAdapter() {
+  return async () => 'HOLD';
 }
 
  // An overlap alone is not proof of dependency direction. Keep unknown edges blocking.
@@ -95,7 +77,7 @@ export function shadowConflictGraph(report) {
   return {edges,order:null,authority:false};
 }
 
-/* V5: existing shadow admission + provider-injected singleton CAS.
+/* V5: shared review blockers + provider-injected singleton CAS.
  * No default provider, no new authority, no native activation by this module.
  * Provider MUST atomically enforce ownership, revision and authority at dispatch;
  * a read followed by an unconditional GitHub mutation is not a valid port.
@@ -134,9 +116,9 @@ export function createMergeLeaseAdapter({provider,authorityReader,replayStore}={
         snapshot.pr.head!==scope.head)return false;
       if(scope.operation==='NATIVE_AUTO_MERGE'&&
         (snapshot.revisionFrozenUntilTerminal!==true||snapshot.revocationEnforcedUntilTerminal!==true))return false;
-      return shadowAdmission(snapshot.pr,scope.main,{clearance:snapshot.clearance,
+      return reviewBlockers(snapshot.pr,scope.main,{clearance:snapshot.clearance,
         rulesetVerified:snapshot.rulesetVerified===true,
-        dependencies:snapshot.dependencies??[],merged:snapshot.merged??[]}).state==='SHADOW_CANDIDATE';
+        dependencies:snapshot.dependencies??[],merged:snapshot.merged??[]}).length===0;
     };
     try {
       if(!await admission())return result('ADMISSION_HOLD');

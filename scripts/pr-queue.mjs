@@ -1,6 +1,6 @@
 // Advisory queue projection only. Never grants authority or performs mutations.
 const SHA = /^[a-f0-9]{40}$/;
-import {shadowAdmission, STATUS_CONTEXTS, CHECK_EVIDENCE, checkEvidence} from './pr-shadow-admission.mjs';
+import {reviewBlockers, STATUS_CONTEXTS, CHECK_EVIDENCE, checkEvidence} from './pr-shadow-admission.mjs';
 // D and independentReview are retained for existing report readers only.
 // The authorized operator checks live rules, technical review, scope and
 // holds at the operation boundary. No deferred auto-merge is requested.
@@ -50,10 +50,10 @@ function controlledMergeProjection(prs, mainSha, edges) {
     // Reuse shadow diagnostics without granting authority. The
     // missing external clearance/ruleset are intentionally not supplied here.
     const validChecks = Array.isArray(p.checks) && p.checks.every(c=>c && typeof c==='object');
-    const shadow = shadowAdmission({...p,checks:validChecks?p.checks:[]},mainSha,{
+    const blockers = reviewBlockers({...p,checks:validChecks?p.checks:[]},mainSha,{
       dependencies:overlaps
     });
-    const reasons = shadow.reasons.filter(r=>r!=='RULESET'&&r!=='HOLD');
+    const reasons = blockers.filter(r=>r!=='RULESET'&&r!=='HOLD');
     if(p.hold!==false&&p.hold!==null) reasons.push(p.hold===true?'EXPLICIT_HOLD':'HOLD_STATE_UNKNOWN');
     if(p.checksComplete!==true||!validChecks) reasons.push('CHECKS_INCOMPLETE');
     const checkRuns = CHECK_EVIDENCE.map(name=>{
