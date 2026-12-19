@@ -3,7 +3,10 @@ Domain workers are deterministic; no LLM, browser login, ad spend or publication
 """
 from __future__ import annotations
 
-import argparse
+# Retain the offline test fixture without a command-line execution path.
+if __name__ == "__main__":
+    raise SystemExit("GROWTH_GRAPH_CLI_RETIRED")
+
 import json
 import operator
 import os
@@ -204,37 +207,3 @@ def build_graph():
     builder.add_edge(list(nodes), "plan")
     builder.add_edge("plan", END)
     return builder.compile()
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--repo-root", default=str(Path(__file__).resolve().parents[2]))
-    parser.add_argument("--google-reads", action="store_true")
-    parser.add_argument("--seo-autopilot", action="store_true")
-    parser.add_argument("--public-reads", action="store_true")
-    parser.add_argument("--expected-deployed-sha")
-    parser.add_argument("--tool-radar", type=Path, help="Bounded local daily metadata evidence file")
-    parser.add_argument("--acopy-events", type=Path, help="Owner-local 0600 JSON observation batch; no provider calls")
-    args = parser.parse_args()
-    acopy_summary = None
-    if args.acopy_events:
-        from acode_failure_event import read_private_batch
-        try:
-            acopy_summary = read_private_batch(args.acopy_events)
-        except (OSError, ValueError, RecursionError):
-            acopy_summary = {"status":"BLOCKED","patterns":[],"verifiedSolutions":0,"automaticWrites":False,"providerCalls":0}
-    radar = None
-    if args.tool_radar:
-        try:
-            with args.tool_radar.open("rb") as stream:
-                raw = stream.read(262145)
-            if len(raw) <= 262144:
-                radar = json.loads(raw)
-        except (OSError, ValueError, RecursionError):
-            radar = None
-    result = build_graph().invoke({"repo_root": args.repo_root, "google_reads": args.google_reads, "seo_autopilot": args.seo_autopilot, "public_reads": args.public_reads, "expected_deployed_sha": args.expected_deployed_sha, "findings": [], "tool_radar": radar, "acopy_summary": acopy_summary}, {"recursion_limit": 8})
-    print(json.dumps(result["plan"], ensure_ascii=False, indent=2))
-
-
-if __name__ == "__main__":
-    main()

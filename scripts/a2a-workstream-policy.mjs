@@ -1,4 +1,4 @@
-// A2A workstream policy candidate, not an A2A implementation or authentication mechanism.
+// Historical validation only. The public handoff and ACK paths are retired.
 // Host must verify identity, issuer/audience, negotiated version, task and payload bytes,
 // tenant membership, revocation and atomic persistent replay before any real dispatch.
 // No raw prompts, credentials, network, scheduler, telemetry or merge authority.
@@ -11,7 +11,9 @@ const fields = ['repository','from','to','senderSession','recipientSession','ten
 const hostFields = [...fields,'expiresAtMs','revoked','replayState','taskOwnerSession'];
 
 export function evaluateWorkstreamHandoff(message, hostBinding, nowMs) {
-  return evaluateHandoff(message,hostBinding,nowMs,'UNSEEN');
+  const audit = evaluateHandoff(message,hostBinding,nowMs,'UNSEEN');
+  if (audit.status === 'DENIED') return audit;
+  return Object.freeze({...audit, status:'DENIED', reason:'A2A_RETIRED'});
 }
 function evaluateHandoff(message, hostBinding, nowMs, expectedReplayState) {
   // Policy preview only. The caller must supply independently authenticated host data.
@@ -63,5 +65,5 @@ export function evaluateEddyAcknowledgement(message, deliveryBinding, ack, ackBi
       ackBinding.expiresAtMs > originalBinding.expiresAtMs || ackBinding.revoked !== false)
     return deny('ACK_EXPIRED_OR_REVOKED');
   if (ackBinding.replayState !== 'UNSEEN') return deny('ACK_REPLAY_OR_UNKNOWN');
-  return result('ACK_POLICY_MATCH_ONLY','HOST_AUTHENTICATION_NOT_PROVEN');
+  return deny('A2A_RETIRED');
 }
