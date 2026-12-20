@@ -185,6 +185,7 @@ jobs:
             scripts/pr-queue.test.mjs \
             scripts/pr-queue-reader.test.mjs \
             scripts/license-evidence.test.mjs \
+            scripts/verify-go-vuln-reachability.test.mjs \
             scripts/summarize-trivy.test.mjs \
             scripts/publish-security-summary.test.mjs \
             scripts/diagnose-supabase-auth.test.mjs \
