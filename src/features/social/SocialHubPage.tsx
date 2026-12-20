@@ -9,6 +9,7 @@ import { BundleCompactSection } from '../../components/BundleCompactSection';
 import { AnalyticsNewsOverview, AnalyticsNewsArchive } from '../analysis/AnalyticsNews';
 import { lazy, Suspense, useState } from 'react';
 import { useHubTab } from '../../hooks/useHubTab';
+import { WebsiteContentBackdrop } from '../../components/WebsiteContentBackdrop';
 import milestoneRecord from '../../data/milestoneNews.json';
 import { MILESTONE_GRAPHIC, TOPICS, readPublicMilestone } from '../../data/milestoneNews';
 import { BLOG_ARTICLES } from '../../../shared/blog-articles.mjs';
@@ -84,7 +85,8 @@ export function NewsHubPage({ onNavigate }: { onNavigate: (path: string) => void
     </section>}
     {hub==="all"&&<section aria-labelledby="news-hub-release-title" className="min-w-0 rounded-2xl border border-pink-300/25 bg-slate-950/60 p-5 sm:p-7">
       <h2 id="news-hub-release-title" className="text-xl font-bold text-white">Release-Berichte & Roadbooks</h2>
-      {milestone ? <article className="mt-4 grid min-w-0 items-center gap-5 lg:grid-cols-2">
+      {milestone ? <article className="relative isolate mt-4 grid min-w-0 items-center gap-5 rounded-xl p-3 lg:grid-cols-2">
+        <WebsiteContentBackdrop templateId={milestone.backgroundTemplateId} />
         <img src={MILESTONE_GRAPHIC} width={720} height={430} className="h-auto w-full rounded-xl" loading="lazy"
           alt={`Schematische Themenübersicht: ${milestone.topics.map(topic => TOPICS[topic].label).join(', ')}`} />
         <div>

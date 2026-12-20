@@ -1,3 +1,4 @@
+import { assignWebsiteContentBackground } from '../../src/data/assignWebsiteContentBackground.mjs';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -29,7 +30,9 @@ export async function buildHomeEditorialDraft(input: {
   if (!input.sourceBytes.length || !/^[a-f0-9]{40}$/.test(input.sourceSha) ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(input.observedAt) ||
       !Number.isFinite(Date.parse(input.observedAt))) throw Error('HOME_DRAFT_PROVENANCE_INVALID');
-  const base = normalizeHomeStory(input.candidate, input.asOf);
+  const candidate = normalizeHomeStory(input.candidate, input.asOf);
+  const base = { ...candidate, backgroundTemplateId: candidate.backgroundTemplateId ??
+    assignWebsiteContentBackground('home-editorial:' + candidate.id) };
   const rendered = await renderEditorialStatusGraphic(input.recipe);
   const graphic = {
     kind: 'rendered-png', caption: base.graphic.caption, altText: rendered.altText, layout: input.layout,

@@ -172,7 +172,11 @@ test('public milestone projects only approved themes; render never copies PR tex
     { ...last, base: { ref: 'experiment' }, title: 'Workbench' },
     { ...last, merged_at: null, title: 'Wiederanlauf' },
   ] });
-  assert.deepEqual(entry, { edition: '2026-12-20', topics: ['compact', 'learning'] });
+  const { backgroundTemplateId, ...editorial } = entry;
+  const { assignWebsiteContentBackground } = await import('../src/data/assignWebsiteContentBackground.mjs');
+  assert.equal(backgroundTemplateId, assignWebsiteContentBackground('milestone:13579'));
+  assert.deepEqual(editorial, { edition: '2026-12-20', topics: ['compact', 'learning'] });
+  assert.throws(() => renderMilestoneGraphic({ ...entry, backgroundTemplateId: 'https://internal.example' }), /INVALID_PUBLIC_MILESTONE/);
   const image = renderMilestoneGraphic(entry);
   assert.match(image, /<svg.*<title.*Klarere Angebotsübersicht.*Lernen mit Beispielen/);
   assert.doesNotMatch(JSON.stringify(entry) + image, /13579|PRIVATE_MARKER|X-Secret|internal\.example|<script/i);
@@ -198,4 +202,19 @@ test('Docker copies the explicit News HUB graphic into build-source', () => {
   const docker = readFileSync('Dockerfile', 'utf8');
   const sourceStage = docker.split('FROM crypto-base AS build-source')[1]?.split(/^FROM /m)[0];
   assert.ok(sourceStage?.split('\n').includes('COPY public/learning/editorial/news-milestone.svg ./public/learning/editorial/news-milestone.svg'));
+});
+
+test('new website content receives one stable assignment from the full five-template pool', async () => {
+  const { assignWebsiteContentBackground } = await import('../src/data/assignWebsiteContentBackground.mjs');
+  const { WEBSITE_CONTENT_BACKGROUND_POOL_V1, resolveWebsiteContentBackground } = await import('../src/data/websiteBackgroundTemplates.ts');
+  const ids = Array.from({ length: 500 }, (_, i) => 'example-content:' + i);
+  const draws = ids.map(assignWebsiteContentBackground);
+  assert.deepEqual(new Set(draws), new Set(WEBSITE_CONTENT_BACKGROUND_POOL_V1));
+  assert.deepEqual(ids.map(assignWebsiteContentBackground), draws);
+  for (const id of draws) assert.ok(resolveWebsiteContentBackground(id));
+  assert.equal(resolveWebsiteContentBackground('/assets/arbitrary.webp'), null);
+  assert.throws(() => assignWebsiteContentBackground(''), /WEBSITE_CONTENT_ID_INVALID/);
+  const source = readFileSync('Dockerfile', 'utf8').split('FROM crypto-base AS build-source')[1]?.split(/^FROM /m)[0];
+  assert.ok(source.includes('COPY public/assets/editorial-backgrounds ./public/assets/editorial-backgrounds'));
+  assert.match(readFileSync('.dockerignore', 'utf8'), /!public\/assets\/editorial-backgrounds\/\*\.webp/);
 });

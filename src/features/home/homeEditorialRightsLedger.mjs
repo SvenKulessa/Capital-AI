@@ -25,5 +25,6 @@ export function homeReviewContentSnapshot(story) {
     context: story.context,
     graphic: story.graphic,
     source: story.source,
+    ...(story.backgroundTemplateId ? { backgroundTemplateId: story.backgroundTemplateId } : {}),
   });
 }

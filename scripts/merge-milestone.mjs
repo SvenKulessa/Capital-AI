@@ -12,6 +12,7 @@ import { planContentCampaign } from '../src/contracts/contentEngine.ts';
 import { buildGrowthIntelligenceContentDrafts } from '../src/contracts/growthIntelligenceContent.ts';
 import { serverOnlyBrowserPatterns } from './verify-browser-boundary.mjs';
 
+import { assignWebsiteContentBackground } from '../src/data/assignWebsiteContentBackground.mjs';
 import { MILESTONE_GRAPHIC, TOPICS, readPublicMilestone } from '../src/data/milestoneNews.ts';
 
 export const ROADMAP_INTERVAL = 10;
@@ -231,7 +232,9 @@ export function buildPublicMilestone(info) {
     .map(pr => typeof pr.title === 'string' ? pr.title.slice(0, 300) : '');
   const topics = topicSignals.filter(([, signal]) => mergedTitles.some(title => signal.test(title))).map(([key]) => key);
   const edition = new Date(info.last.merged_at).toISOString().slice(0, 10);
-  const news = readPublicMilestone({ edition, topics: topics.length ? topics : ['overview'] });
+  if (!Number.isSafeInteger(info.last.number) || info.last.number < 1) throw new Error('INVALID_MILESTONE_ID');
+  const backgroundTemplateId = assignWebsiteContentBackground('milestone:' + info.last.number);
+  const news = readPublicMilestone({ edition, topics: topics.length ? topics : ['overview'], backgroundTemplateId });
   if (!news) throw new Error('INVALID_PUBLIC_MILESTONE');
   return news;
 }

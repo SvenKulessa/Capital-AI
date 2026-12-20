@@ -146,3 +146,25 @@ test('website background candidate admits only the exact reviewed skyline JPEG',
   await assert.rejects(assertKnownPublicSourceInventory(root), /Public media asset SHA256 mismatch/);
   await assert.rejects(enforcePublicBuildInventory(root, []), /Public media asset SHA256 mismatch/);
 });
+
+test('editorial background inventory admits all four exact WebP files and no substitutes', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'cai-editorial-backgrounds-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const directory = join(root, 'assets', 'editorial-backgrounds');
+  await mkdir(directory, { recursive: true });
+  const names = ['dolomiten-wolkenmeer', 'golden-gate-nebel', 'marina-bay-nacht', 'tokio-blaue-stunde'];
+  for (const name of names) {
+    const bytes = await readFile(new URL('../public/assets/editorial-backgrounds/' + name + '.webp', import.meta.url));
+    await writeFile(join(directory, name + '.webp'), bytes);
+  }
+  assert.equal(await assertKnownPublicSourceInventory(root), 4);
+  assert.equal((await enforcePublicBuildInventory(root, [])).admitted, 4);
+  const target = join(directory, names[0] + '.webp');
+  const bytes = await readFile(target);
+  bytes[bytes.length - 1] ^= 1;
+  await writeFile(target, bytes);
+  await assert.rejects(assertKnownPublicSourceInventory(root), /Public media asset SHA256 mismatch/);
+  await rm(target);
+  await writeFile(join(directory, 'not-approved.webp'), bytes);
+  await assert.rejects(assertKnownPublicSourceInventory(root), /Unadmitted public source artifact/);
+});
