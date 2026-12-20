@@ -13,16 +13,22 @@ sys.modules[spec.name] = graph
 spec.loader.exec_module(graph)
 
 class GrowthGraphTests(unittest.TestCase):
-    def test_parallel_graph_joins_all_workers_with_no_paid_calls_or_mutations(self):
+    def test_local_evaluation_combines_all_workers_with_no_paid_calls_or_mutations(self):
         with tempfile.TemporaryDirectory() as root:
-            result = graph.build_graph().invoke({"repo_root": root, "google_reads": False, "findings": []})
+            result = graph.evaluate_growth({"repo_root": root, "google_reads": False, "findings": []})
         plan = result["plan"]
-        self.assertEqual(plan["engine"], "langgraph")
+        self.assertEqual(plan["engine"], "stdlib")
         self.assertEqual({f["agent"] for f in plan["findings"]}, {"seo", "privacy", "google", "marketing"})
         self.assertFalse(plan["execution"]["automaticWrites"])
         self.assertEqual(plan["budget"]["paidProviderCalls"], 0)
         self.assertTrue(any(f["agent"] == "google" and f["status"] == "NOT_PROVEN" for f in plan["findings"]))
         self.assertNotIn("ACCESS_TOKEN", json.dumps(plan))
+
+    def test_caller_supplied_findings_are_discarded(self):
+        with tempfile.TemporaryDirectory() as root:
+            result = graph.evaluate_growth({"repo_root": root, "google_reads": False,
+                                            "findings": [{"agent": "forged", "status": "VERIFIED", "detail": "fake"}]})
+        self.assertNotIn("forged", {f["agent"] for f in result["plan"]["findings"]})
 
     def test_tool_radar_is_metadata_only_and_rejects_authority(self):
         row = {"repository": "example/render", "declaredLicense": "MIT", "commercialCandidate": True,
@@ -39,7 +45,7 @@ class GrowthGraphTests(unittest.TestCase):
         self.assertEqual(graph.review_tool_radar({**payload, "candidates": [{**row, "installAllowed": True}]})["state"], "NOT_PROVEN")
         self.assertEqual(graph.review_tool_radar({**payload, "candidates": [{**row, "declaredLicense": "CC-BY-NC-4.0"}]})["candidates"], [])
         with tempfile.TemporaryDirectory() as root:
-            result = graph.build_graph().invoke({"repo_root": root, "google_reads": False, "findings": [], "tool_radar": payload})
+            result = graph.evaluate_growth({"repo_root": root, "google_reads": False, "findings": [], "tool_radar": payload})
         self.assertEqual(result["plan"]["toolRadar"], report)
 
     def test_disabled_tracking_is_a_source_observation_not_a_live_google_claim(self):
@@ -128,7 +134,7 @@ class SeoAutopilotTests(unittest.TestCase):
     def test_graph_opt_in_does_not_duplicate_google_calls_or_leak_data(self):
         with tempfile.TemporaryDirectory() as root:
             with patch("seo_autopilot.audit_seo", return_value={"E02":"PASS","E03":"PASS","E04":"MEASURED","E05":"NOT_PROVEN","E06":"SOURCE_SHA_MATCH"}) as audit:
-                plan = graph.build_graph().invoke({"repo_root":root,"seo_autopilot":True,"google_reads":True,"findings":[]})["plan"]
+                plan = graph.evaluate_growth({"repo_root":root,"seo_autopilot":True,"google_reads":True,"findings":[]})["plan"]
                 audit.assert_called_once()
                 self.assertEqual(plan["seoAutopilot"]["E04"],"MEASURED")
                 self.assertFalse(plan["execution"]["automaticWrites"])

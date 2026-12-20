@@ -13,7 +13,6 @@ import time
 from pathlib import Path
 from typing import TypedDict
 
-from langgraph.graph import END, START, StateGraph
 from domain_profile_binding import BoundDomainTask, load_domain_profiles
 
 DOMAINS = ("PLATFORM", "TRUST", "MARKET", "GROWTH", "PRODUCT")
@@ -145,6 +144,8 @@ def build_research_graph(repo_root: Path, *, checkpointer=None,
     Repo-owned profile metadata only; NEVER converts a prompt into authority.
     Checkpoint callers must bind expected_bundle_sha256 to trusted task scope.
     """
+    from langgraph.graph import END, START, StateGraph
+
     if observe_retrieval is not None and not callable(observe_retrieval):
         raise ValueError("invalid local retrieval observer")
     root = Path(repo_root)

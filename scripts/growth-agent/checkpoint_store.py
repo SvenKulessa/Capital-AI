@@ -12,12 +12,13 @@ import re
 import sqlite3
 import stat
 
-from langgraph.checkpoint.sqlite import SqliteSaver
 from offline_scope import bind_checkpoint
 
 
 def execute_durable_graph(graph_factory, task_id: str, db_path: str, initial_state: dict,
                           *, enforce_offline_binding: bool = False) -> dict:
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
     if (not isinstance(task_id, str)
             or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id)
             or not isinstance(initial_state, dict) or initial_state.get("task_id") != task_id):

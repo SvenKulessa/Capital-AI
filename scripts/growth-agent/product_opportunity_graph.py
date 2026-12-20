@@ -1,8 +1,7 @@
-"""Issue #874: local draft-only LangGraph + bounded source-bound RAG review.
+"""Issue #874: local draft-only deterministic source-bound RAG review.
 
 No LangSmith, paid provider, publishing, credential access, API access or runtime
-permissions. Existing scripts/growth-agent/requirements.lock supplies LangGraph.
-This graph only evaluates caller-supplied contract output and local evidence.
+permissions. Evaluates caller-supplied contract output and local evidence.
 """
 from __future__ import annotations
 
@@ -148,7 +147,7 @@ def independent_quality(state: OpportunityState) -> dict:
     proposed = product.get("decision") if isinstance(product, dict) else None
     return {"report": {
         "contractVersion": CONTRACT,
-        "engine": "langgraph",
+        "engine": "stdlib",
         "retrieval": "LOCAL_SOURCE_BOUND_LEXICAL_RAG",
         "decision": proposed if completed and proposed in ("VALIDATE", "HOLD", "REJECT") else "HOLD",
         "quality": "PASS_WITH_GAPS" if completed else "BLOCKED",
@@ -161,20 +160,8 @@ def independent_quality(state: OpportunityState) -> dict:
     }}
 
 
-def build_graph():
-    """Reuse the pinned LangGraph StateGraph; no auto_loop authority injection."""
-    from langgraph.graph import END, START, StateGraph
-
-    graph = StateGraph(OpportunityState)
-    graph.add_node("rag", rag_agent)
-    graph.add_edge(START, "rag")
-    for domain in DOMAINS:
-        graph.add_node(domain.lower(), domain_agent(domain))
-        graph.add_edge("rag", domain.lower())
-    graph.add_node("quality", independent_quality)
-    graph.add_edge([domain.lower() for domain in DOMAINS], "quality")
-    graph.add_edge("quality", END)
-    return graph.compile()
+def evaluate_opportunity(state: OpportunityState) -> dict:
+    return _evaluate_review(state, rag_agent, domain_agent, independent_quality, DOMAINS)
 
 
 
@@ -313,7 +300,7 @@ def growth_quality(state: GrowthReadState) -> dict:
         for domain in domains)
     return {"report": {
         "contractVersion": "CAPITAL_AI_GROWTH_GRAPH_HANDOFF@1",
-        "engine": "langgraph", "quality": "PASS_WITH_GAPS" if ok else "BLOCKED",
+        "engine": "stdlib", "quality": "PASS_WITH_GAPS" if ok else "BLOCKED",
         "sources": statuses if ok else [],
         "eligibleForDraftReview": ok and any(s["status"] == GROWTH_RECORDED for s in statuses),
         "providerAuthentication": "NOT_PROVEN_BY_GRAPH",
@@ -322,24 +309,20 @@ def growth_quality(state: GrowthReadState) -> dict:
     }}
 
 
-def build_offline_review_graph(state_type, source_review, domain_review, quality):
-    """Shared graph topology; no runtime authority or network side effects."""
-    from langgraph.graph import END, START, StateGraph
-    domains = ("PRODUCT", "MARKET", "PLATFORM", "TRUST", "GROWTH")
-    graph = StateGraph(state_type)
-    graph.add_node("source_review", source_review)
-    graph.add_edge(START, "source_review")
+def _evaluate_review(state, source_review, domain_review, quality, domains):
+    """Run the existing independent domain checks once, without an executor."""
+    # Always recompute source observations and findings; never trust supplied ones.
+    result = {**state, "findings": []}
+    result.update(source_review(result))
     for domain in domains:
-        graph.add_node(domain.lower(), domain_review(domain))
-        graph.add_edge("source_review", domain.lower())
-    graph.add_node("quality", quality)
-    graph.add_edge([domain.lower() for domain in domains], "quality")
-    graph.add_edge("quality", END)
-    return graph.compile()
+        result["findings"].extend(domain_review(domain)(result)["findings"])
+    result.update(quality(result))
+    return result
 
 
-def build_growth_read_graph():
-    return build_offline_review_graph(GrowthReadState, growth_source_review, growth_domain_review, growth_quality)
+def evaluate_growth_read(state: GrowthReadState) -> dict:
+    return _evaluate_review(state, growth_source_review, growth_domain_review, growth_quality,
+                            ("PRODUCT", "MARKET", "PLATFORM", "TRUST", "GROWTH"))
 
 
 VIRAL_INPUT_CONTRACT = "CAPITAL_AI_VIRAL_GRAPH_INPUT@1"
@@ -410,14 +393,15 @@ def viral_quality(state: ViralReadState) -> dict:
         for domain in domains)
     refs = state.get("opportunity_refs", []) if ok else []
     return {"report": {"contractVersion": "CAPITAL_AI_VIRAL_GRAPH_HANDOFF@1",
-                       "engine": "langgraph", "quality": "PASS_WITH_GAPS" if ok else "BLOCKED",
+                       "engine": "stdlib", "quality": "PASS_WITH_GAPS" if ok else "BLOCKED",
                        "opportunities": refs, "eligibleForDraftReview": bool(refs),
                        "providerAuthentication": "NOT_PROVEN_BY_GRAPH", "publicationAllowed": False,
                        "costActivationAllowed": False, "automaticChanges": False, "attributionEvents": []}}
 
 
-def build_viral_read_graph():
-    return build_offline_review_graph(ViralReadState, viral_source_review, viral_domain_review, viral_quality)
+def evaluate_viral_read(state: ViralReadState) -> dict:
+    return _evaluate_review(state, viral_source_review, viral_domain_review, viral_quality,
+                            ("PRODUCT", "MARKET", "PLATFORM", "TRUST", "GROWTH"))
 
 
 class ConversionReadState(TypedDict, total=False):
@@ -513,20 +497,21 @@ def conversion_quality(state: ConversionReadState) -> dict:
     p = state.get("payload")
     if isinstance(p, dict) and p.get("contractVersion") == "CAPITAL_AI_SMARTCOPY_CONVERSION_CANDIDATES@1":
         return {"report": {"contractVersion": "CAPITAL_AI_SMARTCOPY_CONVERSION_GRAPH_HANDOFF@1",
-            "engine": "langgraph", "productId": "ai-smartcopy", "quality": "PASS_WITH_GAPS" if ok else "BLOCKED",
+            "engine": "stdlib", "productId": "ai-smartcopy", "quality": "PASS_WITH_GAPS" if ok else "BLOCKED",
             "nextAction": "VERIFY_SOURCE_AND_COHORT" if ok else "REPAIR_INPUT",
             "providerAuthentication": "NOT_PROVEN_BY_GRAPH", "verifiedMetrics": {"paidLicenses": None, "revenueCents": None, "refunds": None},
             "publicationAllowed": False, "costActivationAllowed": False, "automaticChanges": False}}
     return {"report": {"contractVersion": "CAPITAL_AI_X_CONVERSION_GRAPH_HANDOFF@1",
-        "engine": "langgraph", "quality": "PASS_WITH_GAPS" if ok else "BLOCKED",
+        "engine": "stdlib", "quality": "PASS_WITH_GAPS" if ok else "BLOCKED",
         "nextAction": "VERIFY_SOURCE_AND_COHORT" if ok else "REPAIR_INPUT",
         "providerAuthentication": "NOT_PROVEN_BY_GRAPH", "registrations": None,
         "paidSubscriptions": None, "revenueCents": None, "publicationAllowed": False,
         "costActivationAllowed": False, "automaticChanges": False}}
 
 
-def build_conversion_read_graph():
-    return build_offline_review_graph(ConversionReadState, conversion_source_review, conversion_domain_review, conversion_quality)
+def evaluate_conversion_read(state: ConversionReadState) -> dict:
+    return _evaluate_review(state, conversion_source_review, conversion_domain_review, conversion_quality,
+                            ("PRODUCT", "MARKET", "PLATFORM", "TRUST", "GROWTH"))
 
 
 
@@ -624,7 +609,7 @@ def channel_quality(state: ProductChannelReadState) -> dict:
         for domain in ("PRODUCT", "MARKET", "PLATFORM", "TRUST", "GROWTH"))
     refs = state.get("product_refs", []) if ok else []
     return {"report": {
-        "contractVersion": "CAPITAL_AI_PRODUCT_CHANNEL_GRAPH_HANDOFF@1", "engine": "langgraph",
+        "contractVersion": "CAPITAL_AI_PRODUCT_CHANNEL_GRAPH_HANDOFF@1", "engine": "stdlib",
         "quality": "PASS_WITH_GAPS" if ok else "BLOCKED",
         "products": refs, "researchQueue": [r["id"] for r in refs if not r["channels"]],
         "sourceAuthentication": "NOT_PROVEN_BY_GRAPH", "publicationAllowed": False,
@@ -633,8 +618,9 @@ def channel_quality(state: ProductChannelReadState) -> dict:
     }}
 
 
-def build_channel_read_graph():
-    return build_offline_review_graph(ProductChannelReadState, channel_source_review, channel_domain_review, channel_quality)
+def evaluate_channel_read(state: ProductChannelReadState) -> dict:
+    return _evaluate_review(state, channel_source_review, channel_domain_review, channel_quality,
+                            ("PRODUCT", "MARKET", "PLATFORM", "TRUST", "GROWTH"))
 
 
 class VisualReadState(TypedDict, total=False):
@@ -711,14 +697,15 @@ def visual_quality(state: VisualReadState) -> dict:
     ok = state.get("visual_valid") is True and all(
         any(f.get("agent") == domain and f.get("status") == "PASS_WITH_GAPS" for f in state.get("findings", []))
         for domain in ("PRODUCT", "MARKET", "PLATFORM", "TRUST", "GROWTH"))
-    return {"report": {"contractVersion": "CAPITAL_AI_VISUAL_GRAPH_HANDOFF@1", "engine": "langgraph",
+    return {"report": {"contractVersion": "CAPITAL_AI_VISUAL_GRAPH_HANDOFF@1", "engine": "stdlib",
         "quality": "PASS_WITH_GAPS" if ok else "BLOCKED", "metrics": state.get("metrics") if ok else None,
         "sourceAuthentication": "NOT_PROVEN_BY_GRAPH", "manualTimeSavedMs": None,
         "publicationAllowed": False, "costActivationAllowed": False, "automaticChanges": False}}
 
 
-def build_visual_read_graph():
-    return build_offline_review_graph(VisualReadState, visual_source_review, visual_domain_review, visual_quality)
+def evaluate_visual_read(state: VisualReadState) -> dict:
+    return _evaluate_review(state, visual_source_review, visual_domain_review, visual_quality,
+                            ("PRODUCT", "MARKET", "PLATFORM", "TRUST", "GROWTH"))
 
 
 # On-demand production orchestration of the existing fixed, offline exporter.
@@ -789,10 +776,9 @@ def execute_visual_attempt(directory: Path):
     return payload
 
 
-def build_visual_production_graph(run_directory: Path, producer=execute_visual_attempt):
+def evaluate_visual_production(run_directory: Path, producer=execute_visual_attempt):
     import subprocess
     import time
-    from langgraph.graph import START, END, StateGraph
     def production(state):
         attempts = list(state.get("attempts", []))
         number = len(attempts) + 1
@@ -804,7 +790,7 @@ def build_visual_production_graph(run_directory: Path, producer=execute_visual_a
         reason = "NONE"
         try:
             payload = producer(directory)
-            report = build_visual_read_graph().invoke({"payload": payload, "findings": []}, {"recursion_limit": 8})["report"]
+            report = evaluate_visual_read({"payload": payload, "findings": []})["report"]
             status = "DRAFT_COMPLETE" if report["quality"] == "PASS_WITH_GAPS" else "FAILED"
             if status == "FAILED":
                 reason = "TRUST_QUALITY_BLOCKED"
@@ -823,13 +809,12 @@ def build_visual_production_graph(run_directory: Path, producer=execute_visual_a
         digest = write_visual_receipt(directory / "outcome.json", receipt)
         attempts.append({**receipt, "receiptSha256": digest})
         return {"attempts": attempts, "report": report or visual_quality({})["report"], "status": status}
-    graph = StateGraph(VisualProductionState)
-    graph.add_node("visual_production", production)
-    graph.add_edge(START, "visual_production")
-    graph.add_conditional_edges("visual_production",
-        lambda state: "retry" if state["status"] == "RETRYABLE" else "done",
-        {"retry": "visual_production", "done": END})
-    return graph.compile()
+    state = {"attempts": []}
+    for _ in range(VISUAL_MAX_ATTEMPTS):
+        state = production(state)
+        if state["status"] != "RETRYABLE":
+            return state
+    raise RuntimeError("VISUAL_RETRY_BOUND_EXHAUSTED")
 
 
 def run_visual_production(parent: Path, producer=execute_visual_attempt):
@@ -837,7 +822,7 @@ def run_visual_production(parent: Path, producer=execute_visual_attempt):
     if parent.is_symlink() or not parent.is_dir() or parent.stat().st_mode & 0o077:
         raise ValueError("VISUAL_PRIVATE_PARENT_REQUIRED")
     run = Path(tempfile.mkdtemp(prefix="visual-run-", dir=parent))
-    result = build_visual_production_graph(run, producer).invoke({"attempts": []}, {"recursion_limit": 8})
+    result = evaluate_visual_production(run, producer)
     report = result["report"]
     report_sha = write_visual_receipt(run / "graph-report.json", report)
     metrics = report["metrics"]
@@ -889,7 +874,7 @@ def main():
         else:
             with args.visual_data.open("rb") as stream:
                 raw = read_growth_input(stream)
-        result = build_visual_read_graph().invoke({"payload": raw, "findings": []}, {"recursion_limit": 8})
+        result = evaluate_visual_read({"payload": raw, "findings": []})
         print(json.dumps(result["report"], ensure_ascii=False, sort_keys=True))
         return
     if args.product_channels is not None:
@@ -898,7 +883,7 @@ def main():
         else:
             with args.product_channels.open("rb") as stream:
                 raw = read_growth_input(stream)
-        result = build_channel_read_graph().invoke({"payload": raw, "findings": []}, {"recursion_limit": 8})
+        result = evaluate_channel_read({"payload": raw, "findings": []})
         print(json.dumps(result["report"], ensure_ascii=False, sort_keys=True))
         return
     if args.conversion_data is not None:
@@ -907,7 +892,7 @@ def main():
         else:
             with args.conversion_data.open("rb") as stream:
                 raw = read_growth_input(stream)
-        result = build_conversion_read_graph().invoke({"payload": raw, "findings": []}, {"recursion_limit": 8})
+        result = evaluate_conversion_read({"payload": raw, "findings": []})
         print(json.dumps(result["report"], ensure_ascii=False, sort_keys=True))
         return
     if args.viral_data is not None:
@@ -916,7 +901,7 @@ def main():
         else:
             with args.viral_data.open("rb") as stream:
                 raw = read_growth_input(stream)
-        result = build_viral_read_graph().invoke({"payload": raw, "findings": []}, {"recursion_limit": 8})
+        result = evaluate_viral_read({"payload": raw, "findings": []})
         print(json.dumps(result["report"], ensure_ascii=False, sort_keys=True))
         return
     if args.growth_data is not None:
@@ -925,8 +910,7 @@ def main():
         else:
             with args.growth_data.open("rb") as stream:
                 raw = read_growth_input(stream)
-        result = build_growth_read_graph().invoke({"payload": raw, "findings": []},
-                                                  {"recursion_limit": 8})
+        result = evaluate_growth_read({"payload": raw, "findings": []})
         print(json.dumps(result["report"], ensure_ascii=False, sort_keys=True))
         return
     if args.input.stat().st_size > 131072:
@@ -934,9 +918,9 @@ def main():
     payload = json.loads(args.input.read_text(encoding="utf-8"))
     if not isinstance(payload, dict) or set(payload) != {"product", "documents"}:
         raise SystemExit("INVALID_INPUT")
-    result = build_graph().invoke({
+    result = evaluate_opportunity({
         "product": payload["product"], "documents": payload["documents"], "findings": []
-    }, {"recursion_limit": 8})
+    })
     print(json.dumps(result["report"], ensure_ascii=False, sort_keys=True))
 
 

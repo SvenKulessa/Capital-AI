@@ -20,8 +20,6 @@ os.environ["LANGGRAPH_STRICT_MSGPACK"] = "true"
 os.environ["LANGSMITH_TRACING"] = "false"
 os.environ["LANGCHAIN_TRACING_V2"] = "false"
 
-from langgraph.graph import START, END, StateGraph
-from langgraph.checkpoint.memory import InMemorySaver
 
 
 class LoopState(TypedDict, total=False):
@@ -103,6 +101,9 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
     observe_deployment, verify_runtime. Methods receive a snapshot of state
     and return dicts; missing/raising methods fail closed.
     """
+    from langgraph.graph import START, END, StateGraph
+    from langgraph.checkpoint.memory import InMemorySaver
+
     if bound_task is not None and (
             not isinstance(bound_task, BoundDomainTask) or repo_root is None
     ):
