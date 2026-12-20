@@ -247,7 +247,7 @@ jobs:
       - name: Dockerfile linten
         run: |
           docker run --rm --entrypoint hadolint -v "$PWD:/work:ro" capital-ai-security /work/Dockerfile
-      - name: Hadolint-Pilot für LangGraph und Rusti HTTP (informativ)
+      - name: Hadolint-Pilot für Rusti HTTP (informativ)
         if: github.event_name == 'pull_request'
         continue-on-error: true
         shell: bash
@@ -256,7 +256,7 @@ jobs:
           report="$(mktemp)"
           trap 'rm -f -- "$report"' EXIT
           printf '\n### Hadolint-Pilot (nicht blockierend)\n\n' >> "$GITHUB_STEP_SUMMARY"
-          for file in deploy/Dockerfile.langgraph-worker deploy/Dockerfile.rusti-http.candidate; do
+          for file in deploy/Dockerfile.rusti-http.candidate; do
             started=$SECONDS
             rc=0
             timeout 20s docker run --rm --pull never --network none -i --entrypoint hadolint \

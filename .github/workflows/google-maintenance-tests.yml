@@ -82,10 +82,14 @@ jobs:
           output=$(python3 -I -S scripts/growth-agent/graph.py 2>&1) || status=$?
           test "$status" = 1
           test "$output" = GROWTH_GRAPH_CLI_RETIRED
+          status=0
+          output=$(CAPITAL_AI_OFFLINE_WORKER_ENABLED=true python3 -I -S scripts/growth-agent/worker_service.py --serve 2>&1) || status=$?
+          test "$status" = 1
+          test "$output" = OFFLINE_WORKER_SERVICE_RETIRED
 
   legacy-graph:
-    # Preserve the historical offline regression suite without importing its
-    # dependencies into the maintenance or PostgreSQL recovery jobs.
+    # Historical recovery test fixture only: no worker image or service starts.
+    # Its pinned graph dependencies remain isolated from maintenance and PostgreSQL.
     name: Legacy Growth Graph (offline regression)
     runs-on: ubuntu-24.04
     timeout-minutes: 8

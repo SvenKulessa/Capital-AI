@@ -1,18 +1,22 @@
-"""Offline isolated LangGraph worker, with fail-closed background service mode.
+"""Historical offline research fixture; background service permanently retired.
 
 Not wired to GitHub writes, Render deploy, LLM or paid API. An authorized
 operator may create private local research tasks atomically in inbox/.
 """
 from __future__ import annotations
 
+import sys
+
+# Reject the obsolete service before importing any graph/checkpoint dependencies.
+if __name__ == "__main__" and "--serve" in sys.argv[1:]:
+    raise SystemExit("OFFLINE_WORKER_SERVICE_RETIRED")
+
 import argparse
 import hashlib
 import json
 import os
 import re
-import signal
 import stat
-import time
 from pathlib import Path
 
 from agent_platform import (DOMAINS, adaptive_research_decision, build_research_graph, readback_research_result,
@@ -24,7 +28,6 @@ from acode_failure_event import research_task, SCHEMA as ACOPY_SCHEMA, script_re
 
 ROOT = Path("/var/lib/capital-ai-agent")
 MAX_TASK_SIZE = MAX_TASK_BYTES
-STOP = False
 
 
 def check_root(root: Path, *, require_mount: bool) -> None:
@@ -131,11 +134,6 @@ def process(task: dict, *, state_root: Path, repo_root: Path,
         retrieval_performed=retrieval_performed)}
 
 
-def _stop(_sig, _frame):
-    global STOP
-    STOP = True
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--serve", action="store_true", help="Offline inbox scanner; no network calls")
@@ -153,8 +151,8 @@ def main():
         parser.error("--research-depth requires --single without --evidence-handoff")
     if args.serve and args.synthetic_root:
         parser.error("--serve cannot override production root")
-    if args.serve and os.environ.get("CAPITAL_AI_OFFLINE_WORKER_ENABLED") != "true":
-        parser.error("worker disabled by default")
+    if args.serve:
+        parser.error("OFFLINE_WORKER_SERVICE_RETIRED")
     for name in ("GITHUB_TOKEN", "GH_TOKEN", "RENDER_API_KEY", "SUPABASE_SERVICE_ROLE_KEY", "OPENAI_API_KEY", "OPENAI_API_KEY_PERSONAL", "DEEPSEEK_API_KEY", "SUPABASE_SECRET_KEY"):
         if os.environ.get(name):
             parser.error("provider credential not permitted in offline worker")
@@ -180,25 +178,7 @@ def main():
                           **({"research_decision": result["research_decision"]}
                              if args.research_depth is not None else {})}, sort_keys=True))
         return
-    signal.signal(signal.SIGTERM, _stop)
-    signal.signal(signal.SIGINT, _stop)
-    seen = set()
-    while not STOP:
-        check_root(root, require_mount=True)
-        for path in sorted((root / "inbox").glob("*.json")):
-            if STOP:
-                break
-            try:
-                task = load_task(path, root / "inbox")
-                task_hash = hashlib.sha256(json.dumps(task, sort_keys=True).encode()).hexdigest()
-                if task_hash not in seen:
-                    state = process(task, state_root=root, repo_root=repo_root)
-                    seen.add(task_hash)
-                    print(json.dumps({"event": "offline_research", "status": state.get("status"),
-                                      "retrieval_metrics": state.get("retrieval_metrics", {})}), flush=True)
-            except (OSError, ValueError, TypeError, json.JSONDecodeError):
-                print(json.dumps({"event": "invalid_offline_task", "status": "BLOCKED"}), flush=True)
-        time.sleep(3)
+    raise SystemExit("OFFLINE_WORKER_SERVICE_RETIRED")
 
 
 if __name__ == "__main__":

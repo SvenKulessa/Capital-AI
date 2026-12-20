@@ -478,7 +478,12 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             result = subprocess.run([sys.executable, str(cli), "--serve"],
                                     env=env, capture_output=True, text=True, timeout=10)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("disabled by default", result.stderr)
+            self.assertIn("OFFLINE_WORKER_SERVICE_RETIRED", result.stderr)
+            env["CAPITAL_AI_OFFLINE_WORKER_ENABLED"] = "true"
+            enabled = subprocess.run([sys.executable, "-I", "-S", str(cli), "--serve"],
+                                     env=env, capture_output=True, text=True, timeout=10)
+            self.assertNotEqual(enabled.returncode, 0)
+            self.assertIn("OFFLINE_WORKER_SERVICE_RETIRED", enabled.stderr)
             env["GITHUB_TOKEN"] = "synthetic-do-not-log"
             result = subprocess.run([sys.executable, str(cli), "--synthetic-root", str(root),
                                      "--single", str(path)], env=env,
@@ -487,15 +492,11 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             self.assertNotIn("synthetic-do-not-log", result.stderr + result.stdout)
             self.assertEqual(list((root / "checkpoints").iterdir()), [])
 
-    def test_candidate_docker_is_unprivileged_and_not_auto_enabled(self):
-        container = Path(__file__).resolve().parents[2] / "deploy" / "Dockerfile.langgraph-worker"
-        content = container.read_text(encoding="utf-8")
-        self.assertIn("USER 10001:10001", content)
-        self.assertIn("CAPITAL_AI_OFFLINE_WORKER_ENABLED=false", content)
-        self.assertIn("ARG PYTHON_BASE", content)
-        self.assertIn("FROM ${PYTHON_BASE}", content)
-        self.assertIn("--only-binary=:all:", content)
-        self.assertIn("--serve", content)
+    def test_candidate_docker_and_workflow_are_retired(self):
+        root = Path(__file__).resolve().parents[2]
+        for path in ("deploy/Dockerfile.langgraph-worker", "deploy/Dockerfile.langgraph-worker.dockerignore",
+                     ".github/workflows/langgraph-worker-candidate.yml"):
+            self.assertFalse((root / path).exists(), path)
 
     def test_invalid_private_task_does_not_create_checkpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -520,37 +521,12 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             with self.assertRaises(ValueError):
                 retrieve(root, domain="PLATFORM", query="checkpoint")
 
-    def test_offline_lock_is_a_reviewable_subset_with_patched_certifi(self):
+    def test_historical_recovery_lock_is_preserved_without_duplicate_worker_lock(self):
         base = Path(__file__).with_name("requirements.lock").read_text(encoding="utf-8")
-        worker = Path(__file__).with_name("requirements.offline-worker.lock").read_text(encoding="utf-8")
-        self.assertEqual(worker, base)
-        self.assertIn("sqlite-vec==0.1.9", worker.splitlines())
-        for lock in (base, worker):
-            self.assertEqual([line for line in lock.splitlines() if line.startswith("certifi==")],
-                             ["certifi==2026.11.20"])
-
-    def test_offline_image_preserves_sqlite_vec_and_rejects_unscanned_base(self):
-        docker = (Path(__file__).resolve().parents[2] / "deploy" /
-                  "Dockerfile.langgraph-worker").read_text(encoding="utf-8")
-        workflow = (Path(__file__).resolve().parents[2] / ".github" / "workflows" /
-                    "langgraph-worker-candidate.yml").read_text(encoding="utf-8")
-        self.assertIn("FROM ${PYTHON_BUILD_BASE} AS dependencies", docker)
-        self.assertIn("FROM ${PYTHON_BASE}", docker)
-        self.assertNotIn("apt-get ", docker)
-        self.assertIn("PYTHONPATH=/opt/worker-packages", docker)
-        self.assertIn("USER 0:0", docker)
-        self.assertIn("USER 10001:10001", docker)
-        self.assertIn("unexpected runtime bootstrap symlink", docker)
-        self.assertIn("importlib.util.find_spec", docker)
-        self.assertIn("import sqlite_vec", docker)
-        self.assertIn("requirements.offline-worker.lock", docker)
-        self.assertIn("bellsoft/hardened-python@sha256:267c24fca93f8882fde084442224fe230231b0c0b095f4b182ecb2d54d6cb72a", workflow)
-        self.assertIn("bellsoft/hardened-python@sha256:bb03a9fdd7fd8e03b3ac887ca6c480d29aba1a4fe99e1eee6501588042e5f2d9", workflow)
-        self.assertIn("PYTHON_BUILD_BASE", workflow)
-        self.assertIn("BASE_PROVENANCE", workflow)
-        self.assertIn("bellsoft/hardened-python@sha256:", workflow)
-        self.assertIn("--scanners vuln,secret", workflow)
-        self.assertIn("--exit-code 1", workflow)
+        self.assertFalse(Path(__file__).with_name("requirements.offline-worker.lock").exists())
+        self.assertIn("sqlite-vec==0.1.9", base.splitlines())
+        self.assertEqual([line for line in base.splitlines() if line.startswith("certifi==")],
+                         ["certifi==2026.11.20"])
 
 
     def test_adaptive_research_reuses_existing_checkpoint_and_refreshes_stale_sources(self):
@@ -675,7 +651,8 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             result = subprocess.run([sys.executable, str(cli), *args], capture_output=True,
                                     text=True, timeout=10)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("--research-depth requires --single without --evidence-handoff", result.stderr)
+            self.assertIn("OFFLINE_WORKER_SERVICE_RETIRED" if "--serve" in args else
+                          "--research-depth requires --single without --evidence-handoff", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()
