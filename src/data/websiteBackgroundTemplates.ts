@@ -1,6 +1,6 @@
 /**
- * Website background candidates are opt-in. Candidate admission is not a
- * site-wide default, publishing right, or licence for unrelated use.
+ * Website-only decorative assets. The legacy Compact surfaces keep their
+ * assigned design. The new-content pool is versioned independently.
  */
 export const WEBSITE_BACKGROUND_TEMPLATES = [
   {
@@ -11,8 +11,64 @@ export const WEBSITE_BACKGROUND_TEMPLATES = [
     sourcePullRequest: 1374,
     scope: ['bundle-compact:homepage', 'bundle-compact:analytics', 'bundle-compact:studio'],
     decorative: true,
+    origin: 'existing-website-template',
+  },
+  {
+    id: 'dolomiten-wolkenmeer',
+    status: 'candidate',
+    imagePath: '/assets/editorial-backgrounds/dolomiten-wolkenmeer.webp',
+    sha256: 'c50f6807ffd9df010218f9aa617202635a1697b49d5f773af73a9968f2d3523c',
+    origin: 'ai-generated-for-capital-ai',
+    license: 'LicenseRef-CapitalAI-Owned',
+    licensedUse: 'CAPITAL-AI_WEBSITE',
+    scope: [],
+    decorative: true,
+  },
+  {
+    id: 'golden-gate-nebel',
+    status: 'candidate',
+    imagePath: '/assets/editorial-backgrounds/golden-gate-nebel.webp',
+    sha256: '470c2207a141990bb7e16a3e503a43f0085c23ace9595778e8fe49493a53e492',
+    origin: 'ai-generated-for-capital-ai',
+    license: 'LicenseRef-CapitalAI-Owned',
+    licensedUse: 'CAPITAL-AI_WEBSITE',
+    scope: [],
+    decorative: true,
+  },
+  {
+    id: 'marina-bay-nacht',
+    status: 'candidate',
+    imagePath: '/assets/editorial-backgrounds/marina-bay-nacht.webp',
+    sha256: 'aac52be22356ee28f13fa923259c3fa541cb553060667cf4450a6d28a3092e30',
+    origin: 'ai-generated-for-capital-ai',
+    license: 'LicenseRef-CapitalAI-Owned',
+    licensedUse: 'CAPITAL-AI_WEBSITE',
+    scope: [],
+    decorative: true,
+  },
+  {
+    id: 'tokio-blaue-stunde',
+    status: 'candidate',
+    imagePath: '/assets/editorial-backgrounds/tokio-blaue-stunde.webp',
+    sha256: '52f8e0c412b13e0f26cbaf6920cbc5a89c3db8de3de630d76d53dc2161317807',
+    origin: 'ai-generated-for-capital-ai',
+    license: 'LicenseRef-CapitalAI-Owned',
+    licensedUse: 'CAPITAL-AI_WEBSITE',
+    scope: [],
+    decorative: true,
   },
 ] as const;
+
+export const WEBSITE_CONTENT_BACKGROUND_POOL_V1 = [
+  'ny-skyline', 'golden-gate-nebel', 'tokio-blaue-stunde', 'marina-bay-nacht', 'dolomiten-wolkenmeer',
+] as const;
+export type WebsiteContentBackgroundId = typeof WEBSITE_CONTENT_BACKGROUND_POOL_V1[number];
+
+export function resolveWebsiteContentBackground(id: unknown) {
+  return WEBSITE_BACKGROUND_TEMPLATES.find(candidate =>
+    candidate.id === id && WEBSITE_CONTENT_BACKGROUND_POOL_V1.some(allowed => allowed === id)
+  ) ?? null;
+}
 
 export function resolveWebsiteBackgroundTemplate(id: string, scope: string) {
   return WEBSITE_BACKGROUND_TEMPLATES.find(candidate =>

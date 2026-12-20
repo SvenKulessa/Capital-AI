@@ -60,6 +60,9 @@ test('real render and Content Engine draft bind graphic bytes without granting p
   assert.equal(draft.manifest.socialPackage.assets.length, 2);
   assert.equal(draft.manifest.socialPackage.approvals.length, 0);
   assert.equal(draft.manifest.publicPublishAllowed, false);
+  const { assignWebsiteContentBackground } = await import('../../data/assignWebsiteContentBackground.mjs');
+  assert.equal(story.backgroundTemplateId, assignWebsiteContentBackground('home-editorial:' + story.id));
+  assert.match(homeReviewContentSnapshot(story), /backgroundTemplateId/);
   assert.equal(asset.sha256, createHash('sha256').update(draft.png).digest('hex'));
   assert.equal(homeRightsAdmitted(story), false);
 
@@ -89,6 +92,8 @@ test('real render and Content Engine draft bind graphic bytes without granting p
     await assert.rejects(validateHomeEditorialAssets([approved], day, root, reviews, [{...grant, decision:'REVOKED'}]), /OWNER_RIGHTS/);
     await assert.rejects(validateHomeEditorialAssets([approved], day, root, reviews, [{...grant, allowedChannels:['X']}]), /OWNER_RIGHTS/);
     await validateHomeEditorialAssets([approved], day, root, reviews, [grant]);
+    const differentBackground = story.backgroundTemplateId === 'ny-skyline' ? 'golden-gate-nebel' : 'ny-skyline';
+    assert.equal(homeRightsAdmitted({ ...approved, backgroundTemplateId: differentBackground }, reviews), false);
     await assert.rejects(validateHomeEditorialAssets([{...approved, title: 'Geänderter Text'}], day, root, reviews, [grant]), /CONTENT_MISMATCH/);
     await assert.rejects(validateHomeEditorialAssets([], day, root, [], []), /UNAPPROVED_PUBLIC_ASSET/);
     const changedBytes = Buffer.from(draft.png);

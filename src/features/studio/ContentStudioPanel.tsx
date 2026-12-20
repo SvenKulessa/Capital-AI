@@ -1,5 +1,6 @@
 import React from 'react';
 import { BRAND_COLORS, brandKitDescriptor, brandIdentityGeometry, TERMINALCOPY_BRANDING } from '../../../shared/hub-branding.mjs';
+import { resolveWebsiteContentBackground, WEBSITE_CONTENT_BACKGROUND_POOL_V1 } from '../../data/websiteBackgroundTemplates';
 import { BrandGlobeStudio } from './BrandGlobeStudio';
 import { ChartLearningAtlas } from '../learning/ChartLearningAtlas';
 import {
@@ -29,6 +30,14 @@ const identityNodes = brandIdentityGeometry();
 const brandPreviewTargets = ['web','game','chatgpt','product','profile'].map(brandKitDescriptor);
 const campaign = CAPITAL_AI_SCORE_BUILDER_CAMPAIGN_20261007;
 const plan = planContentCampaign(campaign.brief);
+
+const editorialBackdropLabels = {
+  'ny-skyline': 'Freiheitsstatue · New York',
+  'golden-gate-nebel': 'Golden Gate im Nebel',
+  'tokio-blaue-stunde': 'Tokio zur blauen Stunde',
+  'marina-bay-nacht': 'Marina Bay bei Nacht',
+  'dolomiten-wolkenmeer': 'Dolomiten über dem Wolkenmeer',
+} as const;
 
 const stateLabel = {
   READY_FOR_DRAFT: 'Entwurf bereit',
@@ -84,6 +93,20 @@ export const ContentStudioPanel: React.FC = () => {
           {CONTENT_ENGINE_UNIVERSE.id} · Originale Sci-Fi-Elemente · Keine externen Franchise-Assets · DRAFT_ONLY
         </p>
       </section>
+      <details className="rounded-2xl border border-slate-700 bg-slate-950 p-4 sm:p-6">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-slate-100 focus-visible:outline-2 focus-visible:outline-amber-300">5 Hintergründe für Website-Inhalte</summary>
+        <p className="text-sm text-slate-300">Neue Inhalte erhalten einmalig eines der fünf Motive. Das Motiv bleibt beim Bearbeiten erhalten.</p>
+        <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {WEBSITE_CONTENT_BACKGROUND_POOL_V1.map(id => {
+            const template = resolveWebsiteContentBackground(id);
+            if (!template) return null;
+            return <li key={id} className="overflow-hidden rounded-xl border border-slate-700">
+              <img src={template.imagePath} alt="" className="aspect-video w-full object-cover" loading="lazy" decoding="async" />
+              <p className="p-3 text-sm font-medium">{editorialBackdropLabels[id]}</p>
+            </li>;
+          })}
+        </ul>
+      </details>
       <ChartLearningAtlas studio />
       <section aria-labelledby="studio-editorial-public" className="rounded-2xl border border-cyan-400/30 bg-slate-950 p-5">
         <h2 id="studio-editorial-public" className="text-lg font-bold text-white">Redaktion und Mediengestaltung</h2>

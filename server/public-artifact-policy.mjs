@@ -72,6 +72,10 @@ const STATIC_SOURCE_BASELINE = new Set([
   "assets/jaja-figure.glb",
   "assets/capital-ai-products-video-cover.webp",
   "assets/ny-skyline-hell.jpg",
+  "assets/editorial-backgrounds/dolomiten-wolkenmeer.webp",
+  "assets/editorial-backgrounds/golden-gate-nebel.webp",
+  "assets/editorial-backgrounds/marina-bay-nacht.webp",
+  "assets/editorial-backgrounds/tokio-blaue-stunde.webp",
   "assets/capital-ai-skill-suite-cover.jpg",
   "assets/capital-ai-skill-suite-video.mp4",
   "bootstrap-failure.js",
@@ -391,7 +395,11 @@ const STATIC_SOURCE_BASELINE = new Set([
 
 // Only these reviewed source bytes may enter the public build.
 const PINNED_MEDIA_ASSETS = Object.freeze({
-  // #1374: only the exact website-use candidate, not all JPG or template files.
+  'assets/editorial-backgrounds/dolomiten-wolkenmeer.webp': [106250, 'c50f6807ffd9df010218f9aa617202635a1697b49d5f773af73a9968f2d3523c'],
+  'assets/editorial-backgrounds/golden-gate-nebel.webp': [88328, '470c2207a141990bb7e16a3e503a43f0085c23ace9595778e8fe49493a53e492'],
+  'assets/editorial-backgrounds/marina-bay-nacht.webp': [150138, 'aac52be22356ee28f13fa923259c3fa541cb553060667cf4450a6d28a3092e30'],
+  'assets/editorial-backgrounds/tokio-blaue-stunde.webp': [145528, '52f8e0c412b13e0f26cbaf6920cbc5a89c3db8de3de630d76d53dc2161317807'],
+  // Only the exact website-use skyline bytes, not all JPG or template files.
   'assets/ny-skyline-hell.jpg': [644898, '1c41fcedc9e324b9a43959bd2cc8b069e26e1c122c3cb469e544fee79582afe0'],
   'assets/capital-ai-products-video-cover.webp': [126038, '63116db086390db2620313922c991f66e797a8263cc459600ded658e72b3a240'],
   'learning/videos/daten-pipeline-architektur-cover.webp': [43922, '907a5ff3948cd401ae82b63fa48947225d672dcaf25572af989985d35b57d15b'],
