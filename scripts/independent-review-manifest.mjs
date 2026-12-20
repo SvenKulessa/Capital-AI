@@ -17,7 +17,8 @@ export const REVIEW_PATHS = Object.freeze([
   'package-lock.json',
   'deploy/pr-agent/pyproject.toml',
   'deploy/pr-agent/uv.lock',
-  'services/provider-bridge-rs/Cargo.lock',
+  'services/provider-bridge-rs/http-candidate/Cargo.lock',
+  'services/provider-bridge-rs/http-v2/Cargo.lock',
   'server/billing-catalog.mjs',
   'server/vocabulary-checkout.mjs',
   'src/data/pricingCatalog.ts',
@@ -113,7 +114,7 @@ export function createIndependentReviewManifest({ git = execGit } = {}) {
       'This report contains public repository paths, byte counts and SHA-256 digests, never source contents or credentials.',
       'Reproducible from this exact Git commit; a ZIP file without immutable commit identity is insufficient.',
       'Never infer live security, legal rights, pricing, marketing consent or publishing authority from this report.',
-      'NATS and private provider bridge remain subject to AGENTS.md and their separate runtime gates.',
+      'Retired NATS/legacy bridge evidence remains historical; the independent Rusti HTTP candidates retain their runtime and supply-chain gates.',
       'Workflow scopes and child-process entries are only lexical static candidates; effective GitHub permissions, command argument origin and runtime invocation require separate manual review.',
     ],
   };

@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 
 from agent_platform import (DOMAINS, SMTP_RECOVERY_SOURCE, PINNED_EVIDENCE_SHA256,
-                            build_research_graph, retrieve, research_evidence_handoff)
+                            evaluate_research, retrieve, research_evidence_handoff)
 from domain_profile_binding import PROFILES, SOURCES, bind_domain_task, load_domain_profiles
 from offline_scope import scoped_thread_id
 from worker_service import check_root, load_task, process
@@ -104,7 +104,7 @@ class PlatformResearchTests(unittest.TestCase):
             self.assertEqual(len(databases), 1)
             def count():
                 with sqlite3.connect(databases[0]) as conn:
-                    return conn.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0]
+                    return conn.execute("SELECT COUNT(*) FROM local_checkpoints").fetchone()[0]
             before = count()
             self.assertEqual(process(task, state_root=root, repo_root=repo), first)
             self.assertEqual(count(), before)
@@ -129,12 +129,11 @@ class PlatformResearchTests(unittest.TestCase):
             self.assertEqual(findings[0]["line"], 1)
             self.assertIn("checkpoint", findings[0]["excerpt"].lower())
 
-    def test_langgraph_routes_domain_and_trust_without_external_action(self):
+    def test_local_research_routes_domain_and_trust_without_external_action(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             fixture(root)
-            graph = build_research_graph(root)
-            state = graph.invoke({"task_id": "research-1", "domain": "PLATFORM",
+            state = evaluate_research(root, {"task_id": "research-1", "domain": "PLATFORM",
                                   "query": "checkpoint sqlite"})
             self.assertEqual(state["status"], "RESEARCH_DRAFT")
             self.assertEqual(state["profile_skills"], ["platform-engineering", "platform-advisory"])
@@ -249,7 +248,7 @@ class PlatformResearchTests(unittest.TestCase):
             ]
             for candidate in cases:
                 with self.subTest(candidate_status=candidate.get("status")):
-                    with patch("worker_service.execute_durable_graph", return_value=candidate):
+                    with patch("worker_service.evaluate_once", return_value=candidate):
                         rejected = process(task, state_root=root, repo_root=repo)
                     self.assertEqual(rejected["status"], "NOT_PROVEN")
                     self.assertEqual(rejected["citations"], [])
@@ -259,7 +258,7 @@ class PlatformResearchTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 research_evidence_handoff(repo, {**first, "query": "wrong query"}, binding=binding)
             # Valid content, but arbitrary cached metadata must not escape.
-            with patch("worker_service.execute_durable_graph", return_value={
+            with patch("worker_service.evaluate_once", return_value={
                     **first, "untrusted_extra": "synthetic marker",
                     "retrieval_metrics": {"returned_chunks": 999}}):
                 verified = process(task, state_root=root, repo_root=repo)
@@ -320,12 +319,11 @@ class PlatformResearchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             fixture(root)
-            graph = build_research_graph(root)
             bundles = set()
             for domain in DOMAINS:
                 query = ("SQLite checkpoint" if domain == "PLATFORM"
                          else "SOLO_MAINTAINER_FLOW")
-                state = graph.invoke({"task_id": "domain-" + domain.lower(),
+                state = evaluate_research(root, {"task_id": "domain-" + domain.lower(),
                                       "domain": domain, "query": query})
                 with self.subTest(domain=domain):
                     self.assertEqual(state["status"], "RESEARCH_DRAFT")
@@ -354,7 +352,7 @@ class PlatformResearchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             fixture(root)
-            state = build_research_graph(root).invoke({"task_id": "r1", "domain": "PRODUCT",
+            state = evaluate_research(root, {"task_id": "r1", "domain": "PRODUCT",
                                                       "query": "zyxnonexistent"})
             self.assertEqual(state["status"], "NOT_PROVEN")
             self.assertEqual(state["citations"], [])
@@ -363,7 +361,7 @@ class PlatformResearchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             fixture(root)
-            state = build_research_graph(root).invoke({"task_id": "r2", "domain": "RELEASE",
+            state = evaluate_research(root, {"task_id": "r2", "domain": "RELEASE",
                                                       "query": "deploy production"})
             self.assertEqual(state["status"], "BLOCKED")
             with self.assertRaises(ValueError):
@@ -478,7 +476,12 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             result = subprocess.run([sys.executable, str(cli), "--serve"],
                                     env=env, capture_output=True, text=True, timeout=10)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("disabled by default", result.stderr)
+            self.assertIn("OFFLINE_WORKER_SERVICE_RETIRED", result.stderr)
+            env["CAPITAL_AI_OFFLINE_WORKER_ENABLED"] = "true"
+            enabled = subprocess.run([sys.executable, "-I", "-S", str(cli), "--serve"],
+                                     env=env, capture_output=True, text=True, timeout=10)
+            self.assertNotEqual(enabled.returncode, 0)
+            self.assertIn("OFFLINE_WORKER_SERVICE_RETIRED", enabled.stderr)
             env["GITHUB_TOKEN"] = "synthetic-do-not-log"
             result = subprocess.run([sys.executable, str(cli), "--synthetic-root", str(root),
                                      "--single", str(path)], env=env,
@@ -487,15 +490,11 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             self.assertNotIn("synthetic-do-not-log", result.stderr + result.stdout)
             self.assertEqual(list((root / "checkpoints").iterdir()), [])
 
-    def test_candidate_docker_is_unprivileged_and_not_auto_enabled(self):
-        container = Path(__file__).resolve().parents[2] / "deploy" / "Dockerfile.langgraph-worker"
-        content = container.read_text(encoding="utf-8")
-        self.assertIn("USER 10001:10001", content)
-        self.assertIn("CAPITAL_AI_OFFLINE_WORKER_ENABLED=false", content)
-        self.assertIn("ARG PYTHON_BASE", content)
-        self.assertIn("FROM ${PYTHON_BASE}", content)
-        self.assertIn("--only-binary=:all:", content)
-        self.assertIn("--serve", content)
+    def test_candidate_docker_and_workflow_are_retired(self):
+        root = Path(__file__).resolve().parents[2]
+        for path in ("deploy/Dockerfile.langgraph-worker", "deploy/Dockerfile.langgraph-worker.dockerignore",
+                     ".github/workflows/langgraph-worker-candidate.yml"):
+            self.assertFalse((root / path).exists(), path)
 
     def test_invalid_private_task_does_not_create_checkpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -520,38 +519,18 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             with self.assertRaises(ValueError):
                 retrieve(root, domain="PLATFORM", query="checkpoint")
 
-    def test_offline_lock_is_a_reviewable_subset_with_patched_certifi(self):
-        base = Path(__file__).with_name("requirements.lock").read_text(encoding="utf-8")
-        worker = Path(__file__).with_name("requirements.offline-worker.lock").read_text(encoding="utf-8")
-        self.assertEqual(worker, base)
-        self.assertIn("sqlite-vec==0.1.9", worker.splitlines())
-        for lock in (base, worker):
-            self.assertEqual([line for line in lock.splitlines() if line.startswith("certifi==")],
-                             ["certifi==2026.11.20"])
-
-    def test_offline_image_preserves_sqlite_vec_and_rejects_unscanned_base(self):
-        docker = (Path(__file__).resolve().parents[2] / "deploy" /
-                  "Dockerfile.langgraph-worker").read_text(encoding="utf-8")
-        workflow = (Path(__file__).resolve().parents[2] / ".github" / "workflows" /
-                    "langgraph-worker-candidate.yml").read_text(encoding="utf-8")
-        self.assertIn("FROM ${PYTHON_BUILD_BASE} AS dependencies", docker)
-        self.assertIn("FROM ${PYTHON_BASE}", docker)
-        self.assertNotIn("apt-get ", docker)
-        self.assertIn("PYTHONPATH=/opt/worker-packages", docker)
-        self.assertIn("USER 0:0", docker)
-        self.assertIn("USER 10001:10001", docker)
-        self.assertIn("unexpected runtime bootstrap symlink", docker)
-        self.assertIn("importlib.util.find_spec", docker)
-        self.assertIn("import sqlite_vec", docker)
-        self.assertIn("requirements.offline-worker.lock", docker)
-        self.assertIn("bellsoft/hardened-python@sha256:267c24fca93f8882fde084442224fe230231b0c0b095f4b182ecb2d54d6cb72a", workflow)
-        self.assertIn("bellsoft/hardened-python@sha256:bb03a9fdd7fd8e03b3ac887ca6c480d29aba1a4fe99e1eee6501588042e5f2d9", workflow)
-        self.assertIn("PYTHON_BUILD_BASE", workflow)
-        self.assertIn("BASE_PROVENANCE", workflow)
-        self.assertIn("bellsoft/hardened-python@sha256:", workflow)
-        self.assertIn("--scanners vuln,secret", workflow)
-        self.assertIn("--exit-code 1", workflow)
-
+    def test_offline_suite_has_no_graph_dependency_or_install_lock(self):
+        import ast
+        root = Path(__file__).parent
+        for lock in ("requirements.lock", "requirements.offline-worker.lock"):
+            self.assertFalse((root / lock).exists())
+        for path in root.glob("*.py"):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                modules = ([name.name for name in node.names] if isinstance(node, ast.Import)
+                           else [node.module or ""] if isinstance(node, ast.ImportFrom) else [])
+                for module in modules:
+                    self.assertNotIn(module.split(".")[0], {"langgraph", "langchain", "langsmith"}, path)
 
     def test_adaptive_research_reuses_existing_checkpoint_and_refreshes_stale_sources(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -572,7 +551,7 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             def count():
                 conn = sqlite3.connect(dbs[0])
                 try:
-                    return conn.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0]
+                    return conn.execute("SELECT COUNT(*) FROM local_checkpoints").fetchone()[0]
                 finally:
                     conn.close()
             before = count()
@@ -656,12 +635,12 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             first = process(task, state_root=root, repo_root=repo)
             forged = {**first, "research_decision": {"action": "REUSE", "authorityGranted": True,
                                                      "knowledgeEvidenceStatus": "VERIFIED"}}
-            with patch("worker_service.execute_durable_graph", return_value=forged):
+            with patch("worker_service.evaluate_once", return_value=forged):
                 checked = process(task, state_root=root, repo_root=repo, research_depth="R4")
             self.assertEqual(checked["research_decision"]["action"], "INDEPENDENT_REVALIDATION")
             self.assertFalse(checked["research_decision"]["authorityGranted"])
             self.assertEqual(checked["research_decision"]["knowledgeEvidenceStatus"], "NOT_PROVEN")
-            with patch("worker_service.execute_durable_graph", return_value={**forged, "task_id": "foreign"}):
+            with patch("worker_service.evaluate_once", return_value={**forged, "task_id": "foreign"}):
                 rejected = process(task, state_root=root, repo_root=repo, research_depth="R1")
             self.assertEqual(rejected["status"], "NOT_PROVEN")
             self.assertEqual(rejected["citations"], [])
@@ -675,7 +654,8 @@ print(json.dumps({"status":result["status"],"agents":result["agent_route"],"cita
             result = subprocess.run([sys.executable, str(cli), *args], capture_output=True,
                                     text=True, timeout=10)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("--research-depth requires --single without --evidence-handoff", result.stderr)
+            self.assertIn("OFFLINE_WORKER_SERVICE_RETIRED" if "--serve" in args else
+                          "--research-depth requires --single without --evidence-handoff", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()

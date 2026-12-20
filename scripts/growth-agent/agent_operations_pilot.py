@@ -1,4 +1,4 @@
-"""Read-only LangGraph proof for CAPITAL-AI's three B2B agent pilot workflows.
+"""Read-only local proof for CAPITAL-AI's three B2B agent pilot workflows.
 
 No network, provider, model, database, shell, publishing, or merge actions.
 This is a separately tested graph adapter, NOT the Node HTTP runtime.
@@ -111,7 +111,7 @@ def preview(workflow_id: str, payload: dict) -> dict:
         "history": state.get("history", []),
         "assessment": adapter.assessment,
         "calls": adapter.calls,
-        "mode": "LOCAL_LANGGRAPH_READ_ONLY",
+        "mode": "LOCAL_STDLIB_READ_ONLY",
         "productionEligible": False,
         "externalProviderCalls": 0,
     }
@@ -120,7 +120,7 @@ def preview(workflow_id: str, payload: dict) -> dict:
 
 def preview_durable(workflow_id: str, payload: dict, *, tenant_id: str,
                     idempotency_key: str, db_path: str) -> dict:
-    """Exercise existing SQLite-backed LangGraph read-only checkpoint recovery.
+    """Exercise existing SQLite-backed read-only checkpoint recovery.
 
     Caller must supply a VERIFIED tenant identity and independently bind the
     payload hash to its idempotency key in the Supabase transactional ledger.

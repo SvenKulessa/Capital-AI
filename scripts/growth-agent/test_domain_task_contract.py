@@ -7,7 +7,7 @@ import shutil
 import tempfile
 import unittest
 
-from auto_loop import execute_bound_durable_readonly, execute_bound_readonly, build_graph, Authority
+from auto_loop import execute_bound_durable_readonly, execute_bound_readonly, _run, Authority
 from domain_profile_binding import DOMAINS, REPOSITORY, SOURCES, bind_domain_task
 from offline_scope import scoped_thread_id
 
@@ -116,15 +116,9 @@ class BoundDomainTaskTests(unittest.TestCase):
     def test_spoofed_or_stale_graph_state_cannot_call_adapter(self):
         binding = self.binding()
         observer = Observer()
-        graph = build_graph(
-            observer, Authority(allow_changes=True, allow_merge=True),
-            bound_task=binding, repo_root=REPO,
-        )
         spoofed = {**binding.initial_state(), "profile_sha256": "0" * 64}
-        result = graph.invoke(
-            spoofed,
-            {"configurable": {"thread_id": binding.thread_id}, "recursion_limit": 24},
-        )
+        result = _run(observer, Authority(allow_changes=True, allow_merge=True),
+                      spoofed, bound_task=binding, repo_root=REPO)
         self.assertEqual(result["status"], "BLOCKED")
         self.assertEqual(observer.calls, [])
 

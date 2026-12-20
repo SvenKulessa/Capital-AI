@@ -1,4 +1,4 @@
-# Local verification only. No public service ports and no cloud provisioning.
+# Local cache verification only. No market broker, public ports or cloud provisioning.
 services:
   redis:
     image: redis:8.10.2@sha256:6f81e8915c60b065a524e6967e0ad1c639ba6efa84d669f823683ea04d9150ee
@@ -11,10 +11,3 @@ services:
       retries: 10
     environment:
       REDIS_PASSWORD: '${REDIS_PASSWORD:?set REDIS_PASSWORD}'
-  nats:
-    image: nats:2.15.0@sha256:cd3fcd4ecdda44e3a66728a5334af0a959bc3979b32810e033d1c547241cd0f4
-    command: ['--jetstream', '--store_dir', /data, '--auth', '${NATS_TOKEN:?set NATS_TOKEN}']
-    ports: ['127.0.0.1:4222:4222']
-    volumes: ['nats-data:/data']
-volumes:
-  nats-data:

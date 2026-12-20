@@ -11,38 +11,37 @@ import tempfile
 import unittest
 
 # Persist results slowly to expose the crash window deterministically. Both the
-# superstep checkpoint and pending task writes must hit disk before the next node.
+# intent and completed checkpoint must hit disk before the next action.
 WORKER = r'''
 import json
 import os
 from pathlib import Path
-import sqlite3
 import sys
 import time
 from unittest.mock import patch
-from langgraph.checkpoint.sqlite import SqliteSaver
-from auto_loop import Authority, build_graph, execute_durable
+from checkpoint_store import Checkpoint
+from auto_loop import Authority, execute_durable
+from test_durable_loop import interrupt_before
 
 stage, folder = sys.argv[1:]
 root = Path(folder)
 db, audit = root / "state.sqlite3", root / "mutations.txt"
 task = "swe001-crash-recovery"
 
-class SlowSaver(SqliteSaver):
-    def put(self, config, checkpoint, metadata, new_versions):
-        if checkpoint.get("channel_values", {}).get("status") == "IMPLEMENTED":
-            time.sleep(0.3)
-        return super().put(config, checkpoint, metadata, new_versions)
-    def put_writes(self, config, writes, task_id, task_path=""):
-        if any(channel == "status" and value == "IMPLEMENTED" for channel, value in writes):
-            time.sleep(0.3)
-        return super().put_writes(config, writes, task_id, task_path)
+save = Checkpoint.save
+
+def slow_save(checkpoint, phase, state):
+    if state.get("status") == "IMPLEMENTED":
+        time.sleep(0.3)
+    save(checkpoint, phase, state)
 
 class Actions:
     def analyze(self, state): return {"ok": True}
     def implement(self, state):
         with audit.open("a", encoding="ascii") as handle:
             handle.write("implemented\n")
+        if stage == "inside-effect":
+            os._exit(74)
         return {"ok": True}
     def test(self, state):
         if stage == "crash":
@@ -51,18 +50,11 @@ class Actions:
     def evidence(self, state): return {}
 
 if stage == "prepare":
-    with sqlite3.connect(db, check_same_thread=False) as conn:
-        graph = build_graph(Actions(), Authority(allow_changes=True),
-                            checkpointer=SqliteSaver(conn), interrupt_after=["analyze"])
-        state = graph.invoke({"task_id": task, "attempts": 0, "history": []},
-                             {"configurable": {"thread_id": task}, "recursion_limit": 24},
-                             durability="sync")
-        assert graph.get_state({"configurable": {"thread_id": task}}).next == ("implement",)
-    os.chmod(db, 0o600)
+    state = interrupt_before(Actions(), Authority(allow_changes=True), task, str(db), "implement")
     print(json.dumps({"status": state["status"]}))
     sys.exit(0)
 
-with patch("langgraph.checkpoint.sqlite.SqliteSaver", SlowSaver):
+with patch.object(Checkpoint, "save", slow_save):
     state = execute_durable(Actions(), Authority(allow_changes=True), task, str(db))
 print(json.dumps({"status": state["status"], "mutations": len(audit.read_text().splitlines()), "history": state.get("history", [])}))
 '''
@@ -99,6 +91,16 @@ class CheckpointCrashTests(unittest.TestCase):
             self.assertEqual(state["status"], "MERGE_NOT_PROVEN")
             self.assertEqual(state["history"].count("implement"), 1)
             self.assertEqual(state["history"].count("test"), 1)
+
+    def test_crash_inside_mutation_never_reissues_ambiguous_effect(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertEqual(run_worker("inside-effect", root).returncode, 74)
+            for _ in range(2):
+                resumed = run_worker("resume", root)
+                self.assertEqual(resumed.returncode, 0, resumed.stderr[-500:])
+                self.assertEqual(json.loads(resumed.stdout)["status"], "BLOCKED")
+                self.assertEqual((root / "mutations.txt").read_text().splitlines(), ["implemented"])
 
     def test_competing_process_cannot_enter_held_checkpoint(self):
         with tempfile.TemporaryDirectory() as folder:

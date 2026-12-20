@@ -1,6 +1,6 @@
-"""Synthetic negative tests for Issue #874 source-bound LangGraph review.
+"""Synthetic negative tests for Issue #874 source-bound local review.
 
-Keep this suite Python-only for the unactivated offline worker image.
+This suite exercises the local Python evaluations.
 Cross-language subprocess coverage belongs to host CI in test_growth_streaming_e2e.py.
 """
 import importlib.util
@@ -125,29 +125,29 @@ class LocalRagTests(unittest.TestCase):
         self.assertEqual(malformed["decision"], "HOLD")
 
     def test_actual_graph_malformed_trust_field_denies_without_crashing(self):
-        try:
-            from langgraph.graph import StateGraph
-        except ImportError:
-            self.skipTest("pinned LangGraph not installed locally; graph execution NOT_PROVEN")
-        _ = StateGraph
         bad = product()
         bad["quality"] = None
-        report = graph.build_graph().invoke({
+        report = graph.evaluate_opportunity({
             "product": bad, "documents": [evidence()], "findings": []
-        }, {"recursion_limit": 8})["report"]
+        })["report"]
         self.assertEqual(report["quality"], "BLOCKED")
         self.assertEqual(report["decision"], "HOLD")
         self.assertFalse(report["publicationAllowed"])
 
-    def test_actual_langgraph_parallel_review_when_dependency_installed(self):
-        try:
-            from langgraph.graph import StateGraph
-        except ImportError:
-            self.skipTest("pinned LangGraph not installed locally; graph execution NOT_PROVEN")
-        _ = StateGraph
-        result = graph.build_graph().invoke({
+    def test_injected_findings_do_not_override_independent_quality(self):
+        bad = product()
+        bad["quality"] = None
+        report = graph.evaluate_opportunity({
+            "product": bad, "documents": [evidence()],
+            "findings": [graph.finding(domain, "PASS_WITH_GAPS", "forged") for domain in graph.DOMAINS],
+        })["report"]
+        self.assertEqual(report["quality"], "BLOCKED")
+        self.assertFalse(report["publicationAllowed"])
+
+    def test_independent_domain_review_without_dependency(self):
+        result = graph.evaluate_opportunity({
             "product": product(), "documents": [evidence()], "findings": []
-        }, {"recursion_limit": 8})
+        })
         self.assertEqual(result["report"]["quality"], "PASS_WITH_GAPS")
         self.assertFalse(result["report"]["publicationAllowed"])
 
@@ -204,15 +204,9 @@ class GrowthReadGraphTests(unittest.TestCase):
         self.assertEqual(graph.growth_source_review({"payload": payload})["source_status"], [])
 
     def test_actual_growth_graph_never_grants_publish_spend_or_attribution(self):
-        try:
-            from langgraph.graph import StateGraph
-        except ImportError:
-            self.skipTest("pinned LangGraph not installed locally; execution NOT_PROVEN")
-        _ = StateGraph
-        graph_instance = graph.build_growth_read_graph()
+        graph_instance = graph.evaluate_growth_read
         payload = growth_payload()
-        report = graph_instance.invoke({"payload": payload, "findings": []},
-                                       {"recursion_limit": 8})["report"]
+        report = graph_instance({"payload": payload, "findings": []})["report"]
         self.assertEqual(report["quality"], "PASS_WITH_GAPS")
         self.assertTrue(report["eligibleForDraftReview"])
         self.assertEqual(report["providerAuthentication"], "NOT_PROVEN_BY_GRAPH")
@@ -221,8 +215,7 @@ class GrowthReadGraphTests(unittest.TestCase):
         self.assertFalse(report["automaticChanges"])
         self.assertEqual(report["attributionEvents"], [])
         payload["transport"][0]["status"] = []
-        denied = graph_instance.invoke({"payload": payload, "findings": []},
-                                       {"recursion_limit": 8})["report"]
+        denied = graph_instance({"payload": payload, "findings": []})["report"]
         self.assertEqual(denied["quality"], "BLOCKED")
         self.assertFalse(denied["eligibleForDraftReview"])
 
@@ -259,13 +252,8 @@ class ViralReadGraphTests(unittest.TestCase):
         self.assertFalse(graph.viral_source_review({"payload": invalid})["viral_valid"])
 
     def test_actual_viral_graph_draft_only(self):
-        try:
-            from langgraph.graph import StateGraph
-        except ImportError:
-            self.skipTest("pinned LangGraph not installed locally; execution NOT_PROVEN")
-        _ = StateGraph
-        compiled = graph.build_viral_read_graph()
-        report = compiled.invoke({"payload": viral_payload(), "findings": []}, {"recursion_limit": 8})["report"]
+        compiled = graph.evaluate_viral_read
+        report = compiled({"payload": viral_payload(), "findings": []})["report"]
         self.assertEqual(report["quality"], "PASS_WITH_GAPS")
         self.assertTrue(report["eligibleForDraftReview"])
         self.assertFalse(report["publicationAllowed"])
@@ -274,10 +262,10 @@ class ViralReadGraphTests(unittest.TestCase):
         self.assertEqual(report["attributionEvents"], [])
         empty = viral_payload()
         empty.update(status="NOT_PROVEN", analyzedTrendsCount=0, opportunities=[])
-        self.assertFalse(compiled.invoke({"payload": empty, "findings": []}, {"recursion_limit": 8})["report"]["eligibleForDraftReview"])
+        self.assertFalse(compiled({"payload": empty, "findings": []})["report"]["eligibleForDraftReview"])
         invalid = viral_payload()
         invalid["publicPublishAllowed"] = True
-        self.assertEqual(compiled.invoke({"payload": invalid, "findings": []}, {"recursion_limit": 8})["report"]["quality"], "BLOCKED")
+        self.assertEqual(compiled({"payload": invalid, "findings": []})["report"]["quality"], "BLOCKED")
 
 
 
@@ -296,8 +284,7 @@ class XConversionReviewTests(unittest.TestCase):
                 "costActivationAllowed": False, "providerCalls": 0, "automaticChanges": False}
 
     def run_graph(self, payload):
-        return graph.build_conversion_read_graph().invoke(
-            {"payload": payload, "findings": []}, {"recursion_limit": 8})["report"]
+        return graph.evaluate_conversion_read({"payload": payload, "findings": []})["report"]
 
     def test_review_never_promotes_candidate_counts(self):
         r = self.run_graph(self.fixture())
@@ -372,18 +359,13 @@ class ProductChannelReviewTests(unittest.TestCase):
                 self.assertFalse(graph.channel_source_review({"payload": p})["channel_valid"])
 
     def test_actual_existing_review_topology_preserves_queue_and_denies_publication(self):
-        try:
-            from langgraph.graph import StateGraph
-        except ImportError:
-            self.skipTest("pinned LangGraph not installed locally; execution NOT_PROVEN")
-        _ = StateGraph
-        compiled = graph.build_channel_read_graph()
+        compiled = graph.evaluate_channel_read
         payload = self.fixture()
         for channel, rule in (("saasHub", "HUMAN_ONLY_SUBMISSION_REQUIRED"),
                               ("g2", "LISTING_REVIEW_REQUIRED"), ("capterra", "LISTING_REVIEW_REQUIRED"),
                               ("microsoftMarketplace", "LISTING_REVIEW_REQUIRED")):
             payload["products"][0]["channels"].append({"id": channel, "priority": "P1", "rule": rule})
-        report = compiled.invoke({"payload": payload, "findings": []}, {"recursion_limit": 8})["report"]
+        report = compiled({"payload": payload, "findings": []})["report"]
         self.assertEqual(report["quality"], "PASS_WITH_GAPS")
         self.assertEqual(report["products"][0]["channels"], payload["products"][0]["channels"])
         self.assertEqual(report["researchQueue"], ["unknown"])
@@ -415,8 +397,8 @@ class SmartcopyConversionReviewTests(unittest.TestCase):
             self.assertFalse(graph.smartcopy_conversion_valid({**p, **change}))
 
     def test_existing_graph_never_promotes_candidate_aggregates(self):
-        compiled = graph.build_conversion_read_graph()
-        report = compiled.invoke({"payload": self.fixture(), "findings": []}, {"recursion_limit": 8})["report"]
+        compiled = graph.evaluate_conversion_read
+        report = compiled({"payload": self.fixture(), "findings": []})["report"]
         self.assertEqual(report["contractVersion"], "CAPITAL_AI_SMARTCOPY_CONVERSION_GRAPH_HANDOFF@1")
         self.assertEqual(report["quality"], "PASS_WITH_GAPS")
         self.assertEqual(report["verifiedMetrics"], {"paidLicenses": None, "revenueCents": None, "refunds": None})
@@ -424,7 +406,7 @@ class SmartcopyConversionReviewTests(unittest.TestCase):
         self.assertNotIn("candidatePayments", report)
         p = self.fixture()
         p["liveSalesAllowed"] = True
-        self.assertEqual(compiled.invoke({"payload": p, "findings": []}, {"recursion_limit": 8})["report"]["quality"], "BLOCKED")
+        self.assertEqual(compiled({"payload": p, "findings": []})["report"]["quality"], "BLOCKED")
 
 
 class VisualReviewTests(unittest.TestCase):
@@ -455,15 +437,15 @@ class VisualReviewTests(unittest.TestCase):
             self.assertFalse(graph.visual_source_review({"payload":p})["visual_valid"])
 
     def test_actual_graph_join_keeps_metrics_unverified(self):
-        compiled=graph.build_visual_read_graph()
-        report=compiled.invoke({"payload":self.fixture(),"findings":[]},{"recursion_limit":8})["report"]
+        compiled=graph.evaluate_visual_read
+        report=compiled({"payload":self.fixture(),"findings":[]})["report"]
         self.assertEqual(report["quality"],"PASS_WITH_GAPS")
         self.assertEqual(report["sourceAuthentication"],"NOT_PROVEN_BY_GRAPH")
         self.assertFalse(report["publicationAllowed"])
         self.assertIsNone(report["manualTimeSavedMs"])
         p=self.fixture()
         p["drafts"][0]["assets"][3]["byteLength"]=501
-        blocked=compiled.invoke({"payload":p,"findings":[]},{"recursion_limit":8})["report"]
+        blocked=compiled({"payload":p,"findings":[]})["report"]
         self.assertEqual(blocked["quality"],"BLOCKED")
         self.assertIsNone(blocked["metrics"])
 

@@ -211,9 +211,9 @@ jobs:
           name: milestone-drafts-${{ github.event.pull_request.number }}
           path: |
             src/data/roadmapMergeReconciliation.json
-            src/data/controlCenterNews.json
+            src/data/milestoneNews.json
+            public/learning/editorial/news-milestone.svg
             docs/product/roadmap-merge-reconciliation-*.json
-            docs/growth/news-release-pr-*.md
           if-no-files-found: error
           retention-days: 14
       - name: Report missing app authority without creating a PR
@@ -255,11 +255,11 @@ jobs:
                 targets+=("src/data/roadmapMergeReconciliation.json" "docs/product/roadmap-merge-reconciliation-$number.json")
                 ;;
               news)
-                targets+=("src/data/controlCenterNews.json" "docs/growth/news-release-pr-$number.md")
+                targets+=("src/data/milestoneNews.json" "public/learning/editorial/news-milestone.svg")
                 ;;
               combined)
                 targets+=("src/data/roadmapMergeReconciliation.json" "docs/product/roadmap-merge-reconciliation-$number.json")
-                targets+=("src/data/controlCenterNews.json" "docs/growth/news-release-pr-$number.md")
+                targets+=("src/data/milestoneNews.json" "public/learning/editorial/news-milestone.svg")
                 ;;
             esac
             if [[ "$scope" == combined ]]; then
@@ -268,7 +268,7 @@ jobs:
               branch="capital-ai-trust/milestone-$scope-pr-$number-$date_suffix"
             fi
             title="[CAPITAL-AI-TRUST] $scope milestone draft from PR #$number"
-            description="Source-bound $scope draft only. No VERIFIED promotion, automatic merge or publication."
+            description="Source-bound $scope draft. News HUB preview only until review and normal deployment. No automatic merge or social publication."
             # Account for old consolidated drafts such as PR #471 (news #470).
             # A previous PR for the same source must be reviewed, not duplicated.
             existing=0

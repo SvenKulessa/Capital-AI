@@ -1,4 +1,4 @@
-"""Synthetic TRUST and independent QUALITY for actual offline LangGraph."""
+"""Synthetic TRUST and independent QUALITY for offline context evaluation."""
 import hashlib
 import json
 from pathlib import Path
@@ -43,13 +43,18 @@ class OfflineGraphTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             first, path = run(fixture(consent=True), Path(tmp))
             with sqlite3.connect(path) as db:
-                before = db.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0]
+                before = db.execute("SELECT COUNT(*) FROM local_checkpoints").fetchone()[0]
             second, _ = run(fixture(consent=True), Path(tmp))
             with sqlite3.connect(path) as db:
-                after = db.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0]
+                after = db.execute("SELECT COUNT(*) FROM local_checkpoints").fetchone()[0]
             self.assertEqual(first, second)
             self.assertEqual(before, after)
-            self.assertGreaterEqual(after, 4)
+            self.assertEqual(after, 1)
+            with sqlite3.connect(path) as db:
+                phase, payload = db.execute("SELECT phase, payload FROM local_checkpoints").fetchone()
+            self.assertEqual(phase, "done")
+            self.assertEqual(json.loads(payload)["route"],
+                             ["admission", "source_context", "trust", "quality"])
             self.assertEqual(first["status"], "OFFLINE_DRAFT_VERIFIED")
             self.assertEqual(first["graphExecution"], "LOCAL_CHECKPOINT_READBACK_VERIFIED")
             self.assertFalse(first["publicPublishAllowed"])

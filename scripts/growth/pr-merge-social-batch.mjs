@@ -243,7 +243,7 @@ async function cli(){
     || event.pull_request?.merge_commit_sha!==sha || event.pull_request?.base?.ref!=='main') {
     throw Error('SOCIAL_BATCH_MERGE_EVENT_INVALID');
   }
-  const record=JSON.parse(await readFile('src/data/controlCenterNews.json','utf8'));
+  const record=JSON.parse(await readFile('artifacts/milestone-news/editorial-review.json','utf8'));
   const {outcome,html,png,newsGraphicPng}=await runBatch(record,{expectedLast:expected,mergedSha:sha});
   const dir='artifacts/social-content-candidates';
   const stem=dir+'/merge-batch-'+expected+'-'+sha.slice(0,12);

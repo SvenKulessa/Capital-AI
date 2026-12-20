@@ -117,7 +117,7 @@ test('workflow keeps independent provenance, dedicated App authority, legacy ide
   assert.match(workflow, /milestone-merge-pr-\$number-\$date_suffix/);
   assert.match(workflow, /milestone-\$scope-pr-\$number-\$date_suffix/);
   assert.match(workflow, /targets\+=\("src\/data\/roadmapMergeReconciliation\.json"/);
-  assert.match(workflow, /targets\+=\("src\/data\/controlCenterNews\.json"/);
+  assert.match(workflow, /targets\+=\("src\/data\/milestoneNews\.json"/);
   assert.match(workflow, /gh pr list --repo/);
   assert.match(workflow, /remote_status != 2/);
   assert.match(workflow, /steps\.milestone_app\.outputs\.token != ''/);
@@ -161,4 +161,34 @@ test('canonical projection preserves exact archived milestone identity',()=>{
  for(const key of ['sourceSha','lastBatchPr','mergeCount','fromPr','generatedAt','sourcePrs'])assert.deepEqual(active[key],raw[key]);
  assert.equal(active.article,draftBlog());assert.doesNotMatch(JSON.stringify(active.contentEnginePlan.campaign),/github\.com|SvenKulessa/);
  assert.equal(active.contentEnginePlan.cadsQuality.publicationApproval,false);
+});
+
+test('public milestone projects only approved themes; render never copies PR text or metadata', async () => {
+  const { buildPublicMilestone, renderMilestoneGraphic } = await import('./merge-milestone.mjs');
+  const secret = 'PRIVATE_MARKER X-Secret=example #13579 https://internal.example/org <script>x</script>';
+  const last = { number: 13579, merged_at: '2026-12-20T21:46:11Z', base: { ref: 'main' }, title: 'Stripe-Kauflinks ' + secret, body: secret };
+  const entry = buildPublicMilestone({ last, batch: [
+    last, { ...last, title: 'Lernvideos ' + secret },
+    { ...last, base: { ref: 'experiment' }, title: 'Workbench' },
+    { ...last, merged_at: null, title: 'Wiederanlauf' },
+  ] });
+  assert.deepEqual(entry, { edition: '2026-12-20', topics: ['compact', 'learning'] });
+  const image = renderMilestoneGraphic(entry);
+  assert.match(image, /<svg.*<title.*Klarere Angebotsübersicht.*Lernen mit Beispielen/);
+  assert.doesNotMatch(JSON.stringify(entry) + image, /13579|PRIVATE_MARKER|X-Secret|internal\.example|<script/i);
+  assert.notEqual(image, renderMilestoneGraphic({ ...entry, edition: '2026-12-21' }));
+  assert.throws(() => renderMilestoneGraphic({ ...entry, body: secret }), /INVALID_PUBLIC_MILESTONE/);
+  assert.throws(() => renderMilestoneGraphic({ ...entry, topics: ['__proto__'] }), /INVALID_PUBLIC_MILESTONE/);
+  assert.throws(() => renderMilestoneGraphic({ ...entry, edition: '2026-02-31' }), /INVALID_PUBLIC_MILESTONE/);
+});
+
+test('shipped graphic matches the current News HUB edition and is not routed to the Control Center', async () => {
+  const { renderMilestoneGraphic } = await import('./merge-milestone.mjs');
+  const edition = JSON.parse(readFileSync('src/data/milestoneNews.json', 'utf8'));
+  assert.equal(readFileSync('public/learning/editorial/news-milestone.svg', 'utf8'), renderMilestoneGraphic(edition));
+  const workflow = readFileSync('.github/workflows/merge-milestones.yml', 'utf8');
+  assert.match(workflow, /targets\+=\("src\/data\/milestoneNews\.json" "public\/learning\/editorial\/news-milestone\.svg"\)/);
+  assert.doesNotMatch(workflow, /controlCenterNews\.json|editorial-review\.json/);
+  const page = readFileSync('src/features/social/SocialHubPage.tsx', 'utf8');
+  assert.match(page, /<img src=\{MILESTONE_GRAPHIC\}/);
 });

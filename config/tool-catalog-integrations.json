@@ -42,12 +42,6 @@
     "application": "Abonnements und Checkout"
   },
   {
-    "name": "NATS JetStream",
-    "domain": "PLATFORM",
-    "path": "deploy/Dockerfile.nats",
-    "application": "Privater Event Bus"
-  },
-  {
     "name": "Valkey",
     "domain": "PLATFORM",
     "path": "server/infrastructure.mjs",

@@ -1,0 +1,25 @@
+// Public News HUB boundary: only fixed editorial vocabulary and a calendar day.
+// Untrusted PR text, IDs, paths, URLs, author names and metadata never enter this projection.
+export const TOPICS = {
+  compact: { label: 'Klarere Angebotsübersicht', color: '#67e8f9', detail: 'Die Compact-Übersicht bündelt zusammengehörige PDF-Angebote. Eine vorbereitete Kaufoption ist noch kein freigeschalteter Checkout.' },
+  guidance: { label: 'Geführte Arbeitsabläufe', color: '#c4b5fd', detail: 'Die Entwicklung konzentriert sich auf eine übersichtlichere Workbench und nachvollziehbare nächste Schritte.' },
+  learning: { label: 'Lernen mit Beispielen', color: '#f9a8d4', detail: 'Lerninhalte erläutern Datenpipelines und Prüfschritte anhand konkreter Beispiele.' },
+  resilience: { label: 'Wiederanlauf und Wartung', color: '#fcd34d', detail: 'Bei der technischen Weiterentwicklung stehen überprüfbare Wiederanläufe und weniger Altkomponenten im Fokus.' },
+  overview: { label: 'Pflege und Verbesserungen', color: '#86efac', detail: 'Die jüngste Entwicklungsrunde bündelt Pflegearbeiten. Sie ist keine Zusage produktiver Verfügbarkeit.' },
+} as const;
+
+export type MilestoneTopic = keyof typeof TOPICS;
+export type PublicMilestone = { edition: string; topics: MilestoneTopic[] };
+export const MILESTONE_GRAPHIC = '/learning/editorial/news-milestone.svg';
+
+export function readPublicMilestone(input: unknown): PublicMilestone | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const { edition, topics } = input as Partial<PublicMilestone>;
+  if (Object.keys(input).sort().join(',') !== 'edition,topics' ||
+      typeof edition !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(edition) ||
+      !Number.isFinite(Date.parse(edition)) || new Date(edition).toISOString().slice(0, 10) !== edition ||
+      !Array.isArray(topics) || topics.length === 0 || topics.length > 4 ||
+      topics.some(key => typeof key !== 'string' || !Object.hasOwn(TOPICS, key)) ||
+      new Set(topics).size !== topics.length) return null;
+  return { edition, topics: [...topics] };
+}

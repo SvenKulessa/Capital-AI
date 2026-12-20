@@ -5,7 +5,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 
-from credential_lifecycle import build_graph, parse_utc, read_limited, SCHEMA
+from credential_lifecycle import evaluate_offline, parse_utc, read_limited, SCHEMA
 from provider_metadata import adapt_provider_readbacks
 
 
@@ -19,7 +19,7 @@ def main(argv=None):
         now = parse_utc(args.at) if args.at else datetime.now(timezone.utc)
         inventory = read_limited(args.inventory)
         observations, checks = adapt_provider_readbacks(read_limited(args.readbacks), inventory, now)
-        output = build_graph(inventory, observations, now).invoke({})["report"]
+        output = evaluate_offline(inventory, observations, now)
         output["provider_checks"] = checks
         # Do not print provider payloads, exception texts, raw errors or tokens.
         print(json.dumps(output, sort_keys=True, separators=(",", ":")))

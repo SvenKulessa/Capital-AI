@@ -115,8 +115,7 @@ def owner_environment(home):
         raise ValueError("OWNER_SESSION_OR_REPOSITORY_NOT_VERIFIED")
     env = audit.runner_environment(home / ".acodex-runner")
     env.update(GITHUB_TOKEN=token, PYTHONDONTWRITEBYTECODE="1",
-               LANGSMITH_TRACING="false", LANGCHAIN_TRACING_V2="false",
-               LANGGRAPH_STRICT_MSGPACK="true")
+               LANGSMITH_TRACING="false", LANGCHAIN_TRACING_V2="false")
     return env
 
 

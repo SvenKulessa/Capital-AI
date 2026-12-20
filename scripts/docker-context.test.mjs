@@ -248,22 +248,19 @@ test('runtime entrypoint local server imports are copied and reachable', () => {
 });
 
 
-test('application and paused NATS Dockerfile sources retain their respective zlib security floors', () => {
+test('application zlib security floor survives retirement of the NATS image', () => {
   const dockerfile = readFileSync(resolve(root, 'Dockerfile'), 'utf8');
-  const natsDockerfile = readFileSync(resolve(root, 'deploy/Dockerfile.nats'), 'utf8');
-
-  assert.match(
-    dockerfile,
+  assert.match(dockerfile,
     /apk add --no-cache[^\n]*['"]zlib>=1\.4-r0['"]/,
-    'Application image must install zlib >= 1.4-r0 for CVE-2026-4738 and preserve CVE-2026-85091 mitigation',
-  );
-  assert.match(
-    natsDockerfile,
-    /apk add --no-cache[^\n]*['"]zlib>=1\.3\.2-r1['"]/,
-    'NATS image must install zlib >= 1.3.2-r1 for CVE-2026-85091',
-  );
+    'Application image must install zlib >= 1.4-r0 for CVE-2026-4738 and preserve CVE-2026-85091 mitigation');
   assert.doesNotMatch(dockerfile, /zlib=1\.3\.2-r0/);
-  assert.doesNotMatch(natsDockerfile, /zlib=1\.3\.2-r0/);
+  for (const path of ['deploy/Dockerfile.nats', 'deploy/nats-server.conf', 'deploy/nats-entrypoint.sh',
+    'deploy/fetch-nats-release.sh', 'scripts/verify-nats-runtime.sh', '.github/workflows/nats-rootless-fixture.yml']) {
+    assert.equal(existsSync(resolve(root, path)), false, 'Retired build input must not return: ' + path);
+    assert.equal(reachable(path), false, 'Retired build input must not enter application context: ' + path);
+  }
+  const workflow = readFileSync(resolve(root, '.github/workflows/build-security.yml'), 'utf8');
+  assert.doesNotMatch(workflow, /Dockerfile\.nats|nats_scope|CAPITAL_NATS_SCOPE|verify-nats-runtime/);
 });
 
 

@@ -12,6 +12,8 @@ import { planContentCampaign } from '../src/contracts/contentEngine.ts';
 import { buildGrowthIntelligenceContentDrafts } from '../src/contracts/growthIntelligenceContent.ts';
 import { serverOnlyBrowserPatterns } from './verify-browser-boundary.mjs';
 
+import { MILESTONE_GRAPHIC, TOPICS, readPublicMilestone } from '../src/data/milestoneNews.ts';
+
 export const ROADMAP_INTERVAL = 10;
 export const NEWS_INTERVAL = 20;
 const REPOSITORY = 'SvenKulessa/Capital-AI';
@@ -213,6 +215,38 @@ export async function buildNewsRecord(info, sourceSha) {
   };
 }
 
+// GIE selects approved customer-facing themes; VIE draws an original schematic;
+// SPE packages only the public projection for the existing website release path.
+export const NEWS_PUBLIC_PATH = 'src/data/milestoneNews.json';
+export const NEWS_INTERNAL_PATH = 'artifacts/milestone-news/editorial-review.json';
+const topicSignals = [
+  ['compact', /\b(?:bundle.compact|stripe.kauflinks|blueprint.angebote)\b/i],
+  ['guidance', /\b(?:workbench|onboarding.ablauf|chatmodus)\b/i],
+  ['learning', /\b(?:lernvideos|learning hub|lernanalyse)\b/i],
+  ['resilience', /\b(?:wiederanlauf|altkomponenten|obsolete offline.worker|broker.fixture)\b/i],
+];
+
+export function buildPublicMilestone(info) {
+  const mergedTitles = info.batch.filter(pr => pr.merged_at && pr.base?.ref === 'main')
+    .map(pr => typeof pr.title === 'string' ? pr.title.slice(0, 300) : '');
+  const topics = topicSignals.filter(([, signal]) => mergedTitles.some(title => signal.test(title))).map(([key]) => key);
+  const edition = new Date(info.last.merged_at).toISOString().slice(0, 10);
+  const news = readPublicMilestone({ edition, topics: topics.length ? topics : ['overview'] });
+  if (!news) throw new Error('INVALID_PUBLIC_MILESTONE');
+  return news;
+}
+
+export function renderMilestoneGraphic(input) {
+  const news = readPublicMilestone(input);
+  if (!news) throw new Error('INVALID_PUBLIC_MILESTONE');
+  const cards = news.topics.map((key, index) => {
+    const { label, color } = TOPICS[key];
+    const y = 138 + index * 64;
+    return `<g transform="translate(52 ${y})"><rect width="616" height="48" rx="14" fill="#15223a"/><circle cx="27" cy="24" r="7" fill="${color}"/><text x="50" y="31" font-size="21" fill="#f1f5f9">${label}</text></g>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 430" role="img" aria-labelledby="title description" font-family="system-ui,sans-serif"><title id="title">CAPITAL-AI · Entwicklungsupdate</title><desc id="description">Redaktionelle Themenübersicht, keine Messdaten.</desc><rect width="720" height="430" rx="24" fill="#0b1328"/><path d="M52 44h78" stroke="#f9a8d4" stroke-width="5" stroke-linecap="round"/><text x="52" y="91" fill="#fff" font-size="34" font-weight="700">Im News HUB</text>${cards}<text x="52" y="410" fill="#cbd5e1" font-size="15">CAPITAL-AI · ${news.edition}</text></svg>\n`;
+}
+
 async function main() {
   const mode = process.argv[2];
   if (!['roadmap', 'news'].includes(mode)) throw new Error('Usage: merge-milestone.mjs roadmap|news');
@@ -223,21 +257,25 @@ async function main() {
   if (!info) { process.stdout.write('MILESTONE_NOT_REACHED\n'); return; }
   const dataPath = mode === 'roadmap'
     ? 'src/data/roadmapMergeReconciliation.json'
-    : 'src/data/controlCenterNews.json';
-  const prior = await readCurrent(dataPath);
-  const currentLast = mode === 'roadmap' ? prior.lastReconciledPr : prior.lastBatchPr;
+    : NEWS_PUBLIC_PATH;
+  const prior = mode === 'roadmap' ? await readCurrent(dataPath) : null;
+  const initialNews = mode === 'news' ? await readCurrent('src/data/controlCenterNews.json') : null;
+  const currentLast = mode === 'roadmap' ? prior.lastReconciledPr : initialNews?.lastBatchPr;
   if (currentLast === info.last.number) { process.stdout.write('MILESTONE_ALREADY_RECONCILED\n'); return; }
 
   const stableDay = milestoneDay(info.last.merged_at);
   const record = mode === 'roadmap'
     ? await buildRoadmapRecord(info, sourceSha)
     : await buildNewsRecord(info, sourceSha);
-  await output(dataPath, record);
-  const doc = mode === 'roadmap'
-    ? 'docs/product/roadmap-merge-reconciliation-' + info.last.number + '.json'
-    : 'docs/growth/news-release-pr-' + info.last.number + '.md';
-  await mkdir(path.dirname(doc), { recursive: true });
-  await writeFile(doc, mode === 'roadmap' ? JSON.stringify(record, null, 2) + '\n' : record.article);
+  if (mode === 'roadmap') {
+    await output(dataPath, record);
+    await output('docs/product/roadmap-merge-reconciliation-' + info.last.number + '.json', record);
+  } else {
+    const news = buildPublicMilestone(info);
+    await output(NEWS_INTERNAL_PATH, record);
+    await output(dataPath, news);
+    await writeFile('public' + MILESTONE_GRAPHIC, renderMilestoneGraphic(news));
+  }
   process.stdout.write('MILESTONE_DATE_' + stableDay + '\n');
   process.stdout.write('MILESTONE_READY_' + info.last.number + '\n');
 }
