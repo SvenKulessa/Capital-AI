@@ -98,7 +98,7 @@ def load_domain_profiles(repo_root: Path) -> dict:
     """Return trustworthy *metadata only*, with a digest bound to all eight files.
 
     Missing, swapped, duplicate-key, widened-authority or mismatched sources
-    fail closed before any LangGraph action or checkpoint resume.
+    fail closed before any local action or checkpoint resume.
     """
     root = Path(repo_root).resolve(strict=True)
     raw = {path: _read_source(root, path) for path in SOURCES}

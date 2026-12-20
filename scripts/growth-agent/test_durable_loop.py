@@ -6,6 +6,8 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from checkpoint_store import Checkpoint, open_checkpoint
 
 root = Path(__file__).parent
 for name in ("auto_loop", "provider_adapters"):
@@ -14,7 +16,7 @@ for name in ("auto_loop", "provider_adapters"):
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
         spec.loader.exec_module(module)
-from auto_loop import Authority, build_graph, execute_durable
+from auto_loop import Authority, execute_durable
 from provider_adapters import GitHubRenderActions, TrustedAssessment
 
 A, B, C = "a" * 40, "b" * 40, "c" * 40
@@ -73,6 +75,32 @@ class FakeTransport:
                 "runtimeIdentity": {"sourceSha": C}}
 
 
+def interrupt_before(actions, authority, task, db, phase):
+    """Stop only after a real SQLite commit, then reopen via the normal lock."""
+    class Interrupted(Exception):
+        pass
+
+    save = Checkpoint.save
+
+    def stop_after_commit(checkpoint, next_phase, state):
+        save(checkpoint, next_phase, state)
+        if next_phase == phase:
+            raise Interrupted
+
+    with patch.object(Checkpoint, "save", stop_after_commit):
+        try:
+            execute_durable(actions, authority, task, db)
+        except Interrupted:
+            pass
+        else:
+            raise AssertionError("checkpoint not reached")
+    with open_checkpoint(db, task, "review") as snapshot:
+        pending, state = snapshot.load()
+        if pending != phase:
+            raise AssertionError("incorrect resume phase")
+        return state
+
+
 class DurableTests(unittest.TestCase):
     def actions(self, http):
         return GitHubRenderActions(http, pr_number=42, assessment=OK,
@@ -123,22 +151,12 @@ class DurableTests(unittest.TestCase):
             self.assertNotIn("improvement_handoff", denied)
 
     def test_interrupt_checkpoint_resumes_at_next_node(self):
-        from langgraph.checkpoint.sqlite import SqliteSaver
         with tempfile.TemporaryDirectory() as folder:
             db = str(Path(folder) / "state.sqlite3")
             auth = Authority(allow_changes=True, allow_merge=True)
             http = FakeTransport()
-            config = {"configurable": {"thread_id": "interrupted42"}, "recursion_limit": 24}
-            conn = sqlite3.connect(db, check_same_thread=False)
-            saver = SqliteSaver(conn)
-            graph = build_graph(self.actions(http), auth, checkpointer=saver,
-                                interrupt_after=["test"])
-            first = graph.invoke({"task_id": "interrupted42", "attempts": 0, "history": []}, config)
+            first = interrupt_before(self.actions(http), auth, "interrupted42", db, "evidence")
             self.assertEqual(first["status"], "TESTED")
-            snapshot = graph.get_state(config)
-            self.assertTrue(snapshot.next)
-            conn.close()
-            os.chmod(db, 0o600)
             result = execute_durable(self.actions(http), auth, "interrupted42", db)
             self.assertEqual(result["status"], "MERGED")
             self.assertEqual(http.mutations, 1)
@@ -146,22 +164,12 @@ class DurableTests(unittest.TestCase):
             self.assertEqual(result["history"].count("implement"), 1)
 
     def test_revoked_merge_authority_after_checkpoint_never_calls_provider(self):
-        from langgraph.checkpoint.sqlite import SqliteSaver
         with tempfile.TemporaryDirectory() as folder:
             db = str(Path(folder) / "revoke.sqlite3")
-            config = {"configurable": {"thread_id": "revoked42"}, "recursion_limit": 24}
             http = FakeTransport()
-            conn = sqlite3.connect(db, check_same_thread=False)
-            saver = SqliteSaver(conn)
-            graph = build_graph(self.actions(http),
-                                Authority(allow_changes=True, allow_merge=True),
-                                checkpointer=saver, interrupt_after=["authorize"])
-            prior = graph.invoke({"task_id": "revoked42", "attempts": 0,
-                                  "history": []}, config)
+            prior = interrupt_before(self.actions(http), Authority(allow_changes=True, allow_merge=True),
+                                     "revoked42", db, "merge")
             self.assertEqual(prior["status"], "MERGE_READY")
-            self.assertEqual(graph.get_state(config).next, ("merge",))
-            conn.close()
-            os.chmod(db, 0o600)
             result = execute_durable(self.actions(http),
                                      Authority(read_only=True, allow_changes=False,
                                                allow_merge=False),
@@ -171,7 +179,6 @@ class DurableTests(unittest.TestCase):
             self.assertIn("merge_denied", result["history"])
 
     def test_pending_repair_rechecks_current_authority_and_budget(self):
-        from langgraph.checkpoint.sqlite import SqliteSaver
         from test_auto_loop import Adapter
         cases = (
             (Authority(read_only=True), "repair_denied"),
@@ -182,20 +189,10 @@ class DurableTests(unittest.TestCase):
             with self.subTest(authority=resumed_authority):
                 with tempfile.TemporaryDirectory() as folder:
                     db = str(Path(folder) / "repair.sqlite3")
-                    config = {"configurable": {"thread_id": "repair42"}, "recursion_limit": 24}
                     adapter = Adapter(failures=1)
-                    conn = sqlite3.connect(db, check_same_thread=False)
-                    try:
-                        graph = build_graph(adapter, Authority(allow_changes=True),
-                                            checkpointer=SqliteSaver(conn),
-                                            interrupt_after=["test"])
-                        prior = graph.invoke({"task_id": "repair42", "attempts": 0,
-                                              "history": []}, config)
-                        self.assertEqual(prior["status"], "TEST_FAILED")
-                        self.assertEqual(graph.get_state(config).next, ("repair",))
-                    finally:
-                        conn.close()
-                    os.chmod(db, 0o600)
+                    prior = interrupt_before(adapter, Authority(allow_changes=True),
+                                             "repair42", db, "repair")
+                    self.assertEqual(prior["status"], "TEST_FAILED")
                     result = execute_durable(adapter, resumed_authority, "repair42", db)
                     self.assertEqual(result["status"], "BLOCKED")
                     self.assertIn(expected_event, result["history"])
@@ -272,6 +269,60 @@ class DurableTests(unittest.TestCase):
                  allow_changes=True, allow_merge=True), "readonly", str(Path(folder)/"readonly.sqlite3"))
             self.assertEqual(result["status"], "READ_ONLY_COMPLETE")
             self.assertEqual(http.mutations, 0)
+
+    def test_legacy_checkpoint_is_never_restarted_or_rewritten(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "legacy.sqlite3"
+            with sqlite3.connect(db) as conn:
+                conn.execute("CREATE TABLE checkpoints(thread_id TEXT, checkpoint BLOB)")
+                conn.execute("INSERT INTO checkpoints VALUES (?, ?)", ("legacy", b"history"))
+            db.chmod(0o600)
+            before = db.read_bytes()
+            http = FakeTransport()
+            with self.assertRaisesRegex(ValueError, "legacy or foreign"):
+                execute_durable(self.actions(http), Authority(allow_changes=True, allow_merge=True),
+                                "legacy", str(db))
+            self.assertEqual(http.mutations, 0)
+            self.assertEqual(db.read_bytes(), before)
+
+    def test_corrupt_pending_phase_cannot_trigger_mutation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = str(Path(folder) / "tamper.sqlite3")
+            http = FakeTransport()
+            authority = Authority(allow_changes=True, allow_merge=True)
+            interrupt_before(self.actions(http), authority, "tamper", db, "merge")
+            with sqlite3.connect(db) as conn:
+                conn.execute("UPDATE local_checkpoints SET phase='implement'")
+            with self.assertRaisesRegex(ValueError, "checkpoint digest"):
+                execute_durable(self.actions(http), authority, "tamper", db)
+            self.assertEqual(http.mutations, 0)
+
+    def test_revoked_write_permission_cannot_resume_merge(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = str(Path(folder) / "write-revoked.sqlite3")
+            http = FakeTransport()
+            interrupt_before(self.actions(http), Authority(allow_changes=True, allow_merge=True),
+                             "write-revoked", db, "merge")
+            result = execute_durable(self.actions(http), Authority(allow_merge=True),
+                                     "write-revoked", db)
+            self.assertEqual(result["status"], "BLOCKED")
+            self.assertEqual(http.mutations, 0)
+
+    def test_hardlinked_file_and_symlinked_parent_denied(self):
+        with tempfile.TemporaryDirectory() as folder:
+            real = Path(folder) / "real"
+            real.mkdir(mode=0o700)
+            target = real / "existing"
+            target.write_bytes(b"untouched")
+            target.chmod(0o600)
+            os.link(target, real / "state.sqlite3")
+            alias = Path(folder) / "alias"
+            alias.symlink_to(real, target_is_directory=True)
+            for db in (alias / "new.sqlite3", real / "state.sqlite3"):
+                with self.subTest(path=db), self.assertRaises(ValueError):
+                    execute_durable(self.actions(FakeTransport()), Authority(), "test", str(db))
+            self.assertEqual(target.read_bytes(), b"untouched")
+            self.assertFalse((real / "new.sqlite3").exists())
 
     def test_unsafe_database_path_permissions_and_symlinks_rejected(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -1,4 +1,4 @@
-name: Google Maintenance and Local Growth Graph
+name: Google Maintenance and Local Growth Tests
 on:
   pull_request:
     paths:
@@ -87,23 +87,16 @@ jobs:
           test "$status" = 1
           test "$output" = OFFLINE_WORKER_SERVICE_RETIRED
 
-  legacy-graph:
-    # Historical recovery test fixture only: no worker image or service starts.
-    # Its pinned graph dependencies remain isolated from maintenance and PostgreSQL.
-    name: Legacy Growth Graph (offline regression)
+  offline-regression:
+    name: Offline authority and SQLite recovery
     runs-on: ubuntu-24.04
     timeout-minutes: 8
-    env:
-      LANGSMITH_TRACING: 'false'
-      LANGCHAIN_TRACING_V2: 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Install pinned local graph dependencies
-        run: python3 -m pip install --disable-pip-version-check -r scripts/growth-agent/requirements.lock
-      - name: Test real LangGraph join and zero-paid-provider mode
-        run: python3 -m unittest discover -s scripts/growth-agent -p 'test_*.py'
+      - name: Run the complete local suite without third-party Python packages
+        run: /usr/bin/python3 -B -S -m unittest discover -s scripts/growth-agent -p 'test_*.py' -v
 
   pg-ledger:
     runs-on: ubuntu-24.04

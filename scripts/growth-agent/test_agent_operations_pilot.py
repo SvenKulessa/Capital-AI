@@ -1,4 +1,4 @@
-"""Offline positive/negative cases for the existing LangGraph pilot adapter."""
+"""Offline positive/negative cases for the existing local pilot adapter."""
 import unittest
 import tempfile
 import os

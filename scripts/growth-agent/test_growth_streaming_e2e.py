@@ -1,4 +1,4 @@
-"""Host CI: real Node producer and pinned Python LangGraph consumer. No provider credentials."""
+"""Host CI: real Node producer and Python standard-library consumer. No provider credentials."""
 import json
 import os
 from pathlib import Path
@@ -26,7 +26,7 @@ class GrowthStreamingE2ETests(unittest.TestCase):
                     node.kill()
                     node.wait()
 
-    def test_real_node_cli_to_python_langgraph_without_provider_credentials(self):
+    def test_real_node_cli_to_python_review_without_provider_credentials(self):
         report = self.run_stream(["node", "server/growth-provider-read.mjs", "--graph-handoff"])
         self.assertEqual(report["quality"], "PASS_WITH_GAPS")
         self.assertEqual(len(report["sources"]), 4)

@@ -1,6 +1,6 @@
-"""Bounded, evidence-gated LangGraph agent execution loop for trusted adapters.
+"""Bounded, evidence-gated local execution loop for trusted adapters.
 
-No provider, GitHub, Render, database or shell tools are invoked by this module.
+No provider, GitHub, Render or shell tools are invoked directly by this module.
 Only explicitly injected trusted actions can cause side effects. Not a scheduler.
 """
 from __future__ import annotations
@@ -16,10 +16,7 @@ from execution_telemetry import ExecutionTelemetry
 
 from domain_profile_binding import BoundDomainTask, REPOSITORY, bind_domain_task, load_domain_profiles
 
-os.environ["LANGGRAPH_STRICT_MSGPACK"] = "true"
-os.environ["LANGSMITH_TRACING"] = "false"
-os.environ["LANGCHAIN_TRACING_V2"] = "false"
-
+from checkpoint_store import open_checkpoint
 
 
 class LoopState(TypedDict, total=False):
@@ -92,22 +89,19 @@ def merge_evidence_verified(evidence: object) -> bool:
                 "scope_complete", "current_main", "no_active_hold"))
 
 
-def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_after=None,
+def _run(actions, authority: Authority, initial: LoopState, *, checkpoint=None,
                 bound_task: BoundDomainTask | None = None, repo_root=None, hygiene_observer=None,
                 telemetry: ExecutionTelemetry | None = None):
-    """Compile LangGraph without granting authority to runtime inputs.
+    """Run only the existing bounded steps with current caller authority.
 
     Trusted actions: analyze, implement, test, repair, evidence, merge,
     observe_deployment, verify_runtime. Methods receive a snapshot of state
     and return dicts; missing/raising methods fail closed.
     """
-    from langgraph.graph import START, END, StateGraph
-    from langgraph.checkpoint.memory import InMemorySaver
-
     if bound_task is not None and (
             not isinstance(bound_task, BoundDomainTask) or repo_root is None
     ):
-        raise ValueError("bound graph requires validated task and repository source")
+        raise ValueError("bound execution requires validated task and repository source")
 
     def binding_valid(state) -> bool:
         if bound_task is None:
@@ -147,7 +141,7 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
             try:
                 telemetry.observe(state, step, updates)
             except Exception:
-                # Optional analytics never changes the graph result or authority.
+                # Optional analytics never changes the execution result or authority.
                 telemetry.failed = True
         return {"history": [*state.get("history", []), step], **updates}
 
@@ -232,7 +226,7 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         return event(state, "evidence", evidence=filtered, status=status, **extra)
 
     def authorize(state):
-        if (authority.read_only or not authority.allow_merge
+        if (authority.read_only or not authority.allow_changes or not authority.allow_merge
                 or state.get("status") != "TESTED"
                 or not state.get("checks_passed")
                 or not merge_evidence_verified(state.get("evidence"))):
@@ -243,7 +237,8 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
 
     def merge(state):
         # A resumed checkpoint must not inherit a revoked merge authorization.
-        if (authority.read_only or not authority.allow_merge
+        if (authority.read_only or not authority.allow_changes or not authority.allow_merge
+                or state.get("status") != "MERGE_READY" or state.get("checks_passed") is not True
                 or not merge_evidence_verified(state.get("evidence"))):
             return event(state, "merge_denied", status="BLOCKED")
         result = call("merge", state)
@@ -271,7 +266,7 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
             return event(state, "verify_denied", status="BLOCKED", stop_reason="PERMISSION_STOP")
         result = call("verify_runtime", state)
         ok = result.get("verified") is True and result.get("deployed_sha") == state.get("merge_sha")
-        # Only allowlisted evidence crosses the private graph checkpoint boundary.
+        # Only allowlisted evidence crosses the private checkpoint boundary.
         receipt = result.get("healthz_receipt")
         projected = project_receipt(receipt, receipt.get("requestId"), state.get("merge_sha")) if isinstance(receipt, dict) else None
         # Optional SEO projection from the existing trusted runtime adapter; never grants authority.
@@ -326,53 +321,79 @@ def build_graph(actions, authority: Authority, *, checkpointer=None, interrupt_a
         return {"hygiene_lifecycle": finish_lifecycle(
             task_id, state.get("hygiene_baseline"), final, readback)}
 
-    builder = StateGraph(LoopState)
-    # Explicit trusted observer only; no new execution authority.
-    builder.add_node("hygiene_baseline", hygiene_baseline)
-    builder.add_node("hygiene_finalize", hygiene_finalize)
-    terminal = "hygiene_finalize" if hygiene_observer is not None else END
-    builder.add_edge("hygiene_baseline", "analyze")
-    builder.add_edge("hygiene_finalize", END)
-    for name, node in (("analyze", analyze), ("implement", implement), ("test", test),
-                       ("repair", repair), ("evidence", evidence), ("authorize", authorize),
-                       ("merge", merge), ("observe", observe), ("verify", verify), ("wait", wait)):
-        builder.add_node(name, node)
-    builder.add_edge(START, "hygiene_baseline" if hygiene_observer is not None else "analyze")
-    builder.add_conditional_edges("analyze", after_analyze,
-                                  {"end": terminal, "evidence": "evidence", "implement": "implement"})
-    builder.add_conditional_edges("implement",
-                                  lambda s: "test" if s["status"] == "IMPLEMENTED" else "evidence",
-                                  {"test": "test", "evidence": "evidence"})
-    builder.add_conditional_edges("test", after_test, {"repair": "repair", "evidence": "evidence", "wait": "wait"})
-    builder.add_conditional_edges("wait", lambda s: s["wait_phase"] if s["status"] == "WAIT" else "end",
-                                  {"test": "test", "observe": "observe", "end": terminal})
-    builder.add_conditional_edges("repair",
-                                  lambda s: "test" if s["status"] == "REPAIRED" else "evidence",
-                                  {"test": "test", "evidence": "evidence"})
-    builder.add_edge("evidence", "authorize")
-    builder.add_conditional_edges("authorize",
-                                  lambda s: "merge" if s["status"] == "MERGE_READY" else "end",
-                                  {"merge": "merge", "end": terminal})
-    builder.add_conditional_edges("merge",
-                                  lambda s: "observe" if s["status"] == "MERGED" and authority.observe_existing_deploy else "end",
-                                  {"observe": "observe", "end": terminal})
-    builder.add_conditional_edges("observe",
-                                  lambda s: "verify" if s["status"] == "DEPLOYED" else "wait" if s["status"] == "WAIT" else "end",
-                                  {"verify": "verify", "wait": "wait", "end": terminal})
-    builder.add_edge("verify", terminal)
-    return builder.compile(checkpointer=checkpointer if checkpointer is not None else InMemorySaver(),
-                           interrupt_after=interrupt_after, interrupt_before=["wait"])
+    saved = checkpoint.load() if checkpoint is not None else None
+    if saved is None:
+        phase = "hygiene_baseline" if hygiene_observer is not None else "analyze"
+        state = dict(initial)
+    else:
+        phase, state = saved
+        if state.get("task_id") != initial["task_id"] or not binding_valid(state):
+            raise ValueError("checkpoint scope mismatch")
+        if phase == "done":
+            return state
+        if phase == "effect_pending":
+            # A crash inside a mutating callback leaves an ambiguous result.
+            # Never repeat the callback or infer success from the saved intent.
+            return {**state, "status": "BLOCKED", "stop_reason": "EFFECT_NOT_RECONCILED"}
+
+    terminal = "hygiene_finalize" if hygiene_observer is not None else "done"
+    for _ in range(24):
+        if checkpoint is not None and phase in ("implement", "repair", "merge"):
+            checkpoint.save("effect_pending", state)
+        if phase == "hygiene_baseline":
+            state.update(hygiene_baseline(state))
+            phase = "analyze"
+        elif phase == "analyze":
+            state.update(analyze(state))
+            phase = after_analyze(state)
+        elif phase == "implement":
+            state.update(implement(state))
+            phase = "test" if state["status"] == "IMPLEMENTED" else "evidence"
+        elif phase == "test":
+            state.update(test(state))
+            phase = after_test(state)
+        elif phase == "repair":
+            state.update(repair(state))
+            phase = "test" if state["status"] == "REPAIRED" else "evidence"
+        elif phase == "wait":
+            state.update(wait(state))
+            phase = state["wait_phase"] if state["status"] == "WAIT" else "end"
+        elif phase == "evidence":
+            state.update(evidence(state))
+            phase = "authorize"
+        elif phase == "authorize":
+            state.update(authorize(state))
+            phase = "merge" if state["status"] == "MERGE_READY" else "end"
+        elif phase == "merge":
+            state.update(merge(state))
+            phase = ("observe" if state["status"] == "MERGED"
+                     and authority.observe_existing_deploy else "end")
+        elif phase == "observe":
+            state.update(observe(state))
+            phase = {"DEPLOYED": "verify", "WAIT": "wait"}.get(state["status"], "end")
+        elif phase == "verify":
+            state.update(verify(state))
+            phase = "end"
+        elif phase == "hygiene_finalize":
+            state.update(hygiene_finalize(state))
+            phase = "done"
+        else:
+            raise ValueError("unknown checkpoint phase")
+        if phase == "end":
+            phase = terminal
+        if checkpoint is not None:
+            checkpoint.save(phase, state)
+        if phase in ("wait", "done"):
+            return state
+    raise RuntimeError("execution step limit exceeded")
 
 
 def execute(actions, authority: Authority, task_id: str, *, hygiene_observer=None,
             telemetry: ExecutionTelemetry | None = None) -> LoopState:
     if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
         raise ValueError("task_id must be a short non-secret identifier")
-    return build_graph(actions, authority, hygiene_observer=hygiene_observer, telemetry=telemetry).invoke(
-        {"task_id": task_id, "attempts": 0, "history": []},
-        {"configurable": {"thread_id": task_id}, "recursion_limit": 24},
-    )
-
+    return _run(actions, authority, {"task_id": task_id, "attempts": 0, "history": []},
+                hygiene_observer=hygiene_observer, telemetry=telemetry)
 
 
 # Stable repository identity, not a task/PR/branch-derived lock name.
@@ -437,7 +458,7 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
                     telemetry: ExecutionTelemetry | None = None) -> LoopState:
     """Serialize mutating invocations before the existing per-thread checkpoint lock.
 
-    WAIT here is an admission result, not a persisted graph checkpoint. Existing
+    WAIT here is an admission result, not a persisted checkpoint. Existing
     authority, exact-SHA checks, repair limits and recovery remain unchanged.
     """
     if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
@@ -446,7 +467,7 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
                   telemetry=telemetry)
     if authority.read_only or not (authority.allow_changes or authority.allow_merge):
         return _execute_durable_thread(actions, authority, task_id, db_path, **kwargs)
-    # Capture only contention during acquisition, not an exception from graph code.
+    # Capture only contention during acquisition, not an exception from the execution loop.
     with ExitStack() as stack:
         try:
             stack.enter_context(_repository_write_scope(db_path))
@@ -459,94 +480,41 @@ def execute_durable(actions, authority: Authority, task_id: str, db_path: str, *
 def _execute_durable_thread(actions, authority: Authority, task_id: str, db_path: str, *,
                     hygiene_observer=None, improvement_observer=None,
                     telemetry: ExecutionTelemetry | None = None) -> LoopState:
-    """Single-writer SQLite-backed LangGraph checkpoint and crash-safe continuation.
-
-    A completed thread is returned without repeating actions; a pending checkpoint
-    resumes with None. External merge adapter must reconcile a remote merge made
-    immediately before an interrupted checkpoint write (idempotent GET-first).
-    """
-    import fcntl
-    import sqlite3
-    import stat
-    from pathlib import Path
-    from langgraph.checkpoint.sqlite import SqliteSaver
-
-    if not isinstance(task_id, str) or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,96}", task_id):
-        raise ValueError("invalid task id")
-    path = Path(db_path)
-    if not path.is_absolute() or path.suffix != ".sqlite3":
-        raise ValueError("checkpoint path must be an absolute .sqlite3 file")
-    parent = path.parent.resolve(strict=True)
-    mode = parent.stat().st_mode
-    if not stat.S_ISDIR(mode) or mode & 0o077:
-        raise ValueError("checkpoint directory must be private")
-    if path.is_symlink() or path.with_name(path.name + ".lock").is_symlink():
-        raise ValueError("checkpoint symlinks forbidden")
-    os_flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
-    lockfd = os.open(str(path) + ".lock", os_flags, 0o600)
-    try:
-        # Nonblocking lock: never concurrently execute a thread from two workers.
-        fcntl.flock(lockfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if os.stat(lockfd).st_mode & 0o077:
-            raise ValueError("checkpoint lock permissions are not private")
-        fd = os.open(path, os_flags, 0o600)
+    """Commit each transition before dispatching another adapter call."""
+    with open_checkpoint(db_path, task_id, "review") as checkpoint:
+        result = _run(actions, authority, {"task_id": task_id, "attempts": 0, "history": []},
+                      checkpoint=checkpoint, hygiene_observer=hygiene_observer,
+                      telemetry=telemetry)
+        if improvement_observer is None or authority.read_only or not authority.allow_changes:
+            return result
+        # Re-read the durable terminal checkpoint; no WAIT/repair counts.
+        # A trusted local observer may record a receipt, never grant authority.
+        from improvement_handoff import TERMINAL
+        if result.get("status") not in TERMINAL:
+            return result
         try:
-            if os.fstat(fd).st_mode & 0o077:
-                raise ValueError("checkpoint file permissions are not private")
-        finally:
-            os.close(fd)
-        conn = sqlite3.connect(path, check_same_thread=False, timeout=5.0)
-        try:
-            saver = SqliteSaver(conn)
-            graph = build_graph(actions, authority, checkpointer=saver, hygiene_observer=hygiene_observer,
-                                telemetry=telemetry)
-            config = {"configurable": {"thread_id": task_id}, "recursion_limit": 24}
-            snapshot = graph.get_state(config)
-            if snapshot and snapshot.values:
-                # No automatic restart after a completed/blocked task.
-                result = (snapshot.values if not snapshot.next else
-                          graph.invoke(None, config, durability="sync"))
-            else:
-                # Persist the completed superstep before another node can act.
-                # Async writes can leave a stale/terminal-looking snapshot on crash.
-                result = graph.invoke({"task_id": task_id, "attempts": 0, "history": []},
-                                      config, durability="sync")
-            if improvement_observer is None or authority.read_only or not authority.allow_changes:
+            import copy
+            terminal = checkpoint.load()
+            if terminal != ("done", result):
                 return result
-            # Re-read the durable terminal checkpoint; no WAIT/repair counts.
-            # A trusted local observer may record a receipt, never grant graph authority.
-            from improvement_handoff import TERMINAL
-            if result.get("status") not in TERMINAL:
-                return result
-            try:
-                import copy
-                terminal = graph.get_state(config)
-                if terminal.next or terminal.values != result:
-                    return result
-                receipt = improvement_observer(copy.deepcopy(terminal.values))
-                status = receipt.get("status") if isinstance(receipt, dict) else None
-                cycle = receipt.get("cycle_id") if isinstance(receipt, dict) else None
-                if (status == "IMPROVEMENT_DUE" and isinstance(cycle, str)
-                        and re.fullmatch(r"[a-f0-9]{64}", cycle)):
-                    return {**result, "improvement_handoff": {"status": status, "cycle_id": cycle}}
-                if status == "RECORDED" and cycle is None:
-                    return {**result, "improvement_handoff": {"status": status, "cycle_id": None}}
-            except Exception:
-                # A completed merge cannot become a failed merge due to local learning I/O.
-                pass
-            return {**result, "improvement_handoff": {"status": "NOT_PROVEN", "cycle_id": None}}
-        finally:
-            conn.close()
-    finally:
-        fcntl.flock(lockfd, fcntl.LOCK_UN)
-        os.close(lockfd)
-
+            receipt = improvement_observer(copy.deepcopy(terminal[1]))
+            status = receipt.get("status") if isinstance(receipt, dict) else None
+            cycle = receipt.get("cycle_id") if isinstance(receipt, dict) else None
+            if (status == "IMPROVEMENT_DUE" and isinstance(cycle, str)
+                    and re.fullmatch(r"[a-f0-9]{64}", cycle)):
+                return {**result, "improvement_handoff": {"status": status, "cycle_id": cycle}}
+            if status == "RECORDED" and cycle is None:
+                return {**result, "improvement_handoff": {"status": status, "cycle_id": None}}
+        except Exception:
+            # A completed merge cannot become a failed merge due to local learning I/O.
+            pass
+        return {**result, "improvement_handoff": {"status": "NOT_PROVEN", "cycle_id": None}}
 
 
 def execute_bound_readonly(actions, repo_root, task: dict, *,
                            tenant: str = "owner-local",
                            repository: str = REPOSITORY, hygiene_observer=None) -> LoopState:
-    """Read-only use of the SAME existing execution graph and offline identity.
+    """Use the existing read-only execution loop and offline identity.
 
     Does not construct an additional orchestrator or admit ONLINE/customer
     permissions. No profile attribute can override Authority(read_only=True).
@@ -554,13 +522,8 @@ def execute_bound_readonly(actions, repo_root, task: dict, *,
     binding = bind_domain_task(
         repo_root, tenant=tenant, repository=repository, task=task
     )
-    state = build_graph(
-        actions, Authority(read_only=True), bound_task=binding, repo_root=repo_root,
-        hygiene_observer=hygiene_observer
-    ).invoke(
-        binding.initial_state(),
-        {"configurable": {"thread_id": binding.thread_id}, "recursion_limit": 24},
-    )
+    state = _run(actions, Authority(read_only=True), binding.initial_state(),
+                 bound_task=binding, repo_root=repo_root, hygiene_observer=hygiene_observer)
     if not binding.matches_state(state) or not _bound_sources_current(repo_root, binding):
         raise ValueError("stale bound execution result")
     return state
@@ -583,19 +546,13 @@ def execute_bound_durable_readonly(actions, repo_root, task: dict, db_path: str,
                                    tenant: str = "owner-local",
                                    repository: str = REPOSITORY, hygiene_observer=None) -> LoopState:
     """Reuse the existing SQLite lock and file binding; fail closed on replay."""
-    from checkpoint_store import execute_durable_graph
-
     binding = bind_domain_task(
         repo_root, tenant=tenant, repository=repository, task=task
     )
-    state = execute_durable_graph(
-        lambda saver: build_graph(
-            actions, Authority(read_only=True), checkpointer=saver,
-            bound_task=binding, repo_root=repo_root, hygiene_observer=hygiene_observer,
-        ),
-        binding.thread_id, db_path, binding.initial_state(),
-        enforce_offline_binding=True,
-    )
+    with open_checkpoint(db_path, binding.thread_id, "bound") as checkpoint:
+        state = _run(actions, Authority(read_only=True), binding.initial_state(),
+                     bound_task=binding, repo_root=repo_root, hygiene_observer=hygiene_observer,
+                     checkpoint=checkpoint)
     if not binding.matches_state(state) or not _bound_sources_current(repo_root, binding):
         raise ValueError("stale bound checkpoint result")
     return state

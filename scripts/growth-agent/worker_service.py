@@ -19,11 +19,11 @@ import re
 import stat
 from pathlib import Path
 
-from agent_platform import (DOMAINS, adaptive_research_decision, build_research_graph, readback_research_result,
+from agent_platform import (DOMAINS, adaptive_research_decision, evaluate_research, readback_research_result,
                             research_evidence_handoff, unproven_research_result)
 from domain_profile_binding import bind_domain_task
 from offline_task_input import MAX_TASK_BYTES, decode_offline_task, valid_research_query
-from checkpoint_store import execute_durable_graph
+from checkpoint_store import evaluate_once
 from acode_failure_event import research_task, SCHEMA as ACOPY_SCHEMA, script_receipt_task, SCRIPT_RECEIPT_SCHEMA
 
 ROOT = Path("/var/lib/capital-ai-agent")
@@ -85,7 +85,7 @@ def load_task(path: Path, inbox: Path) -> dict:
 
 def process(task: dict, *, state_root: Path, repo_root: Path,
             research_depth: str | None = None) -> dict:
-    """Existing offline graph; optional advisory R1-R4 hint from the host only.
+    """Local single-task evaluation; optional advisory R1-R4 hint from the host only.
 
     The merged JS router supplies the same vocabulary, not authority. Never read
     a hint from a task file or checkpoint. None preserves the v1 result contract.
@@ -111,13 +111,13 @@ def process(task: dict, *, state_root: Path, repo_root: Path,
         nonlocal retrieval_performed
         retrieval_performed = True
 
-    result = execute_durable_graph(
-        lambda saver: build_research_graph(repo_root, checkpointer=saver,
+    result = evaluate_once(
+        lambda state: evaluate_research(repo_root, state,
                                            expected_bundle_sha256=binding.bundle_sha256,
                                            observe_retrieval=mark_retrieval if research_depth is not None else None),
         binding.thread_id,
         str(state_root / "checkpoints" / (binding.thread_id + ".sqlite3")), initial,
-        enforce_offline_binding=True,
+        kind="research",
     )
     # A recovered checkpoint is untrusted until the host-bound task and all
     # returned citations are revalidated. Never copy rejected state into output.

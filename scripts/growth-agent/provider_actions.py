@@ -32,7 +32,7 @@ class TrustedProviderActions:
 
     Host must pin origins to api.github.com and api.render.com, restrict auth
     to the scoped repository/service and use nonredirecting HTTPS with timeouts.
-    All action methods fail closed; no tokens enter LangGraph state.
+    All action methods fail closed; no tokens enter local state.
     """
     def __init__(self, scope: Scope, authority: Authority, github, render,
                  *, implement=None, test=None, repair=None,

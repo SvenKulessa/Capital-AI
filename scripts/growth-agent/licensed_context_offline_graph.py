@@ -1,4 +1,4 @@
-"""Digest-only licensed Context Round on the existing pinned offline LangGraph.
+"""Digest-only licensed context review with a private SQLite readback.
 
 Input originates only from the separately trusted JS round projection. The caller
 must refresh rights and consent for each invocation. No provider, LLM or publish.
@@ -7,18 +7,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
-import sqlite3
-import stat
 from typing import TypedDict
 
-os.environ["LANGSMITH_TRACING"] = "false"
-os.environ["LANGCHAIN_TRACING_V2"] = "false"
-os.environ["LANGGRAPH_STRICT_MSGPACK"] = "true"
-
-from checkpoint_store import execute_durable_graph
+from checkpoint_store import evaluate_once
 
 PROJECTION = "CAPITAL_AI_LICENSED_GRAPH_PROJECTION@1"
 ROUND = "CAPITAL_AI_LICENSED_CONTEXT_ROUND@1"
@@ -100,8 +93,7 @@ class ContextState(TypedDict, total=False):
     retrievedDigests: list[str]
 
 
-def build_graph(expected, *, checkpointer=None):
-    from langgraph.graph import START, END, StateGraph
+def _evaluate(expected: ContextState) -> ContextState:
 
     def bound(s):
         return all(s.get(k) == v for k, v in expected.items())
@@ -127,16 +119,10 @@ def build_graph(expected, *, checkpointer=None):
         return {"status": "OFFLINE_DRAFT_VERIFIED" if ok else "HOLD",
                 "route": ["admission", "source_context", "trust", "quality"]}
 
-    graph = StateGraph(ContextState)
-    for n, fn in (("admission", admit), ("source_context", retrieve),
-                  ("trust", trust), ("quality", quality)):
-        graph.add_node(n, fn)
-    graph.add_edge(START, "admission")
-    graph.add_edge("admission", "source_context")
-    graph.add_edge("source_context", "trust")
-    graph.add_edge("trust", "quality")
-    graph.add_edge("quality", END)
-    return graph.compile(checkpointer=checkpointer)
+    state = dict(expected)
+    for check in (admit, retrieve, trust, quality):
+        state.update(check(state))
+    return state
 
 
 def execute(projection, *, tenant_id, task_id, db_path, refresh_current):
@@ -145,6 +131,8 @@ def execute(projection, *, tenant_id, task_id, db_path, refresh_current):
     if (tenant_id != p["tenantId"] or not callable(refresh_current)
             or refresh_current(p) is not True):
         raise ValueError("GRAPH_TRUSTED_REFRESH_REQUIRED")
+    # Revalidate after the callback as its input is mutable.
+    validate_projection(p)
     tid = thread_id(tenant_id, task_id, p["projectionSha256"])
     path = Path(db_path)
     if path.name != tid + ".sqlite3":
@@ -154,23 +142,9 @@ def execute(projection, *, tenant_id, task_id, db_path, refresh_current):
                "roundSha256": p["roundSha256"], "projectionSha256": p["projectionSha256"],
                "graphRunId": run_id, "sources": p["sources"], "candidates": p["candidates"],
                "rejectedConsentCount": p["rejectedConsentCount"]}
-    result = execute_durable_graph(
-        lambda saver: build_graph(initial, checkpointer=saver),
-        tid, db_path, initial,
-    )
-    meta = path.stat()
-    if not stat.S_ISREG(meta.st_mode) or stat.S_IMODE(meta.st_mode) != 0o600:
-        raise ValueError("GRAPH_CHECKPOINT_READBACK_UNSAFE")
-    from langgraph.checkpoint.sqlite import SqliteSaver
-    conn = sqlite3.connect(path, check_same_thread=False, timeout=5.0)
-    try:
-        snapshot = build_graph(initial, checkpointer=SqliteSaver(conn)).get_state(
-            {"configurable": {"thread_id": tid}})
-        if not snapshot or snapshot.next or snapshot.values != result:
-            raise ValueError("GRAPH_CHECKPOINT_READBACK_FAILED")
-    finally:
-        conn.close()
+    result = evaluate_once(_evaluate, tid, db_path, initial, kind="licensed")
     if (any(result.get(k) != v for k, v in initial.items())
+            or result.get("retrievedDigests") != [item["sourceSha256"] for item in p["sources"]]
             or result.get("route") != ["admission", "source_context", "trust", "quality"]
             or result.get("status") != ("OFFLINE_DRAFT_VERIFIED" if p["sources"] else "HOLD")):
         raise ValueError("GRAPH_REPLAY_MISMATCH")
