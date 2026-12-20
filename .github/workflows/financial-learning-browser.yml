@@ -5,6 +5,12 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'vite.config.ts'
+      - 'deploy/browser-qa/package*.json'
+      - 'scripts/qa/editorial-commerce-axe-browser.mjs'
+      - 'src/features/social/**'
+      - 'src/features/pricing/MonetizationModal.tsx'
+      - 'src/data/websiteBackgroundTemplates.ts'
+      - 'src/components/WebsiteContentBackdrop.tsx'
       - 'src/features/learning/**'
       - 'src/features/analysis/**'
       - 'src/features/screener/EnterpriseScorerDashboard.tsx'
@@ -112,6 +118,13 @@ jobs:
           done
           cat simulator-server.log
           exit 1
+      - name: Playwright and axe for News HUB, Content Studio and pricing
+        run: |
+          set -euo pipefail
+          npm ci --prefix deploy/browser-qa --ignore-scripts --no-audit --no-fund
+          CHROME_BIN="$(command -v google-chrome-stable || command -v google-chrome || command -v chromium)"
+          test -n "$CHROME_BIN"
+          CAPITAL_AI_CHROME_BIN="$CHROME_BIN" node scripts/qa/editorial-commerce-axe-browser.mjs
       - name: Analytics news overview and archive viewport QA
         env:
           CAPITAL_AI_PR_HEAD: ${{ github.event.pull_request.head.sha }}

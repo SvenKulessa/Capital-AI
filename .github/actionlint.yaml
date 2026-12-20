@@ -1,0 +1,5 @@
+# GitHub-hosted image already verified by this repo's required workflows.
+# actionlint v1.7.12 predates its runner-label list entry.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
