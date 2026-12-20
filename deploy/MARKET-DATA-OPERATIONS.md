@@ -1,3 +1,13 @@
+# Market Data Operations
+
+## Aktueller lokaler Vertrag (GOV-M03.3)
+
+`deploy/compose.market.yml` enthält ausschließlich den lokalen Redis-Cache. Der NATS-/JetStream-Fixture-Start und der separate NATS-Rootless-Workflow sind zurückgebaut. Die historischen Broker-Anweisungen unten sind keine Startanweisung. Bestehende Daten, Runtime-Flags und Recovery-Evidence bleiben unverändert. Kein Broker oder Cloud-Dienst wird durch diese Änderung aktiviert. Der bestehende Docker Security Gate bleibt unverändert; die noch vorhandenen Legacy-Buildpfade werden separat im selben Rückbau-Scope geprüft.
+
+Für einen isolierten Cache-Test nutze `deploy/market.env.example` und `npm run test:market:local` mit einer Loopback-REDIS_URL. Der Test weist ausdrücklich keine Marktlieferung oder vertrauenswürdige Broker-Evidence nach.
+
+## Historische Referenz (unverändert; nicht ausführen)
+
 # Redis und NATS für Market Facts
 
 Die Anwendung benötigt `REDIS_URL`, `NATS_URL`, `NATS_APP_USER` und `NATS_APP_PASSWORD`. `NATS_APP_PASSWORD` bleibt ausschließlich im Secret Store. Der produktive Broker verwendet eine Subject-beschränkte Runtime-Identität für `capital.facts.quote.*` und `capital.scores.crypto.*`; der alte `NATS_TOKEN` ist nur noch ein lokaler Migrationsfallback des Clients. TLS ist verpflichtend, sobald der Transport die bestätigte private Netzwerkgrenze verlässt. NATS betreibt JetStream mit Dateispeicher und persistentem Volume; Browser erhalten niemals direkten Redis-/NATS-Zugriff.
