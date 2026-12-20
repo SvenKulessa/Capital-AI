@@ -67,7 +67,7 @@ export function CompactBundleOffers() {
     <section aria-labelledby="compact-offer-title" className="rounded-2xl border border-cyan-300/30 bg-[#071126] p-4 sm:p-5">
       <h3 id="compact-offer-title" className="text-lg font-extrabold text-white">Screener Blueprints · Compact</h3>
       <p className="mt-1 text-sm text-slate-200">Fünf eigenständige PDF-Handbücher. Stripe erscheint nur bei freigegebenen Angeboten. Gumroad ist weiterhin verfügbar.</p>
-      <a href="/agent-hub" className="inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200 underline underline-offset-4 focus-visible:outline-2">
+      <a href="/agent-hub" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-gold underline underline-offset-4 focus-visible:outline-2">
         Agent HUB · Compact-Katalog als JSON lesen
       </a>
       {canTest && <p className="mt-2 text-sm text-cyan-200">Inhaber-Test: Stripe-Sandbox ohne echte Zahlungen oder PDF-Auslieferung.</p>}

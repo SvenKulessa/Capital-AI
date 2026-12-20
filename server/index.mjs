@@ -563,7 +563,7 @@ export function createApp(root = defaultRoot, options = {}) {
       return json(res, 429, { error: 'rate_limited' });
     }
   }
-  if (serveAgentCatalog(req, res, url, json)) return;
+  if (url.pathname !== '/agent-hub' && serveAgentCatalog(req, res, url, json)) return;
   if (eventsEndpoint.metadata(req, res)) return;
   if (url.pathname === '/api/cai-act/mcp') return eventsEndpoint.handle(req, res);
   if (url.pathname === publicMcpPath) return publicCaiAct(req, res);
@@ -851,6 +851,10 @@ export function createApp(root = defaultRoot, options = {}) {
     const resolved = await realpath(file);
     if (!resolved.startsWith(root + path.sep) || (await stat(resolved)).size > 20 * 1024 * 1024) return json(res, 404, { error: 'not_found' });
     let body = await readFile(resolved);
+    if (url.pathname === '/agent-hub') {
+      serveAgentCatalog(req, res, url, json, body.toString('utf8'));
+      return;
+    }
     // Lift noindex only after an exact, existing, non-HTML image was read.
     // Missing images, SPA fallbacks and all other artifacts stay fail-closed.
     if (isSeoPublicImage(url.pathname) && resolved === asset &&

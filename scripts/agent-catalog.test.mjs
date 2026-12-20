@@ -63,13 +63,13 @@ test('CLI fails without stdout or echoing invalid arguments', () => {
 
 const endpoint = '/api/agent/v1/compact';
 
-async function startCatalog(t) {
+async function startCatalog(t, shell = '<link rel="stylesheet" crossorigin href="/assets/index-G0ld_1.css">') {
   const server = createServer((req, res) => {
     const json = (response, status, value) => {
       response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       response.end(JSON.stringify(value));
     };
-    if (!serveAgentCatalog(req, res, new URL(req.url, 'http://localhost'), json)) {
+    if (!serveAgentCatalog(req, res, new URL(req.url, 'http://localhost'), json, shell)) {
       json(res, 404, { error: 'unhandled' });
     }
   });
@@ -113,6 +113,10 @@ test('Agent HUB links to the read API and first-party selection only, without sc
   assert.match(response.headers.get('content-type'), /text\/html/);
   const html = await response.text();
   const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.ok(html.includes('href="/assets/index-G0ld_1.css"'));
+  assert.ok(css.includes('var(--color-brand-canvas)'));
+  assert.ok(css.includes('var(--color-brand-gold)'));
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i);
   const digest = createHash('sha256').update(css).digest('base64');
   assert.ok(response.headers.get('content-security-policy').includes("'sha256-" + digest + "'"));
   assert.match(html, /unverbindlich/i);
@@ -122,4 +126,12 @@ test('Agent HUB links to the read API and first-party selection only, without sc
     assert.ok(html.includes('href="' + endpoint + '?id=' + offer.id + '"'));
   }
   assert.equal((await get('/agent-hub?id=A&id=B')).status, 400);
+});
+
+test('Agent HUB excludes remote styles and scripts from the application shell', async t => {
+  const get = await startCatalog(t, '<link rel="stylesheet" href="https://invalid.example/theme.css"><script src="/other.js"></script>');
+  const response = await get('/agent-hub');
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: 'catalog_unavailable' });
+  assert.equal((await get(endpoint)).status, 200);
 });

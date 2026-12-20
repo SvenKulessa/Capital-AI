@@ -116,7 +116,15 @@ const compactPath = '/api/agent/v1/compact';
 const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 const escapeText = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-function agentHub({ offers }) {
+function agentHub({ offers }, shell) {
+  // Reuse Vite's compiled site theme. Never copy scripts or arbitrary markup from the shell.
+  const styles = [];
+  for (const [tag] of shell.matchAll(/<link\s[^>]*>/gi)) {
+    if (!/\srel=["']stylesheet["']/i.test(tag)) continue;
+    const href = tag.match(/\shref=["'](\/assets\/[A-Za-z0-9_-]+\.css)["']/i)?.[1];
+    if (href) styles.push('<link rel="stylesheet" href="' + href + '">');
+  }
+  if (!styles.length) return null;
   const cards = offers.map(({ id, title, referencePrice, informationUrl }) => {
     const label = id === 'gesamt' ? 'Gesamtpaket' : 'Bundle ' + id;
     return `<li><div><span>${label}</span><strong>${euro.format(referencePrice.minorUnits / 100)}</strong></div>
@@ -128,21 +136,23 @@ function agentHub({ offers }) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agent HUB · Compact-Katalog | CAPITAL-AI</title>
   <link rel="alternate" type="application/json" href="${compactPath}">
+  ${styles.join('')}
   <style>
-  *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#142b4d,transparent 55%),#060b17;
-    color:#f1f6ff;font:1rem/1.5 system-ui,sans-serif}main{max-width:65rem;margin:auto;padding:1rem;overflow-wrap:anywhere}
+  body{--edge:color-mix(in srgb,currentColor 22%,transparent);line-height:1.5;
+    background:radial-gradient(ellipse at 80% 0,color-mix(in srgb,var(--color-brand-ai) 16%,transparent),transparent 55%),var(--color-brand-canvas)}
+  main{max-width:65rem;margin:auto;padding:1rem;overflow-wrap:anywhere}
   header,div,footer{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
-  header{border-bottom:1px solid #35445a}header b,span{color:#77efff;letter-spacing:.08em;text-transform:uppercase;font-size:.83rem}
-  h1{font-size:clamp(2rem,6vw,3.8rem);letter-spacing:-.04em;margin:1.5rem 0 0;line-height:1.1}
-  p{color:#c2d0e7;max-width:64ch}a{display:inline-flex;align-items:center;min-width:44px;min-height:44px;color:#8ceafa;text-underline-offset:.25em}
-  a:focus-visible{outline:3px solid #ffdc84;outline-offset:3px}a:hover{color:white}
+  header{border-bottom:1px solid var(--edge)}header b,span{color:var(--color-brand-gold);letter-spacing:.08em;text-transform:uppercase;font-size:.83rem}
+  h1{font-weight:800;font-size:clamp(2rem,6vw,3.8rem);letter-spacing:-.04em;margin:1.5rem 0 0;line-height:1.1}
+  p{color:inherit;max-width:64ch}a{display:inline-flex;align-items:center;min-width:44px;min-height:44px;color:var(--universe-cyan);text-decoration:underline;text-underline-offset:.25em}
+  a:focus-visible{outline:3px solid var(--color-brand-gold);outline-offset:3px}a:hover{color:white}
   ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.9rem}
-  li,section{display:flex;flex-direction:column;background:#101b30;border:1px solid #354963;border-radius:1rem;padding:1rem}
-  li:last-child{border-color:#ad8aff}li:last-child span{color:#d2baff}strong{font-variant-numeric:tabular-nums}
-  h2{font-size:1.16rem;line-height:1.35;margin:.7rem 0 1rem}li h2{flex:1}
-  section{background:#071526}section h2,section p{margin:0 0 .4rem}code{color:#b4ffdb}
-  .primary{padding:.65rem 1rem;border-radius:.65rem;color:#031322;background:#83efff;font-weight:700;text-decoration:none}
-  .primary:hover{color:#031322;background:#c4f8ff}footer{margin-top:1rem;justify-content:flex-start;gap:1rem}
+  li,section{display:flex;flex-direction:column;background:color-mix(in srgb,var(--color-brand-canvas) 95%,white);border:1px solid var(--edge);border-radius:1rem;padding:1rem}
+  li:last-child{border-color:var(--universe-violet)}li:last-child span{color:var(--universe-violet)}strong{font-variant-numeric:tabular-nums}
+  h2{font-weight:700;font-size:1.16rem;line-height:1.35;margin:.7rem 0 1rem}li h2{flex:1}
+  section{background:var(--color-brand-canvas)}section h2,section p{margin:0 0 .4rem}code{color:var(--universe-cyan)}
+  .primary{padding:.65rem 1rem;border-radius:.65rem;color:var(--color-brand-canvas);background:var(--color-brand-gold);font-weight:700;text-decoration:none}
+  .primary:hover{color:var(--color-brand-canvas);background:var(--color-aif-gold)}footer{margin-top:1rem;justify-content:flex-start;gap:1rem}
   </style></head><body><main>
   <header><b>CAPITAL-AI</b><a href="/pricing">Zur Preisseite</a></header>
   <h1>Agent HUB</h1>
@@ -160,7 +170,7 @@ function agentHub({ offers }) {
   </main></body></html>`;
 }
 
-export function serveAgentCatalog(req, res, url, json) {
+export function serveAgentCatalog(req, res, url, json, shell = '') {
   const hub = url.pathname === '/agent-hub';
   if (!hub && url.pathname !== compactPath) return false;
   if (req.method !== 'GET') {
@@ -176,7 +186,11 @@ export function serveAgentCatalog(req, res, url, json) {
   else if (invalid || !view) json(res, 400, { error: 'invalid_selection' });
   else if (!hub) json(res, 200, view);
   else {
-    const html = agentHub(view);
+    const html = agentHub(view, shell);
+    if (!html) {
+      json(res, 503, { error: 'catalog_unavailable' });
+      return true;
+    }
     const policy = strictContentSecurityPolicyForHtml(html);
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
