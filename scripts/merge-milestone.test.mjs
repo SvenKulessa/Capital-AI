@@ -192,3 +192,10 @@ test('shipped graphic matches the current News HUB edition and is not routed to 
   const page = readFileSync('src/features/social/SocialHubPage.tsx', 'utf8');
   assert.match(page, /<img src=\{MILESTONE_GRAPHIC\}/);
 });
+
+// Guard the shared build-source stage used for both validation and production.
+test('Docker copies the explicit News HUB graphic into build-source', () => {
+  const docker = readFileSync('Dockerfile', 'utf8');
+  const sourceStage = docker.split('FROM crypto-base AS build-source')[1]?.split(/^FROM /m)[0];
+  assert.ok(sourceStage?.split('\n').includes('COPY public/learning/editorial/news-milestone.svg ./public/learning/editorial/news-milestone.svg'));
+});

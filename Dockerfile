@@ -90,6 +90,7 @@ COPY public/branding/learning-universe ./public/branding/learning-universe
 COPY public/assets/jaja-avatar-transparent.webp ./public/assets/jaja-avatar-transparent.webp
 COPY public/assets/ny-skyline-hell.jpg ./public/assets/ny-skyline-hell.jpg
 COPY public/fonts ./public/fonts
+COPY public/learning/editorial/news-milestone.svg ./public/learning/editorial/news-milestone.svg
 COPY public/learning/editorial/chart-accessibility-20261010.svg ./public/learning/editorial/chart-accessibility-20261010.svg
 COPY public/learning/editorial/x-api-kostenbewusst-20261106.svg ./public/learning/editorial/x-api-kostenbewusst-20261106.svg
 COPY public/learning/charts ./public/learning/charts
