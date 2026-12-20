@@ -9,6 +9,8 @@ import { BundleCompactSection } from '../../components/BundleCompactSection';
 import { AnalyticsNewsOverview, AnalyticsNewsArchive } from '../analysis/AnalyticsNews';
 import { lazy, Suspense, useState } from 'react';
 import { useHubTab } from '../../hooks/useHubTab';
+import milestoneRecord from '../../data/milestoneNews.json';
+import { MILESTONE_GRAPHIC, TOPICS, readPublicMilestone } from '../../data/milestoneNews';
 import { BLOG_ARTICLES } from '../../../shared/blog-articles.mjs';
 import { ArrowRight, BookOpen, FileCheck2, Image, Layers3, Newspaper, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
 
@@ -43,6 +45,7 @@ const EditorialNews = lazy(() => import('../home/HomeEditorialNews').then(module
 
 /** The fourth public hub entry shares the existing Social route, palette and rights boundary. */
 export function NewsHubPage({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const milestone = readPublicMilestone(milestoneRecord);
   const [hub,setHub]=useState<'all'|'learning'|'analytics'|'studio'|'social'|'documentation'>('all');
   const groups=[['all','Alle'],['learning','Learning HUB'],['analytics','Analytics HUB'],['studio','Studio HUB'],['social','Social HUB'],['documentation','Dokumentation HUB']] as const;
   const show=(id:string)=>hub==='all'||hub===id;
@@ -81,7 +84,16 @@ export function NewsHubPage({ onNavigate }: { onNavigate: (path: string) => void
     </section>}
     {hub==="all"&&<section aria-labelledby="news-hub-release-title" className="min-w-0 rounded-2xl border border-pink-300/25 bg-slate-950/60 p-5 sm:p-7">
       <h2 id="news-hub-release-title" className="text-xl font-bold text-white">Release-Berichte & Roadbooks</h2>
-      <p role="status" className="mt-2 text-sm leading-6 text-slate-300">Neue Berichte und Downloads werden erst nach dokumentierter Quellen-, Medienrechte- und redaktioneller Prüfung bereitgestellt. Repository-Änderungen und bestätigte Produktionsstände bleiben getrennt.</p>
+      {milestone ? <article className="mt-4 grid min-w-0 items-center gap-5 lg:grid-cols-2">
+        <img src={MILESTONE_GRAPHIC} width={720} height={430} className="h-auto w-full rounded-xl" loading="lazy"
+          alt={`Schematische Themenübersicht: ${milestone.topics.map(topic => TOPICS[topic].label).join(', ')}`} />
+        <div>
+          <p className="text-sm text-slate-300"><time dateTime={milestone.edition}>{milestone.edition.split('-').reverse().join('.')}</time> · Entwicklungsupdate</p>
+          <h3 className="mt-2 text-lg font-bold">Was sich bei CAPITAL-AI weiterentwickelt</h3>
+          <ul className="mt-3 space-y-3">{milestone.topics.map(topic => <li key={topic}><strong>{TOPICS[topic].label}.</strong> {TOPICS[topic].detail}</li>)}</ul>
+          <p className="mt-3 text-xs text-slate-400">Entwicklungsstand, keine Zusage für Live-Funktionen.</p>
+        </div>
+      </article> : <p role="status" className="mt-2 text-sm leading-6 text-slate-300">Derzeit ist kein neuer Entwicklungsbericht freigegeben.</p>}
     </section>}
   </div>;
 }

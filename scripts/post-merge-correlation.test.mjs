@@ -193,7 +193,7 @@ test('merge milestone PR creation requires dedicated repo-scoped GitHub App', ()
   assert.equal((workflow.match(/gh pr create --repo/g) ?? []).length, 1,
     'One bounded draft PR creation callsite handles each independently validated source');
   assert.ok(workflow.includes('targets+=("src/data/roadmapMergeReconciliation.json"'));
-  assert.ok(workflow.includes('targets+=("src/data/controlCenterNews.json"'));
+  assert.ok(workflow.includes('targets+=("src/data/milestoneNews.json"'));
   assert.ok(workflow.includes('ROADMAP_DATE: ${{ steps.milestones.outputs.roadmap_date }}'));
   assert.ok(workflow.includes('NEWS_DATE: ${{ steps.milestones.outputs.news_date }}'));
   assert.ok(workflow.includes('"$date_suffix" =~ ^[0-9]{8}$'));

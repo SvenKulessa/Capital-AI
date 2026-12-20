@@ -1,12 +1,12 @@
 {
   "schema": "CAPITAL_AI_ROADMAP_MERGE_AUDIT@1",
   "state": "RECONCILED_CODE_AND_DOCUMENTS",
-  "lastReconciledPr": 1371,
-  "mergeCount": 1050,
-  "fromPr": 1361,
-  "toPr": 1371,
-  "sourceSha": "f042cb0118b209c575fbca660370477da8ec8b1e",
-  "reconciledAt": "2026-12-19T02:08:47.507Z",
+  "lastReconciledPr": 1381,
+  "mergeCount": 1060,
+  "fromPr": 1372,
+  "toPr": 1381,
+  "sourceSha": "da3b3214f590bb4e4664448847fed0ad824184b4",
+  "reconciledAt": "2026-12-20T18:01:13.009Z",
   "sourceDigests": [
     {
       "path": "src/data/roadmapData.ts",
@@ -38,56 +38,56 @@
       "id": "CA-TRUST-APP-READ-DESIGN",
       "owner": "TRUST",
       "recordedState": "OFFEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/GITHUB-PUBLIC-SETTINGS-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-APP-READ-CONSUME",
       "owner": "PLATFORM",
       "recordedState": "GEHALTEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/GITHUB-PUBLIC-SETTINGS-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "GEHALTEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-TRUST-SIGNED-COMMITS",
       "owner": "TRUST",
       "recordedState": "OFFEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/GITHUB-PUBLIC-SETTINGS-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-TRUST-GITGUARDIAN",
       "owner": "TRUST",
       "recordedState": "OFFEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/GITHUB-PUBLIC-SETTINGS-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-TRUST-GITHUB-FREE",
       "owner": "TRUST",
       "recordedState": "OFFEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/GITHUB-PUBLIC-SETTINGS-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-TRUST-LINEAR-HISTORY",
@@ -105,43 +105,43 @@
       "id": "CA-PLATFORM-GITHUB-COSTS",
       "owner": "PLATFORM",
       "recordedState": "OFFEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/GITHUB-PUBLIC-SETTINGS-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-GROWTH-FINANCE-SPONSORS-OFF",
       "owner": "GROWTH",
       "recordedState": "OFFEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/GITHUB-PUBLIC-SETTINGS-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-IONOS-SMTP",
       "owner": "PLATFORM",
       "recordedState": "OFFEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/GITHUB-PUBLIC-SETTINGS-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-ENTERPRISE-PUBLIC",
       "owner": "PLATFORM",
       "recordedState": "GEHALTEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/GITHUB-PUBLIC-SETTINGS-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [
         "https://github.com/SvenKulessa/Capital-AI/blob/main/docs/security/ORG-MIGRATION-PLAN-20261001.md"
       ],
@@ -151,12 +151,12 @@
       "id": "CA-GROWTH-CAPITAL-SPONSORS",
       "owner": "GROWTH",
       "recordedState": "GEHALTEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/GITHUB-PUBLIC-SETTINGS-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "GEHALTEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-VERSIONING",
@@ -164,12 +164,13 @@
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
         "VERSION",
-        "CHANGELOG.md",
+        "CHANGELOG.md"
+      ],
+      "evidencePathsMissing": [
         "docs/governance/DOMAIN-RELEASE-GOVERNANCE.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-TRUST-DAILY-SUPPLY-CHAIN",
@@ -189,28 +190,30 @@
       "owner": "PLATFORM",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
-        "deploy/runtime/package-lock.json",
+        "deploy/runtime/package-lock.json"
+      ],
+      "evidencePathsMissing": [
         "docs/security/PRODUCTION-HANDOFF.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-SELF-HEAL",
       "owner": "PLATFORM",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
-        "docs/governance/DOMAIN-RELEASE-GOVERNANCE.md",
-        "docs/platform/GOOGLE-CLOUD-OPERATOR-OIDC.md",
         ".github/workflows/google-cloud-admin.yml",
         "scripts/growth-agent/worker_service.py",
         "scripts/growth-agent/checkpoint_store.py",
         "scripts/architecture/strategy-2026-pr-live.mjs"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/governance/DOMAIN-RELEASE-GOVERNANCE.md",
+        "docs/platform/GOOGLE-CLOUD-OPERATOR-OIDC.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-GROWTH-DOMAIN-BRANDING",
@@ -287,13 +290,14 @@
       "owner": "PRODUCT",
       "recordedState": "VERIFIED",
       "evidencePathsPresent": [
-        "docs/branding/LOGO-20260930.md",
         "docs/licenses/Capital-AI-BRANDING.md",
         "public/branding/capital-ai-logo.jpg"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/branding/LOGO-20260930.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "VERIFIED"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "AP-SEC-OIDC",
@@ -314,12 +318,13 @@
       "owner": "MARKET",
       "recordedState": "VERIFIED",
       "evidencePathsPresent": [
-        "docs/architecture/ANALYSIS-FOUNDATION.md",
         "src/contracts/analysisComponentRegistry.ts"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/architecture/ANALYSIS-FOUNDATION.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "VERIFIED"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "AP-FIN-TRANSPORT",
@@ -327,12 +332,13 @@
       "recordedState": "VERIFIED",
       "evidencePathsPresent": [
         "server/infrastructure.mjs",
-        "docs/architecture/REAL-DATA-VALIDATION.md",
         "server/infrastructure-security.test.mjs"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/architecture/REAL-DATA-VALIDATION.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "VERIFIED"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "AP-OPS-CURRENT",
@@ -350,11 +356,11 @@
       "id": "AP-SEC-IMAGE",
       "owner": "TRUST",
       "recordedState": "GEHALTEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/security/DIGEST-LIVE-READBACK-20261001.md",
         "docs/security/AP-SEC-IMAGE-ABNAHME-20261001.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [
         "https://github.com/SvenKulessa/Capital-AI/actions/runs/36765644507",
         "https://github.com/SvenKulessa/Capital-AI/blob/main/docs/compliance/ROADMAP-RECONCILIATION-20261001.md"
@@ -366,12 +372,13 @@
       "owner": "TRUST",
       "recordedState": "GEHALTEN",
       "evidencePathsPresent": [
-        "docs/security/LICENSE-RIGHTS.md",
         "docs/security/evidence/license-rights-review.json"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/security/LICENSE-RIGHTS.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "GEHALTEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "AP-CMP-PROVIDERS",
@@ -391,10 +398,11 @@
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
         "server/infrastructure-security.test.mjs",
-        "render.yaml",
+        "render.yaml"
+      ],
+      "evidencePathsMissing": [
         "docs/architecture/PART1-RUNTIME-CLOSEOUT-20260930.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [
         "https://github.com/SvenKulessa/Capital-AI/blob/main/docs/compliance/ROADMAP-RECONCILIATION-20261001.md"
       ],
@@ -405,10 +413,11 @@
       "owner": "PLATFORM",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
-        "deploy/DNS-CUTOVER.md",
+        "deploy/DNS-CUTOVER.md"
+      ],
+      "evidencePathsMissing": [
         "docs/security/DOMAIN-MIGRATION.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [
         "https://github.com/SvenKulessa/Capital-AI/blob/main/docs/compliance/ROADMAP-RECONCILIATION-20261001.md"
       ],
@@ -484,12 +493,13 @@
       "recordedState": "VERIFIED",
       "evidencePathsPresent": [
         "src/data/externalComponentInventory.ts",
-        "src/components/ComponentInventoryDashboard.tsx",
+        "src/components/ComponentInventoryDashboard.tsx"
+      ],
+      "evidencePathsMissing": [
         "docs/governance/COMPONENT-LIFECYCLE-VERSIONING.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "VERIFIED"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-OBSERVABILITY-BASELINE",
@@ -497,68 +507,72 @@
       "recordedState": "VERIFIED",
       "evidencePathsPresent": [
         "server/observability.mjs",
-        "docs/security/SECRET-IP-DATA-PROTECTION-BASELINE.md",
         "server/cads-observability.mjs",
         "server/observability.test.mjs",
         "server/cads-observability.test.mjs"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/security/SECRET-IP-DATA-PROTECTION-BASELINE.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "VERIFIED"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-OTEL-COLLECTOR",
       "owner": "PLATFORM",
       "recordedState": "UNGEKLÄRT",
       "evidencePathsPresent": [
-        "src/data/openSourceStack.ts",
+        "src/data/openSourceStack.ts"
+      ],
+      "evidencePathsMissing": [
         "docs/governance/COMPONENT-LIFECYCLE-VERSIONING.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "UNGEKLÄRT"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-MARKET-INFRA-BENCH",
       "owner": "PLATFORM",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
-        "docs/architecture/MARKET-EVENT-FANOUT-AND-CACHE.md",
         "server/infrastructure.mjs",
         "packages/benchmark-core/index.mjs",
         "server/benchmark-runs.mjs",
         "server/benchmark-store.mjs",
         "CAPITAL-AI-PRODUCT/BENCHMARK-ENGINE-PRODUCT.md"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/architecture/MARKET-EVENT-FANOUT-AND-CACHE.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-TRUST-WORK-VERIFICATION",
       "owner": "TRUST",
       "recordedState": "OFFEN",
-      "evidencePathsPresent": [
+      "evidencePathsPresent": [],
+      "evidencePathsMissing": [
         "docs/governance/WORK-VERIFICATION.md",
         "docs/security/PRODUCTION-HANDOFF.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-DR-RECOVERY",
       "owner": "PLATFORM",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
+        "scripts/platform/backup-reader-contract-test.sh"
+      ],
+      "evidencePathsMissing": [
         "docs/architecture/INFRASTRUCTURE-BACKUP-RECOVERY.md",
-        "scripts/platform/backup-reader-contract-test.sh",
         "docs/platform/SUPABASE-BACKUP-READER-CONTRACT.md",
         "docs/platform/SUPABASE-STREAM-BACKUP-P0.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-EDGE-CACHE",
@@ -576,25 +590,27 @@
       "owner": "MARKET",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
-        "docs/product/MONETIZABLE-PRODUCT-REGISTRY.md",
+        "docs/product/MONETIZABLE-PRODUCT-REGISTRY.md"
+      ],
+      "evidencePathsMissing": [
         "docs/governance/WORK-VERIFICATION.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-TS-APP-BOUNDARY",
       "owner": "PLATFORM",
       "recordedState": "GEHALTEN",
       "evidencePathsPresent": [
-        "docs/architecture/TYPESCRIPT-APP-BOUNDARY-DECISION.md",
         "scripts/verify-browser-boundary.mjs",
         "scripts/benchmark-browser-boundary.mjs"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/architecture/TYPESCRIPT-APP-BOUNDARY-DECISION.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "GEHALTEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-DOCSYNC-01",
@@ -604,12 +620,13 @@
         "docs/platform/CAPITAL-AI-ECOSYSTEM-ROADMAP-2026-11-10.md",
         "scripts/upload-drive/mapping.v1.json",
         "scripts/upload-drive/drive-sync-plan.mjs",
-        "scripts/upload-drive/drive-sync-plan.test.mjs",
+        "scripts/upload-drive/drive-sync-plan.test.mjs"
+      ],
+      "evidencePathsMissing": [
         "docs/platform/DRIVE-DOCSYNC-ADMISSION-20261114.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-TRUST-DOCSYNC-03",
@@ -619,12 +636,13 @@
         "docs/platform/CAPITAL-AI-ECOSYSTEM-ROADMAP-2026-11-10.md",
         "scripts/upload-drive/mapping.v1.json",
         "scripts/upload-drive/drive-sync-plan.mjs",
-        "scripts/upload-drive/drive-sync-plan.test.mjs",
+        "scripts/upload-drive/drive-sync-plan.test.mjs"
+      ],
+      "evidencePathsMissing": [
         "docs/platform/DRIVE-DOCSYNC-ADMISSION-20261114.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PLATFORM-DOCSYNC-02",
@@ -633,12 +651,13 @@
       "evidencePathsPresent": [
         "docs/platform/CAPITAL-AI-ECOSYSTEM-ROADMAP-2026-11-10.md",
         "scripts/upload-drive/drive-sync-delta.mjs",
-        "scripts/upload-drive/drive-sync-delta.test.mjs",
+        "scripts/upload-drive/drive-sync-delta.test.mjs"
+      ],
+      "evidencePathsMissing": [
         "docs/platform/DRIVE-DOCSYNC-DELTA-20261114.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-GROWTH-DOCBUILD-04",
@@ -702,14 +721,11 @@
         "src/components/VocabularyFlashcards.tsx",
         "server/subscription-checkout.mjs",
         "server/subscription-checkout.test.mjs",
-        "docs/product/SUBSCRIPTION-COMMERCE-CONTRACT-20261005.md",
         "src/data/blueprintEvidenceContracts.ts",
         "scripts/billing-catalog.test.mjs",
-        "docs/product/PRODUCTION-PRICING-CORRELATION-20261005.md",
         "src/data/additionalProductsCatalog.ts",
         "docs/licenses/CAPITAL-AI-VOCABULARY-BADGE-CUSTOMER-LICENSE-1.0.md",
         "scripts/navigation.test.mjs",
-        "docs/product/PRODUCTION-WEB-CLAIM-CORRELATION-20261005.md",
         "docs/market-data/PRODUCTION-WEB-01-MARKET-20261005.yaml",
         "src/platform/analytics/useRouteAnalytics.ts",
         "src/components/RouteBreadcrumbs.tsx",
@@ -719,9 +735,13 @@
         "src/features/pricing/MonetizationModal.tsx",
         "server/cads-commerce.mjs"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/product/SUBSCRIPTION-COMMERCE-CONTRACT-20261005.md",
+        "docs/product/PRODUCTION-PRICING-CORRELATION-20261005.md",
+        "docs/product/PRODUCTION-WEB-CLAIM-CORRELATION-20261005.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "PRODUCTION-WEB-01-GROWTH",
@@ -808,15 +828,16 @@
       "owner": "PRODUCT",
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
-        "docs/product/JAJA-NOTION-MARKETPLACE-WORKPACKAGE-20261015.md",
-        "docs/product/JAJA-AVATAR-ASSET-LICENSE.md",
         "Chat Buddy/PROPRIETARY.md",
         "src/features/account/PrivateDashboardPage.tsx",
         "scripts/growth/pr-merge-social-batch.mjs"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/product/JAJA-NOTION-MARKETPLACE-WORKPACKAGE-20261015.md",
+        "docs/product/JAJA-AVATAR-ASSET-LICENSE.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-GROWTH-CONTENT-ENGINE",
@@ -825,7 +846,6 @@
       "evidencePathsPresent": [
         "src/contracts/contentEngine.ts",
         "src/data/contentCampaigns.ts",
-        "docs/growth/CAPITAL-AI-CONTENT-ENGINE-20261007.md",
         "server/growth-ai-gateway.ts",
         "src/contracts/growthAttribution.ts",
         "src/features/home/ContentEngineConcept.tsx",
@@ -836,12 +856,14 @@
         "shared/x-url-context.mjs",
         "src/contracts/growthProviderRuntime.ts",
         "scripts/growth/social-release-candidate.mjs",
-        "src/platform/SocialMediaEngine/Editing/MediaStudioTemplates.ts",
+        "src/platform/SocialMediaEngine/Editing/MediaStudioTemplates.ts"
+      ],
+      "evidencePathsMissing": [
+        "docs/growth/CAPITAL-AI-CONTENT-ENGINE-20261007.md",
         "docs/growth/SEO-LEADGEN-FOLLOWUP-20261014.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-GROWTH-CONTENT-SOCIAL-PACKAGE",
@@ -850,8 +872,6 @@
       "evidencePathsPresent": [
         "src/contracts/contentEngine.ts",
         "src/features/home/ContentEngineConcept.tsx",
-        "docs/growth/CAPITAL-AI-CONTENT-ENGINE-20261007.md",
-        "docs/growth/CAPITAL-AI-GROWTH-SOCIAL-PACKAGE-20261007.md",
         "CAPITAL-AI-GROWTH/CONTENT-SOCIAL-PACKAGE-WORKPACKAGE-20261007.yaml",
         "src/contracts/contentSocialPackage.ts",
         "src/contracts/socialPublisherAdapter.ts",
@@ -863,13 +883,16 @@
         "server/social-media/x-url-context.mjs",
         "src/contracts/growthProviderRuntime.ts",
         "server/social-media/youtube-private-upload.mjs",
-        "server/growth-ai-gateway.ts",
+        "server/growth-ai-gateway.ts"
+      ],
+      "evidencePathsMissing": [
+        "docs/growth/CAPITAL-AI-CONTENT-ENGINE-20261007.md",
+        "docs/growth/CAPITAL-AI-GROWTH-SOCIAL-PACKAGE-20261007.md",
         "docs/growth/X-URL-CONTEXT-20261014.md",
         "docs/growth/SEO-LEADGEN-FOLLOWUP-20261014.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-GROWTH-FIN-SOC-MARKET-MIGRATION",
@@ -950,10 +973,11 @@
       "recordedState": "OFFEN",
       "evidencePathsPresent": [
         "src/data/chartLearning.ts",
-        "public/learning/charts/manifest.json",
+        "public/learning/charts/manifest.json"
+      ],
+      "evidencePathsMissing": [
         "docs/growth/CHART-LEARNING-CADS-20261009.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [
         "https://github.com/SvenKulessa/Capital-AI/blob/867406f3aa9a478c14913ac731749fb33daeb9ac/CAPITAL-AI-GROWTH/SOCIAL-ENGINE-MIGRATION.md"
       ],
@@ -1105,13 +1129,14 @@
         "apps/cads-github-app/github-app-registration.production.example.json",
         "src/data/cadsCommercialReadiness.ts",
         "src/data/cadsMarketplaceCapabilities.ts",
-        "docs/product/CADS-GITHUB-MARKETPLACE-READINESS-20261006.md",
         "src/contracts/truthAuthorityGate.ts",
         "server/cads-commerce.mjs"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "docs/product/CADS-GITHUB-MARKETPLACE-READINESS-20261006.md"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PRODUCT-BLUEPRINT-COMMERCE-EVIDENCE",
@@ -1303,25 +1328,26 @@
       "evidencePathsPresent": [
         "server/index.mjs",
         "index.html",
-        "docs/growth/GSC-GA4-AUTHORITY.md",
         "CAPITAL-AI-GROWTH/SOCIAL-ENGINE-MIGRATION.md",
         "supabase/migrations/20260815010000_seo_engine.sql",
-        "docs/growth/SEO-00-INDEXING-POLICY-20261005.md",
         "shared/seo-indexing-policy.mjs",
         "server/seo-indexing-policy.test.mjs",
-        "docs/growth/SEO-01-CONTENT-MANIFEST-20261005.md",
         "shared/seo-content-manifest.mjs",
         "scripts/seo-content-manifest.test.mjs",
         "server/well-known.mjs",
         "shared/seo-metadata.mjs",
         "scripts/seo-metadata.test.mjs",
+        "src/data/growthMarketingPilot.ts"
+      ],
+      "evidencePathsMissing": [
+        "docs/growth/GSC-GA4-AUTHORITY.md",
+        "docs/growth/SEO-00-INDEXING-POLICY-20261005.md",
+        "docs/growth/SEO-01-CONTENT-MANIFEST-20261005.md",
         "docs/growth/SEO-02-METADATA-AS-CODE-20261005.md",
         "docs/growth/SEO-LEADGEN-FOLLOWUP-20261014.md",
         "docs/growth/LEARNING-BLUEPRINT-SEARCH-20261014.md",
-        "src/data/growthMarketingPilot.ts",
         "docs/security/BUILD-DOMEXCEPTION-REVIEW-20261005.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [
         "https://github.com/SvenKulessa/Capital-AI/blob/main/docs/growth/SEO-ARCHITECTURE-WORK-PACKAGE-20261005.md"
       ],
@@ -1435,13 +1461,14 @@
       "evidencePathsPresent": [
         "src/contracts/analysisComponentRegistry.ts",
         "server/scorer-proxy.mjs",
+        "src/contracts/capBp001AdmissionReview.ts"
+      ],
+      "evidencePathsMissing": [
         "docs/architecture/ANALYSIS-FOUNDATION.md",
-        "src/contracts/capBp001AdmissionReview.ts",
         "docs/market-data/CAP-BP-001-ADMISSION-EVIDENCE-20261119.md"
       ],
-      "evidencePathsMissing": [],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "AP-FIN-02",
@@ -1526,7 +1553,7 @@
     }
   ],
   "examined": 113,
-  "unproven": 25,
+  "unproven": 58,
   "authority": "SOURCE_AND_DOCUMENT_PRESENCE_ONLY",
   "noAutomaticCompletionPromotion": true
 }

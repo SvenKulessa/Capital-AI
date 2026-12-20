@@ -357,6 +357,7 @@ const STATIC_SOURCE_BASELINE = new Set([
   "learning/charts/williams-r.png",
   "learning/charts/williams-r.svg",
   "learning/editorial/chart-accessibility-20261010.svg",
+  "learning/editorial/news-milestone.svg",
   "learning/editorial/chart-patterns-comparison-20261010.svg",
   "learning/editorial/x-api-kostenbewusst-20261106.svg",
   "learning/social/etf-kosten-01.svg",
