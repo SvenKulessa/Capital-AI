@@ -131,18 +131,21 @@ class ProviderAdapterTests(unittest.TestCase):
         self.assertEqual(adapter.merge({"evidence": evidence}), {})
         self.assertEqual(c.mutation_count, 1)
 
-    def test_real_graph_integration_with_trusted_fake_transport(self):
+    def test_direct_adapter_integration_with_trusted_fake_transport(self):
         client = FakeHTTP()
         a = self.adapter(client)
-        loop = sys.modules["auto_loop"]
-        state = loop.execute(a, loop.Authority(allow_changes=True, allow_merge=True,
-                                               observe_existing_deploy=True), "test-integration-42")
-        self.assertEqual(state["status"], "VERIFIED")
+        evidence = a.evidence({})
+        self.assertTrue(sys.modules["auto_loop"].merge_evidence_verified(evidence))
+        merged = a.merge({"evidence": evidence})
+        self.assertEqual(merged["sha"], MERGE)
         self.assertEqual(client.mutation_count, 1)
-        self.assertEqual(state["merge_sha"], MERGE)
+        deployed = a.observe_deployment({"merge_sha": merged["sha"]})
+        self.assertEqual(deployed["deployed_sha"], MERGE)
+        verified = a.verify_runtime({"merge_sha": merged["sha"], "observed_sha": deployed["deployed_sha"]})
+        self.assertTrue(verified["verified"])
         self.assertIn(("health", "/healthz"), client.calls)
 
-    def test_federated_receipt_returns_in_real_graph_without_promoting_signature(self):
+    def test_federated_receipt_returns_without_promoting_signature(self):
         from datetime import datetime, timezone
         from healthz_receipt import SCHEMA
         calls = []
@@ -157,9 +160,13 @@ class ProviderAdapterTests(unittest.TestCase):
         client = FakeHTTP()
         a = GitHubRenderActions(client, pr_number=42, assessment=GOOD, enable_merge=True,
                                 approved_head_sha=HEAD, approved_base_sha=MAIN, healthz_runner=runner)
-        loop = sys.modules["auto_loop"]
-        state = loop.execute(a, loop.Authority(allow_changes=True, allow_merge=True,
-                                               observe_existing_deploy=True), "receipt-42")
+        evidence = a.evidence({})
+        merged = a.merge({"evidence": evidence})
+        self.assertEqual(merged["sha"], MERGE)
+        observed = a.observe_deployment({"merge_sha": MERGE})
+        self.assertEqual(observed["deployed_sha"], MERGE)
+        state = a.verify_runtime({"merge_sha": MERGE, "observed_sha": observed["deployed_sha"]})
+        self.assertTrue(state["verified"])
         self.assertEqual(len(calls), 1)
         self.assertEqual(state["healthz_receipt"]["requestId"], calls[0][0])
         self.assertEqual(state["healthz_receipt"]["signedRuntimeIdentity"], "NOT_PROVEN")
@@ -213,9 +220,8 @@ class ProviderAdapterTests(unittest.TestCase):
     def test_adapter_does_not_merge_when_authority_missing(self):
         client = FakeHTTP()
         a = self.adapter(client, merge=False)
-        loop = sys.modules["auto_loop"]
-        result = loop.execute(a, loop.Authority(allow_changes=True, allow_merge=True), "test-denied-42")
-        self.assertEqual(result["status"], "BLOCKED")
+        evidence = a.evidence({})
+        self.assertEqual(a.merge({"evidence": evidence}), {})
         self.assertEqual(client.mutation_count, 0)
 
     def test_untrusted_assessment_is_rejected(self):
@@ -235,9 +241,10 @@ class ProviderAdapterTests(unittest.TestCase):
                         run["conclusion"] = status
                         if status == "pending":
                             run["status"] = "in_progress"
-                out = loop.execute(self.adapter(c), loop.Authority(allow_changes=True,
-                                   allow_merge=True, max_repairs=0), f"test-{status}-{name.replace(' ', '-')}")
-                self.assertNotIn("merge", out["history"])
+                adapter = self.adapter(c)
+                evidence = adapter.evidence({})
+                self.assertFalse(loop.merge_evidence_verified(evidence))
+                self.assertEqual(adapter.merge({"evidence": evidence}), {})
                 self.assertEqual(c.mutation_count, 0)
 
     def test_mergeable_true_with_blocked_native_merge_state_never_mutates(self):
@@ -247,11 +254,10 @@ class ProviderAdapterTests(unittest.TestCase):
             with self.subTest(mergeable_state=status):
                 client = FakeHTTP()
                 client.merge_state = status
-                task = "blocked-native-" + str(status or "missing")
-                state = loop.execute(self.adapter(client), loop.Authority(
-                    allow_changes=True, allow_merge=True, max_repairs=0), task)
-                self.assertEqual(state["status"], "MERGE_NOT_PROVEN")
-                self.assertNotIn("merge", state["history"])
+                adapter = self.adapter(client)
+                evidence = adapter.evidence({})
+                self.assertFalse(loop.merge_evidence_verified(evidence))
+                self.assertEqual(adapter.merge({"evidence": evidence}), {})
                 self.assertEqual(client.mutation_count, 0)
 
     def test_direct_ci_pending_is_wait_not_repair_and_failed_provenance_is_not_wait(self):

@@ -72,7 +72,7 @@ def bind_checkpoint(conn: sqlite3.Connection, thread_id: str) -> None:
     """Bind an offline SQLite file to its trusted task/profile scope.
 
     Called only under checkpoint_store's existing exclusive file lock, before
-    LangGraph can inspect or resume a checkpoint. An unbound legacy database
+    a caller can inspect or resume a checkpoint. An unbound legacy database
     containing checkpoints is never silently adopted. Metadata is integrity
     evidence for accidental/copied cross-scope DB reuse, not authentication.
     """

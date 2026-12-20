@@ -326,8 +326,10 @@ export function createRepositoryToolCatalog({ fetchImpl = fetch, now = Date.now,
       'src/contracts/analysisComponentRegistry.ts', 'src/utils/pipelineToolCatalog.ts',
       'src/data/externalComponentInventory.ts',
       'docs/security/evidence/dependency-decisions/typescript-7.0.2.json'];
+    const trackedPaths = new Set(treeResult.tree.filter(item => item?.type === 'blob').map(item => item.path));
     const sources = await Promise.all(files.map((file, index) =>
-      fromMain(file, file.endsWith('package-lock.json') ? 2_400_000 : 100_000, index >= 2)));
+      ['services/provider-bridge-rs/Cargo.toml', 'deploy/Dockerfile.provider-bridge'].includes(file) && !trackedPaths.has(file) ? null :
+        fromMain(file, file.endsWith('package-lock.json') ? 2_400_000 : 100_000, index >= 2)));
     const supplementary = Object.fromEntries(files.slice(files.indexOf('deploy/runtime/package.json')).map(p => {
       const value = sources[files.indexOf(p)];
       return [p, p.endsWith('package.json') || p.endsWith('package-lock.json') ||

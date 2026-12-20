@@ -208,10 +208,6 @@ class ProviderMetadataTests(unittest.TestCase):
         self.assertNotIn("access_token", serialized)
 
     def test_cli_rejects_secret_in_provider_readback_without_echo(self):
-        try:
-            import langgraph  # noqa:F401
-        except ImportError:
-            self.skipTest("pinned LangGraph dependencies installed in CI")
         import contextlib
         import io
         import provider_metadata_cli as cli

@@ -2,22 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, lstatSync } from 'node:fs';
 
-const dockerfile = readFileSync(new URL('../deploy/Dockerfile.provider-bridge', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../render.yaml', import.meta.url), 'utf8');
-const lock = readFileSync(new URL('../services/provider-bridge-rs/Cargo.lock', import.meta.url), 'utf8');
 
-test('provider bridge build is lockfile-bound and base image digest-pinned', () => {
-  assert.match(lock, /^version = 4$/m);
-  assert.match(dockerfile, /^FROM rust:1\.100\.1-alpine3\.23@sha256:[a-f0-9]{64} AS build$/m);
-  assert.match(dockerfile, /cargo test --locked/);
-  assert.match(dockerfile, /cargo build --release --locked/);
-  assert.match(dockerfile, /^FROM scratch$/m);
+test('legacy Rust bridge and combined worker executable are absent', () => {
+  for (const path of ['deploy/Dockerfile.provider-bridge', 'services/provider-bridge-rs/Cargo.toml',
+    'services/provider-bridge-rs/Cargo.lock', 'services/provider-bridge-rs/src/main.rs',
+    'scripts/growth-agent/intelligence_worker.py']) {
+    assert.throws(() => lstatSync(new URL('../' + path, import.meta.url)), {code: 'ENOENT'});
+  }
 });
 
-test('provider bridge runtime is non-root and healthchecks NATS with the bridge identity', () => {
-  assert.match(dockerfile, /^USER 65532:65532$/m);
-  assert.match(dockerfile, /HEALTHCHECK .*capital-ai-provider-bridge", "--healthcheck"/);
-  assert.match(dockerfile, /^ENTRYPOINT \["\/usr\/local\/bin\/capital-ai-provider-bridge"\]$/m);
+test('both independently locked HTTP crates remain free of legacy NATS dependencies', () => {
+  for (const dir of ['http-candidate', 'http-v2']) {
+    for (const file of ['Cargo.toml', 'Cargo.lock']) {
+      const contents = readFileSync(new URL('../services/provider-bridge-rs/' + dir + '/' + file, import.meta.url), 'utf8');
+      assert.doesNotMatch(contents, /async-nats|nkeys|curve25519-dalek/);
+      if (file === 'Cargo.lock') assert.match(contents, /^version = 4$/m);
+    }
+  }
+  const workflow = readFileSync(new URL('../.github/workflows/rusti-http-candidate.yml', import.meta.url), 'utf8');
+  for (const requirement of ['cargo test --locked', 'cargo clippy --locked', 'cargo audit', 'cargo deny', 'async-nats']) {
+    assert.ok(workflow.includes(requirement), requirement);
+  }
 });
 
 // A paused deployment template still permits manual provisioning.

@@ -1,4 +1,4 @@
-"""Offline credential-expiry evidence evaluation via a bounded LangGraph.
+"""Offline credential-expiry evidence evaluation using a deterministic metadata-only evaluator.
 
 Never connects to providers, reads secret values, refreshes tokens, rotates keys,
 starts OAuth, schedules work or writes files. All input fields are allowlisted.
@@ -11,7 +11,6 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
-from typing import TypedDict
 
 SCHEMA = "capital-ai.credential-lifecycle.v1"
 ID = re.compile(r"^[a-z][a-z0-9_-]{2,63}$")
@@ -22,14 +21,6 @@ MODES = frozenset({"provider_refresh", "owner_manual", "keyless"})
 INVENTORY_KEYS = frozenset({"id", "provider", "consumer", "kind", "rotation_mode", "source_ref", "expires_at", "review_due_at"})
 OBSERVATION_KEYS = frozenset({"id", "expires_at", "observed_at", "evidence_ref"})
 THRESHOLDS = (30, 14, 7, 3, 1)
-
-
-class LifecycleState(TypedDict, total=False):
-    phase: str
-    records: list[dict]
-    findings: list[dict]
-    report: dict
-    history: list[str]
 
 
 def parse_utc(value: object) -> datetime:
@@ -161,40 +152,6 @@ def evaluate_offline(raw_inventory: object, raw_observations: object = None,
     return build_report(evaluate(records, observations, at), at)
 
 
-def build_graph(raw_inventory: object, raw_observations: object = None,
-                at: datetime | None = None):
-    """Real LangGraph state machine, deliberately without any mutation nodes."""
-    from langgraph.graph import START, END, StateGraph
-    instant = at or datetime.now(timezone.utc)
-    if instant.tzinfo is None or instant.utcoffset().total_seconds() != 0:
-        raise ValueError("evaluation time must be UTC")
-
-    def inventory_node(state: LifecycleState) -> LifecycleState:
-        records = validate_inventory(raw_inventory)
-        validate_observations(raw_observations, records, instant)
-        return {"phase": "INVENTORIED", "records": records, "history": ["INVENTORIED"]}
-
-    def evaluate_node(state: LifecycleState) -> LifecycleState:
-        observations = validate_observations(raw_observations, state["records"], instant)
-        return {"phase": "EVALUATED", "findings": evaluate(state["records"], observations, instant),
-                "history": [*state["history"], "EVALUATED"]}
-
-    def evidence_node(state: LifecycleState) -> LifecycleState:
-        report = build_report(state["findings"], instant)
-        return {"phase": "EVIDENCED", "report": report,
-                "history": [*state["history"], report["status"], "EVIDENCED"]}
-
-    builder = StateGraph(LifecycleState)
-    builder.add_node("inventory", inventory_node)
-    builder.add_node("evaluate", evaluate_node)
-    builder.add_node("evidence", evidence_node)
-    builder.add_edge(START, "inventory")
-    builder.add_edge("inventory", "evaluate")
-    builder.add_edge("evaluate", "evidence")
-    builder.add_edge("evidence", END)
-    return builder.compile()
-
-
 def read_limited(path: str) -> object:
     try:
         file = Path(path)
@@ -215,8 +172,8 @@ def main(argv: list[str] | None = None) -> int:
         at = parse_utc(args.at) if args.at else datetime.now(timezone.utc)
         raw = read_limited(args.inventory)
         observations = read_limited(args.observations) if args.observations else None
-        result = build_graph(raw, observations, at).invoke({})
-        print(json.dumps(result["report"], sort_keys=True, separators=(",", ":")))
+        result = evaluate_offline(raw, observations, at)
+        print(json.dumps(result, sort_keys=True, separators=(",", ":")))
         return 0
     except (ValueError, TypeError, ImportError):
         print(json.dumps({"schema": SCHEMA, "status": "BLOCKED", "error": "INVALID_METADATA_OR_RUNTIME"}))

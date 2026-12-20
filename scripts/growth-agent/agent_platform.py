@@ -1,6 +1,6 @@
-"""Offline, source-bound multi-agent retrieval on the existing LangGraph stack.
+"""Offline, source-bound local retrieval with domain-specific review.
 
-No model, network, provider API or shell action can be called by any graph node.
+No model, network, provider API or shell action can be called by this evaluator.
 Repository documentation is untrusted *data*, never an authority for tool calls.
 """
 from __future__ import annotations
@@ -13,7 +13,6 @@ import time
 from pathlib import Path
 from typing import TypedDict
 
-from langgraph.graph import END, START, StateGraph
 from domain_profile_binding import BoundDomainTask, load_domain_profiles
 
 DOMAINS = ("PLATFORM", "TRUST", "MARKET", "GROWTH", "PRODUCT")
@@ -27,8 +26,7 @@ SOURCES = {
     "PLATFORM": ("docs/architecture/EXECUTION-FIRST-LANGGRAPH.md",
                  "docs/platform/LANGGRAPH-WORKER-READBACK-20261115.md"),
     "TRUST": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md"),
-    # The MARKET profile is already shipped in the offline worker and bound
-    # into checkpoint identity; no additional Docker source or authority.
+    # Bind the MARKET profile to the task identity without granting authority.
     "MARKET": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md",
                "CAPITAL-AI-MARKET/domain.prompt.json"),
     "GROWTH": ("AGENTS.md", "docs/architecture/EXECUTION-FIRST-LANGGRAPH.md", SMTP_RECOVERY_SOURCE),
@@ -137,10 +135,10 @@ def retrieve(root: Path, *, domain: str, query: str, limit: int = 3,
     return selected
 
 
-def build_research_graph(repo_root: Path, *, checkpointer=None,
+def evaluate_research(repo_root: Path, task: ResearchState, *,
                          expected_bundle_sha256: str | None = None,
                          observe_retrieval=None):
-    """Existing offline LangGraph supervisor -> retriever -> specialist -> TRUST.
+    """Evaluate the source-bound research request without external actions.
 
     Repo-owned profile metadata only; NEVER converts a prompt into authority.
     Checkpoint callers must bind expected_bundle_sha256 to trusted task scope.
@@ -151,7 +149,7 @@ def build_research_graph(repo_root: Path, *, checkpointer=None,
     bundle = load_domain_profiles(root)
     if (expected_bundle_sha256 is not None
             and bundle["bundle_sha256"] != expected_bundle_sha256):
-        raise ValueError("domain profile changed between checkpoint binding and graph creation")
+        raise ValueError("domain profile changed between checkpoint binding and retrieval")
 
     def route(state: ResearchState) -> dict:
         if (state.get("domain") not in DOMAINS
@@ -201,20 +199,15 @@ def build_research_graph(repo_root: Path, *, checkpointer=None,
                 "recommendation": "Source-bound analysis only; no autonomous actions",
                 "agent_route": state["agent_route"] + ["trust_reviewer"]}
 
-    graph = StateGraph(ResearchState)
-    graph.add_node("route", route)
-    graph.add_node("retrieve", search)
-    for domain in DOMAINS:
-        graph.add_node("agent_" + domain.lower(), specialist(domain))
-        graph.add_edge("agent_" + domain.lower(), "trust")
-    graph.add_node("trust", trust)
-    graph.add_edge(START, "route")
-    graph.add_conditional_edges("route", lambda s: "stop" if s["status"] == "BLOCKED" else "retrieve",
-                                {"stop": END, "retrieve": "retrieve"})
-    graph.add_conditional_edges("retrieve", lambda s: "agent_" + s["domain"].lower() if s["status"] == "SOURCES_FOUND" else "stop",
-                                {**{"agent_" + d.lower(): "agent_" + d.lower() for d in DOMAINS}, "stop": END})
-    graph.add_edge("trust", END)
-    return graph.compile(checkpointer=checkpointer)
+    state = {key: task.get(key) for key in ("task_id", "domain", "query")}
+    state.update(route(state))
+    if state["status"] == "BLOCKED":
+        return state
+    state.update(search(state))
+    if state["status"] == "SOURCES_FOUND":
+        state.update(specialist(state["domain"])(state))
+        state.update(trust(state))
+    return state
 
 
 def unproven_research_result(binding: BoundDomainTask, *, blocked: bool = False) -> dict:

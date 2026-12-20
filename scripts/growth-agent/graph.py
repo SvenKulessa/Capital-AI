@@ -1,4 +1,4 @@
-"""Local, zero-paid-provider LangGraph marketing operations.
+"""Local, zero-paid-provider deterministic marketing evaluation.
 Domain workers are deterministic; no LLM, browser login, ad spend or publication.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ import re
 import subprocess
 from typing import Annotated, TypedDict
 
-# Explicitly disable hosted tracing before any LangChain/LangGraph import.
+# Keep legacy hosted tracing disabled for subprocesses.
 os.environ["LANGSMITH_TRACING"] = "false"
 os.environ["LANGCHAIN_TRACING_V2"] = "false"
 
@@ -179,7 +179,7 @@ def plan_agent(state: GrowthState) -> dict:
     return {"plan": {
         **({"seoAutopilot": phases} if phases is not None else {}),
         "schema": "CAPITAL_AI_LOCAL_GROWTH_GRAPH@1",
-        "engine": "langgraph",
+        "engine": "stdlib",
         "workers": ["seo", "privacy", "google", "marketing"],
         "budget": {"paidProviderCalls": 0, "adSpend": 0, "hostedTracing": False},
         "execution": {"mode": "audit-and-plan", "automaticWrites": False, "publication": False},
@@ -195,15 +195,10 @@ def plan_agent(state: GrowthState) -> dict:
     }}
 
 
-def build_graph():
-    from langgraph.graph import END, START, StateGraph
-
-    builder = StateGraph(GrowthState)
-    nodes = {"seo": seo_agent, "privacy": privacy_agent, "google": google_agent, "marketing": marketing_agent}
-    for name, node in nodes.items():
-        builder.add_node(name, node)
-        builder.add_edge(START, name)
-    builder.add_node("plan", plan_agent)
-    builder.add_edge(list(nodes), "plan")
-    builder.add_edge("plan", END)
-    return builder.compile()
+def evaluate_growth(state: GrowthState) -> dict:
+    """Evaluate the existing local audit functions once; no graph runtime."""
+    # Do not accept caller-supplied findings as evidence.
+    result = {**state, "findings": []}
+    for audit in (seo_agent, privacy_agent, google_agent, marketing_agent):
+        result["findings"].extend(audit(result)["findings"])
+    return {**result, **plan_agent(result)}

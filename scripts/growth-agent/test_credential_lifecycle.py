@@ -116,15 +116,11 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(len(report["credentials"]), 17)
         self.assertEqual(report["status"], "NOT_PROVEN")
 
-    def test_graph_nodes_and_bounded_terminal_evidence(self):
-        try:
-            import langgraph  # noqa: F401
-        except ImportError:
-            self.skipTest("pinned LangGraph dependency not installed in this environment")
-        result = subject.build_graph(doc(item()), at=NOW).invoke({})
-        self.assertEqual(result["phase"], "EVIDENCED")
-        self.assertEqual(result["history"], ["INVENTORIED", "EVALUATED", "NOT_PROVEN", "EVIDENCED"])
-        self.assertEqual(result["report"]["status"], "NOT_PROVEN")
+    def test_direct_evaluator_preserves_bounded_terminal_evidence(self):
+        result = subject.evaluate_offline(doc(item()), at=NOW)
+        self.assertEqual(result["status"], "NOT_PROVEN")
+        self.assertEqual(result["scope"], "metadata_only_no_provider_actions")
+        self.assertEqual(set(result), {"schema", "generated_at", "status", "counts", "credentials", "scope"})
 
 
 if __name__ == "__main__":

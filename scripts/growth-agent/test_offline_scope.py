@@ -1,5 +1,9 @@
 """Independent standard-library TRUST/QUALITY negatives for offline scope."""
 import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 import sqlite3
 import unittest
 from test_oss_mcp import OSSReadbackTests
@@ -91,6 +95,30 @@ class OfflineScopeTests(unittest.TestCase):
                     bind_checkpoint(conn, different)
         finally:
             conn.close()
+
+    def test_file_backed_binding_survives_abrupt_process_exit(self):
+        # Exercise the actual existing scope binding, not a surrogate checkpoint engine.
+        first = self.identity()
+        foreign = self.identity(tenant="another-tenant")
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "scope.sqlite3"
+            code = (
+                "import os, sqlite3, sys\n"
+                "from offline_scope import bind_checkpoint\n"
+                "db = sqlite3.connect(sys.argv[1])\n"
+                "bind_checkpoint(db, sys.argv[2])\n"
+                "os._exit(73)\n"
+            )
+            result = subprocess.run([sys.executable, "-B", "-c", code, str(path), first],
+                                    cwd=Path(__file__).resolve().parent, timeout=10)
+            self.assertEqual(result.returncode, 73)
+            before = path.read_bytes()
+            with sqlite3.connect(path) as db:
+                bind_checkpoint(db, first)
+                with self.assertRaisesRegex(ValueError, "scope mismatch"):
+                    bind_checkpoint(db, foreign)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM capital_offline_scope").fetchone()[0], 1)
+            self.assertEqual(path.read_bytes(), before)
 
     def test_unbound_legacy_and_invalid_sqlite_binding_denied(self):
         conn = sqlite3.connect(":memory:")

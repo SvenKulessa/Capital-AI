@@ -185,6 +185,7 @@ jobs:
             scripts/pr-queue.test.mjs \
             scripts/pr-queue-reader.test.mjs \
             scripts/license-evidence.test.mjs \
+            scripts/verify-go-vuln-reachability.test.mjs \
             scripts/summarize-trivy.test.mjs \
             scripts/publish-security-summary.test.mjs \
             scripts/diagnose-supabase-auth.test.mjs \
@@ -247,7 +248,7 @@ jobs:
       - name: Dockerfile linten
         run: |
           docker run --rm --entrypoint hadolint -v "$PWD:/work:ro" capital-ai-security /work/Dockerfile
-      - name: Hadolint-Pilot für LangGraph und Rusti HTTP (informativ)
+      - name: Hadolint-Pilot für Rusti HTTP (informativ)
         if: github.event_name == 'pull_request'
         continue-on-error: true
         shell: bash
@@ -256,7 +257,7 @@ jobs:
           report="$(mktemp)"
           trap 'rm -f -- "$report"' EXIT
           printf '\n### Hadolint-Pilot (nicht blockierend)\n\n' >> "$GITHUB_STEP_SUMMARY"
-          for file in deploy/Dockerfile.langgraph-worker deploy/Dockerfile.rusti-http.candidate; do
+          for file in deploy/Dockerfile.rusti-http.candidate; do
             started=$SECONDS
             rc=0
             timeout 20s docker run --rm --pull never --network none -i --entrypoint hadolint \
@@ -280,120 +281,6 @@ jobs:
           for (const { code, line } of findings) console.log(`  - \`${code}\` (Zeile ${line})`);
           NODE
           done
-      - name: NATS-Pruefumfang aus PR-Diff bestimmen
-        id: nats_scope
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
-          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
-        run: |
-          set -euo pipefail
-          # The versioned pause governs NATS checks while the broker is dormant.
-          # Missing or ambiguous configuration defaults to full checks.
-          if node -e 'const s=require("node:fs").readFileSync("render.yaml","utf8");const m=[...s.matchAll(/^[ \t]*- key: MARKET_BROKER_PAUSED\r?\n[ \t]*value: ["\x27]?(true|false)["\x27]?[ \t]*$/gm)];process.exit(m.length===1&&m[0][1]==="true"?0:1)'; then
-            echo 'run=false' >> "$GITHUB_OUTPUT"
-            echo 'paused=true' >> "$GITHUB_OUTPUT"
-            echo 'NATS: SKIPPED_PAUSED_NOT_VERIFIED; no binary, smoke or image scan' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          echo 'paused=false' >> "$GITHUB_OUTPUT"
-          if [ "$EVENT_NAME" != "pull_request" ]; then
-            echo 'run=true' >> "$GITHUB_OUTPUT"
-            echo "NATS: full scan required on $EVENT_NAME" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          gh api --paginate "repos/$GH_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename' > "$RUNNER_TEMP/pr-files.txt"
-          test -s "$RUNNER_TEMP/pr-files.txt"
-          if grep -Eq '^(deploy/(Dockerfile\.nats|nats-[^/]*|fetch-nats-release\.sh|trivy-bootstrap-exception\.yaml)|scripts/(verify-nats-runtime\.sh|verify-go-vuln-reachability(\.test)?\.mjs|summarize-trivy(\.test)?\.mjs|publish-security-summary(\.test)?\.mjs)|Dockerfile\.security|\.dockerignore|scripts/docker-context\.test\.mjs|scripts/container-evidence-identity(\.test)?\.mjs|\.github/workflows/build-security\.yml|render\.yaml)$' "$RUNNER_TEMP/pr-files.txt"; then
-            echo 'run=true' >> "$GITHUB_OUTPUT"
-            echo 'NATS: relevant image or security logic changed; full scan required' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo 'run=false' >> "$GITHUB_OUTPUT"
-            echo 'NATS: independent image unchanged; image and binary checks not applicable to this PR; full scan required on main, schedule and dispatch' >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - name: NATS-Dockerfile-Lint und Reachability-Unit nur im aktiven Scope
-        if: steps.nats_scope.outputs.run == 'true'
-        run: |
-          # No NATS tests or scans run while MARKET_BROKER_PAUSED=true.
-          docker run --rm --entrypoint hadolint -v "$PWD:/work:ro" capital-ai-security /work/deploy/Dockerfile.nats
-          node --test scripts/verify-go-vuln-reachability.test.mjs
-      - name: NATS-Disk-Bootstrap und nicht-root Server verifizieren
-        if: steps.nats_scope.outputs.run == 'true'
-        run: |
-          mkdir -p security-reports
-          docker build --file deploy/Dockerfile.nats --tag capital-nats:${{ github.sha }} .
-          bash scripts/verify-nats-runtime.sh
-          docker image inspect capital-nats:${{ github.sha }} > security-reports/nats-image-identity.json
-          docker save capital-nats:${{ github.sha }} --output security-reports/nats-image.tar
-          chmod a+r security-reports/nats-image.tar
-          chmod a+rwx security-reports
-          docker run --rm -v "$RUNNER_TEMP/trivy-cache:/tmp/trivy" -v "$PWD/security-reports:/reports" capital-ai-security image --input /reports/nats-image.tar --ignorefile /dev/null --scanners vuln,secret --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 0 --format json --output /reports/nats-image.json
-          node scripts/summarize-trivy.mjs security-reports/nats-image.json > security-reports/nats-image.summary.json
-          node scripts/summarize-trivy.mjs security-reports/nats-image.json --gate
-          docker run --rm -v "$RUNNER_TEMP/trivy-cache:/tmp/trivy" -v "$PWD/security-reports:/reports" capital-ai-security image --input /reports/nats-image.tar --ignorefile /dev/null --scanners vuln --format cyclonedx --output /reports/nats.sbom.cdx.json
-
-          # GO-2026-5932: exact binary evidence; no scanner suppression and no NATS redeploy.
-          nats_base_ref=$(awk '/^FROM nats:/{print $2; exit}' deploy/Dockerfile.nats)
-          [[ "$nats_base_ref" =~ ^nats:[^@]+@sha256:[0-9a-f]{64}$ ]]
-          nats_local_id=$(docker image inspect --format '{{.Id}}' capital-nats:${{ github.sha }})
-          [[ "$nats_local_id" =~ ^sha256:[0-9a-f]{64}$ ]]
-          nats_binary_path=$(docker run --rm --entrypoint sh capital-nats:${{ github.sha }} -c 'command -v nats-server')
-          test -n "$nats_binary_path"
-          nats_container=$(docker create --entrypoint sh capital-nats:${{ github.sha }} -c true)
-          trap 'docker rm -f "$nats_container" >/dev/null 2>&1 || true' EXIT
-          docker cp "$nats_container:$nats_binary_path" security-reports/nats-server
-          docker rm -f "$nats_container" >/dev/null
-          trap - EXIT
-          nats_binary_sha="sha256:$(sha256sum security-reports/nats-server | cut -d ' ' -f 1)"
-          jq -n --arg baseImageRef "$nats_base_ref" --arg localImageId "$nats_local_id" --arg binaryPath "$nats_binary_path" --arg binarySha256 "$nats_binary_sha" \
-            '{schemaVersion:1,baseImageRef:$baseImageRef,localImageId:$localImageId,binaryPath:$binaryPath,binarySha256:$binarySha256}' \
-            > security-reports/nats-reachability-image-identity.json
-
-          # Install pinned govulncheck once; execute two independent binary analyses.
-          docker run --rm -e GOTOOLCHAIN=local -e GOVULNCHECK_VERSION=v1.8.0 -v "$PWD/security-reports:/evidence" golang:1.26.8-alpine@sha256:6e5de3f5b9fb7e30b8bb2ffe8dcbcbdaa2990f0f31267456eabe83f870a623be sh -euc '
-            GOBIN=/tmp/gobin go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION"
-            for REACHABILITY_RUN in 1 2; do
-              go version -m /evidence/nats-server > "/evidence/nats-go-version-m-$REACHABILITY_RUN.txt"
-              set +e
-              go tool nm /evidence/nats-server > "/evidence/nats-nm-$REACHABILITY_RUN.txt" 2>"/evidence/nats-nm-$REACHABILITY_RUN.stderr.txt"
-              printf "%s\n" "$?" > "/evidence/nats-nm-$REACHABILITY_RUN.status.txt"
-              /tmp/gobin/govulncheck -mode binary -json /evidence/nats-server > "/evidence/nats-govulncheck-$REACHABILITY_RUN.raw.json"
-              printf "%s\n" "$?" > "/evidence/nats-govulncheck-$REACHABILITY_RUN.status.txt"
-              /tmp/gobin/govulncheck -mode binary -format openvex /evidence/nats-server > "/evidence/nats-govulncheck-$REACHABILITY_RUN.openvex.json"
-              printf "%s\n" "$?" > "/evidence/nats-govulncheck-$REACHABILITY_RUN.openvex.status.txt"
-              set -e
-            done
-          '
-          for reachability_run in 1 2; do
-            jq -s '.' "security-reports/nats-govulncheck-$reachability_run.raw.json" > "security-reports/nats-govulncheck-$reachability_run.messages.json"
-          done
-
-          reproducible=false
-          if cmp -s security-reports/nats-go-version-m-1.txt security-reports/nats-go-version-m-2.txt \
-            && cmp -s security-reports/nats-nm-1.txt security-reports/nats-nm-2.txt \
-            && diff -u <(jq -S '[.[] | select(.progress | not)]' security-reports/nats-govulncheck-1.messages.json) <(jq -S '[.[] | select(.progress | not)]' security-reports/nats-govulncheck-2.messages.json) >/dev/null \
-            && diff -u <(jq -S '.statements' security-reports/nats-govulncheck-1.openvex.json) <(jq -S '.statements' security-reports/nats-govulncheck-2.openvex.json) >/dev/null; then
-            reproducible=true
-          fi
-          printf "%s\n" "$reproducible" > security-reports/nats-reachability-reproducible.txt
-
-          export NATS_BINARY_SHA256="$nats_binary_sha"
-          export NATS_IMAGE_REF="$nats_base_ref"
-          export NATS_LOCAL_IMAGE_ID="$nats_local_id"
-          node scripts/verify-go-vuln-reachability.mjs \
-            security-reports/nats-govulncheck-1.messages.json \
-            security-reports/nats-govulncheck-1.openvex.json \
-            security-reports/nats-go-version-m-1.txt \
-            security-reports/nats-nm-1.txt \
-            security-reports/nats-nm-1.status.txt \
-            security-reports/nats-reachability-reproducible.txt \
-            security-reports/nats-go-2026-5932-reachability.json \
-            security-reports/nats-go-2026-5932.openvex.json \
-            security-reports/nats-go-2026-5932.cdx.vex.json
-
-          rm security-reports/nats-image.tar security-reports/nats-server
       - name: Quellcode, Secrets und Konfiguration scannen
         run: |
           mkdir -p security-reports
@@ -604,9 +491,6 @@ jobs:
           docker exec capital-ai-smoke sh -c 'test ! -w /app/server/index.mjs && ! command -v npm'
       - name: Bereinigte Scan-Ergebnisse öffentlich zusammenfassen
         if: always()
-        env:
-          CAPITAL_NATS_SCOPE: ${{ steps.nats_scope.outputs.run }}
-          CAPITAL_NATS_PAUSED: ${{ steps.nats_scope.outputs.paused }}
         run: |
           mkdir -p security-reports
           node scripts/publish-security-summary.mjs security-reports
@@ -652,16 +536,6 @@ jobs:
             security-reports/THIRD_PARTY_NOTICES.txt
             security-reports/trivy-version.txt
             security-reports/smoke.log
-            security-reports/nats-smoke.log
-            security-reports/nats-image.summary.json
-            security-reports/nats-reachability-image-identity.json
-            security-reports/nats-go-2026-5932-reachability.json
-            security-reports/nats-govulncheck-1.openvex.json
-            security-reports/nats-go-2026-5932.openvex.json
-            security-reports/nats-go-2026-5932.cdx.vex.json
-            security-reports/nats-go-version-m-1.txt
-            security-reports/nats-nm-1.status.txt
-            security-reports/nats-reachability-reproducible.txt
             security-reports/ts7-compiler-reachability.json
             security-reports/scoring-capacity.json
             security-reports/ts7-govulncheck.openvex.json

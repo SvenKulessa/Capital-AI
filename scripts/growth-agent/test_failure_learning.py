@@ -123,11 +123,7 @@ class LearningTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fl.RepairKnowledge(Path(d) / "knowledge.sqlite3")
 
-    def test_langgraph_pipeline_when_installed(self):
-        try:
-            import langgraph  # noqa F401
-        except ImportError:
-            self.skipTest("LangGraph unavailable locally; required pinned CI executes this")
+    def test_direct_learning_review_without_graph(self):
         result = fl.propose(self.store, tenant="tenant-1", repository="SvenKulessa/Capital-AI",
                             log="HTTP 431 Docker context transfer")
         self.assertEqual(result["status"], "REPAIR_CANDIDATE")

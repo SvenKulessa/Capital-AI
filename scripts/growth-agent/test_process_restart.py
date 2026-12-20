@@ -18,17 +18,15 @@ WORKER = r'''
 import json
 import os
 from pathlib import Path
-import sqlite3
 import sys
 
 os.umask(0o077)
-from auto_loop import Authority, build_graph, execute_durable
-from langgraph.checkpoint.sqlite import SqliteSaver
+from auto_loop import Authority, execute_durable
+from test_durable_loop import interrupt_before
 
 stage, db, audit = sys.argv[1:]
 H, B, M = "b"*40, "a"*40, "c"*40
 task = "synthetic-process-restart"
-config = {"configurable":{"thread_id":task},"recursion_limit":24}
 
 class SyntheticActions:
     def analyze(self, state):
@@ -56,17 +54,10 @@ class SyntheticActions:
 
 actions = SyntheticActions()
 if stage == "prepare":
-    conn = sqlite3.connect(db, check_same_thread=False)
-    try:
-        graph = build_graph(actions, Authority(allow_changes=True, allow_merge=True,
-                            observe_existing_deploy=True),
-                            checkpointer=SqliteSaver(conn), interrupt_after=["authorize"])
-        state = graph.invoke({"task_id":task,"attempts":0,"history":[]}, config)
-        assert state["status"] == "MERGE_READY", state["status"]
-        assert graph.get_state(config).next == ("merge",)
-        status = state["status"]
-    finally:
-        conn.close()
+    state = interrupt_before(actions, Authority(allow_changes=True, allow_merge=True,
+                             observe_existing_deploy=True), task, db, "merge")
+    assert state["status"] == "MERGE_READY", state["status"]
+    status = state["status"]
 elif stage in ("resume", "revoked"):
     authority = (Authority(read_only=True,allow_merge=False)
                  if stage == "revoked" else Authority(allow_changes=True,

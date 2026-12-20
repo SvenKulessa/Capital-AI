@@ -14,7 +14,6 @@ from pathlib import Path
 import re
 import sqlite3
 import stat
-from typing import TypedDict
 
 SCHEMA = "CAPITAL_AI_FAILURE_LEARNING@1"
 REQUIRED_CHECKS = ("Docker Security Gate", "Domain Governance")
@@ -183,68 +182,18 @@ class RepairKnowledge:
         return cursor.rowcount == 1
 
 
-class LearningState(TypedDict, total=False):
-    scope: str
-    fingerprint: FailureFingerprint
-    status: str
-    candidates: list[dict]
-    route: list[str]
-    trust_clear: bool
-    quality_clear: bool
-
-
-def build_learning_graph(knowledge: RepairKnowledge):
-    """Real offline LangGraph: PLATFORM -> RAG -> independent TRUST -> QUALITY.
-
-    The graph never calls learn; it cannot elevate a candidate to an approval.
-    """
-    from langgraph.graph import START, END, StateGraph
-
-    def platform(state: LearningState) -> dict:
-        fp = state.get("fingerprint")
-        safe = isinstance(state.get("scope"), str) and bool(HEX.fullmatch(state["scope"])) and _fp_ok(fp)
-        return {"status": "FINGERPRINTED" if safe else "BLOCKED", "route": ["PLATFORM"]}
-
-    def rag(state: LearningState) -> dict:
-        candidates = (knowledge.retrieve(scope=state["scope"], fp=state["fingerprint"])
-                      if state["status"] == "FINGERPRINTED" else [])
-        return {"candidates": candidates, "route": state["route"] + ["RAG"],
-                "status": "RETRIEVED" if candidates else "NOT_PROVEN"}
-
-    def trust(state: LearningState) -> dict:
-        candidates = state.get("candidates", [])
-        fp = state.get("fingerprint")
-        clear = (state.get("status") == "RETRIEVED" and _fp_ok(fp)
-                 and len(candidates) == 1
-                 and candidates[0]["playbook"] == PLAYBOOKS[fp.category][0])
-        return {"trust_clear": bool(clear), "route": state["route"] + ["TRUST"]}
-
-    def quality(state: LearningState) -> dict:
-        ok = (state.get("trust_clear") is True and len(state.get("candidates", [])) == 1
-              and state["candidates"][0]["status"] in
-              ("EVIDENCE_BACKED_CANDIDATE", "UNVERIFIED_CANDIDATE"))
-        return {"quality_clear": bool(ok), "route": state["route"] + ["QUALITY"],
-                "status": "REPAIR_CANDIDATE" if ok else "NOT_PROVEN"}
-
-    graph = StateGraph(LearningState)
-    for name, node in (("platform", platform), ("rag", rag), ("trust", trust), ("quality", quality)):
-        graph.add_node(name, node)
-    graph.add_edge(START, "platform")
-    graph.add_edge("platform", "rag")
-    graph.add_edge("rag", "trust")
-    graph.add_edge("trust", "quality")
-    graph.add_edge("quality", END)
-    return graph.compile()
-
-
 def propose(knowledge: RepairKnowledge, *, tenant: str, repository: str,
             log: str, source: str = "github-actions") -> dict:
-    """Never put raw log content in LangGraph state or the persistent store."""
+    """Direct bounded read-only evaluation; never store raw log content."""
     fp = fingerprint(log, source=source)
-    result = build_learning_graph(knowledge).invoke(
-        {"scope": scope_key(tenant, repository), "fingerprint": fp},
-        {"recursion_limit": 8},
-    )
+    scope = scope_key(tenant, repository)
+    candidates = knowledge.retrieve(scope=scope, fp=fp) if _fp_ok(fp) else []
+    trust_clear = (_fp_ok(fp) and len(candidates) == 1
+                   and candidates[0]["playbook"] == PLAYBOOKS[fp.category][0])
+    quality_clear = (trust_clear and candidates[0]["status"] in
+                     ("EVIDENCE_BACKED_CANDIDATE", "UNVERIFIED_CANDIDATE"))
+    result = {"status": "REPAIR_CANDIDATE" if quality_clear else "NOT_PROVEN",
+              "candidates": candidates, "route": ["PLATFORM", "RAG", "TRUST", "QUALITY"]}
     return {"schema": SCHEMA, "fingerprint": fp.digest, "category": fp.category,
             "status": result["status"], "candidates": result.get("candidates", []),
             "route": result.get("route", []), "writes_authorized": False,
