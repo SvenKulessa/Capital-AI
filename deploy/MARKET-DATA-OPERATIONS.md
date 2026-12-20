@@ -2,7 +2,7 @@
 
 ## Aktueller lokaler Vertrag (GOV-M03.3)
 
-`deploy/compose.market.yml` enthält ausschließlich den lokalen Redis-Cache. Der NATS-/JetStream-Fixture-Start und der separate NATS-Rootless-Workflow sind zurückgebaut. Die historischen Broker-Anweisungen unten sind keine Startanweisung. Bestehende Daten, Runtime-Flags und Recovery-Evidence bleiben unverändert. Kein Broker oder Cloud-Dienst wird durch diese Änderung aktiviert. Der bestehende Docker Security Gate bleibt unverändert; die noch vorhandenen Legacy-Buildpfade werden separat im selben Rückbau-Scope geprüft.
+`deploy/compose.market.yml` enthält ausschließlich den lokalen Redis-Cache. Der NATS-/JetStream-Fixture-Start und der separate NATS-Rootless-Workflow sind zurückgebaut. Die historischen Broker-Anweisungen unten sind keine Startanweisung. Bestehende Daten, Runtime-Flags und Recovery-Evidence bleiben unverändert. Kein Broker oder Cloud-Dienst wird durch diese Änderung aktiviert. Der bestehende Docker Security Gate bleibt verbindlich. NATS-Image, Build- und Runtime-Skripte sind entfernt; frühere Scan- und Recovery-Nachweise sind historische Evidence und bleiben im Git-Verlauf erhalten. Die unabhängigen HTTP- und weiteren Legacy-Worker-Pfade sind separat zu prüfen.
 
 Für einen isolierten Cache-Test nutze `deploy/market.env.example` und `npm run test:market:local` mit einer Loopback-REDIS_URL. Der Test weist ausdrücklich keine Marktlieferung oder vertrauenswürdige Broker-Evidence nach.
 
