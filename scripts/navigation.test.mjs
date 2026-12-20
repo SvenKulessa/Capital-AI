@@ -822,6 +822,8 @@ test('five editorial backgrounds bind exact assets without changing the existing
     const bytes = readFileSync(new URL('../public' + template.imagePath, import.meta.url));
     assert.equal(createHash('sha256').update(bytes).digest('hex'), template.sha256);
     if (template.id !== 'ny-skyline') {
+      assert.equal(template.license, 'LicenseRef-CapitalAI-Owned');
+      assert.equal(template.licensedUse, 'CAPITAL-AI_WEBSITE');
       assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
       assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
       assert.ok(bytes.length <= 180_000);
