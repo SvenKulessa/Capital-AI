@@ -65,7 +65,7 @@ import { licenseMetadata } from '../shared/license-metadata.mjs';
 import { seoMetadataForPath } from '../shared/seo-metadata.mjs';
 import { PUBLIC_SEARCH_FOCUS, GROWTH_PUBLIC_ARTICLE } from '../shared/public-search-focus.mjs';
 import { seoContentForPath } from '../shared/seo-content-manifest.mjs';
-import { agentDiscoveryDocument, prefersPublicMarkdown } from './seo-agent-discovery.mjs';
+import { agentDiscoveryDocument, prefersPublicMarkdown, serveAgentCatalog } from './seo-agent-discovery.mjs';
 import { resolveLocale, localeFromLandingPath, localizedLandingPath, landingAlternatesForPath } from '../shared/locale-policy.mjs';
 import { LANGUAGES, messages } from '../src/i18n/messages.ts';
 import { sectionMessages } from '../src/i18n/landingSectionCopy.ts';
@@ -563,6 +563,7 @@ export function createApp(root = defaultRoot, options = {}) {
       return json(res, 429, { error: 'rate_limited' });
     }
   }
+  if (serveAgentCatalog(req, res, url, json)) return;
   if (eventsEndpoint.metadata(req, res)) return;
   if (url.pathname === '/api/cai-act/mcp') return eventsEndpoint.handle(req, res);
   if (url.pathname === publicMcpPath) return publicCaiAct(req, res);
