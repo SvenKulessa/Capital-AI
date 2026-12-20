@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { COMPACT_BUNDLES, COMPACT_BUNDLE_BASE_CENTS } from '../../../shared/compact-bundle-catalog.mjs';
+import { COMPACT_BUNDLES, COMPACT_BUNDLE_BASE_CENTS, COMPACT_COLLECTION, readCompactStripeReview } from '../../../shared/compact-bundle-catalog.mjs';
 import { CompactBundleBadge } from '../../components/CompactBundleBadge';
 
 const BASE = '/api/billing/compact-bundles/';
-const priceLabel = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
-  .format(COMPACT_BUNDLE_BASE_CENTS / 100);
+const formatPrice = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+const priceLabel = formatPrice.format(COMPACT_BUNDLE_BASE_CENTS / 100);
+
+function StripeReviewLink({ readiness, id, label }: { readiness: unknown; id: string; label: string }) {
+  const review = readCompactStripeReview(readiness, id);
+  if (!review) return null;
+  return <a className="block min-h-11 rounded-lg border border-cyan-400/40 px-2 py-2 text-sm font-semibold text-cyan-200 focus-visible:outline-2"
+    href={review} aria-label={`Stripe-Kauf für ${label} prüfen`}>Stripe-Kauf prüfen</a>;
+}
 
 export function CompactBundleOffers() {
   const request = useRef<AbortController | null>(null);
+  const [readiness, setReadiness] = useState<unknown>(null);
   const [canTest, setCanTest] = useState(false);
   const [selected, setSelected] = useState('');
   const [message, setMessage] = useState('');
@@ -17,7 +25,10 @@ export function CompactBundleOffers() {
       .then(async response => {
         if (!response.ok) return;
         const data = await response.json();
-        if (!controller.signal.aborted) setCanTest(data.live === false && data.test === true);
+        if (!controller.signal.aborted) {
+          setReadiness(data);
+          setCanTest(data?.live === false && data?.test === true);
+        }
       })
       .catch(() => undefined);
     return () => { controller.abort(); request.current?.abort(); };
@@ -55,7 +66,7 @@ export function CompactBundleOffers() {
   return (
     <section aria-labelledby="compact-offer-title" className="rounded-2xl border border-cyan-300/30 bg-[#071126] p-4 sm:p-5">
       <h3 id="compact-offer-title" className="text-lg font-extrabold text-white">Screener Blueprints · Compact</h3>
-      <p className="mt-1 text-sm text-slate-200">Fünf eigenständige PDF-Handbücher. Der Direktkauf auf der Website ist noch nicht freigeschaltet.</p>
+      <p className="mt-1 text-sm text-slate-200">Fünf eigenständige PDF-Handbücher. Stripe erscheint nur bei freigegebenen Angeboten. Gumroad ist weiterhin verfügbar.</p>
       {canTest && <p className="mt-2 text-sm text-cyan-200">Inhaber-Test: Stripe-Sandbox ohne echte Zahlungen oder PDF-Auslieferung.</p>}
       <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2" data-compact-price-catalog>
         {COMPACT_BUNDLES.map(bundle => (
@@ -68,6 +79,7 @@ export function CompactBundleOffers() {
               <a className="inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-cyan-200"
                 href={bundle.href} target="_blank" rel="noopener noreferrer"
                 aria-label={`Bundle ${bundle.id} auf Gumroad ansehen (neuer Tab)`}>Auf Gumroad ansehen</a>
+              <StripeReviewLink readiness={readiness} id={bundle.id} label={`Bundle ${bundle.id}`} />
               {canTest && (
                 <button className="block min-h-11 rounded-lg border border-cyan-400/40 px-2 text-sm font-semibold text-cyan-200 focus-visible:outline-2"
                   type="button" disabled={selected !== ''} onClick={() => void startTest(bundle.id)}
@@ -78,6 +90,16 @@ export function CompactBundleOffers() {
             </div>
           </li>
         ))}
+        <li data-compact-offer={COMPACT_COLLECTION.id} className="rounded-xl border border-amber-400/40 bg-slate-950/60 p-4 md:col-span-2">
+          <h4 id={'compact-offer-' + COMPACT_COLLECTION.id} tabIndex={-1}
+            className="break-words text-sm font-bold text-white focus:outline focus:outline-2 focus:outline-cyan-300">{COMPACT_COLLECTION.title}</h4>
+          <p className="mt-1 text-sm text-slate-100"><strong>{formatPrice.format(COMPACT_COLLECTION.baseCents / 100)}</strong> · fünf Compact-PDFs · einmalig</p>
+          {readCompactStripeReview(readiness, COMPACT_COLLECTION.id) && <p className="text-xs text-slate-300">249 € inkl. USt. im Stripe-Direktkauf.</p>}
+          <a className="inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200 underline underline-offset-4 focus-visible:outline-2"
+            href={COMPACT_COLLECTION.href} target="_blank" rel="noopener noreferrer"
+            aria-label="Gesamtpaket A–E auf Gumroad ansehen (neuer Tab)">Auf Gumroad ansehen</a>
+          <StripeReviewLink readiness={readiness} id={COMPACT_COLLECTION.id} label="Gesamtpaket A–E" />
+        </li>
       </ul>
       {message && <p className="mt-3 text-sm text-slate-200" role="status">{message}</p>}
       <p className="mt-3 text-xs text-slate-300">Blueprint-Konzepte · keine Live-Daten · keine Anlageberatung.</p>

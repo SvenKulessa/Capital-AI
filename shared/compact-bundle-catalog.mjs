@@ -11,9 +11,25 @@ export const COMPACT_BUNDLES = Object.freeze([
   { id: 'E', title: 'Fundamentals, Schätzungen & Positionierung', components: '38, 39, 40, 41, 42, 43, 44, 45, 46, 49', href: 'https://kulessa.gumroad.com/l/zzvid', accent: 'green' },
 ].map(bundle => Object.freeze(bundle)));
 
+export const COMPACT_COLLECTION = Object.freeze({
+  id: 'gesamt', title: 'Gesamtpaket A–E Compact', baseCents: 24900,
+  href: 'https://kulessa.gumroad.com/l/cutbwg',
+});
+
+// Navigation only. The first-party review route must enforce all server-side
+// purchase gates again and may not start a checkout or charge from a GET.
+export function readCompactStripeReview(readiness, id) {
+  if (readiness?.live !== true || readiness?.purchaseProtocol !== 'compact-review-v1' ||
+      (id !== COMPACT_COLLECTION.id && !COMPACT_BUNDLES.some(bundle => bundle.id === id)) ||
+      !Array.isArray(readiness.stripeReviewOffers)) return null;
+  const offers = readiness.stripeReviewOffers.filter(offer => offer?.id === id);
+  const review = '/checkout/compact/review?bundle=' + id;
+  return offers.length === 1 && offers[0].ready === true && offers[0].href === review ? review : null;
+}
+
 // This selects a displayed offer, never a provider price or a checkout action.
 export function readCompactOfferSelection(search) {
   const values = new URLSearchParams(search).getAll('compact');
   if (values.length !== 1) return null;
-  return COMPACT_BUNDLES.some(bundle => bundle.id === values[0]) ? values[0] : null;
+  return values[0] === COMPACT_COLLECTION.id || COMPACT_BUNDLES.some(bundle => bundle.id === values[0]) ? values[0] : null;
 }
