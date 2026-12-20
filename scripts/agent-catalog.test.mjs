@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { COMPACT_BUNDLES, COMPACT_COLLECTION, COMPACT_BUNDLE_BASE_CENTS,
   COMPACT_BUNDLE_CURRENCY, readCompactOfferSelection } from '../shared/compact-bundle-catalog.mjs';
-import { readAgentCatalog } from '../shared/agent-catalog.mjs';
+import { readAgentCatalog } from './agent-catalog-view.mjs';
 
 const cli = fileURLToPath(new URL('./agent-catalog.mjs', import.meta.url));
 

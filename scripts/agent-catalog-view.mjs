@@ -1,6 +1,6 @@
 import {
   COMPACT_BUNDLES, COMPACT_BUNDLE_BASE_CENTS, COMPACT_BUNDLE_CURRENCY, COMPACT_COLLECTION,
-} from './compact-bundle-catalog.mjs';
+} from '../shared/compact-bundle-catalog.mjs';
 
 // Explicit projection: no provider links, payment actions, rights or delivery metadata.
 // A price here is informational. Only the server can issue an actionable quote.
