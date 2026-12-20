@@ -90,3 +90,9 @@ test('renderer runtime enforces the BusyBox security floor for CVE-2026-140044',
     assert.ok(install.split(/\s+/).includes("'" + name + ">=1.37.0-r21'"), name + ' security floor missing');
   }
 });
+
+test('the renderer runtime requires the fixed Alpine 3.22 SQLite package', () => {
+  const runtime = dockerfile.split(/\nFROM \S+ AS runtime\b/)[1];
+  const install = runtime?.split('\n\n').find(block => block.includes('RUN apk add --no-cache'));
+  assert.ok(install?.split(/\s+/).includes("'sqlite-libs>=3.49.2-r2'"));
+});

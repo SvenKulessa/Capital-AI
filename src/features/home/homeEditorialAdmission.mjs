@@ -3,6 +3,8 @@ import {
   HOME_RIGHTS_USE_CASES, homeReviewContentSnapshot,
 } from './homeEditorialRightsLedger.mjs';
 
+import { resolveWebsiteContentBackground } from '../../data/websiteBackgroundTemplates.ts';
+
 // Shared, side-effect-free admission for Homepage news and the editorial CLI.
 // A CAIDS/Content Engine plan proves structure, not reuse rights or publication authority.
 export const HOME_SCORE_VERSION = 'CAPITAL_AI_HOME_EDITORIAL_SCORE@1';
@@ -104,7 +106,11 @@ export function homeRightsAdmitted(story, reviews = HOME_PUBLIC_DISPLAY_REVIEWS)
   });
 }
 export function normalizeHomeStory(story, asOf) {
-  if (!exact(story, ['id','topic','title','summary','context','graphic','source','editorial','evidence'])) throw Error('HOME_STORY_MISSING_DATA');
+  const hasBackground = story && Object.hasOwn(story, 'backgroundTemplateId');
+  const keys = ['id','topic','title','summary','context','graphic','source','editorial','evidence'];
+  if (hasBackground) keys.push('backgroundTemplateId');
+  if (!exact(story, keys)) throw Error('HOME_STORY_MISSING_DATA');
+  if (hasBackground && !resolveWebsiteContentBackground(story.backgroundTemplateId)) throw Error('HOME_BACKGROUND_INVALID');
   const {id,topic,title,summary,context,graphic,source,editorial,evidence} = story;
   if (!allowed(id,60) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) ||
       !allowed(topic,85) || !allowed(title,125) || !allowed(summary) || !allowed(context,230) ||

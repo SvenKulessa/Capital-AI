@@ -413,6 +413,8 @@
 !public/assets/
 !public/assets/jaja-avatar-transparent.webp
 !public/assets/ny-skyline-hell.jpg
+!public/assets/editorial-backgrounds/
+!public/assets/editorial-backgrounds/*.webp
 !CAPITAL-AI-PRODUCT/
 !CAPITAL-AI-PRODUCT/badge.svg
 !CAPITAL-AI-PRODUCT/domain.prompt.json

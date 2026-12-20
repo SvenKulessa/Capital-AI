@@ -28,3 +28,7 @@ Erst nach persönlicher Prüfung der exakten PNG-Bytes und der Nutzungsrechte: d
 ## Interaktive 3D-Artikelmodelle
 
 Die Homepage verwendet den bereits installierten Three.js-Renderer für prozedurale First-Party-UI-Geometrie. Drei kuratierte Lernartikel bieten steuerbare Szenarien, Perspektive und Zoom. Lernwerte sind ausdrücklich synthetisch; das Modell verwendet keine Echtzeit-Kurse, externen Texturen oder zusätzlichen Provider. Strukturierte Nachrichtenmodelle werden ausschließlich innerhalb des bereits zugelassenen Artikelpfads gerendert; unveränderte PNG-Assets benötigen weiterhin die persönliche Datei-/Kanal-Freigabe. Die prozedurale Oberfläche ist keine pauschale Freigabe neuer Artikel, externer Assets oder neuer Datenquellen. Rendering erst nach Nutzeraktion; keine automatische Animation, lokale Textalternative, WebGL-Fehlerfallback. Die vorhandene Three.js-Lizenz und Repository-Lizenzgrenzen bleiben unverändert. Keine neue Publishing-Authority.
+
+## Website-Hintergründe für neue Inhalte
+
+Für alle neuen redaktionellen Website-Inhalte gilt die [anwendungsweite Hintergrundrichtlinie](WEBSITE-CONTENT-BACKGROUNDS.md). Den gespeicherten Hintergrund in Vorschau und Review prüfen; eine Dekoration ersetzt keine Fachgrafik.

@@ -1,3 +1,4 @@
+import { WebsiteContentBackdrop } from '../../components/WebsiteContentBackdrop';
 import homeEditorialEdition from './homeEditorialEdition.json';
 import { planContentCampaign } from '../../contracts/contentEngine.ts';
 import { projectHomeEditorial } from './homeEditorialAdmission.mjs';
@@ -16,6 +17,7 @@ type ArticleGraphic =
 type PresentedEditorialStory = {
   id: string; topic: string; title: string; summary: string; context: string;
   graphic: ArticleGraphic;
+  backgroundTemplateId?: string;
   source: {name: string; url: string; date: string; label: string};
   score: {version: string; value: number; ageDays: number};
 };
@@ -77,11 +79,12 @@ export function HomeEditorialNews() {
         <p className="editorial-fallback" role="status">{fallback}</p>
       ) : (
         <div className="editorial-grid">
-          {edition.stories.map(({ id, topic, title, summary, context, graphic, source, score }) => {
+          {edition.stories.map(({ id, topic, title, summary, context, graphic, source, score, backgroundTemplateId }) => {
             const textFirst = graphic.kind === 'rendered-png' && ['briefing', 'comparison'].includes(graphic.layout);
             return (
-            <article className={`editorial-card${graphic.kind === 'rendered-png' ? ' editorial-card--' + graphic.layout : ''}`}
+            <article className={`relative isolate editorial-card${graphic.kind === 'rendered-png' ? ' editorial-card--' + graphic.layout : ''}`}
               key={id} aria-labelledby={`news-${id}`}>
+              <WebsiteContentBackdrop templateId={backgroundTemplateId} />
               <div className="editorial-copy">
                 <p className="editorial-topic">{topic}</p>
                 <h3 id={`news-${id}`}>{title}</h3>

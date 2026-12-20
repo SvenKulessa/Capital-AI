@@ -89,6 +89,7 @@ COPY public/branding/learning-universe ./public/branding/learning-universe
 # Ship the approved JaJa avatar used by src/components/HeroBuddy.tsx.
 COPY public/assets/jaja-avatar-transparent.webp ./public/assets/jaja-avatar-transparent.webp
 COPY public/assets/ny-skyline-hell.jpg ./public/assets/ny-skyline-hell.jpg
+COPY public/assets/editorial-backgrounds ./public/assets/editorial-backgrounds
 COPY public/fonts ./public/fonts
 COPY public/learning/editorial/news-milestone.svg ./public/learning/editorial/news-milestone.svg
 COPY public/learning/editorial/chart-accessibility-20261010.svg ./public/learning/editorial/chart-accessibility-20261010.svg

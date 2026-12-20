@@ -1,4 +1,6 @@
-// Public News HUB boundary: only fixed editorial vocabulary and a calendar day.
+import { resolveWebsiteContentBackground, type WebsiteContentBackgroundId } from './websiteBackgroundTemplates.ts';
+
+// Public News HUB boundary: fixed editorial vocabulary, calendar day and an optional allowlisted backdrop.
 // Untrusted PR text, IDs, paths, URLs, author names and metadata never enter this projection.
 export const TOPICS = {
   compact: { label: 'Klarere Angebotsübersicht', color: '#67e8f9', detail: 'Die Compact-Übersicht bündelt zusammengehörige PDF-Angebote. Eine vorbereitete Kaufoption ist noch kein freigeschalteter Checkout.' },
@@ -9,17 +11,19 @@ export const TOPICS = {
 } as const;
 
 export type MilestoneTopic = keyof typeof TOPICS;
-export type PublicMilestone = { edition: string; topics: MilestoneTopic[] };
+export type PublicMilestone = { edition: string; topics: MilestoneTopic[]; backgroundTemplateId?: WebsiteContentBackgroundId };
 export const MILESTONE_GRAPHIC = '/learning/editorial/news-milestone.svg';
 
 export function readPublicMilestone(input: unknown): PublicMilestone | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
-  const { edition, topics } = input as Partial<PublicMilestone>;
-  if (Object.keys(input).sort().join(',') !== 'edition,topics' ||
+  const { edition, topics, backgroundTemplateId } = input as Partial<PublicMilestone>;
+  const hasBackground = Object.hasOwn(input, 'backgroundTemplateId');
+  if (Object.keys(input).sort().join(',') !== (hasBackground ? 'backgroundTemplateId,edition,topics' : 'edition,topics') ||
+      (hasBackground && !resolveWebsiteContentBackground(backgroundTemplateId)) ||
       typeof edition !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(edition) ||
       !Number.isFinite(Date.parse(edition)) || new Date(edition).toISOString().slice(0, 10) !== edition ||
       !Array.isArray(topics) || topics.length === 0 || topics.length > 4 ||
       topics.some(key => typeof key !== 'string' || !Object.hasOwn(TOPICS, key)) ||
       new Set(topics).size !== topics.length) return null;
-  return { edition, topics: [...topics] };
+  return { edition, topics: [...topics], ...(backgroundTemplateId ? { backgroundTemplateId } : {}) };
 }

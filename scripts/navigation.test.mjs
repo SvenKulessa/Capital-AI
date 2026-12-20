@@ -814,10 +814,21 @@ test('central news hub retires duplicate news and whale registers while preservi
 
 test('retired analytics routes resolve to overview',()=>{for(const path of ['/marketscreener/scorer','/marketscreener/terminal','/marketscreener/krypto','/marketscreener?tab=binance'])assert.equal(resolveNavigationTarget(path),'/marketscreener/uebersicht');});
 
-test('first background template binds the exact asset and is opt-in only for Bundle Compact', async () => {
+test('five editorial backgrounds bind exact assets without changing the existing Compact scopes', async () => {
   const { createHash } = await import('node:crypto');
   const { WEBSITE_BACKGROUND_TEMPLATES, resolveWebsiteBackgroundTemplate } = await import('../src/data/websiteBackgroundTemplates.ts');
-  assert.equal(WEBSITE_BACKGROUND_TEMPLATES.length, 1);
+  assert.equal(WEBSITE_BACKGROUND_TEMPLATES.length, 5);
+  for (const template of WEBSITE_BACKGROUND_TEMPLATES) {
+    const bytes = readFileSync(new URL('../public' + template.imagePath, import.meta.url));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), template.sha256);
+    if (template.id !== 'ny-skyline') {
+      assert.equal(template.license, 'LicenseRef-CapitalAI-Owned');
+      assert.equal(template.licensedUse, 'CAPITAL-AI_WEBSITE');
+      assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
+      assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
+      assert.ok(bytes.length <= 180_000);
+    }
+  }
   const [candidate] = WEBSITE_BACKGROUND_TEMPLATES;
   assert.equal(candidate.status, 'candidate');
   assert.equal(candidate.decorative, true);
