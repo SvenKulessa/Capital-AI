@@ -265,7 +265,7 @@ test('embedded UI completes MCP Apps lifecycle without sending any form data or 
 
 test('Universe 7 exposes a single Action Intelligence entry and keeps local process stages',()=>{
  const {html,update}=buildPrivateWorkbench();
- assert.equal(update.version,'0.3.0+pilot.5');
+ assert.equal(update.version,'0.3.0+pilot.6');
  assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]),['prompt','blueprint','actions','analytics']);
  assert.doesNotMatch(html,/<section id="updates"|data-tab="updates"|id="update-version"|data-display="|id="compact-toggle"|id="intelligence-grid"/);
  assert.match(html,/<nav id="action-entry"[^>]*><button[^>]*data-tab="prompt"/);
@@ -297,7 +297,7 @@ test('visible release marker and resource identity agree across catalog and call
  assert.equal(call.resourceUri,tool._meta['openai/outputTemplate']);
  assert.equal(call.resourceUri,resource.uri);
  assert.equal(call.uiDigest,createHash('sha256').update(resource.text).digest('hex'));
- assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0\+pilot\.5/);
+ assert.match(resource.text,/PRIVATER WORKBENCH · UNIVERSE 7 · V0\.3\.0\+pilot\.6/);
  assert.equal(call.update.reconciliation.automaticHostRefresh,false);
 });
 
@@ -593,4 +593,83 @@ test('private manifest is stable, integrity-bound and detects independently obse
   assert.equal(assessWorkbenchManifest(manifest,a.html,{release,deployment,host}).state,'HOST_UI_STALE');
   host.uiSha256=a.sha256;
   assert.deepEqual(assessWorkbenchManifest(manifest,a.html,{release,deployment,host}),{state:'CURRENT',automaticHostRefresh:false});
+});
+
+import {handleK01,reviewK01} from './k01-interface.mjs';
+import {readFileSync} from 'node:fs';
+
+const evidenceId='sha256:'+'a'.repeat(64);
+const baseK01={mode:'DEMO',version:'K01/0.1',evidenceId};
+const passK01={...baseK01,gate:'PASS',score:72,flags:['WARN'],failed:['time']};
+const blockedK01={...baseK01,gate:'BLOCKED',reason:'IDENTITY_UNRESOLVED'};
+const outsideK01={...baseK01,gate:'NOT_APPLICABLE',reason:'OUTSIDE_SCOPE'};
+const problemK01={mode:'DEMO',gate:'BLOCKED',evidenceId,status:422,type:'urn:capital-ai:problem:k01:input',
+ title:'Ungültige K01-Eingabe',detail:'Die Eingabe verletzt den K01-Vertrag.'};
+const callK01=(body,evaluate,opts={})=>handleK01(new Request('https://example.invalid/k01/evaluate',
+ {method:'POST',headers:{'content-type':'application/json'},body,...opts}),evaluate);
+
+test('K01 separates transport, problem and business decisions without an ambient provider',async()=>{
+ const spec=JSON.parse(readFileSync(new URL('../../contracts/product/k01.openapi.json',import.meta.url)));
+ const op=spec.paths['/k01/evaluate'].post;
+ assert.equal(op.operationId,'evaluateK01');
+ for(const item of [passK01,blockedK01,outsideK01,problemK01]){
+  const input=item===problemK01?{}:{mode:'DEMO',scope:'outside',source:'TEST',observedAt:'2026-01-01T00:00:00Z'};
+  const res=await callK01(JSON.stringify(input),v=>{assert.deepEqual(v,input);return item;});
+  assert.equal(res.status,item.status??200);
+  assert.ok(op.responses[res.status].content[res.headers.get('content-type')]);
+  assert.equal(res.headers.get('cache-control'),'no-store');
+  assert.deepEqual(await res.json(),item);
+ }
+ assert.equal((await callK01('{}')).status,503);
+ for(const invalid of [null,{},[],{...passK01,version:'K01/0.2'},{...passK01,mode:'LIVE'},
+   {...passK01,score:1.2},{...passK01,score:101},{...passK01,score:-1},{...passK01,flags:['OK']},
+   {...passK01,failed:['unknown']},{...passK01,flags:['WARN','WARN']},{...passK01,evidenceId:[evidenceId]},
+   {...passK01,evidenceId:'sha256:abc'},{...passK01,extra:'private'},{...problemK01,version:'K01/0.1'},
+   {...problemK01,title:'private'},{...blockedK01,reason:'OUTSIDE_SCOPE'},{...outsideK01,score:5}]){
+   assert.equal(reviewK01(invalid),null);
+   const res=await callK01('{"mode":"DEMO"}',()=>invalid);
+   assert.equal(res.status,502);assert.doesNotMatch(await res.text(),/private/);
+ }
+ assert.equal((await callK01('{"mode":"LIVE"}',()=>passK01)).status,502);
+ const failed=await callK01('{}',()=>{throw Error('private');});
+ assert.equal(failed.status,502);assert.doesNotMatch(await failed.text(),/private/);
+});
+
+test('K01 rejects malformed and excessive requests before calling the evaluator',async()=>{
+ let calls=0;
+ for(const [body,status,options] of [['{',400],[new Uint8Array([255]),400],['1e999',400],
+  ['['.repeat(13)+'0'+']'.repeat(13),400],[' '.repeat(16385),413],['ä'.repeat(8193),413],
+  ['{}',405,{method:'PUT'}],['{}',415,{headers:{'content-type':'text/plain'}}],
+  ['{}',415,{headers:{'content-type':'application/json','content-encoding':'gzip'}}]]){
+  const res=await callK01(body,()=>{calls++;},options);
+  assert.equal(res.status,status);
+ }
+ assert.equal(calls,0);
+});
+
+test('K01 generated widget checks status, clears stale prompts and keeps source data local',()=>{
+ const {html}=buildPrivateWorkbench({brandIconBase64:null});
+ assert.ok(Buffer.byteLength(html)+13000-Buffer.byteLength(html.match(/base64,([^"]+)"/)[1])<=151000);
+ const script=html.split('<script>')[1].split('</script>')[0];
+ const ids=['input','state','check','clear','prompt','next','http','example'];
+ const nodes=Object.fromEntries(ids.map(id=>['k01-'+id,{value:'',focus(){},click(){this.onclick();}}]));
+ for(const id of Object.keys(nodes))assert.ok(html.includes('id="'+id+'"'));
+ const q=id=>nodes[id];
+ vm.runInNewContext(script.slice(script.indexOf('function reviewK01('),script.indexOf('bindK01();')+11),{q});
+ const input=q('k01-input'), prompt=q('k01-prompt'), state=q('k01-state');
+ q('k01-example').click();assert.match(state.textContent,/NOT_APPLICABLE/);
+ for(const [item,route] of [[passK01,'PRODUCT'],[blockedK01,'TRUST'],[problemK01,'PLATFORM'],[outsideK01,'MARKET']]){
+  input.value=JSON.stringify(item);input.oninput();
+  assert.equal(prompt.value,'');assert.equal(q('k01-next').hidden,true);
+  q('k01-http').value='';q('k01-check').click();
+  assert.ok(state.textContent.includes(item.gate));assert.ok(prompt.value.includes(route));
+  if(item===passK01)assert.match(state.textContent,/72\/100 · WARN/);
+  assert.ok(!prompt.value.includes(evidenceId));assert.ok(!state.textContent.includes(evidenceId));
+  q('k01-http').value=item.status?'200':'422';q('k01-http').onchange();
+  assert.equal(prompt.value,'');q('k01-check').click();assert.match(state.textContent,/Widerspruch/);
+ }
+ for(const bad of ['<svg onload=alert(1)>','x'.repeat(16385),'{}']){
+  input.value=bad;q('k01-check').click();assert.match(state.textContent,/Ungültig/);assert.equal(prompt.value,'');
+ }
+ q('k01-clear').click();assert.equal(input.value,'');assert.equal(state.textContent,'');
 });
