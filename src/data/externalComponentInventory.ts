@@ -330,13 +330,13 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
   },
   {
     id: 'node-runtime', name: 'Node.js', domain: 'PLATFORM', kind: 'Runtime',
-    installedAt: null, activeVersion: '26.15.0', pipelineVersion: 'node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e', lifecycle: 'ACTIVE',
+    installedAt: null, activeVersion: '26.15.1', pipelineVersion: 'node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33', lifecycle: 'ACTIVE',
     functionSummary: 'Build- und Production-JavaScript-Runtime; Container-Base ist version- und digest-gepinnt.',
     webAppBinding: 'Dockerfile', license: 'MIT', cadsScore: 91.0, scoreState: 'VERIFIED',
     domainAssignments: ['build image', 'production runtime'],
     dependencies: ['npm-cli'],
     alternatives: [{ name: 'Node.js 24 LTS', role: 'fallback', license: 'MIT' }],
-    evidence: ['Dockerfile', 'Node.js v26.15.0 upstream tag'],
+    evidence: ['Dockerfile', 'Node.js v26.15.1 upstream tag'],
   },
   {
     id: 'npm-cli', name: 'npm CLI', domain: 'PLATFORM', kind: 'Package Manager',
@@ -400,7 +400,7 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
   },
   {
     id: 'web-build-stack', name: 'Web Build Stack', domain: 'PRODUCT', kind: 'Frontend Build Toolchain',
-    installedAt: null, activeVersion: 'Vite 8.4.4 / TypeScript 6.0.3 / Tailwind 4.3.5 / React 19.3.1 / Lucide 1.94.0 / tsx 4.23.16 / Motion 15.0.3 / Three.js 0.187.0', pipelineVersion: 'resolved in package-lock.json; TypeScript 7.0.2 BLOCKED; production runtime NOT_PROVEN', lifecycle: 'ACTIVE',
+    installedAt: null, activeVersion: 'Vite 8.4.4 / TypeScript 7.1.2 / Tailwind 4.3.5 / React 19.3.1 / Lucide 1.94.0 / tsx 4.23.16 / Motion 15.0.3 / Three.js 0.187.0', pipelineVersion: 'resolved in package-lock.json; TypeScript 7.0.2 BLOCKED; production runtime NOT_PROVEN', lifecycle: 'ACTIVE',
     functionSummary: 'Frontend-Kompilierung, Typprüfung, React-Runtime und CSS-Toolchain.',
     webAppBinding: 'package.json + package-lock.json + vite.config.ts + tsconfig.json', license: 'MIT / Apache-2.0', cadsScore: 88.0, scoreState: 'PROVISIONAL',
     domainAssignments: ['web build', 'browser runtime'],
