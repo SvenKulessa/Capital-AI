@@ -120,7 +120,7 @@ export const hostLifecycle = String.raw`
     }
   }
   window.addEventListener('message',onMessage);
-  send({id,method:'ui/initialize',params:{appInfo:{name:'CAI-ACT Private Workbench',version:'0.3.0+pilot.5'},protocolVersion:version,appCapabilities:{availableDisplayModes:modes}}});
+  send({id,method:'ui/initialize',params:{appInfo:{name:'CAI-ACT Private Workbench',version:'0.3.0+pilot.6'},protocolVersion:version,appCapabilities:{availableDisplayModes:modes}}});
 })();
 `;
 
@@ -1037,8 +1037,16 @@ let previewHostPreset;
 
 // A deliberately bounded pilot; no storage or host transport.
 export function guidedMarkup(html) {
- return html.replace('<style>','<style>#guide-state{white-space:pre-line;overflow-wrap:anywhere}#guide select{min-height:44px}#guide [data-guide]{background:#172335;color:#fff;border:1px solid #879bb7}#guide [aria-pressed=true]{background:#123629;border-color:#67e8f9;color:#a5f3fc}')
-  .replace('<details id="preset-card"',()=>`<section class="card" id="guide" aria-labelledby="guide-title">
+ return html.replace('<style>','<style>#k01 summary{color:#67e8f9;font-weight:650}#k01-state{color:#ffe09a;overflow-wrap:anywhere}#k01 button,#k01 select{min-height:44px}#guide-state{white-space:pre-line;overflow-wrap:anywhere}#guide select{min-height:44px}#guide [data-guide]{background:#172335;color:#fff;border:1px solid #879bb7}#guide [aria-pressed=true]{background:#123629;border-color:#67e8f9;color:#a5f3fc}')
+  .replace('<details id="preset-card"',()=>`<details class="card" id="k01">
+<summary>K01 · Market Integrity prüfen</summary>
+<p>DEMO · Nur lokale Formatprüfung. Herkunft und Berechnung bleiben ungeprüft. Keine Freigabe.</p>
+<label>HTTP-Status<select id="k01-http"><option value="">Unbekannt</option><option>200</option><option>422</option></select></label>
+<label>JSON-Antwort aus /k01/evaluate<textarea id="k01-input" rows="4" autocomplete="off" spellcheck="false"></textarea></label>
+<div class="tools"><button type="button" id="k01-check">Antwort prüfen</button><button type="button" id="k01-example">Beispiel</button><button type="button" id="k01-clear">Leeren</button></div>
+<p role="status" id="k01-state"></p>
+<label hidden id="k01-next">Folgeprompt zum Kopieren<textarea id="k01-prompt" rows="5" readonly></textarea></label>
+</details><section class="card" id="guide" aria-labelledby="guide-title">
 <h2 id="guide-title">Geführter Einstieg</h2>
 <div class="tools" role="group" aria-label="Leitstand">
 <button type="button" aria-pressed="true" data-guide="now">Jetzt</button>
@@ -1100,4 +1108,42 @@ export function bindGuide() {
    }
    out.focus();out.select();
  };
+}
+
+// Keep pasted data out of project storage, prompt generation and host messages.
+export function bindK01() {
+ const input=q('k01-input'), state=q('k01-state'), prompt=q('k01-prompt'), label=q('k01-next');
+ if(!input)return;
+ const reset=()=>{state.textContent='';label.hidden=true;prompt.value='';};
+ const http=q('k01-http'), sample=q('k01-example');
+ input.oninput=()=>{reset();sample.disabled=!!input.value;};
+ http.onchange=reset;
+ q('k01-clear').onclick=()=>{input.value='';http.value='';input.oninput();input.focus();};
+ sample.onclick=()=>{
+  if(input.value)return;
+  http.value='200';
+  input.value=JSON.stringify({mode:'DEMO',version:'K01/0.1',gate:'NOT_APPLICABLE',reason:'OUTSIDE_SCOPE',evidenceId:'sha256:'+'0'.repeat(64)},null,2);
+  input.oninput();
+  q('k01-check').click();
+ };
+ q('k01-check').onclick=()=>{
+  reset();
+  let r;
+  if(input.value.length<=16384){
+   try{r=reviewK01(JSON.parse(input.value));}catch{}
+  }
+  if(!r){state.textContent='Ungültig. Vollständige K01/0.1-DEMO-Antwort als JSON einfügen (max. 16 384 Zeichen).';return;}
+  if(http.value && Number(http.value)!==r.status){state.textContent='Widerspruch. Erwartet wird HTTP '+r.status+'.';return;}
+  const pass=r.gate==='PASS';
+  state.textContent='Format passt · '+(http.value?'HTTP ':'erwartet HTTP ')+r.status+' · '+r.gate+
+   (pass?' · '+r.score+'/100'+(r.warn?' · WARN':'')+' · Auffälligkeiten: '+r.failed:'');
+  const step=r.status===422?'PLATFORM · Prüfe Pflichtfelder und Datentypen.':
+   r.gate==='BLOCKED'?'TRUST · Kläre die Identität vor jedem weiteren Schritt.':
+   !pass?'MARKET · Prüfe, ob der Fall in den Geltungsbereich fällt.':
+   r.warn||r.failed?'PRODUCT · Kläre Warnungen und fehlgeschlagene Prüfungen.':
+   'PRODUCT · Vergleiche das Ergebnis mit einer unabhängigen Referenz.';
+  prompt.value='K01/0.1 DEMO · '+step+' Nenne einen Gegenfall und den noch fehlenden Nachweis. Keine Freigabe erteilen.';
+  label.hidden=false;
+ };
+ prompt.onclick=()=>prompt.select();
 }

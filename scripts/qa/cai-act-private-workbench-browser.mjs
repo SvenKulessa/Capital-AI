@@ -136,6 +136,31 @@ async function checkPresets(width) {
   console.log(JSON.stringify({width,presetQA:{...before,...after},scope:'LOCAL_CHROMIUM_NOT_HOST'}));
 }
 
+async function checkK01(width) {
+  const checks=await evaluate(String.raw`(()=>{
+    const q=id=>document.getElementById('k01'+id);
+    const panel=q(''), input=q('-input'), state=q('-state'), prompt=q('-prompt');
+    panel.open=true;
+    q('-example').click();
+    const sample=state.textContent.includes('HTTP 200 · NOT_APPLICABLE') &&
+      prompt.value.includes('MARKET') && !prompt.value.includes('sha256:') && !q('-next').hidden;
+    const touch=[...panel.querySelectorAll('button,select,summary')].every(e=>e.getBoundingClientRect().height>=44);
+    const fits=document.documentElement.scrollWidth<=document.documentElement.clientWidth;
+    q('-http').value='422';q('-http').dispatchEvent(new Event('change'));
+    const stale=!prompt.value && !state.textContent && q('-next').hidden;
+    q('-check').click();
+    const mismatch=state.textContent.includes('Widerspruch') && !prompt.value;
+    input.value='invalid';input.dispatchEvent(new Event('input'));q('-check').click();
+    const invalid=state.textContent.includes('Ungültig') && !prompt.value;
+    q('-clear').click();
+    const empty=!input.value && !state.textContent && !q('-http').value && document.activeElement===input;
+    panel.open=false;
+    return {sample,touch,fits,stale,mismatch,invalid,empty};
+  })()`);
+  for(const [key,value] of Object.entries(checks))assert.equal(value,true,'K01 '+key+' '+width);
+  console.log(JSON.stringify({width,k01:checks,scope:'LOCAL_CHROMIUM_NOT_HOST'}));
+}
+
 async function checkGuidedOnboarding(width) {
   const checks=await evaluate(String.raw`(()=>{
     const q=id=>document.getElementById(id), a=q('guide-audience'), b=q('guide-next');
@@ -473,6 +498,7 @@ try {
     await checkStudio(width);
     await checkPresets(width);
     await checkGuidedOnboarding(width);
+    await checkK01(width);
     assert.equal(runtimeErrors.filter(e=>e.kind==='exception').length,0,'runtime exceptions');
     console.log(JSON.stringify({width,result,status:'PASS',scope:'LOCAL_CHROMIUM_NOT_HOST'}));
   }

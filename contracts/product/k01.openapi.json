@@ -1,0 +1,582 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "K01 Market Integrity · DEMO",
+    "version": "0.1.0",
+    "description": "Schnittstellenvertrag für synthetische Eingaben. Kein öffentlicher Dienst. Vor Verwendung in einer privaten Umgebung den Zugriff autorisieren und den privaten Evaluator einbinden. Keine Handels- oder Zahlungsfreigabe."
+  },
+  "paths": {
+    "/k01/evaluate": {
+      "post": {
+        "operationId": "evaluateK01",
+        "description": "Bis 16384 Bytes UTF-8-JSON. HTTP 200 umfasst PASS, BLOCKED und NOT_APPLICABLE. Ein formal gültiges Ergebnis belegt weder Herkunft noch Richtigkeit. Nur der private Evaluator berechnet Ergebnisse und erzeugt die Nachweis-ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Fachliches Ergebnis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Eingabevertrag verletzt",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON oder Struktur ungültig",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportProblem"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "POST erforderlich",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportProblem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Eingabe zu groß",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportProblem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "UTF-8-JSON erforderlich",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Ungültige oder fehlgeschlagene Antwort",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Kein Evaluator eingebunden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Input": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "DEMO"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_-]{0,39}$"
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "instrument"
+                ]
+              },
+              "ISIN": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}[A-Z0-9]{9}[0-9]$"
+              },
+              "MIC": {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{4}$"
+              },
+              "FIGI": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}G[A-Z0-9]{8}[0-9]$"
+              },
+              "checks": {
+                "type": "object",
+                "properties": {
+                  "provenance": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  "contract": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  "identity": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  "unit": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  "duplicates": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  "sources": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "provenance",
+                  "contract",
+                  "time",
+                  "identity",
+                  "unit",
+                  "duplicates",
+                  "sources",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "mode",
+              "source",
+              "observedAt",
+              "scope",
+              "ISIN",
+              "MIC",
+              "FIGI",
+              "checks"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "DEMO"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_-]{0,39}$"
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "outside"
+                ]
+              }
+            },
+            "required": [
+              "mode",
+              "source",
+              "observedAt",
+              "scope"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Result": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "DEMO"
+                ]
+              },
+              "version": {
+                "type": "string",
+                "enum": [
+                  "K01/0.1"
+                ]
+              },
+              "evidenceId": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "gate": {
+                "type": "string",
+                "enum": [
+                  "PASS"
+                ]
+              },
+              "score": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "flags": {
+                "maxItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "WARN"
+                  ]
+                }
+              },
+              "failed": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "provenance",
+                    "contract",
+                    "time",
+                    "identity",
+                    "unit",
+                    "duplicates",
+                    "sources",
+                    "status"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "mode",
+              "version",
+              "evidenceId",
+              "gate",
+              "score",
+              "flags",
+              "failed"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "DEMO"
+                ]
+              },
+              "version": {
+                "type": "string",
+                "enum": [
+                  "K01/0.1"
+                ]
+              },
+              "evidenceId": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "gate": {
+                "type": "string",
+                "enum": [
+                  "BLOCKED"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "IDENTITY_UNRESOLVED"
+                ]
+              }
+            },
+            "required": [
+              "mode",
+              "version",
+              "evidenceId",
+              "gate",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "DEMO"
+                ]
+              },
+              "version": {
+                "type": "string",
+                "enum": [
+                  "K01/0.1"
+                ]
+              },
+              "evidenceId": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "gate": {
+                "type": "string",
+                "enum": [
+                  "NOT_APPLICABLE"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "OUTSIDE_SCOPE"
+                ]
+              }
+            },
+            "required": [
+              "mode",
+              "version",
+              "evidenceId",
+              "gate",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "urn:capital-ai:problem:k01:input"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "enum": [
+              "Ungültige K01-Eingabe"
+            ]
+          },
+          "status": {
+            "type": "number",
+            "enum": [
+              422
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "Die Eingabe verletzt den K01-Vertrag."
+            ]
+          },
+          "gate": {
+            "type": "string",
+            "enum": [
+              "BLOCKED"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "DEMO"
+            ]
+          },
+          "evidenceId": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "gate",
+          "mode",
+          "evidenceId"
+        ],
+        "additionalProperties": false
+      },
+      "TransportProblem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "about:blank"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              400,
+              405,
+              413,
+              415,
+              502,
+              503
+            ]
+          }
+        }
+      }
+    }
+  }
+}
