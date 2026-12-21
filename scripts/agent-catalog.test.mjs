@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { serveAgentCatalog } from '../server/seo-agent-discovery.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -55,4 +59,79 @@ test('CLI fails without stdout or echoing invalid arguments', () => {
     assert.equal(result.stdout, '');
     assert.doesNotMatch(result.stderr, /invalid-value/);
   }
+});
+
+const endpoint = '/api/agent/v1/compact';
+
+async function startCatalog(t, shell = '<link rel="stylesheet" crossorigin href="/assets/index-G0ld_1.css">') {
+  const server = createServer((req, res) => {
+    const json = (response, status, value) => {
+      response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      response.end(JSON.stringify(value));
+    };
+    if (!serveAgentCatalog(req, res, new URL(req.url, 'http://localhost'), json, shell)) {
+      json(res, 404, { error: 'unhandled' });
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  return (path, init) => fetch('http://127.0.0.1:' + server.address().port + path, init);
+}
+
+test('HTTP discovery is identical to CLI projection for all six offers and individual IDs', async t => {
+  const get = await startCatalog(t);
+  for (const id of [undefined, 'A', 'B', 'C', 'D', 'E', 'gesamt']) {
+    const response = await get(endpoint + (id ? '?id=' + id : ''));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), readAgentCatalog(id));
+  }
+  assert.equal((await get(endpoint + '/extra')).status, 404);
+});
+
+test('HTTP rejects ambiguous selections and mutation methods without reflecting parameters', async t => {
+  const get = await startCatalog(t);
+  for (const query of ['id=', 'id=A&id=A', 'id=A&id=B', 'id=A&next=x', 'price=1', 'id=A%20', 'id=%00', 'id=K01', 'id=__proto__']) {
+    const response = await get(endpoint + '?' + query);
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: 'invalid_selection' });
+  }
+  for (const path of [endpoint, '/agent-hub']) {
+    for (const method of ['POST', 'PUT', 'DELETE', 'HEAD', 'OPTIONS']) {
+      const response = await get(path, { method });
+      assert.equal(response.status, 405);
+      assert.equal(response.headers.get('allow'), 'GET');
+    }
+  }
+});
+
+test('Agent HUB links to the read API and first-party selection only, without scripts or forms', async t => {
+  const get = await startCatalog(t);
+  const response = await get('/agent-hub');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  const html = await response.text();
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.ok(html.includes('href="/assets/index-G0ld_1.css"'));
+  assert.ok(css.includes('var(--color-brand-canvas)'));
+  assert.ok(css.includes('var(--color-brand-gold)'));
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i);
+  const digest = createHash('sha256').update(css).digest('base64');
+  assert.ok(response.headers.get('content-security-policy').includes("'sha256-" + digest + "'"));
+  assert.match(html, /unverbindlich/i);
+  assert.doesNotMatch(html, /<script|<form|gumroad|stripe|checkout|price_|txcd_/i);
+  for (const offer of readAgentCatalog().offers) {
+    assert.ok(html.includes('href="' + offer.informationUrl + '"'));
+    assert.ok(html.includes('href="' + endpoint + '?id=' + offer.id + '"'));
+  }
+  assert.equal((await get('/agent-hub?id=A&id=B')).status, 400);
+});
+
+test('Agent HUB excludes remote styles and scripts from the application shell', async t => {
+  const get = await startCatalog(t, '<link rel="stylesheet" href="https://invalid.example/theme.css"><script src="/other.js"></script>');
+  const response = await get('/agent-hub');
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: 'catalog_unavailable' });
+  assert.equal((await get(endpoint)).status, 200);
 });

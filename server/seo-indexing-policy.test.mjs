@@ -436,3 +436,37 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
     await rm(root, { recursive: true });
   }
 });
+
+test('Agent HUB uses the built theme and keeps both discovery routes outside indexing and checkout', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'capital-agent-hub-'));
+  const server = createApp(root);
+  try {
+    let html;
+    try {
+      html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      html = '<link rel="stylesheet" href="/assets/index-test.css">';
+    }
+    await writeFile(path.join(root, 'index.html'), html);
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const hub = await fetch(origin + '/agent-hub');
+    assert.equal(hub.status, 200);
+    assert.match(hub.headers.get('x-robots-tag') || '', /noindex/);
+    const content = await hub.text();
+    assert.match(content, /<h1>Agent HUB<\/h1>/);
+    assert.match(content, /<link rel="stylesheet" href="\/assets\//);
+    assert.doesNotMatch(content, /<script|<form|\/api\/billing/i);
+    const api = await fetch(origin + '/api/agent/v1/compact?id=A');
+    assert.equal(api.status, 200);
+    assert.match(api.headers.get('x-robots-tag') || '', /noindex/);
+    const data = await api.json();
+    assert.equal(data.offers.length, 1);
+    assert.equal(data.offers[0].id, 'A');
+    assert.equal(data.offers[0].referencePrice.binding, false);
+  } finally {
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  }
+});
