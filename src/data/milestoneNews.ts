@@ -11,19 +11,23 @@ export const TOPICS = {
 } as const;
 
 export type MilestoneTopic = keyof typeof TOPICS;
-export type PublicMilestone = { edition: string; topics: MilestoneTopic[]; backgroundTemplateId?: WebsiteContentBackgroundId };
+export type PublicMilestone = { edition: string; topics: MilestoneTopic[]; backgroundTemplateId?: WebsiteContentBackgroundId; dependencyNote?: 'verified-security-maintenance' };
 export const MILESTONE_GRAPHIC = '/learning/editorial/news-milestone.svg';
 
 export function readPublicMilestone(input: unknown): PublicMilestone | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
-  const { edition, topics, backgroundTemplateId } = input as Partial<PublicMilestone>;
+  const { edition, topics, backgroundTemplateId, dependencyNote } = input as Partial<PublicMilestone>;
   const hasBackground = Object.hasOwn(input, 'backgroundTemplateId');
-  if (Object.keys(input).sort().join(',') !== (hasBackground ? 'backgroundTemplateId,edition,topics' : 'edition,topics') ||
+  const hasDependencyNote = Object.hasOwn(input, 'dependencyNote');
+  const fields = ['edition','topics', ...(hasBackground ? ['backgroundTemplateId'] : []),
+    ...(hasDependencyNote ? ['dependencyNote'] : [])].sort().join(',');
+  if (Object.keys(input).sort().join(',') !== fields ||
+      (hasDependencyNote && dependencyNote !== 'verified-security-maintenance') ||
       (hasBackground && !resolveWebsiteContentBackground(backgroundTemplateId)) ||
       typeof edition !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(edition) ||
       !Number.isFinite(Date.parse(edition)) || new Date(edition).toISOString().slice(0, 10) !== edition ||
       !Array.isArray(topics) || topics.length === 0 || topics.length > 4 ||
       topics.some(key => typeof key !== 'string' || !Object.hasOwn(TOPICS, key)) ||
       new Set(topics).size !== topics.length) return null;
-  return { edition, topics: [...topics], ...(backgroundTemplateId ? { backgroundTemplateId } : {}) };
+  return { edition, topics: [...topics], ...(backgroundTemplateId ? { backgroundTemplateId } : {}), ...(dependencyNote ? { dependencyNote } : {}) };
 }

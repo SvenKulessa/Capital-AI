@@ -13,9 +13,11 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assessCadsContentCampaign, assessCadsAssetIdentity } from '../../packages/benchmark-core/growth-quality.mjs';
 import { buildDraftContentSocialPackage } from '../../src/contracts/contentSocialPackage.ts';
-import { NEWS_INTERVAL, draftBlog, MILESTONE_EDITORIAL_TITLE, buildMilestoneVlogDraft } from '../merge-milestone.mjs';
+import { NEWS_INTERVAL, draftBlog, MILESTONE_EDITORIAL_TITLE, buildMilestoneVlogDraft, contextualNewsArticle } from '../merge-milestone.mjs';
 import { renderEditorialStatusGraphic, EDITORIAL_STATUS_RENDERER_VERSION } from '../../src/platform/SocialMediaEngine/Branding/EditorialStatusGraphicRenderer.mjs';
 import { PIPELINE_GRAPHIC_ALT, PIPELINE_GRAPHIC_HEIGHT, PIPELINE_GRAPHIC_WIDTH, renderSocialPipelineGraphic } from './social-pipeline-graphic.mjs';
+
+import { readPublicMilestone, TOPICS } from '../../src/data/milestoneNews.ts';
 
 const PIPELINE_GRAPHIC_EVIDENCE = 'docs/licenses/SOCIAL-PIPELINE-RENDERER.md';
 
@@ -31,6 +33,8 @@ const plain = text => String(text ?? '').replace(/[\u0000-\u001f\u007f<>]/g,' ')
 const escapeHtml = text => String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
 export function assertBatch(news, expectedLast, mergedSha) {
+  const contextual = news?.newsPolicy === 'RELEVANT_MERGES@1';
+  const projection = contextual ? readPublicMilestone(news.newsProjection) : null;
   if (!news || news.schema !== 'CAPITAL_AI_CONTROL_CENTER_NEWS@1'
     || news.state !== 'DRAFT_NOT_PUBLISHED'
     || news.socialMediaEngine?.published !== false
@@ -51,8 +55,9 @@ export function assertBatch(news, expectedLast, mergedSha) {
       p.url !== 'https://github.com/' + REPO + '/pull/' + p.number)
     || typeof news.article !== 'string' || news.article.length < 150
     || news.article.length > 50000
-    || news.article !== draftBlog()
-    || news.title !== MILESTONE_EDITORIAL_TITLE
+    || (contextual && (!projection || news.article !== contextualNewsArticle(projection) ||
+      news.title !== 'Entwicklungsupdate im News HUB'))
+    || (!contextual && (news.article !== draftBlog() || news.title !== MILESTONE_EDITORIAL_TITLE))
     || news.contentEnginePlan?.campaign?.sourceSha !== mergedSha) {
     throw Error('SOCIAL_BATCH_SOURCE_OR_AUTHORITY_INVALID');
   }
@@ -145,7 +150,7 @@ export function renderDraftHtml(bundle, watermarkBytes, pipelinePng, editorialGr
   const editorialFigure = editorialGraphic ? '<figure><img width="'+editorialGraphic.width+'" height="'+editorialGraphic.height+'" src="data:image/png;base64,'+editorialGraphic.png.toString('base64')+'" alt="'+escapeHtml(editorialGraphic.altText)+'"></figure>' : '';
   const headline = escapeHtml(bundle.headline);
   const body = escapeHtml(bundle.article);
-  const sources='<li>LangGraph und RAG: öffentliche Fachquellen im Artikel.</li>';
+  const sources= bundle.contextual ? '<li>Redaktionelle Themen aus der CAPITAL-AI-Entwicklung.</li>' : '<li>LangGraph und RAG: öffentliche Fachquellen im Artikel.</li>';
   return '<!doctype html><html lang="de"><head><meta charset="utf-8">'+
     '<meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; img-src data:; style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">'+
@@ -167,6 +172,9 @@ export function renderDraftHtml(bundle, watermarkBytes, pipelinePng, editorialGr
 
 export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fetchImpl=fetch,loadFile=readFile}={}) {
   assertBatch(news,expectedLast,mergedSha);
+  const projection = news.newsPolicy === 'RELEVANT_MERGES@1' ? readPublicMilestone(news.newsProjection) : null;
+  if (projection) env = { SOCIAL_BATCH_EXTERNAL_WORKERS:'disabled' };
+
   const watermarkBytes=await loadFile(BRAND_ASSET);
   const verifiedBrandSha=digest(watermarkBytes);
   if (verifiedBrandSha!==BRAND_SHA256) throw Error('SOCIAL_BATCH_WATERMARK_DIGEST_MISMATCH');
@@ -181,6 +189,10 @@ export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fet
   if (accessibility.status!=='STATIC_CHECKED_MANUAL_REVIEW') throw Error('SOCIAL_BATCH_A11Y_SKILL_UNAVAILABLE');
   // Public-facing campaign is a fresh allowlisted projection, not the historical PR record.
   const campaign={campaignId:'capital-ai-milestone-'+expectedLast,productId:'capital-ai-web',sourceSha:mergedSha,canonicalUrl:'https://capital-ai.online/',locale:'de-DE',objective:'Intelligence, LangGraph und RAG verständlich erklären.',audience:['Technisch Interessierte'],channels:['WEBSITE','LINKEDIN','X'],outputs:['TEXT','IMAGE'],sourceUrls:['https://docs.langchain.com/oss/javascript/langgraph/thinking-in-langgraph','https://docs.langchain.com/oss/python/learn']};
+  if (projection) {
+    campaign.objective='News HUB: ' + projection.topics.map(topic=>TOPICS[topic].label).join(', ');
+    campaign.sourceUrls=['https://capital-ai.online/'];
+  }
   const contentId='merge-batch-'+news.lastBatchPr+'-'+news.sourceSha.slice(0,12);
   const asset={assetId:'capital-ai-watermark-'+contentId,contentId,kind:'IMAGE',
     sha256:verifiedBrandSha,mimeType:'image/webp',evidenceRef:BRAND_RIGHTS_REF,sourceSha:mergedSha};
@@ -188,8 +200,16 @@ export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fet
   const {png}=await renderSocialPipelineGraphic();
   const graphicAsset={assetId:'capital-ai-pipeline-'+contentId,contentId,kind:'IMAGE',
     sha256:digest(png),mimeType:'image/png',evidenceRef:PIPELINE_GRAPHIC_EVIDENCE,sourceSha:mergedSha};
-  const vlogDraft=buildMilestoneVlogDraft(String(news.generatedAt).slice(0,10));
-  const editorialGraphic=await renderEditorialStatusGraphic({format:'landscape',eyebrow:'TECHNOLOGIE VERSTEHEN',title:'Action Intelligence Center',subtitle:'Wissen, Workflows und überprüfbare Entscheidungen',note:'Schematischer Lernentwurf. Keine Aussage über Live-Betrieb.',sourceLabel:'Fachgrundlage: LangGraph und RAG · LangChain-Dokumentation',altText:'Drei Bereiche: Intelligence ordnet Informationen, LangGraph strukturiert Abläufe, RAG ergänzt Quellen.',rows:[{title:'Intelligence',lines:['Hinweise einordnen','Nächste Schritte prüfen']},{title:'LangGraph',lines:['Zustände und Übergänge','Kontrolliert wiederaufnehmen']},{title:'RAG',lines:['Quellen abrufen','Kontext und Qualität prüfen']}]});
+  const vlogDraft=buildMilestoneVlogDraft(projection?.edition ?? String(news.generatedAt).slice(0,10),projection);
+  const topics = projection?.topics.map(topic=>TOPICS[topic].label);
+  const contextualGraphic = topics && {
+    format:'landscape',eyebrow:'CAPITAL-AI · NEWS HUB',title:'Entwicklungsupdate',
+    subtitle:'Was sich für Nutzerinnen und Nutzer ändert',note:'Redaktioneller Entwurf. Keine Freigabe für Produktion.',
+    sourceLabel:'Themenübersicht · ' + projection.edition,altText:'Themen: ' + topics.join(', '),
+    rows:[{title:'Schwerpunkt',lines:[topics[0]]},{title:'Weitere Themen',lines:topics.slice(1).length?topics.slice(1):['Siehe News-Hub-Beitrag']},
+      {title:'Einordnung',lines:['Bericht zum Entwicklungsstand','Keine Live-Zusage']}],
+  };
+  const editorialGraphic=await renderEditorialStatusGraphic(contextualGraphic ?? {format:'landscape',eyebrow:'TECHNOLOGIE VERSTEHEN',title:'Action Intelligence Center',subtitle:'Wissen, Workflows und überprüfbare Entscheidungen',note:'Schematischer Lernentwurf. Keine Aussage über Live-Betrieb.',sourceLabel:'Fachgrundlage: LangGraph und RAG · LangChain-Dokumentation',altText:'Drei Bereiche: Intelligence ordnet Informationen, LangGraph strukturiert Abläufe, RAG ergänzt Quellen.',rows:[{title:'Intelligence',lines:['Hinweise einordnen','Nächste Schritte prüfen']},{title:'LangGraph',lines:['Zustände und Übergänge','Kontrolliert wiederaufnehmen']},{title:'RAG',lines:['Quellen abrufen','Kontext und Qualität prüfen']}]});
   const newsGraphicAsset={assetId:'capital-ai-editorial-'+contentId,contentId,kind:'IMAGE',sha256:digest(editorialGraphic.png),mimeType:'image/png',evidenceRef:'src/platform/SocialMediaEngine/Branding/EditorialStatusGraphicRenderer.mjs',sourceSha:mergedSha};
   // Keep the new graphic outside the publisher asset manifest until the existing
   // exact-byte original-graphic admission and channel rights are evidenced.
@@ -201,7 +221,8 @@ export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fet
   if([cadsCampaign,cadsAsset,cadsGraphic,cadsEditorial].some(result=>result.technicalStatus!=='PASS'))throw Error('SOCIAL_BATCH_CADS_REJECTED');
 
   const headline=plain(news.title).slice(0,160);
-  const boundedCopy='Intelligence, LangGraph und RAG verständlich erklärt. Redaktioneller Entwurf; keine Zusage produktiver Verfügbarkeit.';
+  const boundedCopy=projection ? 'Entwicklungsupdate: ' + topics.join(', ') + '.'
+    : 'Intelligence, LangGraph und RAG verständlich erklärt. Redaktioneller Entwurf; keine Zusage produktiver Verfügbarkeit.';
   const channelDrafts=[
     {channel:'WEBSITE',text:news.article.slice(0,22000)},
     {channel:'LINKEDIN',text:boundedCopy.slice(0,1300)},
@@ -228,7 +249,7 @@ export async function runBatch(news, {expectedLast,mergedSha,env=process.env,fet
     socialEngine:{adapter:'CONTENT_SOCIAL_PACKAGE',publicationAuthority:'SOCIAL_MEDIA_ENGINE_ONLY',
       approvalRefs:[],deliveryReceipts:[],publicPublishAllowed:false},
   };
-  return {outcome,png,newsGraphicPng:editorialGraphic.png,html:renderDraftHtml({headline,article:news.article},watermarkBytes,png,editorialGraphic)};
+  return {outcome,png,newsGraphicPng:editorialGraphic.png,html:renderDraftHtml({headline,article:news.article,contextual:Boolean(projection)},watermarkBytes,png,editorialGraphic)};
 }
 
 async function cli(){
