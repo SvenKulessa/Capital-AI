@@ -215,6 +215,7 @@ COPY server/agent-operations-pilot.mjs server/agent-operations-pilot-store.mjs .
 COPY server/infrastructure.mjs server/scorer-bus.mjs ./server/
 COPY server/market-spot-ingestion.test.mjs ./server/
 COPY server/spot-provider-wire.test.mjs server/spot-feed-lifecycle.test.mjs server/private-market-batch.test.mjs server/private-market-cache.test.mjs ./server/
+COPY scripts/merge-milestone-news-policy.mjs scripts/merge-milestone-news-policy.test.mjs ./scripts/
 COPY .github/workflows/daily-dependency-security-watch.yml .github/workflows/merge-milestones.yml ./.github/workflows/
 COPY scripts/daily-dependency-watch.test.mjs ./scripts/
 # Source-only independent review test must exist in the offline build stage.
@@ -244,7 +245,7 @@ RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mj
     && node --test server/agent-operations-pilot.test.mjs server/agent-operations-pilot-store.test.mjs scripts/agent-operations-pilot-migration.test.mjs \
     && node --test server/user-provider-vault.test.mjs server/user-analysis-bindings.test.mjs server/private-provider-query.test.mjs server/provider-query-state.test.mjs server/kraken-order-dry-run.test.mjs server/uniswap-trading.test.mjs scripts/stripe-catalog-readback.test.mjs scripts/stripe-three-purchase-e2e.test.mjs scripts/benchmark-ledger-migration.test.mjs scripts/benchmark-cost-calibration.test.mjs \
     && node --import tsx --test server/advisor-security.test.mjs scripts/blueprint-evidence-contract.test.mjs \
-    && node --import tsx --test scripts/merge-milestone.test.mjs scripts/growth/pr-merge-social-batch.test.mjs scripts/growth/firecrawl-client.test.mjs \
+    && node --import tsx --test scripts/merge-milestone.test.mjs scripts/merge-milestone-news-policy.test.mjs scripts/growth/pr-merge-social-batch.test.mjs scripts/growth/firecrawl-client.test.mjs \
     && node --test scripts/branding-assets.test.mjs \
     && CAPITAL_AI_REQUIRE_INSTALLED_LICENSE_EVIDENCE=true node --test scripts/license-evidence.test.mjs \
     && node scripts/license-evidence.mjs \

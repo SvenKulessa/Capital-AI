@@ -93,6 +93,8 @@ export function NewsHubPage({ onNavigate }: { onNavigate: (path: string) => void
           <p className="text-sm text-slate-300"><time dateTime={milestone.edition}>{milestone.edition.split('-').reverse().join('.')}</time> · Entwicklungsupdate</p>
           <h3 className="mt-2 text-lg font-bold">Was sich bei CAPITAL-AI weiterentwickelt</h3>
           <ul className="mt-3 space-y-3">{milestone.topics.map(topic => <li key={topic}><strong>{TOPICS[topic].label}.</strong> {TOPICS[topic].detail}</li>)}</ul>
+          {milestone.dependencyNote === 'verified-security-maintenance' ?
+            <p className="mt-3 text-sm text-slate-300">Diese Runde enthält auch geprüfte Sicherheitsupdates für verwendete Bibliotheken.</p> : null}
           <p className="mt-3 text-xs text-slate-400">Entwicklungsstand, keine Zusage für Live-Funktionen.</p>
         </div>
       </article> : <p role="status" className="mt-2 text-sm leading-6 text-slate-300">Derzeit ist kein neuer Entwicklungsbericht freigegeben.</p>}

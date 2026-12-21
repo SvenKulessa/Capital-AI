@@ -316,6 +316,8 @@
 !scripts/export-mail-templates.mjs
 !scripts/seo-content-manifest.test.mjs
 !scripts/merge-milestone.mjs
+!scripts/merge-milestone-news-policy.mjs
+!scripts/merge-milestone-news-policy.test.mjs
 !scripts/pr-queue.mjs
 !scripts/pr-shadow-admission.mjs
 !scripts/merge-milestone-pr-plan.mjs

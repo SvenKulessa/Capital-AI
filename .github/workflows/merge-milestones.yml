@@ -139,7 +139,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --import tsx --test scripts/merge-milestone.test.mjs
+          node --import tsx --test scripts/merge-milestone.test.mjs scripts/merge-milestone-news-policy.test.mjs
           node --import tsx scripts/merge-milestone.mjs roadmap | tee /tmp/roadmap-milestone.txt
           node --import tsx scripts/merge-milestone.mjs news | tee /tmp/news-milestone.txt
           roadmap_number=$(sed -n 's/^MILESTONE_READY_//p' /tmp/roadmap-milestone.txt | tail -1)
@@ -157,8 +157,7 @@ jobs:
         env:
           NEWS_MILESTONE_PR: ${{ steps.milestones.outputs.news }}
           GITHUB_MERGED_MAIN_SHA: ${{ github.event.pull_request.merge_commit_sha }}
-          SOCIAL_BATCH_EXTERNAL_WORKERS: ${{ vars.SOCIAL_BATCH_EXTERNAL_WORKERS }}
-          FIRECRAWL_API_KEY: ${{ secrets.SOCIAL_CONTENT_FIRECRAWL_API_KEY }}
+          SOCIAL_BATCH_EXTERNAL_WORKERS: disabled
         shell: bash
         run: |
           set -euo pipefail
@@ -213,6 +212,7 @@ jobs:
             src/data/roadmapMergeReconciliation.json
             src/data/milestoneNews.json
             public/learning/editorial/news-milestone.svg
+            docs/product/news-milestone-checkpoint.json
             docs/product/roadmap-merge-reconciliation-*.json
           if-no-files-found: error
           retention-days: 14
@@ -256,10 +256,12 @@ jobs:
                 ;;
               news)
                 targets+=("src/data/milestoneNews.json" "public/learning/editorial/news-milestone.svg")
+                targets+=("docs/product/news-milestone-checkpoint.json")
                 ;;
               combined)
                 targets+=("src/data/roadmapMergeReconciliation.json" "docs/product/roadmap-merge-reconciliation-$number.json")
                 targets+=("src/data/milestoneNews.json" "public/learning/editorial/news-milestone.svg")
+                targets+=("docs/product/news-milestone-checkpoint.json")
                 ;;
             esac
             if [[ "$scope" == combined ]]; then
