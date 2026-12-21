@@ -32,8 +32,8 @@
     "unknown": "NOT_PROVEN"
   },
   "merge": {
-    "agent": "TECHNICALLY_AUTHORIZED_OWNER_ACCOUNT_CHAT_AGENT",
-    "exclusiveAgentAuthority": false,
+    "agent": "TECHNICALLY_AUTHORIZED_TRUST_OR_SUNNY",
+    "exclusiveAgentAuthority": true,
     "humanOwnerRightsUnchanged": true,
     "method": "squash",
     "sequential": true,
@@ -48,9 +48,17 @@
     },
     "authenticatedRuntimeRequired": true,
     "actualProviderAuthorizationRequired": true,
-    "requiredStatusChecks": ["Docker Security Gate", "Domain Governance"],
-    "additionalCheckEvidence": ["CodeQL"],
-    "separateRulesetControls": ["code_scanning", "code_quality"],
+    "requiredStatusChecks": [
+      "Docker Security Gate",
+      "Domain Governance"
+    ],
+    "additionalCheckEvidence": [
+      "CodeQL"
+    ],
+    "separateRulesetControls": [
+      "code_scanning",
+      "code_quality"
+    ],
     "requiredChecks": [
       "Docker Security Gate",
       "Domain Governance",
@@ -65,20 +73,20 @@
     "directChat": {
       "interactiveOnly": true,
       "activeTaskRequired": true,
-      "explicitOwnerInstructionRequired": true,
+      "explicitOwnerInstructionRequired": false,
       "authenticatedGitHubConnectorRequired": true,
       "repositoryIdentityAndWriteRightsRequired": true,
       "providerEnforcementRequired": true,
       "separateCapitalAiHostBindingRequired": false,
       "eligibleContexts": [
-        "ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"
+        "TRUST",
+        "SUNNY"
       ],
       "authorityFromRole": false,
       "permanentDelegationException": {
         "authority": "LIVE_ROOT_AGENTS_MD",
         "type": "NON_AUTHORIZING_CONTEXT",
         "TRUST": "ALL_FIVE_DOMAINS",
-        "PRODUCT": "AUTHORIZED_PRODUCT_DEVELOPMENT_PRS",
         "validity": "UNTIL_OWNER_REVOCATION",
         "perPrOwnerMergeApproval": false,
         "activeAuthorizedTaskRequired": true,
@@ -87,7 +95,8 @@
         "unknown": "DENY",
         "nativeAutoMerge": false,
         "background": false,
-        "activation": "ROOT_MERGE_REQUIRED"
+        "activation": "ROOT_MERGE_REQUIRED",
+        "SUNNY": "AUTHORIZED_REPOSITORY_TASKS"
       }
     },
     "automation": {
@@ -115,7 +124,13 @@
     "langgraph": "OFF",
     "telemetry": "OFF_UNLESS_EXPLICIT_OPT_IN",
     "newScheduler": false,
-    "additionalBudgetEur": 0
+    "additionalBudgetEur": 0,
+    "writerEligibleRoles": [
+      "TRUST",
+      "PRODUCT",
+      "SUNNY"
+    ],
+    "perPrOwnerWriterApproval": false
   },
   "sunnyProfile": ".agents/sunny.prompt.json",
   "evidence": {
