@@ -265,3 +265,13 @@ test('growth pilot blocks X OAuth exchange before token or profile request',asyn
   await assert.rejects(createSocialXOAuthExchange({env:{...ENV,SOCIAL_X_GROWTH_PILOT_ENABLED:'true'},fetchImpl})(trusted),/X_GROWTH_UNBUDGETED_LANE_DISABLED/);
   assert.deepEqual(calls,[]);
 });
+
+test('X OAuth accepts refresh token as offline.access proof when scope omits it', async () => {
+  const { fetchImpl, calls } = mockFlow({ ...TOKENS,
+    scope: 'tweet.read tweet.write users.read' });
+  const result = await createSocialXOAuthExchange({ env: ENV, fetchImpl })(trusted);
+  assert.equal(result.connected, true);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(JSON.parse(calls[2].options.body).scopes,
+    ['tweet.read', 'tweet.write', 'users.read', 'offline.access']);
+});

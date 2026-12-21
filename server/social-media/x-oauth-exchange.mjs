@@ -124,8 +124,14 @@ export function createSocialXOAuthExchange({ env = process.env, fetchImpl = fetc
     });
     assert(tokenRes.ok, 'SOCIAL_X_TOKEN_EXCHANGE_REJECTED');
     const tokens = await jsonResponse(tokenRes);
-    const scopes = typeof tokens.scope === 'string' ? tokens.scope.split(' ').filter(Boolean) : [];
-    assert(REQUIRED_SCOPES.every(s => scopes.includes(s)), 'SOCIAL_X_OAUTH_SCOPES_MISSING');
+    const scopes = typeof tokens.scope === 'string' ? tokens.scope.split(/[\s,]+/).filter(Boolean) : [];
+    // X may omit offline.access from the token scope string while still
+    // issuing a refresh token; the refresh token is the proof of that grant.
+    // All API scopes must still be present in the returned scope string.
+    const hasRefreshToken = typeof tokens.refresh_token === 'string'
+      && tokens.refresh_token.length >= 10;
+    assert(REQUIRED_SCOPES.every(s => scopes.includes(s)
+      || (s === 'offline.access' && hasRefreshToken)), 'SOCIAL_X_OAUTH_SCOPES_MISSING');
     // Match the start opt-in: never infer OAuth consent from paid media flags.
     const mediaScopeRequested = channel === 'X_PUBLISH'
       || env.SOCIAL_X_MEDIA_OAUTH_CONSENT_ENABLED === 'true';
