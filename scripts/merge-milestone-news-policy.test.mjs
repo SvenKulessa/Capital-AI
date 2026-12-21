@@ -22,6 +22,18 @@ test('file evidence separates maintenance, user-facing changes and dependency-on
   assert.throws(()=>classifyNewsFiles([file('src/../token.ts')]),/NOT_PROVEN/);
 });
 
+test('scoped Docker directives and evidenced manifest changes affect milestone eligibility',()=>{
+  const docker='deploy/social-media/Dockerfile.renderer';
+  const manifest='package.json';
+  assert.equal(classifyNewsFiles([file(docker,'@@ -1 +1 @@\n-CMD old\n+CMD new')]),'ELIGIBLE');
+  assert.equal(classifyNewsFiles([file(docker,'@@ -1 +1 @@\n-FROM base:old\n+FROM base:new')]),'DEPENDENCY_ONLY');
+  assert.equal(classifyNewsFiles([file(docker)]),'MAINTENANCE_ONLY');
+  assert.equal(classifyNewsFiles([file(manifest,'@@ -1,3 +1,3 @@\n   "scripts": {\n-    "build": "old",\n+    "build": "new",\n   },')]),'ELIGIBLE');
+  assert.equal(classifyNewsFiles([file(manifest,'@@ -1,3 +1,3 @@\n   "dependencies": {\n-    "build": "1",\n+    "build": "2",\n   },')]),'DEPENDENCY_ONLY');
+  assert.equal(classifyNewsFiles([file(manifest)]),'MAINTENANCE_ONLY');
+  assert.equal(classifyNewsFiles([file('packages/example/package.json','@@ -1,2 +1,2 @@\n   "dependencies": {\n     "first": "1"\n@@ -12 +12 @@\n-    "build": "1",\n+    "build": "2",')]),'MAINTENANCE_ONLY');
+});
+
 test('exactly 20 qualified main merges, deterministically ordered, no separate-branch or future merge counted',async()=>{
   const all=Array.from({length:24},(_,i)=>pr(i+1));
   all.push(pr(25,'preview'), {...pr(26),merged_at:null},pr(21));

@@ -23,11 +23,52 @@ function changedDirectives(patch) {
   return patch.split('\n').filter(l=>/^[+-]/.test(l) && !/^(?:---|\+\+\+)/.test(l))
     .map(l=>l.slice(1).trim()).filter(l=>l && !l.startsWith('#'));
 }
+const packageManifest = /(?:^|\/)package\.json$/i;
+const dockerPath = /(?:^|\/)Dockerfile(?:\.[^/]+)?$/i;
+const runtimeManifestKeys = new Set([
+  'scripts', 'type', 'main', 'module', 'browser', 'exports', 'imports',
+  'bin', 'files', 'workspaces', 'config', 'engines', 'publishConfig',
+  'browserslist', 'sideEffects', 'os', 'cpu', 'libc', 'packageManager',
+]);
+const dependencyManifestKeys = new Set(['dependencies', 'devDependencies', 'peerDependencies', 'peerDependenciesMeta', 'optionalDependencies', 'bundledDependencies', 'bundleDependencies', 'overrides', 'resolutions']);
+function manifestChangeKind(patch) {
+  if (typeof patch !== 'string') return 'UNKNOWN';
+  let dependency = false, ambiguous = false;
+  const section = { before: null, after: null };
+  for (const line of patch.split('\n')) {
+    if (line.startsWith('@@')) { section.before = section.after = null; continue; }
+    if (!/^[ +\-]/.test(line) || /^(?:---|\+\+\+)/.test(line)) continue;
+    const value = line.slice(1);
+    const top = /^  "([^"\\]+)"\s*:/.exec(value);
+    const nested = /^ {4,}\S/.test(value);
+    const old = line[0] !== '+';
+    const next = line[0] !== '-';
+    if (top) {
+      if (line[0] !== ' ') {
+        if (runtimeManifestKeys.has(top[1])) return 'RUNTIME';
+        if (dependencyManifestKeys.has(top[1])) dependency = true;
+        else ambiguous = true;
+      }
+      if (old) section.before = top[1];
+      if (next) section.after = top[1];
+    } else if (nested && line[0] !== ' ') {
+      const key = old ? section.before : section.after;
+      if (runtimeManifestKeys.has(key)) return 'RUNTIME';
+      if (dependencyManifestKeys.has(key)) dependency = true;
+      else ambiguous = true;
+    } else if (!nested && value.trim()) {
+      if (old) section.before = null;
+      if (next) section.after = null;
+    }
+  }
+  return dependency && !ambiguous ? 'DEPENDENCY' : 'UNKNOWN';
+}
 function dep(file) {
+  if (packageManifest.test(file.filename)) return manifestChangeKind(file.patch) === 'DEPENDENCY';
   if (dependencyPath.test(file.filename) || dependencyAuxiliary.has(file.filename)) return true;
   const lines=changedDirectives(file.patch);
   return file.status === 'modified' && lines.length > 0 && (
-    (/(?:^|\/)Dockerfile(?:\.[^/]+)?$/i.test(file.filename) && lines.every(l=>/^FROM\s/i.test(l))) ||
+    (dockerPath.test(file.filename) && lines.every(l=>/^FROM\s/i.test(l))) ||
     (/^\.github\/workflows\/[^/]+\.ya?ml$/.test(file.filename) && lines.every(l=>/^(?:-\s*)?uses:\s/.test(l)))
   );
 }
@@ -39,8 +80,10 @@ export function classifyNewsFiles(files) {
   // Registry/lock updates may include their maintained tooling and inventory files.
   // Changes to other source still count, even when a dependency is also updated.
   if (meaningful.length && meaningful.every(dep)) return 'DEPENDENCY_ONLY';
-  if (meaningful.some(f=>!dep(f) && ((positiveRoots.test(f.filename) && executable.test(f.filename)) ||
-      /^(?:Dockerfile|render\.yaml|\.github\/workflows\/[^/]+\.ya?ml)$/.test(f.filename)))) return 'ELIGIBLE';
+  if (meaningful.some(f=>!dep(f) && ((packageManifest.test(f.filename) && manifestChangeKind(f.patch)==='RUNTIME') ||
+      (dockerPath.test(f.filename) && (f.filename==='Dockerfile' || positiveRoots.test(f.filename)) && changedDirectives(f.patch).length > 0) ||
+      (!packageManifest.test(f.filename) && positiveRoots.test(f.filename) && executable.test(f.filename)) ||
+      /^(?:render\.yaml|\.github\/workflows\/[^/]+\.ya?ml)$/.test(f.filename)))) return 'ELIGIBLE';
   return 'MAINTENANCE_ONLY';
 }
 export async function nextRelevantNewsBatch({pulls,checkpoint,source,filesFor,interval=20,editorial=[]}) {
