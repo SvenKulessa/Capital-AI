@@ -233,6 +233,8 @@ RUN --network=none node scripts/license-evidence.mjs \
     && CAPITAL_AI_BENCHMARK_ENV=isolated-nonproduction node --import tsx scripts/benchmark-scoring-capacity.mjs > /app/scoring-capacity.json
 
 FROM build-source AS ci-validation
+COPY server/sec-edgar-fundamentals.mjs server/sec-edgar-fundamentals.test.mjs ./server/
+RUN --network=none node --test server/sec-edgar-fundamentals.test.mjs
 RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mjs server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs \
     && node --test src/components/buddyFrontendPrompt.test.mjs scripts/daily-dependency-watch.test.mjs scripts/static-legal-routes.test.mjs server/google-analytics-readback.test.mjs server/evidence-dashboard-readback.test.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs server/repository-tool-catalog.test.mjs server/tool-update-discovery.test.mjs packages/eif-product/plugin-update-manager.test.mjs server/tool-catalog-assessment.test.mjs \
     && node --test scripts/mail-templates.test.mjs server/mta-sts.test.mjs server/well-known.test.mjs server/auth-security.test.mjs server/account-avatar.test.mjs scripts/supabase-auth-config.test.mjs scripts/seo-content-manifest.test.mjs scripts/seo-source-provenance-drift.test.mjs \
@@ -334,6 +336,12 @@ RUN rm -rf /usr/local/lib/node_modules/corepack /usr/local/bin/corepack /usr/loc
     && chmod -R a-w /app /opt/ga4-mcp
 USER 1000:1000
 # Final-image absence and retained-module regression; no network or data volume.
+RUN --network=none test ! -e /app/server/sec-edgar-fundamentals.mjs \
+    && test ! -L /app/server/sec-edgar-fundamentals.mjs \
+    && test ! -e /app/server/sec-edgar-fundamentals.test.mjs \
+    && test ! -L /app/server/sec-edgar-fundamentals.test.mjs \
+    && test ! -e /app/scripts/sec-edgar-fundamentals.mjs \
+    && test ! -L /app/scripts/sec-edgar-fundamentals.mjs
 RUN --network=none test ! -e /app/packages/benchmark-core/candidates/cai-act-events-historical.mjs \
     && test ! -L /app/packages/benchmark-core/candidates/cai-act-events-historical.mjs \
     && test -f /app/shared/cai-act-events.mjs \
