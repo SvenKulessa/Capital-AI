@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
 import { ARCHITECTURE_GOVERNANCE_VOCABULARY } from '../../shared/architecture-governance-vocabulary.mjs';
 import { nextLeitnerReview, LEITNER_INTERVAL_DAYS } from '../../shared/vocabulary-companion/core.mjs';
-import { studioMarkup, gieRoute, followUp, delivery, studyChoices, replayStudy, bindStudio, bindStudy } from '../../shared/cai-act-chat-learning.mjs';
+import { studioMarkup, promptXml, taskBrief, nextBrief, gieRoute, followUp, delivery, studyChoices, replayStudy, bindStudio, bindStudy } from '../../shared/cai-act-chat-learning.mjs';
 import { masterSkills, routeMasterSkills } from './cai-act-master-skills.mjs';
 import { reviewK01 } from './k01-interface.mjs';
 import { template as baseTemplate, clientSource, hostLifecycle, projectSlots, projectReport, processTools, processClient, withProcessPanel, guidedMarkup, bindGuide, bindK01 } from './cai-act-private-workbench.assets.mjs';
@@ -14,7 +14,7 @@ import { template as baseTemplate, clientSource, hostLifecycle, projectSlots, pr
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
-const VERSION='0.3.0+pilot.6';
+const VERSION='0.3.0+pilot.7';
 const OWNER_BRAND_ICON_SHA256='92c60f27ce3b259889b846e5e7050a5524c8f638020ebed71a13e05cf8f746e5';
 const MAX_OWNER_BRAND_BASE64=13000;
 const TOOL='cai_act_open_private_workbench';
@@ -92,6 +92,15 @@ function ownerBrandIcon(encoded) {
   return bytes.toString('base64')===encoded&&sum(bytes)===OWNER_BRAND_ICON_SHA256 ? bytes : null;
 }
 
+// Only omit repeated property names from the embedded tables. Rebuild all
+// row fields locally without a fetch, eval or a change to the resource budget.
+function compactRows(rows) {
+  const keys=Object.keys(rows[0]);
+  if(keys.some(k=>!/^[a-zA-Z]+$/.test(k)) || !rows.every(row=>JSON.stringify(Object.keys(row))===JSON.stringify(keys)))throw Error('WORKBENCH_ROWS');
+  const args=keys.join(',');
+  return JSON.stringify(rows.map(Object.values))+'.map((['+args+'])=>({'+args+'}))';
+}
+
 export function buildPrivateWorkbench({brandIconBase64=process.env.CAI_ACT_PRIVATE_BRAND_ICON_PNG_B64}={}) {
   const scorer=read('../../src/features/analysis/scorerMethodology.ts');
   const fallbackIcon=read('../../shared/cai-act-public-plugin/cai-act-icon.png');
@@ -115,10 +124,12 @@ export function buildPrivateWorkbench({brandIconBase64=process.env.CAI_ACT_PRIVA
     '\nconst DAY_MS=86400000,LEITNER_INTERVAL_DAYS='+JSON.stringify(LEITNER_INTERVAL_DAYS)+
     ',starterCards='+JSON.stringify(cards)+',bridge=delivery();\n'+
     'let activeDomains=[...new Set(masterCatalog.map(s=>s.domain))];\n';
+  const client=clientSource.replace(/^const analyticsInventory=(\[.*\]);$/m,
+    (_,data)=>'const analyticsInventory='+compactRows(JSON.parse(data))+';');
   const source=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
-    'const privatePresets='+JSON.stringify(PRESETS)+';\nconst masterSkills='+JSON.stringify(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+studio+clientSource+'\n'+
+    'const privatePresets='+JSON.stringify(PRESETS)+';\nconst masterSkills='+compactRows(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+studio+client+'\n'+
     projectSlots.toString()+'\n'+projectReport.toString()+'\n'+processTools.toString()+'\n'+processClient+'\n'+bindGuide.toString()+'\nbindGuide();\n'
-    +reviewK01.toString()+'\n'+bindK01.toString()+'\nbindK01();\n'+hostLifecycle);
+    +[reviewK01,promptXml,taskBrief,nextBrief,bindK01].map(fn=>fn.toString()).join('\n')+'\nbindK01();\n'+hostLifecycle);
   // Remove indentation only where it cannot change multiline string values.
   const compact=source.includes('`') || /\\\r?\n/.test(source) ? source : source.replace(/^[ \t]+/gm,'');
   const code=compact.replace(/<\/script/gi,'<\\/script');
