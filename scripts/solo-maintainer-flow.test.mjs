@@ -164,7 +164,7 @@ test('one canonical root AGENTS.md regardless of case; no public agent guide',()
 
 test('direct chat merges require operation authorization; automation remains Sunny-only', () => {
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
-  assert.match(merge, /für die konkrete Merge-Operation autorisierte Chat-Agent des Owner-Accounts/);
+  assert.match(merge, /nachweislich zugeordnete TRUST- und Sunny-Identitäten/);
   assert.match(merge, /Auto-Merge und Autopilot.*Ausschließlich die unabhängig authentifizierte, vom Owner zugeordnete Sunny-Runtime/);
   assert.match(merge, /Kein externer Reviewer, kein unabhängiger Reviewer und keine zweite Agentenrunde sind interne Merge-Voraussetzung/);
   assert.match(merge, /strengere GitHub-Vorgaben bleiben bindend/);
@@ -176,8 +176,8 @@ test('direct chat merges require operation authorization; automation remains Sun
   const global = JSON.parse(read('.agents/global-chat-governance.json'));
   const sunny = JSON.parse(read('.agents/sunny.prompt.json'));
   assert.equal(global.type, 'NON_AUTHORIZING_CONTEXT');
-  assert.equal(global.merge.agent, 'TECHNICALLY_AUTHORIZED_OWNER_ACCOUNT_CHAT_AGENT');
-  assert.equal(global.merge.exclusiveAgentAuthority, false);
+  assert.equal(global.merge.agent, 'TECHNICALLY_AUTHORIZED_TRUST_OR_SUNNY');
+  assert.equal(global.merge.exclusiveAgentAuthority, true);
   assert.equal(global.merge.independentReview, false);
   assert.deepEqual(global.merge.technicalReview, {agentPassRequired:true, headShaBound:true, primarySkill:'trust-engineering', advisorySkillWhenApplicable:'trust-advisory', providerReviewRulesUnchanged:true});
   assert.deepEqual(sunny.review, {independentReviewerRequired:false, technicalReviewRequired:true, ownImplementationIsIndependent:false});
@@ -186,11 +186,11 @@ test('direct chat merges require operation authorization; automation remains Sun
   assert.match(merge, /Docker Security Gate.*Domain Governance.*CodeQL-\/Code-Quality/);
   const directChat = {...global.merge.directChat};
   delete directChat.permanentDelegationException;
-  assert.deepEqual(directChat, {"interactiveOnly":true,"activeTaskRequired":true,"explicitOwnerInstructionRequired":true,"authenticatedGitHubConnectorRequired":true,"repositoryIdentityAndWriteRightsRequired":true,"providerEnforcementRequired":true,"separateCapitalAiHostBindingRequired":false,"eligibleContexts":["ALL_AUTHORIZED_OWNER_ACCOUNT_CHATS"],"authorityFromRole":false});
+  assert.deepEqual(directChat, {"interactiveOnly":true,"activeTaskRequired":true,"explicitOwnerInstructionRequired":false,"authenticatedGitHubConnectorRequired":true,"repositoryIdentityAndWriteRightsRequired":true,"providerEnforcementRequired":true,"separateCapitalAiHostBindingRequired":false,"eligibleContexts":["TRUST","SUNNY"],"authorityFromRole":false});
   assert.deepEqual(global.merge.automation, {agent:'Sunny',exclusive:true,existingPathOnly:true,runtimeActivation:'NOT_PROVEN',independentHostBindingRequired:true});
   assert.equal(global.merge.selfAuthorization, false);
   assert.equal(global.merge.bypass, false);
-  assert.equal(sunny.delegation.agentMergeExclusive, false);
+  assert.equal(sunny.delegation.agentMergeExclusive, true);
   assert.equal(sunny.delegation.autoMergeExclusive, true);
   assert.equal(global.merge.authenticatedRuntimeRequired, true);
   assert.equal(global.merge.actualProviderAuthorizationRequired, true);
@@ -199,21 +199,21 @@ test('direct chat merges require operation authorization; automation remains Sun
   assert.equal(sunny.admission.failClosed, true);
   assert.deepEqual(sunny.admission.directChat, directChat);
   assert.deepEqual(sunny.admission.automation, {independentSunnyHostBindingRequired:true,operationScopedAuthorityReaderRequired:true});
-  const directLine = merge.split('\n').find(line => line.startsWith('- **Direkter Chat-Merge (alle autorisierten Owner-Account-Chats):**'));
-  const directGuards = ['autorisierte Chat-Agent des Owner-Accounts', 'ausdrücklich vom Owner beauftragten Chat', 'Repository-ID `1293009324`', 'authentifizierten GitHub-Connector', 'aktuelle Provider-Schreibrechte', 'koordinierten Writer-Slot und exklusiven Merge-Slot', 'Head-/Main-SHAs', 'alle anwendbaren Checks', 'Rulesets', 'skillgestützte technische Prüfung', 'explizite HOLDs', 'GitHub entscheidet verbindlich', 'nicht umgangen oder blind wiederholt', 'kein separater CAPITAL-AI Authority Reader', 'keine Selbstautorisierung'];
+  const directLine = merge.split('\n').find(line => line.startsWith('- **Direkter Chat-Merge (TRUST und Sunny):**'));
+  const directGuards = ['nachweislich zugeordnete TRUST- und Sunny-Identitäten', 'im aktuell autorisierten Auftrag', 'Repository-ID `1293009324`', 'authentifizierten GitHub-Connector', 'aktuelle Provider-Schreibrechte', 'koordinierten Writer-Slot und exklusiven Merge-Slot', 'Head-/Main-SHAs', 'alle anwendbaren Checks', 'Rulesets', 'skillgestützte technische Prüfung', 'explizite HOLDs', 'GitHub entscheidet verbindlich', 'nicht umgangen oder blind wiederholt', 'kein separater CAPITAL-AI Authority Reader', 'keine Selbstautorisierung'];
   const missingDirect = text => directGuards.filter(guard => !text.includes(guard));
   assert.deepEqual(missingDirect(directLine), []);
   for (const guard of directGuards) assert.deepEqual(missingDirect(directLine.replace(guard, '[REMOVED]')), [guard]);
 });
 
-test('permanent TRUST and PRODUCT delegation is scoped, revocable and non-authorizing', () => {
+test('permanent TRUST and Sunny delegation is scoped, revocable and non-authorizing', () => {
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
   const global = JSON.parse(read('.agents/global-chat-governance.json'));
   assert.deepEqual(global.merge.directChat.permanentDelegationException, {
     authority:'LIVE_ROOT_AGENTS_MD',
     type:'NON_AUTHORIZING_CONTEXT',
     TRUST:'ALL_FIVE_DOMAINS',
-    PRODUCT:'AUTHORIZED_PRODUCT_DEVELOPMENT_PRS',
+    SUNNY:'AUTHORIZED_REPOSITORY_TASKS',
     validity:'UNTIL_OWNER_REVOCATION',
     perPrOwnerMergeApproval:false,
     activeAuthorizedTaskRequired:true,
@@ -225,13 +225,13 @@ test('permanent TRUST and PRODUCT delegation is scoped, revocable and non-author
     activation:'ROOT_MERGE_REQUIRED',
   });
   assert.match(merge, /Ab wirksamer Übernahme dieser Änderung in `main`/);
-  assert.match(merge, /TRUST für alle fünf Domains und PRODUCT ausschließlich für ausdrücklich autorisierte Produktentwicklungs-PRs/);
+  assert.match(merge, /interaktive SHA-gebundene Squash-Merges ausschließlich an TRUST und Sunny/);
   assert.match(merge, /Der Governance-PR selbst darf die beantragte Delegation nicht vorwegnehmen/);
   assert.match(merge, /Betroffene delegierte Merges sofort stoppen/);
   assert.match(merge, /bei unklarer Gültigkeit oder Identität kein delegierter Merge/);
 });
 
-test('recurring Sunny delegation retains authenticated runtime and per-merge admission', () => {
+test('recurring Sunny delegation retains authenticated runtime and per-merge technical checks', () => {
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
   const guards = [
     'Wiederkehrende Sunny-Delegation (BACKLOG_ZERO)',
@@ -286,7 +286,7 @@ test('Orchester handoff preparation declares a closed top-level input', () => {
   assert.deepEqual([...prepare.input.required].sort(), Object.keys(prepare.input.properties).sort());
 });
 
-test('repository-wide dual writer is role independent with exclusive conflict scopes', () => {
+test('repository-wide dual writer uses atomic self-claim for eligible roles and exclusive conflict scopes', () => {
   const global = JSON.parse(read('.agents/global-chat-governance.json'));
   const sunny = JSON.parse(read('.agents/sunny.prompt.json'));
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
@@ -295,6 +295,10 @@ test('repository-wide dual writer is role independent with exclusive conflict sc
     assert.ok(merge.includes(guard), guard);
     assert.ok(!merge.replace(guard, '[REMOVED]').includes(guard), guard);
   }
+  assert.deepEqual(global.execution.writerEligibleRoles, ['TRUST', 'PRODUCT', 'SUNNY']);
+  assert.deepEqual(sunny.execution.writerEligibleRoles, global.execution.writerEligibleRoles);
+  assert.equal(global.execution.perPrOwnerWriterApproval, false);
+  assert.equal(sunny.execution.perPrOwnerWriterApproval, false);
   assert.equal(global.execution.maxConcurrentWriters, 2);
   assert.equal(global.execution.maxConcurrentMerges, 1);
   assert.equal(sunny.execution.maxConcurrentMerges, 1);
