@@ -1,12 +1,12 @@
 {
   "schema": "CAPITAL_AI_ROADMAP_MERGE_AUDIT@1",
   "state": "RECONCILED_CODE_AND_DOCUMENTS",
-  "lastReconciledPr": 1381,
-  "mergeCount": 1060,
-  "fromPr": 1372,
-  "toPr": 1381,
-  "sourceSha": "da3b3214f590bb4e4664448847fed0ad824184b4",
-  "reconciledAt": "2026-12-20T18:01:13.009Z",
+  "lastReconciledPr": 1389,
+  "mergeCount": 1070,
+  "fromPr": 1382,
+  "toPr": 1389,
+  "sourceSha": "67faadb44f297095a878c63db1f2ee65a32345af",
+  "reconciledAt": "2026-12-21T10:27:02.674Z",
   "sourceDigests": [
     {
       "path": "src/data/roadmapData.ts",
@@ -816,12 +816,13 @@
         "server/private-provider-query.mjs",
         "contracts/private-provider-query-operations.json",
         "server/user-provider-vault.mjs",
-        "services/provider-bridge-rs/src/main.rs",
         "supabase/migrations/20261006131500_enable_binance_user_provider_vault.sql"
       ],
-      "evidencePathsMissing": [],
+      "evidencePathsMissing": [
+        "services/provider-bridge-rs/src/main.rs"
+      ],
       "externalEvidenceNotVerified": [],
-      "effectiveState": "OFFEN"
+      "effectiveState": "NOT_PROVEN"
     },
     {
       "id": "CA-PRODUCT-JAJA-NOTION-MARKETPLACE",
@@ -1553,7 +1554,7 @@
     }
   ],
   "examined": 113,
-  "unproven": 58,
+  "unproven": 59,
   "authority": "SOURCE_AND_DOCUMENT_PRESENCE_ONLY",
   "noAutomaticCompletionPromotion": true
 }
