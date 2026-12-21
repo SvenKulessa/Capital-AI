@@ -144,10 +144,23 @@ async function checkK01(width) {
     q('-example').click();
     const sample=state.textContent.includes('HTTP 200 · NOT_APPLICABLE') &&
       prompt.value.includes('MARKET') && !prompt.value.includes('sha256:') && !q('-next').hidden;
+    const parse=text=>new DOMParser().parseFromString(text,'application/xml').documentElement;
+    const brief=parse(prompt.value);
+    const initial=brief.tagName==='task_brief'&&brief.getAttribute('version')==='1'&&
+      brief.children.length===10&&brief.querySelector('goal').textContent.includes('HTTP 200')&&
+      state.textContent.includes('keinen Score')&&!q('-custom').open&&q('-follow').disabled;
+    const note=q('-note');
+    note.value='Warum <kein> Score & wie weiter?';note.dispatchEvent(new Event('input'));
+    q('-follow').click();
+    const follow=parse(prompt.value);
+    const linked=follow.tagName==='followup'&&follow.getAttribute('ref')==='K01-200-NOT_APPLICABLE'&&
+      follow.children.length===5&&follow.querySelector('new_input').textContent===note.value&&
+      prompt.selectionEnd===prompt.value.length;
+    q('-custom').open=true;
     const touch=[...panel.querySelectorAll('button,select,summary')].every(e=>e.getBoundingClientRect().height>=44);
     const fits=document.documentElement.scrollWidth<=document.documentElement.clientWidth;
     q('-http').value='422';q('-http').dispatchEvent(new Event('change'));
-    const stale=!prompt.value && !state.textContent && q('-next').hidden;
+    const stale=!prompt.value && !note.value && !state.textContent && q('-next').hidden;
     q('-check').click();
     const mismatch=state.textContent.includes('Widerspruch') && !prompt.value;
     input.value='invalid';input.dispatchEvent(new Event('input'));q('-check').click();
@@ -155,7 +168,7 @@ async function checkK01(width) {
     q('-clear').click();
     const empty=!input.value && !state.textContent && !q('-http').value && document.activeElement===input;
     panel.open=false;
-    return {sample,touch,fits,stale,mismatch,invalid,empty};
+    return {sample,initial,linked,touch,fits,stale,mismatch,invalid,empty};
   })()`);
   for(const [key,value] of Object.entries(checks))assert.equal(value,true,'K01 '+key+' '+width);
   console.log(JSON.stringify({width,k01:checks,scope:'LOCAL_CHROMIUM_NOT_HOST'}));
@@ -224,6 +237,7 @@ async function checkStudio(width) {
     }
     f.requestSubmit();
     const route=q('skill-primary').value==='cloud' && q('skill-fields').hidden &&
+      q('draft').textContent.startsWith('<task_brief ') && q('chat-prompt').value.startsWith('<followup ') &&
       q('chat-prompt').value.includes('QA-17') && q('chat-prompt').value.includes('Blueprint');
     auto.click();
     const manual=!q('skill-fields').hidden && extra.options.length===31;
