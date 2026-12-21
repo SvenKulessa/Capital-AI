@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, matchesGlob, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+// TypeScript 7 ships a native compiler; these AST checks keep the pinned JS parser.
+import ts from 'typescript-ast';
 
 const testFile = /\.(?:test|spec)\.(?:[cm]?js|tsx?)$/;
 const sourceFile = /\.(?:[cm]?js|tsx?)$/;
