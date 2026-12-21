@@ -8,12 +8,13 @@ import { ARCHITECTURE_GOVERNANCE_VOCABULARY } from '../../shared/architecture-go
 import { nextLeitnerReview, LEITNER_INTERVAL_DAYS } from '../../shared/vocabulary-companion/core.mjs';
 import { studioMarkup, gieRoute, followUp, delivery, studyChoices, replayStudy, bindStudio, bindStudy } from '../../shared/cai-act-chat-learning.mjs';
 import { masterSkills, routeMasterSkills } from './cai-act-master-skills.mjs';
-import { template as baseTemplate, clientSource, hostLifecycle, projectSlots, projectReport, processTools, processClient, withProcessPanel, guidedMarkup, bindGuide } from './cai-act-private-workbench.assets.mjs';
+import { reviewK01 } from './k01-interface.mjs';
+import { template as baseTemplate, clientSource, hostLifecycle, projectSlots, projectReport, processTools, processClient, withProcessPanel, guidedMarkup, bindGuide, bindK01 } from './cai-act-private-workbench.assets.mjs';
 
 import { generateEnterpriseBlueprint } from './enterpriseBlueprint.ts';
 import { catalogDigest, reconcile } from './plugin-update-manager.mjs';
 
-const VERSION='0.3.0+pilot.5';
+const VERSION='0.3.0+pilot.6';
 const OWNER_BRAND_ICON_SHA256='92c60f27ce3b259889b846e5e7050a5524c8f638020ebed71a13e05cf8f746e5';
 const MAX_OWNER_BRAND_BASE64=13000;
 const TOOL='cai_act_open_private_workbench';
@@ -114,9 +115,13 @@ export function buildPrivateWorkbench({brandIconBase64=process.env.CAI_ACT_PRIVA
     '\nconst DAY_MS=86400000,LEITNER_INTERVAL_DAYS='+JSON.stringify(LEITNER_INTERVAL_DAYS)+
     ',starterCards='+JSON.stringify(cards)+',bridge=delivery();\n'+
     'let activeDomains=[...new Set(masterCatalog.map(s=>s.domain))];\n';
-  const code=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
+  const source=(setup+stripTypeScriptTypes(scorer.toString('utf8')).replace(/^export\s+(?=(?:const|function)\b)/gm,'')+'\n'+
     'const privatePresets='+JSON.stringify(PRESETS)+';\nconst masterSkills='+JSON.stringify(masterSkills)+';\nconst masterCatalog=masterSkills;\n'+routeMasterSkills.toString()+'\n'+studio+clientSource+'\n'+
-    projectSlots.toString()+'\n'+projectReport.toString()+'\n'+processTools.toString()+'\n'+processClient+'\n'+bindGuide.toString()+'\nbindGuide();\n'+hostLifecycle).replace(/<\/script/gi,'<\\/script');
+    projectSlots.toString()+'\n'+projectReport.toString()+'\n'+processTools.toString()+'\n'+processClient+'\n'+bindGuide.toString()+'\nbindGuide();\n'
+    +reviewK01.toString()+'\n'+bindK01.toString()+'\nbindK01();\n'+hostLifecycle);
+  // Remove indentation only where it cannot change multiline string values.
+  const compact=source.includes('`') || /\\\r?\n/.test(source) ? source : source.replace(/^[ \t]+/gm,'');
+  const code=compact.replace(/<\/script/gi,'<\\/script');
   const style=template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
   if(!style||['__STYLE_HASH__','__HASH__','__ICON__','__JS__','__VERSION__'].some(x=>template.split(x).length!==2))throw Error('WORKBENCH_TEMPLATE');
   const html=template.replace('__STYLE_HASH__',sum(style,'base64')).replace('__HASH__',sum(code,'base64'))
