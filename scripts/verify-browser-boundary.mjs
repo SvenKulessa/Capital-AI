@@ -1,7 +1,8 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+// TypeScript 7 ships a native compiler; these AST checks keep the pinned JS parser.
+import ts from 'typescript-ast';
 import { publicContentFindings } from '../shared/public-content-boundary.mjs';
 
 export const serverOnlyBrowserPatterns = [/GEMINI_API_KEY/, /OIDC_CLIENT_SECRET/, /SUPABASE_SECRET_KEY/, /SUPABASE_SERVICE_ROLE_KEY/, /sb_secret_/, /TELEGRAM_BOT_TOKEN/, /api\.telegram\.org/, /@google\/genai/, /handleAdvisorRequest/, /CAPITAL_AI_CONTROL_CENTER_NEWS@1/];
