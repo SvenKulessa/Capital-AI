@@ -722,6 +722,8 @@ test('the widget reconstructs both complete catalogs and emits XML for all promp
    assert.match(draft,/^<task_brief version="1">[\s\S]*Arbeitsprofil[\s\S]*<\/task_brief>$/);
    const more=read("adaptiveSuggestions({active:true,mode,goal:'Ziel'}).choices");
    assert.equal(more.length,3);
-   for(const c of more)assert.match(c.prompt,/^<followup ref=[\s\S]*<\/followup>$/);
+   for(const c of more)assert.match(c.prompt,/^<followup ref=[\s\S]*<next_goal>Auftrag: [\s\S]*<\/followup>$/);
+   const diff=read("reflectSkillPrompt(initialDraft({goal:'alt'}),initialDraft({goal:'neu'}),'')");
+   assert.ok(diff.added.includes('neu')&&diff.removed.includes('alt'));
  }
 });
