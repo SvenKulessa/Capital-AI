@@ -36,7 +36,11 @@ Persönliche EN→DE-Lernkarten für Menschen, die beim Lesen Fachbegriffe nachs
 
 ## Smartphone und CI
 
-Aus dem Repository-Root. Der mobile Maintainer kann die Befehle in einem vorhandenen Linux-CI- oder Acode-X-Terminal ausführen. Android-Hostwerkzeuge müssen zur CPU passen. Ein ARM-Telefon kann den Linux-x86-Build fernsteuern. Gradle 8.11.1, JDK 17 oder 21, API 35, Build Tools 35.0.0 und apkanalyzer im PATH verwenden. Kein neuer CI-Runner erforderlich.
+Aus dem Repository-Root. Der mobile Maintainer kann die Befehle in einem vorhandenen Linux-CI- oder Acode-X-Terminal ausführen. Android-Hostwerkzeuge müssen zur CPU passen. Ein ARM-Telefon kann den Linux-x86-Build fernsteuern. Den versions- und SHA256-gebundenen Gradle-Wrapper (8.11.1), JDK 17 (oder 21 lokal), API 35, Build Tools 35.0.0 und apkanalyzer im PATH verwenden. Kein neuer CI-Runner erforderlich.
+
+Für Kotlin-CodeQL ist ein echter Android-Build Voraussetzung. Der isolierte Workflow `.github/workflows/android-vocabulary-build.yml` führt diesen Build auf einem GitHub-hosted Runner mit JDK 17 und SDK 35 aus; er veröffentlicht keine APK und ändert keine CodeQL-Konfiguration oder Required Checks. Der Wrapper und die Distribution entsprechen den [offiziellen Prüfsummen](https://gradle.org/release-checksums/); der Wrapper stammt aus dem [Gradle-Release v8.11.1](https://github.com/gradle/gradle/tree/v8.11.1), Apache-2.0.
+
+Ein erfolgreicher Android-Build ist noch kein bestätigter CodeQL-Scan. Vor der anschließenden Default-Setup-Neukonfiguration beziehungsweise koordinierten Advanced-Setup-Migration die bestehende GitHub-Konfiguration prüfen und die vier bisherigen Sprachen erhalten. Die vollständige Abnahme erfordert echte Kotlin-Scanergebnisse, ohne Lücke oder Umgehung des aktiven Rulesets. Siehe [CodeQL Kotlin Build-Erfordernis](https://docs.github.com/en/code-security/reference/code-scanning/troubleshoot-analysis-errors/kotlin-detected-in-no-build).
 
 ~~~sh
 sh apps/vocabulary/tests/verify.sh
