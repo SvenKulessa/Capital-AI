@@ -96,7 +96,8 @@ export function CompactBundleOffers() {
         <li data-compact-offer={COMPACT_COLLECTION.id} className="rounded-xl border border-amber-400/40 bg-slate-950/60 p-4 md:col-span-2">
           <h4 id={'compact-offer-' + COMPACT_COLLECTION.id} tabIndex={-1}
             className="break-words text-sm font-bold text-white focus:outline focus:outline-2 focus:outline-cyan-300">{COMPACT_COLLECTION.title}</h4>
-          <p className="mt-1 text-sm text-slate-100"><strong>{formatPrice.format(COMPACT_COLLECTION.baseCents / 100)}</strong> · fünf Compact-PDFs · einmalig</p>
+          <p className="mt-1 text-sm text-slate-100"><strong>{formatPrice.format(COMPACT_COLLECTION.baseCents / 100)}</strong> inkl. USt. im Gumroad-Checkout für Deutschland (bei 19 % USt.) · fünf Compact-PDFs · einmalig</p>
+          <p className="text-xs text-slate-300">Gumroad-Grundpreis: 209,24 €. Der Endpreis variiert je nach Käuferland und Steuern; verbindlicher Betrag im Checkout.</p>
           {readCompactStripeReview(readiness, COMPACT_COLLECTION.id) && <p className="text-xs text-slate-300">249 € inkl. USt. im Stripe-Direktkauf.</p>}
           <a className="inline-flex min-h-11 items-center text-sm font-semibold text-cyan-200 underline underline-offset-4 focus-visible:outline-2"
             href={COMPACT_COLLECTION.href} target="_blank" rel="noopener noreferrer"
