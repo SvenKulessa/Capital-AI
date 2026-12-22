@@ -6,7 +6,7 @@ description: "Produkt- und Business-KPIs, Analytics, Experimentierung und Attrib
 # analytics-intelligence — CAPITAL-AI Fach-Skill
 
 **Anwendungsbereich:** Produkt- und Business-KPIs, Analytics, Experimentierung und Attribution.
-**Priorität:** Mittel; **fachliche Schwerpunkte:** GROWTH, PRODUCT, PLATFORM. Alle fünf Domains dürfen diesen Skill im selben Chat verwenden.
+**Priorität:** Mittel; **Fachliche Verantwortung:** MARKET (Analytics HUB). Alle fünf Domains dürfen diesen Skill im selben Chat verwenden.
 
 ## Fachlicher Ablauf
 

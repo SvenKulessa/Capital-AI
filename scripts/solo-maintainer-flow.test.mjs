@@ -200,7 +200,7 @@ test('direct chat merges require operation authorization; automation remains Sun
   assert.deepEqual(sunny.admission.directChat, directChat);
   assert.deepEqual(sunny.admission.automation, {independentSunnyHostBindingRequired:true,operationScopedAuthorityReaderRequired:true});
   const directLine = merge.split('\n').find(line => line.startsWith('- **Direkter Chat-Merge (TRUST und Sunny):**'));
-  const directGuards = ['nachweislich zugeordnete TRUST- und Sunny-Identitäten', 'im aktuell autorisierten Auftrag', 'Repository-ID `1293009324`', 'authentifizierten GitHub-Connector', 'aktuelle Provider-Schreibrechte', 'koordinierten Writer-Slot und exklusiven Merge-Slot', 'Head-/Main-SHAs', 'alle anwendbaren Checks', 'Rulesets', 'skillgestützte technische Prüfung', 'explizite HOLDs', 'GitHub entscheidet verbindlich', 'nicht umgangen oder blind wiederholt', 'kein separater CAPITAL-AI Authority Reader', 'keine Selbstautorisierung'];
+  const directGuards = ['nachweislich zugeordnete TRUST- und Sunny-Identitäten', 'im aktuell autorisierten Auftrag', 'Repository-ID `1293009324`', 'authentifizierten GitHub-Connector', 'aktuelle Provider-Schreibrechte', 'exklusiven Merge-Slot', 'Head-/Main-SHAs', 'alle anwendbaren Checks', 'Rulesets', 'skillgestützte technische Prüfung', 'explizite HOLDs', 'GitHub entscheidet verbindlich', 'nicht umgangen oder blind wiederholt', 'kein separater CAPITAL-AI Authority Reader', 'keine Selbstautorisierung'];
   const missingDirect = text => directGuards.filter(guard => !text.includes(guard));
   assert.deepEqual(missingDirect(directLine), []);
   for (const guard of directGuards) assert.deepEqual(missingDirect(directLine.replace(guard, '[REMOVED]')), [guard]);
@@ -242,7 +242,7 @@ test('recurring Sunny delegation retains authenticated runtime and per-merge tec
     'GitHub-Owner-Login, Admin-Rechte, Plugin-Freigaben',
     'oder erfolgreiche CI genügen nicht',
     'widerrufene oder widersprüchliche Bindung bedeutet `NOT_PROVEN` und keinen Merge',
-    'Vor jedem weiteren Merge erneut aktuelle Bindung, koordinierten Writer-Slot und exklusiven Merge-Slot, Head, Main, Rulesets',
+    'Vor jedem weiteren Merge erneut aktuelle Bindung, exklusiven Merge-Slot, Head, Main, Rulesets',
     'Eine technische Eigenprüfung darf nicht als unabhängiger Review oder als GitHub-Approval ausgegeben werden',
     'Stop, Widerruf, Scope-Konflikt',
     'LangGraph OFF, kein neuer Scheduler',
@@ -286,31 +286,28 @@ test('Orchester handoff preparation declares a closed top-level input', () => {
   assert.deepEqual([...prepare.input.required].sort(), Object.keys(prepare.input.properties).sort());
 });
 
-test('repository-wide dual writer uses atomic self-claim for eligible roles and exclusive conflict scopes', () => {
+test('all five domains and Sunny can develop without global writer slots; merge authority remains exclusive', () => {
   const global = JSON.parse(read('.agents/global-chat-governance.json'));
   const sunny = JSON.parse(read('.agents/sunny.prompt.json'));
   const merge = section(policy, '## Delegierte Agenten-Merge-Regel');
-  const guards = ['MAX_CONCURRENT_WRITERS=2', 'Ein Writer pro Branch und Konfliktscope', 'Read-only-Analyse und lokale Vorbereitung', 'Bei konkurrierender oder unbekannter Belegung keine weitere Mutation (HOLD)', 'Technische globale Lock-Durchsetzung bleibt ohne Runtime-Nachweis'];
-  for (const guard of guards) {
-    assert.ok(merge.includes(guard), guard);
-    assert.ok(!merge.replace(guard, '[REMOVED]').includes(guard), guard);
+  const guards = ['Ein Writer pro Branch und Konfliktscope', 'MAX_CONCURRENT_MERGES=1', 'Keine erzwungenen Überschreibungen', 'ungeklärtem Scope-/Branch-Konflikt gilt HOLD', 'exklusive Merge-Slot muss nachweisbar frei', 'kein Gate-Bypass'];
+  for (const guard of guards) assert.ok(merge.includes(guard), guard);
+  assert.doesNotMatch(merge, /MAX_CONCURRENT_WRITERS=2/);
+  const roles = ['TRUST','PLATFORM','PRODUCT','MARKET','GROWTH','SUNNY'];
+  for (const profile of [global,sunny]) {
+    assert.deepEqual(profile.execution.developmentEligibleRoles, roles);
+    assert.equal(profile.execution.globalWriterSlotsRequired, false);
+    assert.equal(profile.execution.maxConcurrentWriters, undefined);
+    assert.equal(profile.execution.maxConcurrentMerges, 1);
   }
-  assert.deepEqual(global.execution.writerEligibleRoles, ['TRUST', 'PRODUCT', 'SUNNY']);
-  assert.deepEqual(sunny.execution.writerEligibleRoles, global.execution.writerEligibleRoles);
-  assert.equal(global.execution.perPrOwnerWriterApproval, false);
-  assert.equal(sunny.execution.perPrOwnerWriterApproval, false);
-  assert.equal(global.execution.maxConcurrentWriters, 2);
-  assert.equal(global.execution.maxConcurrentMerges, 1);
-  assert.equal(sunny.execution.maxConcurrentMerges, 1);
+  assert.deepEqual(global.merge.directChat.eligibleContexts, ['TRUST','SUNNY']);
+  assert.deepEqual(sunny.admission.directChat.eligibleContexts, ['TRUST','SUNNY']);
   assert.equal(global.execution.parallelIndependentScopes, true);
-  assert.equal(global.execution.parallelReadOnlyAnalysis, true);
-  assert.equal(global.execution.writerCoordinationRequired, true);
-  assert.equal(global.execution.writerRuntimeEnforcement, 'NOT_PROVEN');
-  assert.equal(sunny.execution.maxConcurrentWriters, 2);
-  assert.equal(sunny.execution.writerScope, global.execution.writerScope);
-  assert.equal(sunny.execution.writerRuntimeEnforcement, 'NOT_PROVEN');
-  assert.ok(sunny.admission.verify.includes('COORDINATED_WRITER_AND_EXCLUSIVE_MERGE_SLOT'));
+  assert.equal(global.execution.oneWriterPerSharedTarget, true);
+  assert.ok(sunny.admission.verify.includes('EXCLUSIVE_MERGE_SLOT'));
+  assert.ok(!sunny.admission.verify.includes('COORDINATED_WRITER_AND_EXCLUSIVE_MERGE_SLOT'));
 });
+
 
 
 test('domain-first candidate retires fixed chat routing without granting authority', () => {
@@ -321,6 +318,7 @@ test('domain-first candidate retires fixed chat routing without granting authori
   assert.equal(d.identity.chatgptAccounts, 1);
   assert.equal(d.identity.tenantAuthority, 'RETIRED');
   assert.equal(d.analytics.target, 'ANALYTICS_HUB');
+  assert.equal(d.analytics.ownerDomain, 'MARKET');
   assert.equal(d.analytics.legacyReadCompatibility, true);
   assert.equal(d.legacyOrchester.fixedChatRolesRequired, false);
   assert.equal(d.legacyOrchester.chatUrlBindingRequired, false);
@@ -341,7 +339,7 @@ test('domain-first candidate retires fixed chat routing without granting authori
 
 test('Sunny domain candidate remains advisory and does not relax existing automation controls',()=>{
   const sunny=JSON.parse(read('.agents/sunny.prompt.json'));
-  assert.deepEqual(sunny.domainProjectCandidate,{status:'ROOT_ALIGNED',project:'DOMAIN_PROJECTS',mode:'OPTIONAL_ADVISORY',productDomain:'PRODUCT',qualityDomain:'TRUST',analyticsTarget:'ANALYTICS_HUB',legacyProjectBinding:'HISTORICAL_ONLY',permissionExpansion:false,automationActivation:false});
+  assert.deepEqual(sunny.domainProjectCandidate,{status:'ROOT_ALIGNED',project:'DOMAIN_PROJECTS',mode:'OPTIONAL_ADVISORY',productDomain:'PRODUCT',qualityDomain:'TRUST',analyticsTarget:'ANALYTICS_HUB',analyticsOwnerDomain:'MARKET',legacyProjectBinding:'HISTORICAL_ONLY',permissionExpansion:false,automationActivation:false});
   assert.equal(sunny.delegation.runtimeAuthorization,'NOT_PROVEN');
   assert.equal(sunny.admission.automation.independentSunnyHostBindingRequired,true);
 });
@@ -352,7 +350,7 @@ test('root domain-first alignment retires active chat roles while preserving pro
  assert.match(policy,/Analytics HUB ist der verbindliche neue Name/);
  assert.doesNotMatch(policy,/MASTER_CHAT koordiniert|MASTER_CHAT führt|Routing im gemeinsamen ChatGPT-Projekt ORCHESTER/);
  assert.match(policy,/Produktbezogene Tenant-\/Kunden-\/M365-Isolation und RLS bleiben verbindlich/);
- assert.match(policy,/MAX_CONCURRENT_WRITERS=2/);
+ assert.doesNotMatch(policy,/MAX_CONCURRENT_WRITERS=2/);
  assert.match(policy,/MAX_CONCURRENT_MERGES=1/);
  const sunny=JSON.parse(read('.agents/sunny.prompt.json'));
  assert.equal(sunny.project,'DOMAIN_PROJECTS');

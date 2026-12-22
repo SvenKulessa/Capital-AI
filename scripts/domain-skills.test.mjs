@@ -152,10 +152,11 @@ test('machine-readable domain prompts are source-bound, scoped and discoverable'
   assert.equal(app.multiAgent.singlePermissionContext, true);
   assert.equal(app.multiAgent.serializedWrites, true);
   assert.equal(app.projectExecution.serializedWritesPerRepository, false);
-  assert.equal(app.projectExecution.developmentConcurrency, 'DUAL_REPOSITORY_WRITER');
-  assert.equal(app.projectExecution.maxConcurrentWriters, 2);
-  assert.equal(app.projectExecution.writerCoordinationRequired, true);
-  assert.equal(app.projectExecution.writerRuntimeEnforcement, 'NOT_PROVEN');
+  assert.equal(app.projectExecution.developmentConcurrency, 'INDEPENDENT_CONFLICT_FREE_BRANCHES');
+  assert.equal(app.projectExecution.globalWriterSlotsRequired, false);
+  assert.equal(app.projectExecution.maxConcurrentWriters, undefined);
+  assert.equal(app.projectExecution.maxConcurrentMerges, 1);
+  assert.deepEqual(app.projectExecution.developmentEligibleRoles, ['TRUST','PLATFORM','PRODUCT','MARKET','GROWTH','SUNNY']);
   assert.equal(app.projectExecution.oneWriterPerSharedTarget, true);
   assert.equal(app.metrics.noInventedGains, true);
   assert.ok(app.constraints.includes('NO_RULESET_BYPASS'));
