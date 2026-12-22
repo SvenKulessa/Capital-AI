@@ -776,9 +776,11 @@ test('repository routing uses canonical folders and separates development from m
     assert.equal(route.pullRequestPrefix, `[CAPITAL-AI-${domain}]`);
     assert.equal(route.developmentDomain, domain);
     assert.equal(route.developmentWorkstream, undefined);
-    assert.equal(route.mergeWorkstream, 'ANY_AUTHORIZED_OWNER_ACCOUNT_CHAT');
-    assert.equal(route.developmentConcurrency, 'DUAL_REPOSITORY_WRITER');
-    assert.equal(route.maxConcurrentWriters, 2);
+    assert.equal(route.mergeWorkstream, 'TECHNICALLY_AUTHORIZED_TRUST_OR_SUNNY');
+    assert.equal(route.developmentConcurrency, 'INDEPENDENT_CONFLICT_FREE_BRANCHES');
+    assert.equal(route.maxConcurrentWriters, undefined);
+    assert.equal(route.globalWriterSlotsRequired, false);
+    assert.equal(route.maxConcurrentMerges, 1);
     assert.equal(route.sharedTargets, 'EXCLUSIVE_CONFLICT_SCOPE_AND_VERIFY_HEAD');
     assert.equal(route.permissionExpansion, false);
   }
@@ -841,11 +843,14 @@ a2aPolicyCases((name,fn)=>test(name,()=>assert.equal(fn(),true)));
 test('Analytics HUB selects existing specialists across domains without authority or fixed roles',()=>{
  for(const domain of ['PLATFORM','TRUST','PRODUCT','MARKET','GROWTH']){
   const plan=selectSkillPlan('Analytics HUB: Evidence prüfen',{domain});
-  assert.equal(plan.repositoryRoute.developmentDomain,domain);
-  assert.deepEqual(plan.analyticsRoute,{target:'ANALYTICS_HUB',scope:'ADVISORY_ONLY',permissionExpansion:false,executionStarted:false,transportAllowed:false});
-  for(const skill of ['analytics-intelligence','data-engineering','quant-research'])assert.ok(plan.skills.includes(skill));
+  assert.equal(plan.repositoryRoute.developmentDomain,'MARKET');
+  if(domain!=='MARKET') assert.ok(plan.advisoryDomains.includes(domain));
+  assert.deepEqual(plan.analyticsRoute,{target:'ANALYTICS_HUB',ownerDomain:'MARKET',scope:'ADVISORY_ONLY',permissionExpansion:false,executionStarted:false,transportAllowed:false});
+  for(const skill of ['market-engineering','market-advisory','analytics-intelligence','data-engineering','quant-research','kpi-to-roi-translator'])assert.ok(plan.skills.includes(skill));
  }
  assert.deepEqual(selectSkillPlan('WORKSTREAM E EDDY: Evidence prüfen',{domain:'MARKET'}).analyticsRoute,selectSkillPlan('Analytics HUB: Evidence prüfen',{domain:'MARKET'}).analyticsRoute);
+ assert.equal(selectSkillPlan('Analytics HUB: KPI prüfen').primaryDomain,'MARKET');
+ assert.throws(()=>selectSkillPlan('Analytics HUB: KPI prüfen',{domain:'INVALID'}),/unknown primary domain/);
  assert.equal(selectSkillPlan('Historical EDDY receipt',{domain:'MARKET'}).analyticsRoute,undefined);
  assert.equal(selectSkillPlan('ANALYTICS HUBX',{domain:'MARKET'}).analyticsRoute,undefined);
 });

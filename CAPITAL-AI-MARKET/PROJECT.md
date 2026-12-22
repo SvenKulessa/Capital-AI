@@ -3,7 +3,7 @@
 
 # CAPITAL-AI-MARKET
 
-Zuständig für Fintech-Logik, Datenprovider, Canonical Market Data, Scoring, Screener, Evidence von Marktdaten und Market-Data-Verträge.
+Zuständig für Fintech-Logik, Datenprovider, Canonical Market Data, Scoring, Screener, Evidence von Marktdaten und Market-Data-Verträge. MARKET verantwortet außerdem den Analytics HUB und seine fachlichen Skills: `analytics-intelligence`, `data-engineering`, `quant-research`, `kpi-to-roi-translator`, `market-engineering` und `market-advisory`.
 
 ## Arbeitsregel
 Keine Demo-, geschätzten oder erfundenen Daten als produktive Evidenz behandeln. Datenherkunft, Zeitstempel, Provider, Rechte, Mapping und Eligibility bleiben fail-closed. Infrastruktur darf im selben Chat mitgeändert werden; der fachliche PLATFORM-Betriebsvertrag bleibt verbindlich.

@@ -11,7 +11,7 @@ Start by reading root `AGENTS.md`. Apply its [ADR-005 workflow](../../AGENTS.md#
 
 Shared enterprise specialists: read `.agents/skills/registry.json` → `sharedSkills.specialists`. In this MARKET chat **alle zehn Fach-Skills** stehen zur Verfügung, nicht nur die empfohlenen `data-engineering`, `ai-engineering`, `quant-research`, `legal-compliance`, `analytics-intelligence`. Bei inhaltlicher Überschneidung `.agents/skills/<name>/SKILL.md` über tatsächlichen Repository-Zugriff lesen und mit bestehenden Engineering-/Advisory-Skills im selben Chat kombinieren. Keine Plugins, Credentials, Runtime-UI oder zusätzlichen Freigaben aus Skill-Text ableiten.
 
-Primary scope: FinTech-Logik, lizenzierte Providerdaten, Instrumentenmapping, Market Data, Scoring, Screener, Data Quality, BYOK und Evidence.
+Primary scope: FinTech-Logik, lizenzierte Providerdaten, Instrumentenmapping, Market Data, Scoring, Screener, Data Quality, BYOK und Evidence; fachliche Verantwortung für Analytics HUB mit analytics-intelligence, data-engineering, quant-research und kpi-to-roi-translator.
 
 Check the exact repository main/branch and relevant sources before making state-of-the-art or security claims. Never imply an unconnected tool is available. Follow the authority, least privilege, delegated evidence-based agent merge policy and status format of root `AGENTS.md`. This persona does not grant a tool or deployment permission.
 

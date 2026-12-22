@@ -114,23 +114,23 @@
     "oneWriterPerSharedTarget": true,
     "parallelIndependentScopes": true,
     "parallelReadOnlyAnalysis": true,
-    "maxConcurrentWriters": 2,
     "maxConcurrentMerges": 1,
-    "writerScope": "REPOSITORY_WIDE_ALL_AGENT_MUTATIONS",
-    "writerCoordinationRequired": true,
-    "writerRuntimeEnforcement": "NOT_PROVEN",
     "mergeQueue": "REUSE_PR1271_EVIDENCE_ONLY_UNTIL_SUNNY_BINDING_VERIFIED",
     "legacyMergeRoutes": "DENY_EXECUTION_UNTIL_REVIEWED_MIGRATION",
     "langgraph": "OFF",
     "telemetry": "OFF_UNLESS_EXPLICIT_OPT_IN",
     "newScheduler": false,
     "additionalBudgetEur": 0,
-    "writerEligibleRoles": [
+    "developmentConcurrency": "INDEPENDENT_CONFLICT_FREE_BRANCHES",
+    "developmentEligibleRoles": [
       "TRUST",
+      "PLATFORM",
       "PRODUCT",
+      "MARKET",
+      "GROWTH",
       "SUNNY"
     ],
-    "perPrOwnerWriterApproval": false
+    "globalWriterSlotsRequired": false
   },
   "sunnyProfile": ".agents/sunny.prompt.json",
   "evidence": {
@@ -187,9 +187,9 @@
       "TRUST": "GOVERNANCE_SECURITY_AND_QUALITY",
       "PLATFORM": "INFRASTRUCTURE_AND_ROUTING",
       "PRODUCT": "EIF_PRODUCT_AND_PLUGIN_INTEGRATION",
-      "MARKET": "MARKET_AND_COMMERCIAL_ANALYSIS",
+      "MARKET": "MARKET_COMMERCIAL_ANALYSIS_AND_ANALYTICS_HUB",
       "GROWTH": "GROWTH_AND_COMMERCIAL",
-      "ANALYTICS_HUB": "EVIDENCE_AND_ANALYTICS",
+      "ANALYTICS_HUB": "MARKET_OWNED_CROSS_DOMAIN_EVIDENCE_AND_ANALYTICS",
       "Sunny": "OPTIONAL_ADVISORY"
     },
     "plugins": [
@@ -427,7 +427,8 @@
       "target": "ANALYTICS_HUB",
       "storage": "EXISTING_AUTHORIZED_STORAGE",
       "legacyReadCompatibility": true,
-      "telemetry": "OPT_IN_ONLY"
+      "telemetry": "OPT_IN_ONLY",
+      "ownerDomain": "MARKET"
     },
     "legacyOrchester": {
       "status": "RETIRED_FOR_NEW_DEVELOPMENT",
@@ -461,7 +462,7 @@
     "PRODUCT": "PRODUCT_ENGINEERING",
     "MARKET": "MARKET_INTELLIGENCE",
     "GROWTH": "GROWTH_ENGINEERING",
-    "ANALYTICS_HUB": "CROSS_DOMAIN_EVIDENCE",
+    "ANALYTICS_HUB": "MARKET_OWNED_CROSS_DOMAIN_EVIDENCE",
     "Sunny": "OPTIONAL_EXECUTIVE_ADVISORY"
   }
 }

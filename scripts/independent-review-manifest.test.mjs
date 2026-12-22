@@ -79,3 +79,8 @@ test('permission and process inventory is bounded and missing required sources f
   };
   assert.throws(() => createIndependentReviewManifest({git}), /REVIEW_SOURCE_INVENTORY_BOUND_EXCEEDED/);
 });
+
+test('retired optional PR-Agent candidate is bound by retirement evidence, not inactive dependency manifests', () => {
+  assert.ok(REVIEW_PATHS.includes('docs/benchmarks/code-review-pilot/pr-agent-retirement.json'));
+  assert.ok(REVIEW_PATHS.every(path => !path.startsWith('deploy/pr-agent/')));
+});

@@ -138,11 +138,11 @@ function projectRepositoryRoute(domain, registry, app) {
       execution?.authority !== 'AGENTS.md' ||
       execution?.repository !== 'SvenKulessa/Capital-AI' ||
       execution?.runtimeAuthorizationRequired !== true ||
-      execution?.developmentConcurrency !== 'DUAL_REPOSITORY_WRITER' ||
+      execution?.developmentConcurrency !== 'INDEPENDENT_CONFLICT_FREE_BRANCHES' ||
       execution?.serializedWritesPerRepository !== false ||
-      execution?.maxConcurrentWriters !== 2 ||
+      execution?.globalWriterSlotsRequired !== false ||
+      JSON.stringify(execution?.developmentEligibleRoles) !== JSON.stringify(['TRUST','PLATFORM','PRODUCT','MARKET','GROWTH','SUNNY']) ||
       execution?.maxConcurrentMerges !== 1 ||
-      execution?.writerCoordinationRequired !== true ||
       execution?.oneWriterPerSharedTarget !== true) {
     throw new TypeError('invalid repository development route');
   }
@@ -155,10 +155,11 @@ function projectRepositoryRoute(domain, registry, app) {
     branchPattern: `capital-ai-${domain.toLowerCase()}/<zweck>-YYYYMMDD`,
     pullRequestPrefix: `[CAPITAL-AI-${domain}]`,
     developmentDomain: domain,
-    mergeWorkstream: 'ANY_AUTHORIZED_OWNER_ACCOUNT_CHAT',
+    mergeWorkstream: 'TECHNICALLY_AUTHORIZED_TRUST_OR_SUNNY',
     developmentConcurrency: execution.developmentConcurrency,
     sharedTargets: 'EXCLUSIVE_CONFLICT_SCOPE_AND_VERIFY_HEAD',
-    maxConcurrentWriters: execution.maxConcurrentWriters,
+    globalWriterSlotsRequired: execution.globalWriterSlotsRequired,
+    maxConcurrentMerges: execution.maxConcurrentMerges,
     scope: 'ADVISORY_ONLY',
     permissionExpansion: false,
   };
@@ -166,12 +167,24 @@ function projectRepositoryRoute(domain, registry, app) {
 
 // Advisory plan only: no agent spawning, tool calls or permission changes.
 function selectSkillPlan(task, { domain, relatedDomains = [], registry = defaultRegistry, asOf } = {}) {
-  const specialists = selectSpecialists(task, { domain, registry });
+  if (typeof task !== 'string' || task.length > 8192) throw new TypeError('task must be a string of at most 8192 characters');
+  if (domain !== undefined && !Object.hasOwn(registry.domains, domain)) throw new RangeError('unknown primary domain');
   const app = readApplicationProfile();
   const analyticsRequested = /^\s*(?:ANALYTICS[ _]HUB|WORKSTREAM E EDDY)(?=\s|:|$)/i.test(task);
   const hub = app.analyticsHub;
-  const analyticsSkills = analyticsRequested ? ['analytics-intelligence','data-engineering','quant-research'] : [];
-  if (analyticsRequested && (hub?.schema !== 'CAPITAL_AI_ANALYTICS_HUB_ROUTING@1' || hub.authority !== 'AGENTS.md' || hub.repository !== 'SvenKulessa/Capital-AI' || hub.kind !== 'NON_AUTHORIZING_CONTEXT' || hub.primaryRouting !== 'DOMAIN_PROJECT' || hub.identity !== 'SINGLE_OWNER' || hub.internalTenantAuthority !== 'RETIRED' || hub.permissionExpansion !== false || hub.telemetry !== false || hub.langGraph !== false || hub.scheduler !== false || hub.runtimeActivation !== 'NOT_PROVEN' || JSON.stringify(hub.specialists) !== JSON.stringify(analyticsSkills) || analyticsSkills.some(skill=>!registry.domains.MARKET?.ownedSkills?.includes(skill)))) throw new TypeError('invalid Analytics HUB advisory route');
+  const analyticsSkills = analyticsRequested ? ['analytics-intelligence','data-engineering','quant-research','kpi-to-roi-translator'] : [];
+  if (analyticsRequested && (hub?.schema !== 'CAPITAL_AI_ANALYTICS_HUB_ROUTING@1' || hub.authority !== 'AGENTS.md' || hub.repository !== 'SvenKulessa/Capital-AI' || hub.kind !== 'NON_AUTHORIZING_CONTEXT' || hub.primaryRouting !== 'DOMAIN_PROJECT' || hub.ownerDomain !== 'MARKET' || hub.identity !== 'SINGLE_OWNER' || hub.internalTenantAuthority !== 'RETIRED' || hub.permissionExpansion !== false || hub.telemetry !== false || hub.langGraph !== false || hub.scheduler !== false || hub.runtimeActivation !== 'NOT_PROVEN' || JSON.stringify(hub.specialists) !== JSON.stringify(analyticsSkills) || analyticsSkills.some(skill=>!registry.domains.MARKET?.ownedSkills?.includes(skill)))) throw new TypeError('invalid Analytics HUB advisory route');
+  if (analyticsRequested) {
+    // The requested context remains available as an adviser, while MARKET owns the Analytics HUB.
+    if (!Array.isArray(relatedDomains) || relatedDomains.length > 4 ||
+      new Set(relatedDomains).size !== relatedDomains.length ||
+      relatedDomains.some(id => typeof id !== 'string' || id === domain || !Object.hasOwn(registry.domains, id))) {
+      throw new RangeError('invalid related advisory domains');
+    }
+    relatedDomains = [...new Set([...(domain && domain !== 'MARKET' ? [domain] : []), ...relatedDomains.filter(id => id !== 'MARKET')])];
+    domain = 'MARKET';
+  }
+  const specialists = selectSpecialists(task, { domain, registry });
   const commandRoute = parseChatCommand(task, app.chatCommandRouting);
   const resumeRoute = selectResumeRoute(task, { domain, app });
   const lifecycleRoute = selectLifecycleRoute(task, { domain });
@@ -217,10 +230,10 @@ function selectSkillPlan(task, { domain, relatedDomains = [], registry = default
     ...(lifecycleRoute ? { lifecycleRoute } : {}),
     ...(sourceReviews ? { sourceReviews } : {}),
     status: commandRoute?.status === 'REVIEW_REQUIRED' ? 'REVIEW_REQUIRED'
-      : extra.length || specialists.skills.length || advisoryDomains.length > 1 ? 'MATCHED' : 'REVIEW_REQUIRED',
+      : analyticsRequested || extra.length || specialists.skills.length || advisoryDomains.length > 1 ? 'MATCHED' : 'REVIEW_REQUIRED',
     advisoryDomains,
     repositoryRoute: projectRepositoryRoute(domain, registry, app),
-    ...(analyticsRequested ? {analyticsRoute:{target:'ANALYTICS_HUB',scope:'ADVISORY_ONLY',permissionExpansion:false,executionStarted:false,transportAllowed:false}} : {}),
+    ...(analyticsRequested ? {analyticsRoute:{target:'ANALYTICS_HUB',ownerDomain:'MARKET',scope:'ADVISORY_ONLY',permissionExpansion:false,executionStarted:false,transportAllowed:false}} : {}),
     advisoryTracks: advisoryDomains.flatMap(id => topology.filter(profile => profile.id === id)),
     agent: primary.chatAgent,
     skills,
