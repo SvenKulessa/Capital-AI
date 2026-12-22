@@ -1,0 +1,73 @@
+{
+  "schema": "CAPITAL_AI_PR_AGENT_PILOT_RETIREMENT@1",
+  "decisionDate": "2026-12-22",
+  "status": "RETIRED_OPTIONAL_CANDIDATE",
+  "historicalSourceCommit": "41ddb9d2abefb6e6816228f1b8d1cd891f502bfc",
+  "historicalSourceUrl": "https://github.com/SvenKulessa/Capital-AI/tree/41ddb9d2abefb6e6816228f1b8d1cd891f502bfc/deploy/pr-agent",
+  "upstreamSourceCommit": "8e5a9295973b24af4b70cafd0b660a230811ef9e",
+  "reason": "Optional independent reviewer build context with no production service or required check; unpatched orjson in optional dependency graph. Retire active build inputs instead of suppressing scanner findings.",
+  "advisories": [
+    "CVE-2026-120506",
+    "CVE-2026-111182",
+    "CVE-2026-111189"
+  ],
+  "sourceEvidence": {
+    "deploy/pr-agent/.dockerignore": {
+      "sha256": "128dc08248f3ac2c9e67281350f4e9eb4c5a12c9a791d8e359128acc947243f5",
+      "gitBlob": "37922b179bb3206926ae29ac0c5813a15da7ea6b"
+    },
+    "deploy/pr-agent/Dockerfile": {
+      "sha256": "be81de4070d70b871fdeb747e2c6b7efbeb3dbefd5ed6d351b5680c67117bf49",
+      "gitBlob": "a2ff475b952baea1d1cee0ec7351805fac534bff"
+    },
+    "deploy/pr-agent/Dockerfile.alpine": {
+      "sha256": "44307e57166c795cb8f9200af19b032861220f0a3ce07c2f716e36cec63a4e36",
+      "gitBlob": "358d0753db4f8c11ff36ef549ac87a3408a48f5c"
+    },
+    "deploy/pr-agent/README.md": {
+      "sha256": "df7fde57e70658993c560d18f26b698f8241a7b977f2a47cd41a15101c7abe35",
+      "gitBlob": "97a9a941aeaef45da0c34a43b0f7153e3848bc97"
+    },
+    "deploy/pr-agent/UPSTREAM-LICENSE.txt": {
+      "sha256": "ea19f3b6bfd70ce0bf8d60fc5b15cdb789fcf86a63c0d6542977f888519f5788",
+      "gitBlob": "43fff0c98b18eba319298a18dae01a57ba0eac97"
+    },
+    "deploy/pr-agent/benchmark-entrypoint.py": {
+      "sha256": "95961444f1b7e8074cb22dac7cb56652b3fb5a09ec24b5ec09fbf0fb76d5eb01",
+      "gitBlob": "a27edd97666d1073497b5b9b54c4d9d1e473862f"
+    },
+    "deploy/pr-agent/provenance.json": {
+      "sha256": "219b2f1a2de259af87cc24dcf51e874eafb0972e67bd984d2ff1eb77ef74f9c6",
+      "gitBlob": "5339e9c14549eacaca3a519f61aaa34998c123d1"
+    },
+    "deploy/pr-agent/pyproject.toml": {
+      "sha256": "5dbc0984c04fb82b29946e6356561395963cd9b13d94c9c3b9bd3ce286cb330c",
+      "gitBlob": "93cf110076ba942f771a2bc210aea2433ea75bd8"
+    },
+    "deploy/pr-agent/smoke.py": {
+      "sha256": "4e9990c93537d65dae0db1524cd18d7f40fae89a228cb6b7a8d02b09bf1ce371",
+      "gitBlob": "9d36f649a3b2f9183314307bba78cde71d56d27d"
+    },
+    "deploy/pr-agent/uv.lock": {
+      "sha256": "cf42a351053d3836b0dbadbc75bd22e7cabd28af35efb71e7b0e0c5ce17b50fa",
+      "gitBlob": "87be4b937da9e05597e7f02e2e9a6195d1662520"
+    },
+    ".github/workflows/pr-agent-runtime-evidence.yml": {
+      "sha256": "40881dcbb9cfd42c6035988b667a2f37ae647942e2b76a617ad860c415ee9c8c",
+      "gitBlob": "ee19aac81b236ddeca8bce7ca5ecfffb93531437"
+    },
+    ".github/workflows/pr-agent-debian-runtime-comparison.yml": {
+      "sha256": "915b5c4b0a3d3557b0baa888973db32b45f31f64665d00f561fea8df53a260e8",
+      "gitBlob": "fa380795ee1ce12a13a04be2fe9039c2118c2d53"
+    }
+  },
+  "historicalEvidencePreserved": "Existing benchmark evidence and immutable Git history; upstream MIT license copy preserved.",
+  "scope": {
+    "productionRuntimeChange": false,
+    "reviewdogChange": false,
+    "requiredCheckChange": false,
+    "scannerSuppression": false,
+    "providerPermissionChange": false
+  },
+  "verification": "Fresh CI security scan and provider readback required; no runtime claim."
+}
