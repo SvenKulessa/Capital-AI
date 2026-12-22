@@ -225,3 +225,11 @@ test('pricing card keeps Gumroad, isolates owner sandbox and never embeds a Stri
   assert.doesNotMatch(ui,/https:\/\/buy\.stripe\.com|cs_live_/);
   assert.equal(COMPACT_COLLECTION.baseCents,24900);
 });
+
+test('collection card separates the German Gumroad gross price from its variable-tax base', () => {
+  const ui=readFileSync(new URL('../src/features/pricing/CompactBundleOffers.tsx',import.meta.url),'utf8');
+  assert.match(ui,/inkl\. USt\. im Gumroad-Checkout für Deutschland \(bei 19 % USt\.\)/);
+  assert.match(ui,/Gumroad-Grundpreis: 209,24 €/);
+  assert.match(ui,/Endpreis variiert je nach Käuferland und Steuern/);
+  assert.equal(20924+Math.round(20924*19/100),COMPACT_COLLECTION.baseCents);
+});
