@@ -23,3 +23,7 @@ Lizenznachweis: `produkt.LICENSE.md`.
 ## Maschinenlesbare Domain-Anweisung
 
 Maschinenlesbarer Domain-Prompt: `CAPITAL-AI-PRODUCT/domain.prompt.json`. Dieser Kontext verwendet die bestehende Skill-Registry `.agents/skills/registry.json` und erweitert keine Rechte, Required Checks oder Domain-Handoffs. Die Root-`AGENTS.md` bleibt allein autoritativ.
+
+## Orchester Bundle Kit · Produktvision
+
+[Installationsarchitektur und Produktkreislauf](../docs/product/ORCHESTER-BUNDLE-KIT-VISION.md) · CANDIDATE. CAI-ACT/GIE als optionales Planungskonzept, projektgebundene Identität, fachliche Profile und Evidence; bestehende technische und kommerzielle Abnahmegrenzen bleiben erhalten.

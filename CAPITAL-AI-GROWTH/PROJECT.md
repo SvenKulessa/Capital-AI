@@ -36,3 +36,7 @@ GSC-Adapter sind Ausgangsevidence, aber keine pauschale SEO-/Production-Freigabe
 ## Maschinenlesbare Domain-Anweisung
 
 Maschinenlesbarer Domain-Prompt: `CAPITAL-AI-GROWTH/domain.prompt.json`. Dieser Kontext verwendet die bestehende Skill-Registry `.agents/skills/registry.json` und erweitert keine Rechte, Required Checks oder Domain-Handoffs. Die Root-`AGENTS.md` bleibt allein autoritativ.
+
+## Orchester Bundle Kit · Marketing-Vision
+
+[Produkt- und Installationsvision](../docs/product/ORCHESTER-BUNDLE-KIT-VISION.md) · CANDIDATE / nicht autorisierend. Freiwillige B2B-Piloten, nachvollziehbare Evidence, Agentic-Commerce-Produktdaten und ein Cinematic Realistic World 3D-Promo-Entwurf; keine behauptete Live-Autonomie, keine garantierten Ergebnisse, keine Veröffentlichung oder Zusatzkosten aus dieser Vision.

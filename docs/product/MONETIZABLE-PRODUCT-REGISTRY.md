@@ -35,6 +35,8 @@ A successful build, test or UI is not a production release. Provider rights and 
 | [CAPITAL-AI-MARKET]MOBILE-SCORER-TERMINAL | PARTIAL | 31% | 69% | Server-Scorer und Mobile-Repo vorhanden, Store-Release und Billing fehlen. |
 | [CAPITAL-AI-PRODUCT]HERO-BUDDY-SUPPORT | INTEGRATED | 46% | 54% | Portal-Widget mit FAQ und Disclaimer, ohne Live-Handoff und Production-Freigabe. |
 
+| [CAPITAL-AI-PRODUCT]ORCHESTER-BUNDLE-KIT | VISION / CANDIDATE | — | — | Installierbares B2B-Core-Kit mit optionalen fachlichen Packs; Zielarchitektur und Abnahme siehe [Produktvision](ORCHESTER-BUNDLE-KIT-VISION.md). Installations-/Runner-/Recovery-, Lizenz- und Verkaufsnachweise fehlen. Keine Systemverknüpfung oder Produktivfreigabe. |
+
 **Historical game export (2026-12-06):** Agent Race was transferred to [NEXAFORGE PR2](https://github.com/SvenKulessa/NEXAFORGE/pull/2), merge `5b0e5498fc64bc88d0c29ad6a4014282a3a117f0`. It is no longer an active CAPITAL-AI product or distribution candidate. Game release, rights and production readiness remain NOT_PROVEN; this is a source-location reference only, not a publication grant.
 
 Orderbook and Market Depth stay owned by the 50-component MARKET program / Prompt 2 and are not duplicated here.
