@@ -62,6 +62,9 @@ assert.equal(metadata.schema, 'CAPITAL_AI_ENCRYPTED_BACKUP_MANIFEST@1');
 assert.equal(metadata.environment, 'SYNTHETIC_ONLY');
 assert.equal(metadata.isolatedProductionRestore, 'NOT_PROVEN');
 assert.equal(metadata.storageUpload, 'NOT_CONFIGURED');
+assert.equal(metadata.ownershipAndAcl, 'NOT_EXPORTED_NO_OWNER_NO_PRIVILEGES');
+assert.equal(metadata.storageObjectBytes, 'NOT_EXPORTED');
+assert.equal(metadata.authVaultPortability, 'NOT_PROVEN');
 assert.match(metadata.ciphertextSha256, /^[a-f0-9]{64}$/);
 assert.equal(metadata.archive, process.argv[3].split('/').at(-1));
 NODE
