@@ -3,19 +3,6 @@ name: CAIDS Package Acceptance
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    paths:
-      - 'packages/benchmark-core/**'
-      - 'server/cads-*.mjs'
-      - 'server/http-security.mjs'
-      - 'apps/cads-github-app/**'
-      - 'supabase/migrations/20261006210500_cads_marketplace_paid_entitlements.sql'
-      - 'scripts/cads-*.mjs'
-      - 'docs/licenses/CADS-*.md'
-      - 'docs/product/CADS-*.md'
-      - 'docs/security/CADS-*.md'
-      - 'docs/legal/CADS-*.md'
-      - 'package.json'
-      - '.github/workflows/cads-package-acceptance.yml'
   workflow_dispatch:
 
 permissions:
