@@ -308,3 +308,101 @@ test('distribution scoring rejects fabricated verification, unknown values and e
   p=>p.publicationAllowed=true,
  ]){const p=distributionSample();bad(p);assert.throws(()=>evaluateDistributionOpportunity(p));}
 });
+
+
+// CAP-121 synthetic fixtures only. No account, payment, provider or private data.
+const commercialProduct = () => ({ ...sample(), productId: 'capital-ai-demo', campaignId: 'capital-ai-demo-campaign' });
+const commercialBinding = () => ({
+  productId: 'capital-ai-demo', sourceSha: sha, tenantDigest: 'b'.repeat(64),
+  subjectDigest: 'c'.repeat(64), transactionDigest: 'd'.repeat(64), environment: 'LIVE',
+});
+const commercialNow = '2026-12-24T12:00:00.000Z';
+const commercialRecord = (binding, stage, outcome, marker = 'e') => ({
+  ...binding, stage, outcome, observedAt: commercialNow, evidenceDigest: marker.repeat(64),
+});
+const projectFixture = async (rows, binding = commercialBinding(), product = commercialProduct()) => {
+  const { projectCommercialEvidence } = await import('./product-opportunity-contract.mjs');
+  return projectCommercialEvidence(product, binding, rows, commercialNow);
+};
+test('commercial evidence: complete recorded claims cannot authorize or promote', async () => {
+  const b = commercialBinding();
+  const rows = ['TECHNICAL', 'TRUST', 'COMMERCIAL', 'PAYMENT', 'FULFILLMENT']
+    .map((stage, i) => commercialRecord(b, stage, stage === 'PAYMENT' ? 'POSITIVE_CAPTURE' : 'RECORDED', String(i)));
+  const result = await projectFixture(rows, b);
+  assert.equal(result.state, 'NOT_PROVEN');
+  assert.equal(result.reason, 'AUTHENTICATED_READER_REQUIRED');
+  assert.equal(result.payment, 'CLAIM_POSITIVE_CAPTURE');
+  assert.ok(Object.values(result.stages).every(v => v === 'SOURCE_RECORDED_NOT_AUTHENTICATED'));
+  assert.equal(result.authorityGranted, false);
+  assert.equal(result.commercialPromotionAllowed, false);
+  assert.ok(Object.values(result.permissions).every(v => v === false));
+  assert.doesNotMatch(JSON.stringify(result), /[a-f0-9]{64}|capital-ai-demo/);
+});
+test('commercial evidence: zero checkout is not positive capture or fulfillment', async () => {
+  const b = commercialBinding();
+  const r = await projectFixture([commercialRecord(b, 'PAYMENT', 'ZERO_VALUE_CHECKOUT')], b);
+  assert.equal(r.payment, 'CLAIM_ZERO_VALUE_CHECKOUT');
+  assert.equal(r.stages.FULFILLMENT, 'NOT_PROVEN');
+  assert.equal(r.state, 'NOT_PROVEN');
+});
+test('commercial evidence: sandbox cannot qualify live activity', async () => {
+  const b = {...commercialBinding(), environment: 'SANDBOX'};
+  const r = await projectFixture([commercialRecord(b, 'PAYMENT', 'POSITIVE_CAPTURE')], b);
+  assert.equal(r.reason, 'SANDBOX_ONLY');
+  assert.equal(r.state, 'NOT_PROVEN');
+  const mixed = await projectFixture([commercialRecord({...b, environment: 'LIVE'}, 'PAYMENT', 'POSITIVE_CAPTURE')], b);
+  assert.equal(mixed.state, 'BLOCKED');
+});
+test('commercial evidence: refund or revocation blocks the whole projection', async () => {
+  const b = commercialBinding();
+  for (const [stage, outcome] of [['PAYMENT','REFUNDED'], ['TRUST','REVOKED'], ['FULFILLMENT','REVOKED']]) {
+    const r = await projectFixture([commercialRecord(b, stage, outcome)], b);
+    assert.equal(r.reason, 'REVOKED_OR_REFUNDED');
+    assert.ok(Object.values(r.stages).every(v => v === 'NOT_PROVEN'));
+  }
+});
+test('commercial evidence: stale, future and malformed timestamps fail closed', async () => {
+  const b = commercialBinding();
+  for (const observedAt of ['2026-12-17T11:59:59.999Z','2026-12-24T12:00:00.001Z','2026-02-30T12:00:00.000Z']) {
+    assert.equal((await projectFixture([{ ...commercialRecord(b,'TECHNICAL','RECORDED'), observedAt }], b)).state,'BLOCKED');
+  }
+});
+test('commercial evidence: scope mismatch on each bound dimension fails closed', async () => {
+  const b = commercialBinding();
+  for (const [key, val] of Object.entries({ productId: 'other', sourceSha:'f'.repeat(40),
+    tenantDigest:'f'.repeat(64), subjectDigest:'f'.repeat(64), transactionDigest:'f'.repeat(64), environment:'SANDBOX' })) {
+    const row = {...commercialRecord(b,'TRUST','RECORDED'), [key]:val};
+    assert.equal((await projectFixture([row], b)).state, 'BLOCKED');
+  }
+});
+test('commercial evidence: no raw data, claimed authority or malformed digest admitted', async () => {
+  const b = commercialBinding();
+  for (const extra of [{ email:'synthetic@example.test' }, { providerReceipt:'synthetic-private' },
+    { authorityGranted:true }, { outcome:'VERIFIED' }, { evidenceDigest:'not-a-digest' }, { stage:'UNKNOWN' }]) {
+    const r = await projectFixture([{ ...commercialRecord(b,'TECHNICAL','RECORDED'), ...extra }], b);
+    assert.equal(r.state, 'BLOCKED');
+    assert.doesNotMatch(JSON.stringify(r), /synthetic|example\.test/);
+  }
+});
+test('commercial evidence: exact batch duplicates are idempotent', async () => {
+  const row = commercialRecord(commercialBinding(),'TECHNICAL','RECORDED');
+  assert.deepEqual(await projectFixture([row,row]), await projectFixture([row]));
+});
+test('commercial evidence: same-stage conflict and cross-stage digest reuse blocked', async () => {
+  const b = commercialBinding(), row = commercialRecord(b,'TECHNICAL','RECORDED');
+  assert.equal((await projectFixture([row,{...row, outcome:'REVOKED'}], b)).reason,'CONFLICTING_EVIDENCE');
+  assert.equal((await projectFixture([row,{...row, stage:'TRUST'}], b)).reason,'REUSED_EVIDENCE_DIGEST');
+});
+test('commercial evidence: corrupt binding, missing input and excessive batch fail closed', async () => {
+  const b = commercialBinding();
+  assert.equal((await projectFixture([], {...b, productId:'other'})).state, 'BLOCKED');
+  assert.equal((await projectFixture([], {...b, subjectDigest: [b.subjectDigest]})).state, 'BLOCKED');
+  assert.equal((await projectFixture(null,b)).state, 'BLOCKED');
+  assert.equal((await projectFixture(Array(33).fill(commercialRecord(b,'TRUST','RECORDED')),b)).state, 'BLOCKED');
+  assert.equal((await projectFixture([],b)).state, 'NOT_PROVEN');
+});
+test('commercial evidence: existing opportunity decision and output are unchanged', async () => {
+  const p = commercialProduct(), before = evaluateProductOpportunity(p);
+  await projectFixture([commercialRecord(commercialBinding(),'PAYMENT','POSITIVE_CAPTURE')], commercialBinding(), p);
+  assert.deepEqual(evaluateProductOpportunity(p), before);
+});
