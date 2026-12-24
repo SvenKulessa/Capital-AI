@@ -30,7 +30,7 @@ export function ProfilePage({ onNavigate }: { onNavigate: (path: string) => void
               <p className="break-all text-slate-400">{session.user?.email}</p>
               </div>
             </div>
-            <ProfileAvatarUpload />
+            {session.user?.id && <ProfileAvatarUpload key={session.user.id} userId={session.user.id} />}
             <div className="mt-5 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-200">
               <ShieldCheck className="mb-2 h-4 w-4" />
               Dein Konto ist sicher angemeldet.

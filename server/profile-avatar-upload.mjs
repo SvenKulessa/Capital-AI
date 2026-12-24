@@ -198,6 +198,13 @@ export function createProfileAvatarUpload({
     if (method !== 'GET' && !auth?.sameOrigin?.(req)) {
       json(res, 403, { error: 'forbidden_origin' }); return true;
     }
+    // The subject header is an expectation only, never authentication or an object path.
+    // Mutations must reject stale tabs after a session identity change.
+    const expectedSubject = req.headers['x-profile-subject'];
+    if ((method !== 'GET' || expectedSubject !== undefined) &&
+        (typeof expectedSubject !== 'string' || objectPath(expectedSubject) !== object)) {
+      json(res, 409, { error: 'profile_subject_mismatch' }); return true;
+    }
     if (isUpload) {
       const mime = req.headers['content-type'];
       if (!IMAGE_TYPES.has(mime)) { json(res, 415, { error: 'unsupported_media_type' }); return true; }
