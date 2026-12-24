@@ -332,3 +332,69 @@ export function evaluateDistributionOpportunity(input) {
     independentQuality:'NOT_PROVEN',publicationAllowed:false,liveSalesAllowed:false,spendAllowed:false,
   });
 }
+
+
+// CAP-121: a private, bounded advisory projection of *caller-recorded* evidence.
+// Scope digests must be supplied by an eventually authenticated host. Digest
+// shape is not authentication. Never use raw receipts or return identifiers,
+// amounts, free text, authority, or a stronger product-opportunity decision.
+export function projectCommercialEvidence(opportunityInput, binding, records, now) {
+  const stages = ['TECHNICAL', 'TRUST', 'COMMERCIAL', 'PAYMENT', 'FULFILLMENT'];
+  const status = Object.fromEntries(stages.map(stage => [stage, 'NOT_PROVEN']));
+  const result = (state, reason, payment = 'NOT_PROVEN') => Object.freeze({
+    contractVersion: PRODUCT_OPPORTUNITY_VERSION,
+    state, reason, stages: Object.freeze({...status}), payment,
+    evidenceAuthenticity: 'NOT_PROVEN', authorityGranted: false,
+    commercialPromotionAllowed: false, permissions: Object.freeze({
+      publication: false, spend: false, deployment: false, billing: false,
+    }),
+  });
+  const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  const utc = value => typeof value === 'string' &&
+    /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+  const exact = (value, fields) => {
+    record(value, fields, 'COMMERCIAL_EVIDENCE');
+    return fields.every(key => Object.hasOwn(value, key));
+  };
+  const bindingFields = ['productId', 'sourceSha', 'tenantDigest', 'subjectDigest',
+    'transactionDigest', 'environment'];
+  const allowedPayment = ['ZERO_VALUE_CHECKOUT', 'POSITIVE_CAPTURE', 'REFUNDED', 'REVOKED'];
+  try {
+    const product = evaluateProductOpportunity(opportunityInput);
+    if (!exact(binding, bindingFields) || binding.productId !== product.productId ||
+        binding.sourceSha !== product.sourceSha || !['LIVE', 'SANDBOX'].includes(binding.environment) ||
+        !['tenantDigest', 'subjectDigest', 'transactionDigest'].every(key => digest(binding[key])) ||
+        !utc(now) || !Array.isArray(records) || records.length > 32) {
+      return result('BLOCKED', 'INVALID_BINDING_OR_INPUT');
+    }
+    const seen = new Map(), evidence = new Set();
+    for (const row of records) {
+      if (!exact(row, [...bindingFields, 'stage', 'outcome', 'observedAt', 'evidenceDigest']) ||
+          bindingFields.some(key => row[key] !== binding[key]) ||
+          !stages.includes(row.stage) || !digest(row.evidenceDigest) || !utc(row.observedAt) ||
+          !(row.stage === 'PAYMENT' ? allowedPayment : ['RECORDED', 'REVOKED']).includes(row.outcome)) {
+        return result('BLOCKED', 'EVIDENCE_SHAPE_OR_SCOPE');
+      }
+      const age = Date.parse(now) - Date.parse(row.observedAt);
+      if (age < 0 || age > 7 * 86400000) return result('BLOCKED', 'STALE_OR_FUTURE_EVIDENCE');
+      const comparable = JSON.stringify([row.outcome, row.observedAt, row.evidenceDigest]);
+      if (seen.has(row.stage)) {
+        if (seen.get(row.stage).comparable !== comparable) return result('BLOCKED', 'CONFLICTING_EVIDENCE');
+        continue; // exact replay in this bounded batch, not global dedup proof
+      }
+      if (evidence.has(row.evidenceDigest)) return result('BLOCKED', 'REUSED_EVIDENCE_DIGEST');
+      evidence.add(row.evidenceDigest);
+      seen.set(row.stage, { comparable, outcome: row.outcome });
+    }
+    if ([...seen.values()].some(({outcome}) => ['REVOKED', 'REFUNDED'].includes(outcome))) {
+      return result('BLOCKED', 'REVOKED_OR_REFUNDED');
+    }
+    for (const stage of seen.keys()) status[stage] = 'SOURCE_RECORDED_NOT_AUTHENTICATED';
+    const payment = seen.get('PAYMENT')?.outcome;
+    return result('NOT_PROVEN', binding.environment === 'SANDBOX' ? 'SANDBOX_ONLY' :
+      'AUTHENTICATED_READER_REQUIRED', payment ? 'CLAIM_' + payment : 'NOT_PROVEN');
+  } catch {
+    return result('BLOCKED', 'INVALID_EVIDENCE_INPUT');
+  }
+}
