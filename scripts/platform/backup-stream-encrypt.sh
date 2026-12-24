@@ -97,6 +97,9 @@ const data = {
   ciphertextBytes: Number(e.BACKUP_EVIDENCE_BYTES),
   pgDumpVersion: e.BACKUP_EVIDENCE_CLIENT,
   storageUpload: 'NOT_CONFIGURED',
+  ownershipAndAcl: 'NOT_EXPORTED_NO_OWNER_NO_PRIVILEGES',
+  storageObjectBytes: 'NOT_EXPORTED',
+  authVaultPortability: 'NOT_PROVEN',
   isolatedProductionRestore: 'NOT_PROVEN',
   recoveryRtoRpo: 'NOT_MEASURED',
 };
