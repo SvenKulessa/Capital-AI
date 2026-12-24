@@ -87,6 +87,7 @@ function passkeyProjection(items) {
 
 export function createAuthSecurity({
   getConfig,
+  breachCheck = async () => ({ status: 'DISABLED' }),
   authRequest,
   resolveSession,
   writeSessionCookies,
@@ -244,6 +245,11 @@ export function createAuthSecurity({
       if (!allowPasswordReset(String(stored.user.id))) {
         res.setHeader('Retry-After', '60');
         json(res, 429, { error: 'rate_limited' });
+        return true;
+      }
+      const breach = await breachCheck(password);
+      if (breach.status !== 'DISABLED' && breach.status !== 'NO_MATCH') {
+        json(res, breach.status === 'BREACHED' ? 422 : 503, { error: breach.status === 'BREACHED' ? 'password_compromised' : 'password_check_unavailable' });
         return true;
       }
       const updated = await authRequest(config, '/user', {
