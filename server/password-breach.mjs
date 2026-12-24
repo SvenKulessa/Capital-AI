@@ -7,19 +7,23 @@ export async function checkPasswordBreach(password, fetchImpl) {
   if (typeof password !== 'string' || password.length < 14 || password.length > 256 || typeof fetchImpl !== 'function') return unknown;
   const hash = createHash('sha1').update(password, 'utf8').digest('hex').toUpperCase();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3000);
+  let timeout;
+  const deadline = new Promise((_, reject) => {
+    timeout = setTimeout(() => { controller.abort(); reject(new Error('deadline')); }, 3000);
+  });
+  const bounded = (promise) => Promise.race([promise, deadline]);
   let reader;
   try {
-    const response = await fetchImpl('https://api.pwnedpasswords.com/range/' + hash.slice(0, 5), {
+    const response = await bounded(fetchImpl('https://api.pwnedpasswords.com/range/' + hash.slice(0, 5), {
       method: 'GET', redirect: 'error', signal: controller.signal,
       headers: { 'Add-Padding': 'true', 'Accept': 'text/plain' },
-    });
+    }));
     if (response.status !== 200 || response.redirected || !response.body) return unknown;
     reader = response.body.getReader();
     const decoder = new TextDecoder('utf-8', { fatal: true });
     let bytes = 0, body = '';
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await bounded(reader.read());
       if (done) break;
       bytes += value.byteLength;
       if (bytes > 262144) return unknown;
@@ -27,7 +31,7 @@ export async function checkPasswordBreach(password, fetchImpl) {
     }
     body += decoder.decode();
     const lines = body.trim().split(/\r?\n/);
-    if (!lines.length || lines.length > 4096) return unknown;
+    if (lines.length < 800 || lines.length > 4096) return unknown;
     const seen = new Set();
     let breached = false;
     for (const line of lines) {
@@ -41,6 +45,6 @@ export async function checkPasswordBreach(password, fetchImpl) {
     return unknown;
   } finally {
     clearTimeout(timeout);
-    if (reader) { void reader.cancel().catch(() => {}); reader.releaseLock(); }
+    if (reader) { try { void reader.cancel().catch(() => {}); reader.releaseLock(); } catch { /* no sensitive diagnostics */ } }
   }
 }
