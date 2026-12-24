@@ -30,6 +30,7 @@ function SubjectAvatarUpload({ userId }: { userId: string }) {
           local.admit();
           setAvailable(local.isAvailable());
         } else {
+          // Never present a working upload picker while ClamAV/storage are unavailable.
           setMessage('Profilbild kann momentan nicht geändert werden.');
         }
       })
