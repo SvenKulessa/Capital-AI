@@ -2,8 +2,8 @@
 # Local builds only. No signing material or uploads.
 set -eu
 cd "$(dirname "$0")"
-gradle --version | grep -Fx 'Gradle 8.11.1' >/dev/null
-gradle --no-daemon --max-workers=2 clean :app:lintFossRelease :app:lintDirectRelease \
+./gradlew --version | grep -Fx 'Gradle 8.11.1' >/dev/null
+./gradlew --no-daemon --max-workers=2 clean :app:lintFossRelease :app:lintDirectRelease \
   :app:assembleFossRelease :app:assembleDirectRelease
 for flavor in foss direct; do
   apk="app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk"
