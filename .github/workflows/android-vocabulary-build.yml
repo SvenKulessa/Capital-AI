@@ -1,0 +1,57 @@
+name: Android Vocabulary Build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - apps/vocabulary/android/**
+      - .github/workflows/android-vocabulary-build.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/vocabulary/android/**
+      - .github/workflows/android-vocabulary-build.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vocabulary-android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Android Kotlin Build Evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/vocabulary/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify the official Gradle wrapper
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046 gradle/wrapper/gradle-wrapper.jar | sha256sum --check
+          test "$(sed -n 's/^distributionSha256Sum=//p' gradle/wrapper/gradle-wrapper.properties)" = 'f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6'
+          ./gradlew --version | grep -Fx 'Gradle 8.11.1'
+      - name: Verify SDK 35 and build tools
+        run: |
+          set -euo pipefail
+          test -n "${ANDROID_HOME:-}"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager"
+          if [[ ! -d "$ANDROID_HOME/platforms/android-35" || ! -d "$ANDROID_HOME/build-tools/35.0.0" ]]; then
+            "$sdkmanager" --install 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+      - name: Build and lint both unsigned Kotlin Android flavors
+        run: sh release.sh
