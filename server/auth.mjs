@@ -1,3 +1,4 @@
+import { checkPasswordBreach } from './password-breach.mjs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { accountAvatarForVerifiedUser } from './account-avatar.mjs';
 import { secureUrl, boundedJson, createLimiter } from './http-security.mjs';
@@ -450,7 +451,11 @@ export function createAuth({ env = process.env, fetchImpl = fetch, now = Date.no
     return stored;
   }
 
+  // Disabled by default; enabling requires separate privacy and production approval.
+  const breachCheck = async password => env.AUTH_PASSWORD_BREACH_CHECK === 'true'
+    ? checkPasswordBreach(password, fetchImpl) : { status: 'DISABLED' };
   const security = createAuthSecurity({
+    breachCheck,
     getConfig,
     authRequest,
     resolveSession,
@@ -884,6 +889,11 @@ export function createAuth({ env = process.env, fetchImpl = fetch, now = Date.no
       }
       if (!termsAccepted || !privacyAcknowledged) {
         json(res, 400, { error: 'registration_consents_required' });
+        return true;
+      }
+      const breach = await breachCheck(password);
+      if (breach.status !== 'DISABLED' && breach.status !== 'NO_MATCH') {
+        json(res, breach.status === 'BREACHED' ? 422 : 503, { error: breach.status === 'BREACHED' ? 'password_compromised' : 'password_check_unavailable' });
         return true;
       }
       const confirmation = new URL('/', config.origin).toString();
