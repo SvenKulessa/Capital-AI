@@ -20,7 +20,7 @@ function setup({userId=A,origin=true,verdict={clean:true,engine:'clamav'},env=ba
   const api=createProfileAvatarUpload({env,auth,scan,transcode,fetchImpl});
   async function call(path,method='GET',payload=png,headers={}){
     const req=Readable.from(method==='POST'?[payload]:[]);
-    req.method=method; req.headers={'content-type':'image/png','content-length':String(payload.length),...headers};
+    req.method=method; req.headers={'x-profile-subject':userId,'content-type':'image/png','content-length':String(payload.length),...headers};
     const res={statusCode:null,headers:{},setHeader(k,v){this.headers[k]=v;},writeHead(code,headers){this.statusCode=code;Object.assign(this.headers,headers);},end(bytes){this.data=bytes;}};
     const json=(res,code,body)=>{res.statusCode=code;res.body=body;};
     const handled=await api.handle(req,res,new URL(path,'https://capital-ai.online'),json);
@@ -134,4 +134,19 @@ test('ClamAV signature-age, engine and authorization policy reject unsafe eviden
   await assert.rejects(scanClamavLocal(png, '/run/clamav/clamd.sock', 5000, {
     ...params, exchange: async () => { throw new Error('CLAMAV_TIMEOUT'); },
   }), /CLAMAV_TIMEOUT/);
+});
+
+test('stale tab, missing, malformed and duplicate subject expectations cannot mutate storage',async()=>{
+  for (const expected of [A, undefined, '../../../owner', [A,B]]) {
+    const {call,calls}=setup({userId:B});
+    for (const [path,method] of [['/api/profile/upload-logo','POST'],['/api/profile/logo','DELETE']]) {
+      assert.equal((await call(path,method,png,{'x-profile-subject':expected})).res.statusCode,409);
+    }
+    assert.equal(calls.length,0);
+  }
+  const {call,calls}=setup({userId:B});
+  assert.equal((await call('/api/profile/logo','GET',png,{'x-profile-subject':A})).res.statusCode,409);
+  assert.equal(calls.length,0);
+  assert.equal((await call('/api/profile/logo','GET',png,{'x-profile-subject':undefined})).res.statusCode,200);
+  assert.equal(calls.length,1);
 });
