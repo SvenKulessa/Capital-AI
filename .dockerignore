@@ -122,6 +122,8 @@
 !server/profile-avatar-clamav.test.mjs
 !server/auth-security.mjs
 !server/auth-security.test.mjs
+!server/password-blocklist.mjs
+!server/password-blocklist.test.mjs
 !server/subscription-entitlements.mjs
 !server/subscription-entitlements.test.mjs
 !server/user-provider-vault.mjs
