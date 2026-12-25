@@ -87,6 +87,7 @@ function passkeyProjection(items) {
 
 export function createAuthSecurity({
   getConfig,
+  blocklistCheck = async () => ({ status: 'DISABLED' }),
   authRequest,
   resolveSession,
   writeSessionCookies,
@@ -244,6 +245,11 @@ export function createAuthSecurity({
       if (!allowPasswordReset(String(stored.user.id))) {
         res.setHeader('Retry-After', '60');
         json(res, 429, { error: 'rate_limited' });
+        return true;
+      }
+      const screening = await blocklistCheck(password);
+      if (screening.status !== 'DISABLED' && screening.status !== 'NO_MATCH') {
+        json(res, screening.status === 'BLOCKLISTED' ? 422 : 503, { error: screening.status === 'BLOCKLISTED' ? 'weak_password' : 'password_check_unavailable' });
         return true;
       }
       const updated = await authRequest(config, '/user', {

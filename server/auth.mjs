@@ -1,3 +1,4 @@
+import { createPasswordBlocklistCheck } from './password-blocklist.mjs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { accountAvatarForVerifiedUser } from './account-avatar.mjs';
 import { secureUrl, boundedJson, createLimiter } from './http-security.mjs';
@@ -450,7 +451,10 @@ export function createAuth({ env = process.env, fetchImpl = fetch, now = Date.no
     return stored;
   }
 
+  // Disabled by default; dataset approval and production activation are separate.
+  const blocklistCheck = createPasswordBlocklistCheck(env);
   const security = createAuthSecurity({
+    blocklistCheck,
     getConfig,
     authRequest,
     resolveSession,
@@ -884,6 +888,11 @@ export function createAuth({ env = process.env, fetchImpl = fetch, now = Date.no
       }
       if (!termsAccepted || !privacyAcknowledged) {
         json(res, 400, { error: 'registration_consents_required' });
+        return true;
+      }
+      const screening = await blocklistCheck(password);
+      if (screening.status !== 'DISABLED' && screening.status !== 'NO_MATCH') {
+        json(res, screening.status === 'BLOCKLISTED' ? 422 : 503, { error: screening.status === 'BLOCKLISTED' ? 'weak_password' : 'password_check_unavailable' });
         return true;
       }
       const confirmation = new URL('/', config.origin).toString();
