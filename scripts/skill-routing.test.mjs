@@ -216,6 +216,20 @@ test('current source entries remain date-bound and never establish operational r
   assert.equal(offer.accessGranted, false);
 });
 
+test('KPI-to-ROI sources establish dated methodology, not actual attributed revenue or rights', () => {
+  const skill = 'kpi-to-roi-translator';
+  const refs = registry.skillSourceInventory.skillSources[skill];
+  assert.deepEqual(refs, ['google-ads-roi', 'ga4-attribution']);
+  assert.equal(registry.skillSourceInventory.sources['google-ads-roi'].url, 'https://support.google.com/google-ads/answer/1722066');
+  assert.equal(registry.skillSourceInventory.sources['ga4-attribution'].url, 'https://support.google.com/analytics/answer/10597962');
+  const current = skillSourceAudit(registry, '2026-12-26').skills.find(s => s.id === skill);
+  assert.equal(current.reviewState, 'RECORDED');
+  assert.equal(skillSourceAudit(registry, '2026-12-25').skills.find(s => s.id === skill).reviewState, 'NOT_PROVEN');
+  assert.equal(skillSourceAudit(registry, '2027-01-25').skills.find(s => s.id === skill).reviewState, 'REVIEW_DUE');
+  const plan = selectSkillPlan('kpi to roi translator', {domain:'MARKET', registry, asOf:'2026-12-26'});
+  assert.equal(plan.scope, 'ADVISORY_SKILL_PLAN_NO_EXECUTION_OR_AUTHORIZATION');
+});
+
 test('different audiences get configurable offers without enabling purchase or access', () => {
   const founder = composeSkillBundle(registry, {
     bundleId: 'founder-launch', addOns: ['seo-engineering'], connections: ['mcp-tools'],

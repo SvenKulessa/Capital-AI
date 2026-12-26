@@ -29,3 +29,22 @@ test('T09 word bound',async()=>{assert.ok((await run()).report.trim().split(/\s+
 test('T10 responsible next steps',async()=>{const r=await run();assert.equal(r.report.split('Fokus & Nächste Schritte\n')[1].split('\n').length,3);assert.match(r.report,/Agentur:/);assert.match(r.report,/Kunde:/);});
 test('T11 commercial routing grants no rights',async()=>{const r=await run();assert.equal(r.commercialActivation,false);assert.equal(r.permissionExpansion,false);assert.equal(r.publicPublishAllowed,false);assert.equal(r.routing.scope,'ADVISORY_SKILL_PLAN_NO_EXECUTION_OR_AUTHORIZATION');assert.ok(r.routing.skills.includes('revenue-engineering'));});
 test('T12 registered skill routes only on relevant signals',()=>{assert.ok(selectSkillPlan('kpi to roi translator',{domain:'MARKET'}).skills.includes('kpi-to-roi-translator'));assert.ok(!selectSkillPlan('unbekannte neutrale aufgabe',{domain:'MARKET'}).skills.includes('kpi-to-roi-translator'));assert.ok(selectSkillPlan('SEO checkout GA4',{domain:'GROWTH'}).skills.includes('seo-engineering'));});
+
+test('loss and negative ROI remain factual metrics, not wins', async () => {
+ const r=await run(s=>s.scoped.snapshot.financial.recognizedNetRevenueMinor=3499);
+ assert.equal(r.roi,-1/3500);
+ assert.match(r.report,/-0,01 EUR Deckungsbeitrag III/);
+ assert.match(r.report,/-0,03 % rechnerischer ROI/);
+ assert.doesNotMatch(r.report,/Top 3 Wins/);
+ assert.match(r.report,/Drei Kennzahlen & Business-Impact/);
+});
+test('EUR display preserves every safe integer cent without binary division rounding',async()=>{
+ const r=await run(s=>{
+  const f=s.scoped.snapshot.financial;
+  for(const key of Object.keys(f))f[key]=0;
+  f.recognizedNetRevenueMinor=9007199254740986;
+  f.paymentFeesMinor=1;
+ });
+ assert.match(r.report,/90071992547409,85 EUR Deckungsbeitrag III/);
+ assert.doesNotMatch(r.report,/90071992547409,84 EUR/);
+});

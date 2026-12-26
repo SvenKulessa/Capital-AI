@@ -12,7 +12,14 @@ const exact = (x, keys) => x && typeof x === 'object' && !Array.isArray(x) &&
 const number = x => Number.isSafeInteger(x) && x >= 0;
 const utc = x => typeof x === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(x) && Number.isFinite(Date.parse(x)) && new Date(x).toISOString().replace('.000Z','Z') === x;
 const scope = (x, tenant, product, start, end) => x?.tenant === tenant && x.product === product && x.periodStart === start && x.periodEnd === end;
-const eur = x => (x/100).toFixed(2).replace('.', ',') + ' EUR';
+// Model values are safe integer EUR cents. Avoid a floating-point division
+// before formatting: even safe integers can round to an adjacent cent.
+const eur = x => {
+  const cents = BigInt(x);
+  const magnitude = cents < 0n ? -cents : cents;
+  return (cents < 0n ? '-' : '') + (magnitude / 100n) + ',' +
+    String(magnitude % 100n).padStart(2, '0') + ' EUR';
+};
 const pct = x => (100*x).toFixed(2).replace('.', ',') + ' %';
 
 export function createKpiToRoiTranslator({resolveTenant, readSnapshot, readFunnelEvidence} = {}) {
@@ -51,7 +58,7 @@ export function createKpiToRoiTranslator({resolveTenant, readSnapshot, readFunne
           (db === null ? 'Ein vollständiges wirtschaftliches Ergebnis ist noch nicht belegbar.' :
           'Der rechnerische Deckungsbeitrag III beträgt ' + eur(db) + '.') +
           ' Eine kausale Umsatzwirkung ist nicht nachgewiesen.',
-        'Top 3 Wins & Business-Impact',
+        'Drei Kennzahlen & Business-Impact',
         '- ' + (leadRate !== null ? pct(leadRate) + ' Lead-to-Paid-Quote: Orientierung für die Vertriebspipeline.' : 'Lead-to-Paid: ' + missing),
         '- ' + (db !== null ? eur(db) + ' Deckungsbeitrag III: Ergebnis nach erfassten Kosten.' : 'Deckungsbeitrag: ' + missing),
         '- ' + (roi !== null ? pct(roi) + ' rechnerischer ROI auf erfasste Kosten; keine kausale Attribution.' : 'ROI: ' + missing),
