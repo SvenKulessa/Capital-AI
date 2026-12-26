@@ -1318,21 +1318,21 @@
         "url": "https://modelcontextprotocol.io/specification/versioning",
         "observedVersion": "2026-07-28",
         "searchAnchor": "2026-07-28",
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-26",
         "reviewIntervalDays": 30
       },
       "a2a": {
         "url": "https://a2a-protocol.org/latest/specification/",
         "observedVersion": "1.0.0",
         "searchAnchor": "v1.0.0/specification",
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-26",
         "reviewIntervalDays": 30
       },
       "openapi": {
         "url": "https://spec.openapis.org/oas/latest.html",
         "observedVersion": "3.2.1",
         "searchAnchor": "OpenAPI Specification v3.2.1",
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-26",
         "reviewIntervalDays": 30
       },
       "oauth-bcp": {
@@ -1351,9 +1351,9 @@
       },
       "opentelemetry": {
         "url": "https://opentelemetry.io/docs/specs/otel/",
-        "observedVersion": "1.62.0",
-        "searchAnchor": "OpenTelemetry Specification 1.62.0",
-        "reviewedAt": "2026-11-21",
+        "observedVersion": "1.64.0",
+        "searchAnchor": "OpenTelemetry Specification 1.64.0",
+        "reviewedAt": "2026-12-26",
         "reviewIntervalDays": 30
       },
       "nist-ai-rmf": {
@@ -1367,7 +1367,7 @@
         "url": "https://docs.stripe.com/billing/entitlements",
         "observedVersion": "unversioned-documentation",
         "searchAnchor": "Entitlements",
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-26",
         "reviewIntervalDays": 30
       },
       "wcag": {
@@ -1381,14 +1381,14 @@
         "url": "https://developers.google.com/search/docs/fundamentals/seo-starter-guide",
         "observedVersion": "unversioned-documentation",
         "searchAnchor": "SEO Starter Guide",
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-26",
         "reviewIntervalDays": 30
       },
       "ga4-retention": {
         "url": "https://support.google.com/analytics/answer/11004084",
         "observedVersion": "unversioned-documentation",
         "searchAnchor": "Retention overview report",
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-26",
         "reviewIntervalDays": 30
       },
       "mifid-ii": {
@@ -1409,7 +1409,7 @@
         "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
         "observedVersion": "CIZ methodology from January 2025",
         "searchAnchor": "Fama/French",
-        "reviewedAt": "2026-11-21",
+        "reviewedAt": "2026-12-26",
         "reviewIntervalDays": 30
       },
       "oidc": {

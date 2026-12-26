@@ -26,6 +26,8 @@ description: "Faktormodelle, Backtesting, Portfolio Science und quantitative Val
 
 Input-Dataset/Vintage, Code-SHA, Backtest-Parameter, Leakage-Tests und Provenance; Performance-Claims ohne reproduzierbare Evidence NOT_PROVEN.
 
+Für historische Fama/French-Faktordaten: [Primärquelle und Nutzungsbedingungen](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) (Quellenreview 2026-12-26). CIZ ab Januar 2025 als Vintage-/Methodenbruch erfassen. Keine Rohdaten-Weitergabe oder Einbettung in vertriebene Software ohne separat nachgewiesene Rechte; publizierte Forschungsergebnisse und kommerzielle Nutzungsrechte getrennt bewerten. Ein aktueller Quellenreview ist keine Lizenzfreigabe.
+
 ## Gemeinsamer Arbeitsmodus
 
 - `AGENTS.md` / `SOLO_MAINTAINER_FLOW@2` ist die einzige autorisierende Repository-Richtlinie. Dieser Skill erzeugt **keine zusätzlichen Required Checks**, Reviews, Admissions, Handoffs, Kosten- oder Deployment-Freigaben.
