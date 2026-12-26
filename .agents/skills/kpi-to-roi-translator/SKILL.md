@@ -16,6 +16,10 @@ Autorisierte mandantengebundene Aggregate, Zeitraum, Evidence; Roh-CSV nur als u
 Entwurf mit Quellenstatus, ROI auf erfasste Kosten und fehlenden Vergleichswerten. Keine Kausalität ohne Nachweis.
 ## KPIs
 belegte KPI-Herkunft; validierte ROI-Reportgrenzen.
+## Methodik und Grenzen (Quellenreview 2026-12-26)
+- [Google Ads ROI](https://support.google.com/google-ads/answer/1722066) unterscheidet den Ertrag nach Kosten von bloßem Umsatz. CAPITAL-AI berechnet ausschließlich den rechnerischen ROI auf erfasste Kosten: DB III / (periodengerecht erfasster Nettoumsatz minus DB III). Nettoumsatz ist bereits um Umsatzsteuer, Erstattungen, Gutschriften und Chargebacks bereinigt; diese nicht doppelt abziehen. Null-/unvollständige Kosten ergeben keinen ROI. Negative Beträge, Verluste und fehlende Werte neutral ausweisen, nicht als Erfolg. Geldbeträge in EUR-Cent exakt darstellen. Kein ROAS, kein Anlageertrag, kein Nachweis vollständiger Unternehmensprofitabilität.
+- [Google Analytics Attribution](https://support.google.com/analytics/answer/10597962) ordnet Beiträge zu Ereignissen nach Modell, Zeitraum und Kanälen zu; diese Zuordnung ist kein Kausalitätsnachweis und kann sich mit der Attributionskonfiguration ändern. Nur mandantengebundene, belegte und consent-geprüfte CRM-Payment-Aggregate als Lead-to-Paid-Evidence akzeptieren; GA4 allein ersetzt weder Umsatzevidence noch diese Join-Grenze.
+- Dokumentierte Primärquellen sind Methodikreferenzen, keine Live-Daten, keine Provider-/Kundenberechtigung, keine Lizenzfreigabe und kein Nachweis für kommerzielle Nutzung oder Vertrieb.
 ## Evidence Requirements
 Source-Digest und vergleichbare Population, Währung und Zeitraum; keine erfundenen Zahlen.
 ## Acceptance Criteria

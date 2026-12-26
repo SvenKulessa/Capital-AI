@@ -1391,6 +1391,20 @@
         "reviewedAt": "2026-12-26",
         "reviewIntervalDays": 30
       },
+      "google-ads-roi": {
+        "url": "https://support.google.com/google-ads/answer/1722066",
+        "observedVersion": "unversioned-documentation",
+        "searchAnchor": "About return on investment (ROI)",
+        "reviewedAt": "2026-12-26",
+        "reviewIntervalDays": 30
+      },
+      "ga4-attribution": {
+        "url": "https://support.google.com/analytics/answer/10597962",
+        "observedVersion": "unversioned-documentation",
+        "searchAnchor": "Select attribution settings",
+        "reviewedAt": "2026-12-26",
+        "reviewIntervalDays": 30
+      },
       "mifid-ii": {
         "url": "https://eur-lex.europa.eu/eli/dir/2014/65/oj/eng",
         "observedVersion": "Directive 2014/65/EU (original publication)",
@@ -1527,6 +1541,10 @@
       ],
       "quant-research": [
         "fama-french"
+      ],
+      "kpi-to-roi-translator": [
+        "google-ads-roi",
+        "ga4-attribution"
       ]
     }
   },
