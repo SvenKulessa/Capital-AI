@@ -33,3 +33,65 @@ for(const [id,[predicate,positive,...negative]] of Object.entries(cases)){
  });
  for(const [i,delta] of negative.entries())test(id+' synthetic denial '+(i+1),()=>assert.equal(predicate({...positive,...delta}),false));
 }
+
+ // In-memory serialized fixture, not a durable or distributed lock.
+ class FixtureLedger {
+   constructor(limit){this.limit=limit;this.rows=new Map();this.tail=Promise.resolve();}
+   reserve(id,amount,month){
+     const op=this.tail.then(()=>{
+       if(!Number.isSafeInteger(amount)||amount<0)return 'DENY';
+       const old=this.rows.get(id);
+       if(old)return old.amount===amount&&old.month===month?'REPLAY':'DENY';
+       const used=[...this.rows.values()].reduce((s,r)=>s+(r.actual??r.amount),0);
+       if(used+amount>this.limit)return 'DENY';
+       this.rows.set(id,{amount,month});return 'RESERVED';
+     });
+     this.tail=op.then(()=>{});return op;
+   }
+   settle(id,receipt,actual){
+     const row=this.rows.get(id);
+     if(!row||!receipt||!Number.isSafeInteger(actual)||actual<0||actual>row.amount)return 'DENY';
+     if(row.receipt)return row.receipt===receipt&&row.actual===actual?'REPLAY':'DENY';
+     if([...this.rows.values()].some(r=>r.receipt===receipt))return 'DENY';
+     Object.assign(row,{receipt,actual});return 'SETTLED';
+   }
+ }
+ test('FIN concurrent reservations cannot exceed synthetic limit',async()=>{
+   const l=new FixtureLedger(4);
+   const results=await Promise.all(Array.from({length:6},(_,i)=>l.reserve('r'+i,1,'m1')));
+   assert.equal(results.filter(x=>x==='RESERVED').length,4);
+   assert.equal(l.rows.size,4);
+ });
+ test('FIN same id replay and changed request',async()=>{
+   const l=new FixtureLedger(4);
+   const results=await Promise.all(Array.from({length:6},()=>l.reserve('same',1,'m1')));
+   assert.equal(results.filter(x=>x==='RESERVED').length,1);
+   assert.equal(results.filter(x=>x==='REPLAY').length,5);
+   assert.equal(l.rows.size,1);
+   assert.equal(await l.reserve('same',2,'m1'),'DENY');
+ });
+ test('FIN lost response, month rollover, late settlement and duplicate receipt',async()=>{
+   const l=new FixtureLedger(4);
+   assert.equal(await l.reserve('a',4,'m1'),'RESERVED');
+   assert.equal(await l.reserve('a',4,'m1'),'REPLAY');
+   assert.equal(await l.reserve('b',1,'m2'),'DENY');
+   assert.equal(l.settle('a','receipt-a',3),'SETTLED');
+   assert.equal(l.settle('a','receipt-a',3),'REPLAY');
+   assert.equal(await l.reserve('b',1,'m2'),'RESERVED');
+   assert.equal(l.settle('b','receipt-a',1),'DENY');
+   assert.equal(l.settle('b','receipt-b',2),'DENY');
+   assert.equal(l.settle('b','receipt-b',1),'SETTLED');
+ });
+ test('TRANSPORT lost ACK requires readback before retry',()=>{
+   const effects=new Map();
+   const apply=(key,payload)=>{if(effects.has(key))return effects.get(key)===payload?'REPLAY':'DENY';effects.set(key,payload);return 'APPLIED';};
+   assert.equal(apply('claim-1','fixture'),'APPLIED');
+   assert.equal(effects.get('claim-1'),'fixture');
+   assert.equal(apply('claim-1','fixture'),'REPLAY');
+   assert.equal(apply('claim-1','changed'),'DENY');
+   assert.equal(effects.size,1);
+ });
+ test('AUTO weights sum to 100 and stop wins over score',()=>{
+   assert.equal(Object.values(manifest.autopilotWeights).reduce((a,b)=>a+b,0),100);
+   assert.equal(cases.AUTO[0]({...cases.AUTO[1],stop:true,score:100}),false);
+ });
