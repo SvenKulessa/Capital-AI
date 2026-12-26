@@ -15,6 +15,15 @@ const corpus = readJson('./skill-routing-cases.json');
 const domains = Object.keys(registry.domains);
 const ids = registry.sharedSkills.specialists;
 const sorted = items => [...items].sort();
+// Date-bound behavior uses a fixed synthetic review clock, independent of live source revisions.
+function historicalReviewFixture() {
+  const fixture = structuredClone(registry);
+  for (const source of Object.values(fixture.skillSourceInventory.sources)) {
+    source.reviewedAt = '2026-11-21';
+  }
+  return fixture;
+}
+
 
 test('routing lexicon matches the central shared-skill registry', () => {
   assert.equal(registry.specialistRouting.version, 'CAPITAL_AI_SPECIALIST_ROUTING@1');
@@ -168,7 +177,7 @@ test('CLI plan exposes the bounded skill plan while legacy output stays unchange
 
 test('integration, lifecycle and evaluation match specific signals in the existing plan', () => {
   const plan = selectSkillPlan('MCP Adapter, Skill Inventar und RAG Evaluation', {
-    domain: 'PLATFORM', registry, asOf: '2026-11-21',
+    domain: 'PLATFORM', registry: historicalReviewFixture(), asOf: '2026-11-21',
   });
   for (const id of ['integration-engineering', 'skill-lifecycle', 'agent-evaluation']) {
     assert.ok(plan.skills.includes(id));
@@ -179,17 +188,32 @@ test('integration, lifecycle and evaluation match specific signals in the existi
 });
 
 test('skill source inventory exposes deadlines and future or unmapped evidence', () => {
-  const before = skillSourceAudit(registry, '2026-11-20');
+  const historical = historicalReviewFixture();
+  const before = skillSourceAudit(historical, '2026-11-20');
   assert.equal(before.sources.openapi.reviewState, 'NOT_PROVEN');
-  const during = skillSourceAudit(registry, '2026-11-21');
+  const during = skillSourceAudit(historical, '2026-11-21');
   assert.equal(during.sources.openapi.reviewState, 'RECORDED');
   assert.equal(during.sources.openapi.dueAt, '2026-12-21');
-  assert.equal(skillSourceAudit(registry, '2026-12-21').sources.openapi.reviewState, 'REVIEW_DUE');
+  assert.equal(skillSourceAudit(historical, '2026-12-21').sources.openapi.reviewState, 'REVIEW_DUE');
   assert.equal(during.skills.length, Object.keys(registry.skillGovernance).length);
-  const withoutMapping = structuredClone(registry);
+  const withoutMapping = structuredClone(historical);
   delete withoutMapping.skillSourceInventory.skillSources['agent-evaluation'];
   assert.equal(skillSourceAudit(withoutMapping, '2026-11-21').skills.find(s => s.id === 'agent-evaluation').reviewState, 'NOT_PROVEN');
   assert.throws(() => skillSourceAudit(registry, '2026-02-30'), /invalid as-of date/);
+});
+
+test('current source entries remain date-bound and never establish operational rights', () => {
+  for (const [id, source] of Object.entries(registry.skillSourceInventory.sources)) {
+    const checked = Date.parse(source.reviewedAt);
+    const dateAt = offset => new Date(checked + offset * 86_400_000).toISOString().slice(0, 10);
+    assert.equal(skillSourceAudit(registry, dateAt(-1)).sources[id].reviewState, 'NOT_PROVEN', id);
+    assert.equal(skillSourceAudit(registry, dateAt(0)).sources[id].reviewState, 'RECORDED', id);
+    assert.equal(skillSourceAudit(registry, dateAt(source.reviewIntervalDays)).sources[id].reviewState, 'REVIEW_DUE', id);
+  }
+  const offer = composeSkillBundle(registry, { bundleId: 'b2b-integration' });
+  assert.equal(offer.commercialRights, 'NOT_PROVEN');
+  assert.equal(offer.runtimeState, 'NOT_PROVEN');
+  assert.equal(offer.accessGranted, false);
 });
 
 test('different audiences get configurable offers without enabling purchase or access', () => {
@@ -236,8 +260,9 @@ test('invalid bundle and source references fail closed', () => {
 });
 
 test('source probe reports missing anchors, redirects and errors without updating review evidence', async () => {
-  const records = registry.skillSourceInventory.sources;
-  const report = await probeSkillSources(registry, {
+  const historical = historicalReviewFixture();
+  const records = historical.skillSourceInventory.sources;
+  const report = await probeSkillSources(historical, {
     asOf: '2026-12-21',
     fetchImpl: async (url, options) => {
       assert.equal(options.redirect, 'manual');
