@@ -36,13 +36,13 @@ test('major upgrade preserves the vendor patch and removes npm from runtime', ()
 
 test('IP parser remediation is an integrity-locked compatible bundle replacement', () => {
   const entry = lock.packages['node_modules/ip-address'];
-  assert.equal(packageJson.dependencies['ip-address'], '10.7.7');
-  assert.equal(lock.packages[''].dependencies['ip-address'], '10.7.7');
-  assert.equal(entry.version, '10.7.7');
-  assert.equal(entry.resolved, 'https://registry.npmjs.org/ip-address/-/ip-address-10.7.7.tgz');
-  assert.equal(entry.integrity, 'sha512-He15rAs4jip5AEAz7XM9L+S6Y8LBMIDj6YewbYuJfmDnOCKWb+3TLOGnHFBTAIW7wpm5ohtZ+Xyo5PEaG+O2vQ==');
+  assert.equal(packageJson.dependencies['ip-address'], '10.7.8');
+  assert.equal(lock.packages[''].dependencies['ip-address'], '10.7.8');
+  assert.equal(entry.version, '10.7.8');
+  assert.equal(entry.resolved, 'https://registry.npmjs.org/ip-address/-/ip-address-10.7.8.tgz');
+  assert.equal(entry.integrity, 'sha512-+8FnKCMojco38ZaIPeXH3tuGvPugGeu9qn3047/yst8m7wfd4B9H4rXTi9rD3hRTIQqYEj8EAea0MpBHR0m6Lg==');
   assert.equal(entry.license, 'MIT');
-  assert.match(hardener, /\['ip-address', '10\.5\.0', '10\.7\.7'\]/);
+  assert.match(hardener, /\['ip-address', '10\.5\.0', '10\.7\.8'\]/);
   assert.match(hardener, /Address4\.fromArpa\('42\.2\.0\.192\.IN-ADDR\.ARPA'\)/);
   assert.match(hardener, /Address6\.fromArpa\('8\.B\.D\.0\.1\.0\.0\.2\.IP6\.ARPA'\)/);
 });
