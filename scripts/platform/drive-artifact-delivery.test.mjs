@@ -50,7 +50,7 @@ function mock(){
     },
     async withExclusiveCreateLease(key,fn){
       const prev=lease;let unlock;lease=new Promise(resolve=>unlock=resolve);
-      await prev;try{return await fn();}finally{unlock();}
+      await prev;try{return await fn({async beforeCreate(){}});}finally{unlock();}
     }
   };
   return {p,records,folders,written};
@@ -172,7 +172,7 @@ test('different topics and scopes share one global exclusive create lease',async
     try {
       // Force overlapping callers to reach the keyed mutex.
       await new Promise(resolve=>setImmediate(resolve));
-      return await fn();
+      return await fn({async beforeCreate(){}});
     } finally {
       active--; release();
       if(locks.get(key)===next)locks.delete(key);
@@ -274,6 +274,52 @@ test('host writer ignores caller provider override and holds on tampered readbac
   assert.equal(written.length,1);
   assert.equal(intent._sha256,hash(content));
   assert.ok(owner);
+  assert.equal((await writer.deliver({request,bytes:content,authorization:auth})).status,'HOLD');
+  assert.equal(written.length,1);
+});
+
+test('missing durable intent method blocks before upload',async()=>{
+  for(const lease of [undefined,{}, {beforeCreate:true}]){
+    const {p,written}=mock();
+    p.withExclusiveCreateLease=async(key,fn)=>fn(lease);
+    const r=await deliverDriveArtifact({request,bytes:content,provider:p,authorization:auth});
+    assert.equal(r.status,'HOLD');
+    assert.equal(r.reason,'DRIVE_LEASE_INTENT_REQUIRED');
+    assert.equal(written.length,0);
+  }
+});
+test('failed intent persistence prevents upload',async()=>{
+  const {p,written}=mock();
+  p.withExclusiveCreateLease=async(key,fn)=>fn({async beforeCreate(){throw Error('intent unavailable');}});
+  const r=await deliverDriveArtifact({request,bytes:content,provider:p,authorization:auth});
+  assert.equal(r.status,'HOLD');assert.equal(written.length,0);
+});
+test('duplicate case-insensitive names block before intent or upload',async()=>{
+  const {p,written}=mock();let intents=0;
+  p.withExclusiveCreateLease=async(key,fn)=>fn({async beforeCreate(){intents++;}});
+  p.listFolder=async()=>({files:[
+    {id:'1CollisionFixtureA',name:'fixture.md',parentId:projectFolder},
+    {id:'1CollisionFixtureB',name:'FIXTURE.md',parentId:projectFolder}
+  ],nextPageToken:null});
+  const r=await deliverDriveArtifact({request,bytes:content,provider:p,authorization:auth});
+  assert.equal(r.status,'HOLD');assert.equal(intents,0);assert.equal(written.length,0);
+});
+test('ambiguous upload retains durable lease and prevents second write',async()=>{
+  const {createLeasedDriveWriter}=await import('./drive-create-lease.mjs');
+  const {p,written}=mock();let owner=null,intent=false;
+  const fetchImpl=async(url,options)=>{
+    const body=JSON.parse(options.body);let ok=false;
+    if(url.endsWith('_acquire')&&!owner){owner=body._owner;ok=true;}
+    if(url.endsWith('_mark_write')&&owner===body._owner){intent=true;ok=true;}
+    if(url.endsWith('_release')&&owner===body._owner){owner=null;ok=true;}
+    return new Response(JSON.stringify(ok));
+  };
+  const upload=p.uploadNewFile;
+  p.uploadNewFile=async args=>{assert.equal(intent,true);await upload.call(p,args);throw Error('response lost');};
+  const writer=createLeasedDriveWriter(p,{enabled:true,env:{SUPABASE_URL:'https://fixture.supabase.co',
+    SUPABASE_SECRET_KEY:'sb_secret_synthetic_fixture'},fetchImpl});
+  assert.equal((await writer.deliver({request,bytes:content,authorization:auth})).status,'HOLD');
+  assert.ok(owner);assert.equal(written.length,1);
   assert.equal((await writer.deliver({request,bytes:content,authorization:auth})).status,'HOLD');
   assert.equal(written.length,1);
 });
