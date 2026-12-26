@@ -50,3 +50,21 @@ test('Media Studio respects existing draft publishing boundary and points to new
   assert.match(media, /mimeType: 'image\/webp'/);
   assert.match(media, /publishReady: false/);
 });
+
+import { assertLocalizedHero } from './growth-i18n-production-readback.mjs';
+import { canonicalHubTarget } from '../shared/hub-routes.mjs';
+
+test('current localized hero readback accepts current copy but rejects incorrect translation, links and fallback', () => {
+  const html = '<html lang="de"><div id="header-language-switcher"></div><section class="capital-ai-hero"><h1 id="public-hero-title">Finanzmärkte verstehen. Daten nachvollziehbar einordnen.</h1><a id="hero-open-learning-link" href="/learning">Learning HUB</a><a id="hero-start-analysis-btn" href="/marketscreener">Analytics HUB</a></section><main id="capital-ai-bootstrap-fallback" hidden></main></html>';
+  assert.doesNotThrow(() => assertLocalizedHero(html, 'de'));
+  for (const bad of [html.replace('Finanzmärkte verstehen.', 'Marktnews'), html.replace('Daten nachvollziehbar einordnen.', 'Andere Sprache'), html.replace('href="/learning"', 'href="/login"'), html.replace(' hidden>', '>'), html.replace('lang="de"', 'lang="en"')]) {
+    assert.throws(() => assertLocalizedHero(bad, 'de'));
+  }
+});
+
+test('legacy Learning offer links resolve to overview; glossary and quiz retain distinct public routes', () => {
+  assert.equal(canonicalHubTarget('/learning?tab=glossar#learning-offer'), '/learning#learning-offer');
+  assert.equal(canonicalHubTarget('/learning/glossar#learning-offer'), '/learning#learning-offer');
+  assert.equal(canonicalHubTarget('/learning?tab=glossar'), '/learning/glossar');
+  assert.equal(canonicalHubTarget('/learning?tab=quiz'), '/learning/quiz');
+});
