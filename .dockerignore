@@ -785,3 +785,9 @@
 !packages/eif-product/master-skills/EXAMPLES.md
 !packages/eif-product/master-skills/LICENSE-STATUS.md
 !scripts/platform/export-master-skill-suite.py
+
+# Inactive governance V6 synthetic CI inputs only.
+!scripts/trust/
+!scripts/trust/governance-v6/
+!scripts/trust/governance-v6/contracts.json
+!scripts/trust/governance-v6/acceptance.test.mjs

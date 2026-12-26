@@ -233,6 +233,8 @@ RUN --network=none node scripts/license-evidence.mjs \
     && CAPITAL_AI_BENCHMARK_ENV=isolated-nonproduction node --import tsx scripts/benchmark-scoring-capacity.mjs > /app/scoring-capacity.json
 
 FROM build-source AS ci-validation
+COPY scripts/trust/governance-v6/contracts.json scripts/trust/governance-v6/acceptance.test.mjs ./scripts/trust/governance-v6/
+RUN --network=none node --test scripts/trust/governance-v6/acceptance.test.mjs
 COPY server/sec-edgar-fundamentals.mjs server/sec-edgar-fundamentals.test.mjs ./server/
 RUN --network=none node --test server/sec-edgar-fundamentals.test.mjs
 RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mjs server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs \
