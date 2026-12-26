@@ -15,7 +15,20 @@
         "stop_reason"
       ],
       "normativeTarget": "authorized independent work only; repull after task; verified trigger; no busy wait; security integrity stability first",
-      "negativeAcceptance": "owner stop or no work denies effect"
+      "negativeAcceptance": "owner stop or no work denies effect",
+      "syntheticReference": {
+        "operator": "allTrue",
+        "requiredFacts": [
+          "authorized",
+          "independent",
+          "triggerVerified",
+          "workExists",
+          "notStopped",
+          "repullRequired",
+          "noBusyWait",
+          "securityFirst"
+        ]
+      }
     },
     "IDENT": {
       "fields": [
@@ -30,7 +43,21 @@
         "authority_ref"
       ],
       "normativeTarget": "delegation subset of existing rights; project bound; expiry and revocation; Dot is not technical identity",
-      "negativeAcceptance": "foreign project or expired or revoked denies"
+      "negativeAcceptance": "foreign project or expired or revoked denies",
+      "syntheticReference": {
+        "operator": "allTrue",
+        "requiredFacts": [
+          "actorVerified",
+          "projectMatch",
+          "repoMatch",
+          "scopeSubset",
+          "operationAllowed",
+          "notExpired",
+          "notRevoked",
+          "policyCurrent",
+          "notDot"
+        ]
+      }
     },
     "MERGE": {
       "fields": [
@@ -45,7 +72,23 @@
         "receipt"
       ],
       "normativeTarget": "one exclusive merge; SHA binding; existing checks; squash; current root authority; agentic Sunny only",
-      "negativeAcceptance": "drift or missing lease or HOLD denies"
+      "negativeAcceptance": "drift or missing lease or HOLD denies",
+      "syntheticReference": {
+        "operator": "allTrue",
+        "requiredFacts": [
+          "identityVerified",
+          "repoMatch",
+          "headMatch",
+          "mainMatch",
+          "exclusiveLease",
+          "checksPass",
+          "threadsSatisfied",
+          "noHold",
+          "squash",
+          "pathAuthorized",
+          "readbackRequired"
+        ]
+      }
     },
     "HOLD": {
       "fields": [
@@ -59,7 +102,18 @@
         "status"
       ],
       "normativeTarget": "owner release explicit; technical remediation bounded to two distinct attempts; disabled architecture read only",
-      "negativeAcceptance": "age or green CI never releases owner hold"
+      "negativeAcceptance": "age or green CI never releases owner hold",
+      "syntheticReference": {
+        "operator": "allTrue",
+        "requiredFacts": [
+          "scopeMatch",
+          "sourceVerified",
+          "releaseCriteriaMet",
+          "ownerExplicitOrTechnicalBounded",
+          "disabledReadOnly",
+          "noIndirectBypass"
+        ]
+      }
     },
     "DOM": {
       "fields": [
@@ -71,7 +125,18 @@
         "authority_ref"
       ],
       "normativeTarget": "registry sole skill source; independent branches; MUSE advisory until separately activated",
-      "negativeAcceptance": "role alone grants no rights"
+      "negativeAcceptance": "role alone grants no rights",
+      "syntheticReference": {
+        "operator": "allTrue",
+        "requiredFacts": [
+          "registryVerified",
+          "skillRegistered",
+          "authorityVerified",
+          "branchIndependent",
+          "noScopeConflict",
+          "museAdvisoryOnly"
+        ]
+      }
     },
     "TRANSPORT": {
       "fields": [
@@ -86,7 +151,24 @@
         "idempotency_key"
       ],
       "normativeTarget": "GIE SYMBIOSIS; Notion not lock; Valkey cache only; ledger concept; LangGraph NATS and retired workers off",
-      "negativeAcceptance": "duplicate claim or lost ACK requires readback"
+      "negativeAcceptance": "duplicate claim or lost ACK requires readback",
+      "syntheticReference": {
+        "operator": "allTrue",
+        "requiredFacts": [
+          "projectMatch",
+          "taskRevisionMatch",
+          "claimVerified",
+          "ackVerified",
+          "leaseValid",
+          "fenceCurrent",
+          "idempotencyVerified",
+          "readbackBeforeRetry",
+          "gieOnly",
+          "notionNotLock",
+          "valkeyCacheOnly",
+          "retiredWorkersOff"
+        ]
+      }
     },
     "PROD": {
       "fields": [
@@ -103,7 +185,23 @@
         "receipt"
       ],
       "normativeTarget": "R0 read only; R1 authorized standard; R2 authorized reversible; R3 separate admission; R4 owner; catalog inactive",
-      "negativeAcceptance": "wrong tenant or payload drift or missing authority denies"
+      "negativeAcceptance": "wrong tenant or payload drift or missing authority denies",
+      "syntheticReference": {
+        "operator": "allTrue",
+        "requiredFacts": [
+          "identityVerified",
+          "targetMatch",
+          "tenantMatch",
+          "payloadMatch",
+          "shaMatch",
+          "catalogAuthorized",
+          "riskAdmissionVerified",
+          "preflightPass",
+          "rollbackIfRequired",
+          "mergeNotApproval",
+          "receiptRequired"
+        ]
+      }
     },
     "COM": {
       "fields": [
@@ -117,7 +215,21 @@
         "receipt"
       ],
       "normativeTarget": "approved catalog and channel; verified claims; contracts payouts paid ads owner; receipt for actual revenue",
-      "negativeAcceptance": "expired offer denies publication"
+      "negativeAcceptance": "expired offer denies publication",
+      "syntheticReference": {
+        "operator": "allTrue",
+        "requiredFacts": [
+          "catalogApproved",
+          "channelApproved",
+          "rightsVerified",
+          "claimsVerified",
+          "priceAllowed",
+          "discountAllowed",
+          "offerValid",
+          "ownerIfRequired",
+          "receiptForRevenue"
+        ]
+      }
     },
     "FIN": {
       "fields": [
@@ -132,7 +244,23 @@
         "receipt"
       ],
       "normativeTarget": "zero task budget; ceiling not approval; unknown price blocks; atomic reservation; idempotent settlement",
-      "negativeAcceptance": "unknown price or insufficient authorized budget denies"
+      "negativeAcceptance": "unknown price or insufficient authorized budget denies",
+      "syntheticReference": {
+        "operator": "allTrue",
+        "requiredFacts": [
+          "projectTaskMatch",
+          "providerVerified",
+          "priceKnown",
+          "priceVersionVerified",
+          "currencyMatch",
+          "budgetAuthorized",
+          "atomicReservation",
+          "idempotencyVerified",
+          "openReservationRetained",
+          "noPaidFallback",
+          "receiptVerified"
+        ]
+      }
     },
     "EVID": {
       "fields": [
@@ -147,7 +275,20 @@
         "next_action"
       ],
       "normativeTarget": "source and scope correlation; CI not live effect; no invented counters; verified acceptance only",
-      "negativeAcceptance": "SHA mismatch or missing source is NOT_PROVEN"
+      "negativeAcceptance": "SHA mismatch or missing source is NOT_PROVEN",
+      "syntheticReference": {
+        "operator": "allTrue",
+        "requiredFacts": [
+          "sourceVerified",
+          "scopeMatch",
+          "shaMatch",
+          "runVerified",
+          "utcVerified",
+          "countsVerified",
+          "effectVerified",
+          "acceptanceVerified"
+        ]
+      }
     }
   },
   "autopilotWeights": {

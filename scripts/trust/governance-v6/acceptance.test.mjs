@@ -148,3 +148,25 @@ test('EVID CI pass alone cannot prove runtime effect',()=>{
  assert.equal(status({...a,runtime:'b',effectKnown:true}),'NOT_PROVEN');
  assert.equal(status({...a,runtime:'a',effectKnown:true}),'PASS');
 });
+
+ // Declarative fixture evaluator: facts are synthetic inputs, not verified provider claims.
+ function evaluateDraft(id,facts){
+   const rule=manifest.contracts[id]?.syntheticReference;
+   if(manifest.activation!==false||manifest.status!=='DRAFT_NOT_EFFECTIVE'||rule?.operator!=='allTrue'||!Array.isArray(rule.requiredFacts)||rule.requiredFacts.length===0)return 'DENY';
+   return rule.requiredFacts.every(key=>Object.hasOwn(facts,key)&&facts[key]===true)?'FIXTURE_PASS':'DENY';
+ }
+ for(const [id,contract] of Object.entries(manifest.contracts)){
+   const keys=contract.syntheticReference.requiredFacts;
+   test(id+' declarative fixture accepts complete facts',()=>{
+     assert.equal(new Set(keys).size,keys.length);
+     assert.equal(evaluateDraft(id,Object.fromEntries(keys.map(k=>[k,true]))),'FIXTURE_PASS');
+   });
+   for(const key of keys)test(id+' declarative denial '+key,()=>{
+     const facts=Object.fromEntries(keys.map(k=>[k,true]));
+     assert.equal(evaluateDraft(id,{...facts,[key]:false}),'DENY');
+     delete facts[key];
+     assert.equal(evaluateDraft(id,facts),'DENY');
+     assert.equal(evaluateDraft(id,{...facts,[key]:'true'}),'DENY');
+   });
+ }
+ test('unknown declarative contract fails closed',()=>assert.equal(evaluateDraft('UNKNOWN',{}),'DENY'));
