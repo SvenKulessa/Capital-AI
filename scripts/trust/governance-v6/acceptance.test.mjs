@@ -176,12 +176,12 @@ test('EVID CI pass alone cannot prove runtime effect',()=>{
  const same=(a,b)=>nonempty(a)&&a===b;
  const safe=x=>Number.isSafeInteger(x)&&x>=0;
  const typed={
- AUTO:x=>x.authorized===true&&x.independent===true&&x.scheduler==='verified'&&x.work>0&&x.stop===false&&x.security==='PASS'&&x.integrity==='PASS'&&x.stability==='PASS'&&x.next==='REPULL',
+ AUTO:x=>x.authorized===true&&x.independent===true&&x.scheduler==='verified'&&safe(x.work)&&x.work>0&&x.stop===false&&x.security==='PASS'&&x.integrity==='PASS'&&x.stability==='PASS'&&x.next==='REPULL',
  IDENT:x=>same(x.project,x.allowedProject)&&same(x.repo,x.allowedRepo)&&nonempty(x.actor)&&x.actor!=='SUNNY_DOT'&&safe(x.now)&&safe(x.expiry)&&x.expiry>x.now&&x.revoked===false&&same(x.policy,x.currentPolicy)&&Array.isArray(x.rights)&&nonempty(x.operation)&&x.rights.includes(x.operation),
- MERGE:x=>same(x.head,x.expectedHead)&&same(x.main,x.expectedMain)&&x.leases===1&&x.holds===0&&x.method==='squash'&&Array.isArray(x.checks)&&x.checks.length>0&&x.checks.every(c=>c==='PASS')&&x.threads===0&&(x.path==='agentic'?x.actor==='SUNNY'&&x.runtime==='verified':x.path==='direct'?['SUNNY','TRUST'].includes(x.actor):x.path==='native'&&x.explicit===true&&same(x.policy,x.currentPolicy)),
+ MERGE:x=>same(x.head,x.expectedHead)&&same(x.main,x.expectedMain)&&x.leases===1&&x.holds===0&&x.method==='squash'&&Array.isArray(x.checks)&&x.checks.length>0&&x.checks.every(c=>c==='PASS')&&x.threads===0&&(x.path==='agentic'?x.actor==='SUNNY'&&x.runtime==='verified':x.path==='direct'?['SUNNY','TRUST'].includes(x.actor):x.path==='native'&&['SUNNY','TRUST'].includes(x.actor)&&x.explicit===true&&same(x.policy,x.currentPolicy)),
  HOLD:x=>same(x.scope,x.allowedScope)&& (x.kind==='owner'?x.operation==='release'&&x.ownerApproval===true:x.kind==='technical'?x.operation==='repair'&&safe(x.attempts)&&x.attempts<2&&x.distinct===true:x.kind==='disabled'&&x.operation==='read'),
  DOM:x=>same(x.registry,x.expectedRegistry)&&Array.isArray(x.skills)&&x.skills.includes(x.skill)&&['TRUST','PLATFORM','PRODUCT','MARKET','GROWTH','SUNNY'].includes(x.actor)&&x.authorized===true&&x.conflicts===0,
- TRANSPORT:x=>same(x.project,x.expectedProject)&&same(x.task,x.expectedTask)&&safe(x.revision)&&x.revision===x.expectedRevision&&safe(x.fence)&&x.fence===x.currentFence&&x.ack==='verified'&&x.lease==='valid'&&x.effects===0&&x.transport==='GIE'&&x.lock!=='Notion'&&x.valkey==='cache',
+ TRANSPORT:x=>same(x.project,x.expectedProject)&&same(x.task,x.expectedTask)&&safe(x.revision)&&x.revision===x.expectedRevision&&safe(x.fence)&&x.fence===x.currentFence&&x.ack==='verified'&&x.lease==='valid'&&x.effects===0&&x.transport==='GIE'&&x.lock==='fixture'&&x.valkey==='cache',
  PROD:x=>same(x.tenant,x.expectedTenant)&&same(x.payload,x.approvedPayload)&&same(x.sha,x.approvedSha)&& (x.risk===0?x.operation==='read'&&x.authorized===true:x.catalog==='approved'&&x.preflight==='PASS'&&x.authorized===true&&(x.risk===1||x.risk===2&&nonempty(x.rollback)||x.risk===3&&x.trustAdmission===true||x.risk===4&&x.ownerApproval===true)),
  COM:x=>same(x.catalog,x.approvedCatalog)&&same(x.channel,x.approvedChannel)&&safe(x.now)&&safe(x.expiry)&&x.expiry>x.now&&safe(x.price)&&safe(x.floor)&&x.price>=x.floor&&safe(x.discount)&&safe(x.maxDiscount)&&x.discount<=x.maxDiscount&&x.rights===true&&x.claims===true&&(!['contract','payout','paid_ad'].includes(x.operation)||x.ownerApproval===true),
  FIN:x=>safe(x.price)&&safe(x.reserved)&&safe(x.actual)&&safe(x.budget)&&x.budget<=30000000&&x.authorized===true&&same(x.priceVersion,x.approvedPriceVersion)&&x.currency==='EUR'&&x.atomic===true&&x.price<=x.budget-x.reserved-x.actual,
@@ -205,3 +205,7 @@ test('EVID CI pass alone cannot prove runtime effect',()=>{
  }
  test('PROD R0 read does not require mutation catalog',()=>assert.equal(typed.PROD({...fixtures.PROD[0],risk:0,operation:'read',catalog:'inactive'}),true));
  test('MERGE native fixture requires explicit revision binding',()=>assert.equal(typed.MERGE({...fixtures.MERGE[0],path:'native',explicit:true,policy:'v',currentPolicy:'v'}),true));
+
+ test('R9 native merge rejects unrecognized actor',()=>assert.equal(typed.MERGE({...fixtures.MERGE[0],path:'native',actor:'MUSE',explicit:true,policy:'v',currentPolicy:'v'}),false));
+ test('R9 transport rejects missing lock evidence',()=>assert.equal(typed.TRANSPORT({...fixtures.TRANSPORT[0],lock:undefined}),false));
+ test('R9 autopilot rejects string work count',()=>assert.equal(typed.AUTO({...fixtures.AUTO[0],work:'1'}),false));
