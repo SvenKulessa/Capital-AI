@@ -7,14 +7,8 @@ import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 const origin = new URL(process.env.CAPITAL_I18N_ORIGIN || 'https://capital-ai-uvsl.onrender.com').origin;
 // A pull request can run against the production version before the CTA deploys.
-const languages = {
-  de: ['Finanzmärkte verstehen.', 'Daten nachvollziehbar einordnen.'],
-  en: ['Understand financial markets.', 'Make sense of data.'],
-  it: ['Comprendi i mercati finanziari.', 'Interpreta i dati con chiarezza.'],
-  fr: ['Comprendre les marchés financiers.', 'Interpréter les données avec clarté.'],
-  pt: ['Compreenda os mercados financeiros.', 'Interprete os dados com clareza.'],
-  es: ['Comprende los mercados financieros.', 'Interpreta los datos con claridad.'],
-};
+import { languages, assertLocalizedHero } from '../src/i18n/heroBrowserReadback.fixture.mjs';
+
 async function get(path, extra={}) {
   const response = await fetch(origin + path, {redirect:'manual',signal:AbortSignal.timeout(20000),
     headers:{'User-Agent':'CAPITAL-AI-I18N-readback/1.0',...extra}});
@@ -75,22 +69,7 @@ function chrome(url,viewport){
   }finally{rmSync(dir,{recursive:true,force:true});}
 }
 
-export function assertLocalizedHero(html, lang) {
-  assert.ok(Object.hasOwn(languages, lang), 'unknown locale');
-  const [headline, subheading] = languages[lang];
-  assert.match(html,new RegExp(`<html[^>]+lang="${lang}"`));
-  assert.ok(html.includes('id="header-language-switcher"'),lang+' language selector absent');
-  const hero = html.match(/<section[^>]*class="[^"]*capital-ai-hero[\s\S]*?<\/section>/)?.[0] || '';
-  assert.ok(hero.includes('id="public-hero-title"') && hero.includes(headline) && hero.includes(subheading),
-    lang+' translated hero absent, hydration may have failed');
-  // Both stable CTA IDs must still point to the intended public routes.
-  assert.match(hero, /<a\b[^>]*\bid="hero-open-learning-link"[^>]*\bhref="\/learning"/);
-  assert.match(hero, /<a\b[^>]*\bid="hero-start-analysis-btn"[^>]*\bhref="\/marketscreener"/);
-  // The source HTML intentionally contains a hidden fallback even after successful React hydration.
-  // A visible fallback, not the mere presence of its text, signals bootstrap failure.
-  const fallback = html.match(/<main\b[^>]*\bid="capital-ai-bootstrap-fallback"[^>]*>/i)?.[0];
-  if (fallback) assert.match(fallback, /\bhidden(?:\s|=|>)/i, lang+' bootstrap fallback became visible');
-}
+
 function browserTests(){
   for(const lang of Object.keys(languages)){
     for(const viewport of [{width:1440,height:900,mobile:false},{width:390,height:844,mobile:true}]){

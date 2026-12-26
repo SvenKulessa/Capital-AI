@@ -51,7 +51,7 @@ test('Media Studio respects existing draft publishing boundary and points to new
   assert.match(media, /publishReady: false/);
 });
 
-import { assertLocalizedHero } from './growth-i18n-production-readback.mjs';
+import { assertLocalizedHero } from '../src/i18n/heroBrowserReadback.fixture.mjs';
 import { canonicalHubTarget } from '../shared/hub-routes.mjs';
 
 test('current localized hero readback accepts current copy but rejects incorrect translation, links and fallback', () => {
