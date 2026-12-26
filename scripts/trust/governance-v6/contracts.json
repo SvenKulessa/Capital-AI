@@ -1,0 +1,166 @@
+{
+  "schema": "CAPITAL_AI_GOVERNANCE_V6_DRAFT@1",
+  "status": "DRAFT_NOT_EFFECTIVE",
+  "authority": "AGENTS.md",
+  "activation": false,
+  "contracts": {
+    "AUTO": {
+      "fields": [
+        "task_id",
+        "revision",
+        "trigger_ref",
+        "priority",
+        "score_inputs",
+        "checkpoint",
+        "stop_reason"
+      ],
+      "normativeTarget": "authorized independent work only; repull after task; verified trigger; no busy wait; security integrity stability first",
+      "negativeAcceptance": "owner stop or no work denies effect"
+    },
+    "IDENT": {
+      "fields": [
+        "actor",
+        "project",
+        "repo",
+        "scope",
+        "operation",
+        "expiry",
+        "revocation",
+        "policy_revision",
+        "authority_ref"
+      ],
+      "normativeTarget": "delegation subset of existing rights; project bound; expiry and revocation; Dot is not technical identity",
+      "negativeAcceptance": "foreign project or expired or revoked denies"
+    },
+    "MERGE": {
+      "fields": [
+        "repo_id",
+        "expected_head",
+        "observed_main",
+        "path",
+        "lease",
+        "checks",
+        "threads",
+        "hold_refs",
+        "receipt"
+      ],
+      "normativeTarget": "one exclusive merge; SHA binding; existing checks; squash; current root authority; agentic Sunny only",
+      "negativeAcceptance": "drift or missing lease or HOLD denies"
+    },
+    "HOLD": {
+      "fields": [
+        "hold_id",
+        "cause",
+        "owner",
+        "scope",
+        "source",
+        "release_criteria",
+        "review_date",
+        "status"
+      ],
+      "normativeTarget": "owner release explicit; technical remediation bounded to two distinct attempts; disabled architecture read only",
+      "negativeAcceptance": "age or green CI never releases owner hold"
+    },
+    "DOM": {
+      "fields": [
+        "primary_domain",
+        "registry_sha",
+        "skill_id",
+        "domain_owner",
+        "advisory_scope",
+        "authority_ref"
+      ],
+      "normativeTarget": "registry sole skill source; independent branches; MUSE advisory until separately activated",
+      "negativeAcceptance": "role alone grants no rights"
+    },
+    "TRANSPORT": {
+      "fields": [
+        "project_id",
+        "task_id",
+        "revision",
+        "claim_id",
+        "ack",
+        "lease",
+        "fencing_token",
+        "checkpoint",
+        "idempotency_key"
+      ],
+      "normativeTarget": "GIE SYMBIOSIS; Notion not lock; Valkey cache only; ledger concept; LangGraph NATS and retired workers off",
+      "negativeAcceptance": "duplicate claim or lost ACK requires readback"
+    },
+    "PROD": {
+      "fields": [
+        "actor",
+        "target",
+        "tenant",
+        "operation",
+        "effect_class",
+        "payload_hash",
+        "approval_ref",
+        "source_sha",
+        "preflight",
+        "rollback_ref",
+        "receipt"
+      ],
+      "normativeTarget": "R0 read only; R1 authorized standard; R2 authorized reversible; R3 separate admission; R4 owner; catalog inactive",
+      "negativeAcceptance": "wrong tenant or payload drift or missing authority denies"
+    },
+    "COM": {
+      "fields": [
+        "product",
+        "channel",
+        "catalog_revision",
+        "price_floor",
+        "discount_limit",
+        "validity",
+        "rights_ref",
+        "receipt"
+      ],
+      "normativeTarget": "approved catalog and channel; verified claims; contracts payouts paid ads owner; receipt for actual revenue",
+      "negativeAcceptance": "expired offer denies publication"
+    },
+    "FIN": {
+      "fields": [
+        "project",
+        "task",
+        "provider",
+        "price_version",
+        "currency",
+        "reserved",
+        "actual_cost",
+        "idempotency_key",
+        "receipt"
+      ],
+      "normativeTarget": "zero task budget; ceiling not approval; unknown price blocks; atomic reservation; idempotent settlement",
+      "negativeAcceptance": "unknown price or insufficient authorized budget denies"
+    },
+    "EVID": {
+      "fields": [
+        "base_sha",
+        "head_sha",
+        "tested_sha",
+        "run_id",
+        "runtime_sha",
+        "source",
+        "utc",
+        "status",
+        "next_action"
+      ],
+      "normativeTarget": "source and scope correlation; CI not live effect; no invented counters; verified acceptance only",
+      "negativeAcceptance": "SHA mismatch or missing source is NOT_PROVEN"
+    }
+  },
+  "autopilotWeights": {
+    "revenue": 30,
+    "timeToMarket": 25,
+    "customerValue": 20,
+    "readiness": 15,
+    "efficiency": 10
+  },
+  "preservedHolds": [
+    "PR913",
+    "DRIVE_UPLOAD",
+    "HOLD_SYNC_BOUNDARY"
+  ],
+  "additionalBudgetEur": 0
+}
