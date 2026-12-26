@@ -170,3 +170,38 @@ test('EVID CI pass alone cannot prove runtime effect',()=>{
    });
  }
  test('unknown declarative contract fails closed',()=>assert.equal(evaluateDraft('UNKNOWN',{}),'DENY'));
+
+ // R8: derive decisions from typed fixture values rather than asserted truth flags.
+ const nonempty=x=>typeof x==='string'&&x.length>0;
+ const same=(a,b)=>nonempty(a)&&a===b;
+ const safe=x=>Number.isSafeInteger(x)&&x>=0;
+ const typed={
+ AUTO:x=>x.authorized===true&&x.independent===true&&x.scheduler==='verified'&&x.work>0&&x.stop===false&&x.security==='PASS'&&x.integrity==='PASS'&&x.stability==='PASS'&&x.next==='REPULL',
+ IDENT:x=>same(x.project,x.allowedProject)&&same(x.repo,x.allowedRepo)&&nonempty(x.actor)&&x.actor!=='SUNNY_DOT'&&safe(x.now)&&safe(x.expiry)&&x.expiry>x.now&&x.revoked===false&&same(x.policy,x.currentPolicy)&&Array.isArray(x.rights)&&nonempty(x.operation)&&x.rights.includes(x.operation),
+ MERGE:x=>same(x.head,x.expectedHead)&&same(x.main,x.expectedMain)&&x.leases===1&&x.holds===0&&x.method==='squash'&&Array.isArray(x.checks)&&x.checks.length>0&&x.checks.every(c=>c==='PASS')&&x.threads===0&&(x.path==='agentic'?x.actor==='SUNNY'&&x.runtime==='verified':x.path==='direct'?['SUNNY','TRUST'].includes(x.actor):x.path==='native'&&x.explicit===true&&same(x.policy,x.currentPolicy)),
+ HOLD:x=>same(x.scope,x.allowedScope)&& (x.kind==='owner'?x.operation==='release'&&x.ownerApproval===true:x.kind==='technical'?x.operation==='repair'&&safe(x.attempts)&&x.attempts<2&&x.distinct===true:x.kind==='disabled'&&x.operation==='read'),
+ DOM:x=>same(x.registry,x.expectedRegistry)&&Array.isArray(x.skills)&&x.skills.includes(x.skill)&&['TRUST','PLATFORM','PRODUCT','MARKET','GROWTH','SUNNY'].includes(x.actor)&&x.authorized===true&&x.conflicts===0,
+ TRANSPORT:x=>same(x.project,x.expectedProject)&&same(x.task,x.expectedTask)&&safe(x.revision)&&x.revision===x.expectedRevision&&safe(x.fence)&&x.fence===x.currentFence&&x.ack==='verified'&&x.lease==='valid'&&x.effects===0&&x.transport==='GIE'&&x.lock!=='Notion'&&x.valkey==='cache',
+ PROD:x=>same(x.tenant,x.expectedTenant)&&same(x.payload,x.approvedPayload)&&same(x.sha,x.approvedSha)&& (x.risk===0?x.operation==='read'&&x.authorized===true:x.catalog==='approved'&&x.preflight==='PASS'&&x.authorized===true&&(x.risk===1||x.risk===2&&nonempty(x.rollback)||x.risk===3&&x.trustAdmission===true||x.risk===4&&x.ownerApproval===true)),
+ COM:x=>same(x.catalog,x.approvedCatalog)&&same(x.channel,x.approvedChannel)&&safe(x.now)&&safe(x.expiry)&&x.expiry>x.now&&safe(x.price)&&safe(x.floor)&&x.price>=x.floor&&safe(x.discount)&&safe(x.maxDiscount)&&x.discount<=x.maxDiscount&&x.rights===true&&x.claims===true&&(!['contract','payout','paid_ad'].includes(x.operation)||x.ownerApproval===true),
+ FIN:x=>safe(x.price)&&safe(x.reserved)&&safe(x.actual)&&safe(x.budget)&&x.budget<=30000000&&x.authorized===true&&same(x.priceVersion,x.approvedPriceVersion)&&x.currency==='EUR'&&x.atomic===true&&x.price<=x.budget-x.reserved-x.actual,
+ EVID:x=>same(x.head,x.tested)&&same(x.scope,x.sourceScope)&&nonempty(x.source)&&nonempty(x.run)&&safe(x.count)&&safe(x.passed)&&x.count>0&&x.count===x.passed&&x.effect==='verified'&&same(x.runtime,x.head)
+ };
+ const fixtures={
+ AUTO:[{authorized:true,independent:true,scheduler:'verified',work:1,stop:false,security:'PASS',integrity:'PASS',stability:'PASS',next:'REPULL'},{stop:true},{work:0},{security:'FAIL'},{next:'WAIT'}],
+ IDENT:[{project:'p',allowedProject:'p',repo:'r',allowedRepo:'r',actor:'TRUST',now:1,expiry:2,revoked:false,policy:'v',currentPolicy:'v',rights:['read'],operation:'read'},{repo:'foreign'},{expiry:1},{revoked:true},{actor:'SUNNY_DOT'},{operation:'write'}],
+ MERGE:[{head:'h',expectedHead:'h',main:'m',expectedMain:'m',leases:1,holds:0,method:'squash',checks:['PASS'],threads:0,path:'direct',actor:'TRUST'},{main:'drift'},{leases:2},{holds:1},{checks:[]},{path:'agentic'},{threads:1}],
+ HOLD:[{scope:'s',allowedScope:'s',kind:'owner',operation:'release',ownerApproval:true},{ownerApproval:false,ci:'PASS'},{scope:'other'},{kind:'technical',operation:'repair',attempts:2,distinct:true},{kind:'disabled',operation:'write'}],
+ DOM:[{registry:'r',expectedRegistry:'r',skills:['s'],skill:'s',actor:'TRUST',authorized:true,conflicts:0},{actor:'MUSE'},{registry:'old'},{conflicts:1},{skill:'unknown'}],
+ TRANSPORT:[{project:'p',expectedProject:'p',task:'t',expectedTask:'t',revision:1,expectedRevision:1,fence:2,currentFence:2,ack:'verified',lease:'valid',effects:0,transport:'GIE',lock:'fixture',valkey:'cache'},{fence:1},{effects:1},{ack:'lost'},{lock:'Notion'},{valkey:'lock'}],
+ PROD:[{tenant:'t',expectedTenant:'t',payload:'p',approvedPayload:'p',sha:'h',approvedSha:'h',risk:2,catalog:'approved',preflight:'PASS',authorized:true,rollback:'r'},{tenant:'other'},{rollback:''},{risk:3},{risk:4},{authorized:false,merged:true}],
+ COM:[{catalog:'c',approvedCatalog:'c',channel:'web',approvedChannel:'web',now:1,expiry:2,price:100,floor:90,discount:10,maxDiscount:20,rights:true,claims:true,operation:'publish'},{expiry:1},{price:89},{discount:21},{operation:'paid_ad'},{channel:'other'}],
+ FIN:[{price:0,reserved:0,actual:0,budget:0,authorized:true,priceVersion:'v',approvedPriceVersion:'v',currency:'EUR',atomic:true},{price:1},{price:null},{reserved:-1},{budget:30000001},{authorized:false},{priceVersion:'old'}],
+ EVID:[{head:'h',tested:'h',scope:'s',sourceScope:'s',source:'fixture',run:'r',count:156,passed:156,effect:'verified',runtime:'h'},{tested:'other'},{effect:'unknown'},{passed:155},{runtime:'other'},{source:''}]
+ };
+ for(const [id,[positive,...negative]] of Object.entries(fixtures)){
+   test(id+' R8 typed reference positive',()=>assert.equal(typed[id](positive),true));
+   for(const [i,delta] of negative.entries())test(id+' R8 typed reference denial '+i,()=>assert.equal(typed[id]({...positive,...delta}),false));
+ }
+ test('PROD R0 read does not require mutation catalog',()=>assert.equal(typed.PROD({...fixtures.PROD[0],risk:0,operation:'read',catalog:'inactive'}),true));
+ test('MERGE native fixture requires explicit revision binding',()=>assert.equal(typed.MERGE({...fixtures.MERGE[0],path:'native',explicit:true,policy:'v',currentPolicy:'v'}),true));
