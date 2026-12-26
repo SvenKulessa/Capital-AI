@@ -27,7 +27,27 @@
     "forbidAutoExecution": true,
     "forbidSecondSync": true,
     "syncOwner": "EXISTING_ACODEX_STARTUP_DRIVE_PULL",
-    "initialStatus": "NOT_PROVEN"
+    "initialStatus": "NOT_PROVEN",
+    "createIntent": {
+      "requiredBeforeNewUpload": true,
+      "leaseScope": "GLOBAL_EXCLUSIVE_CREATE",
+      "binding": [
+        "folderId",
+        "filename",
+        "sha256"
+      ],
+      "missingMethod": "HOLD",
+      "failedPersistence": "HOLD",
+      "ambiguousUpload": "HOLD_RETAIN_LEASE_NO_BLIND_RETRY",
+      "verifiedExistingBytes": "SKIP_WITHOUT_NEW_INTENT"
+    },
+    "evidenceBoundaries": {
+      "hostBridge": "INDEPENDENT_AUTHORIZATION_REQUIRED",
+      "nativeAck": "NOT_PROVEN_UNTIL_OBSERVED",
+      "pythonVenv": "DEPENDENCY_ISOLATION_ONLY",
+      "deviceOsIsolation": "SEPARATE_EVIDENCE_REQUIRED",
+      "clipboardControlCharacters": "BLOCK_TRANSFER_NO_BYPASS"
+    }
   },
   "terminalOutput": {
     "schema": "ACODEX_TERMINAL_STATUS_BRANDING@1",
