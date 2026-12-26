@@ -95,3 +95,56 @@ for(const [id,[predicate,positive,...negative]] of Object.entries(cases)){
    assert.equal(Object.values(manifest.autopilotWeights).reduce((a,b)=>a+b,0),100);
    assert.equal(cases.AUTO[0]({...cases.AUTO[1],stop:true,score:100}),false);
  });
+
+test('MERGE synthetic authority paths remain distinct',()=>{
+ const allowed=x=>x.exclusive===true&&x.shaMatch===true&&!x.hold&&
+ (x.path==='agentic'?x.actor==='SUNNY'&&x.runtimeVerified===true:
+ ['TRUST','SUNNY'].includes(x.actor)&&(x.path==='direct'||(x.path==='native'&&x.explicit===true)));
+ const a={exclusive:true,shaMatch:true,hold:false,actor:'TRUST',path:'direct'};
+ assert.equal(allowed(a),true);
+ assert.equal(allowed({...a,path:'agentic',runtimeVerified:true}),false);
+ assert.equal(allowed({...a,path:'agentic',actor:'SUNNY',runtimeVerified:true}),true);
+ assert.equal(allowed({...a,path:'native'}),false);
+ assert.equal(allowed({...a,path:'native',explicit:true}),true);
+ assert.equal(allowed({...a,hold:true}),false);
+});
+test('HOLD technical remediation is bounded and disabled architecture read only',()=>{
+ const allowed=x=>x.kind==='disabled'?x.operation==='read':
+ x.kind==='technical'&&x.authorized===true&&x.attempts<2&&x.distinct===true;
+ const a={kind:'technical',authorized:true,attempts:1,distinct:true};
+ assert.equal(allowed(a),true);
+ assert.equal(allowed({...a,attempts:2}),false);
+ assert.equal(allowed({...a,distinct:false}),false);
+ assert.equal(allowed({kind:'disabled',operation:'write'}),false);
+ assert.equal(allowed({kind:'disabled',operation:'read'}),true);
+});
+test('PROD synthetic risk classes do not inherit merge authorization',()=>{
+ const allowed=x=>x.catalog===true&&x.scope===true&&
+ (x.r===0?x.read===true:x.r===1?x.authorized===true:
+ x.r===2?x.authorized===true&&x.rollback===true:
+ x.r===3?x.trustAdmission===true:x.r===4?x.owner===true:false);
+ const a={catalog:true,scope:true,merged:true};
+ for(const r of [1,2,3,4])assert.equal(allowed({...a,r}),false);
+ assert.equal(allowed({...a,r:0,read:true}),true);
+ assert.equal(allowed({...a,r:2,authorized:true,rollback:true}),true);
+ assert.equal(allowed({...a,r:3,trustAdmission:true}),true);
+ assert.equal(allowed({...a,r:4,owner:true}),true);
+ assert.equal(allowed({...a,r:4,owner:true,catalog:false}),false);
+});
+test('COM publication and actual revenue are separate synthetic decisions',()=>{
+ const publish=x=>x.catalog&&x.rights&&x.valid&&x.channel&&(!x.ownerOnly||x.owner===true);
+ const revenue=x=>x.providerReceipt===true;
+ const a={catalog:true,rights:true,valid:true,channel:true};
+ assert.equal(publish(a),true);
+ assert.equal(publish({...a,ownerOnly:true}),false);
+ assert.equal(publish({...a,valid:false}),false);
+ assert.equal(revenue({analytics:true}),false);
+ assert.equal(revenue({providerReceipt:true}),true);
+});
+test('EVID CI pass alone cannot prove runtime effect',()=>{
+ const status=x=>x.head===x.tested&&x.source&&x.runtime===x.head&&x.effectKnown===true?'PASS':'NOT_PROVEN';
+ const a={head:'a',tested:'a',source:'fixture',ci:true};
+ assert.equal(status(a),'NOT_PROVEN');
+ assert.equal(status({...a,runtime:'b',effectKnown:true}),'NOT_PROVEN');
+ assert.equal(status({...a,runtime:'a',effectKnown:true}),'PASS');
+});
