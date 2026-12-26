@@ -2,18 +2,13 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {mkdtempSync, rmSync} from 'node:fs';
-import {join} from 'node:path';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 const origin = new URL(process.env.CAPITAL_I18N_ORIGIN || 'https://capital-ai-uvsl.onrender.com').origin;
 // A pull request can run against the production version before the CTA deploys.
-const languages = {
-  de: ['Marktnews', 'Learning Hub öffnen'],
-  en: ['Understand', 'Open Learning Hub'],
-  it: ['Comprendere', 'Apri il Learning Hub'],
-  fr: ['Comprendre', 'Ouvrir le Learning Hub'],
-  pt: ['Compreenda', 'Abrir o Learning Hub'],
-  es: ['Comprende', 'Abrir el Learning Hub'],
-};
+import { languages, assertLocalizedHero } from '../src/i18n/heroBrowserReadback.fixture.mjs';
+
 async function get(path, extra={}) {
   const response = await fetch(origin + path, {redirect:'manual',signal:AbortSignal.timeout(20000),
     headers:{'User-Agent':'CAPITAL-AI-I18N-readback/1.0',...extra}});
@@ -73,19 +68,14 @@ function chrome(url,viewport){
     return result.stdout;
   }finally{rmSync(dir,{recursive:true,force:true});}
 }
+
+
 function browserTests(){
-  for(const [lang,[legacyHeading, learningLabel]] of Object.entries(languages)){
+  for(const lang of Object.keys(languages)){
     for(const viewport of [{width:1440,height:900,mobile:false},{width:390,height:844,mobile:true}]){
       console.log('CHROME_READBACK_START',lang,viewport.mobile?'mobile-emulated':'desktop');
       const html=chrome(origin+'/'+lang+'/',viewport);
-      assert.match(html,new RegExp(`<html[^>]+lang="${lang}"`));
-      assert.ok(html.includes('id="header-language-switcher"'),lang+' language selector absent');
-      const hero = html.match(/<section[^>]*class="[^"]*capital-ai-hero[\s\S]*?<\/section>/)?.[0] || '';
-      assert.ok(hero.includes(legacyHeading) || hero.includes(learningLabel),lang+' translated hero absent, hydration may have failed');
-      // The source HTML intentionally contains a hidden fallback even after successful React hydration.
-      // A visible fallback, not the mere presence of its text, signals bootstrap failure.
-      const fallback = html.match(/<main\b[^>]*\bid="capital-ai-bootstrap-fallback"[^>]*>/i)?.[0];
-      if (fallback) assert.match(fallback, /\bhidden(?:\s|=|>)/i, lang+' bootstrap fallback became visible');
+      assertLocalizedHero(html,lang);
       console.log('BROWSER_DOM_PASS',lang,viewport.mobile?'mobile-emulated':'desktop');
     }
   }
@@ -102,5 +92,7 @@ function browserTests(){
   }
   console.log('NATIVE_SAFARI_IOS_AND_INTERACTIVE_BROWSER_ACTIONS_NOT_PROVEN');
 }
-try{if(process.argv.includes('--browser'))browserTests();else await httpTests();}
-catch(error){console.error('I18N_READBACK_FAILED',error instanceof Error?error.message:String(error));process.exitCode=1;}
+if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  try{if(process.argv.includes('--browser'))browserTests();else await httpTests();}
+  catch(error){console.error('I18N_READBACK_FAILED',error instanceof Error?error.message:String(error));process.exitCode=1;}
+}

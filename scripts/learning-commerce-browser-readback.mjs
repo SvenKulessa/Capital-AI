@@ -184,17 +184,13 @@ try {
       `document.querySelectorAll('#market-blueprint-catalog article').length === 4`);
     await capture(viewport.name + '-blueprints-documentation');
 
-    // The public glossary and its offer must work without subscription access.
-    // Never submit a checkout request: only test the local consent/disabled state.
-    await navigate('/learning?tab=glossar',
-      `!!document.querySelector('[aria-label="Learning Portal kaufen"] input[type="checkbox"]')`);
-    const purchase = await evaluate(`(() => {const section=document.querySelector('[aria-label="Learning Portal kaufen"]');
-      const consent=section.querySelector('input[type="checkbox"]');
-      const button=section.querySelector('button');
-      return {consent:consent.checked,disabled:button.disabled,text:button.textContent};})()`);
-    assert.equal(purchase.consent, false, 'Consent must initially be unchecked');
-    assert.equal(purchase.disabled, true, 'Purchase cannot begin without consent');
-    assert.match(purchase.text, /Learning Portal/, 'Learning purchase CTA missing');
+    // The free glossary remains accessible without entitlement. Its purchase offer
+    // moved to the overview; do not mistake a deliberately absent CTA for hydration failure.
+    const glossaryReady = `!!document.querySelector('[data-learning-content="glossar"] input[aria-label="Vocabulary durchsuchen"]')`;
+    await navigate('/learning?tab=glossar', glossaryReady);
+    assert.ok(await evaluate(`document.querySelectorAll('[data-learning-content="glossar"] [data-vocabulary-category]').length > 0`),
+      'Public glossary definitions missing');
+    await capture(viewport.name + '-public-glossary');
     // Native anchor panel replaces the mobile select. During a rolling deploy,
     // validate the legacy select by its values rather than a stale option count.
     // Old canonical /learning/quiz links and the newer ?tab=quiz links both
@@ -207,14 +203,14 @@ try {
       await until(() => evaluate(`(() => {
         const correctRoute = (location.pathname === '/learning' && new URLSearchParams(location.search).get('tab') === 'quiz')
           || location.pathname === '/learning/quiz';
-        return correctRoute && !!document.querySelector('a[aria-current="page"]');
+        return correctRoute && !!document.querySelector('[data-learning-content="quiz"]') && !!document.querySelector('nav a[aria-current="page"][href*="quiz"]');
       })()`), 'Learning panel quiz navigation');
       await capture(viewport.name + '-learning-navigation-panel');
       await evaluate(`document.querySelector(${JSON.stringify(glossaryLink)}).click()`);
       await until(() => evaluate(`(() => {
         const correctRoute = (location.pathname === '/learning' && new URLSearchParams(location.search).get('tab') === 'glossar')
           || location.pathname === '/learning/glossar';
-        return correctRoute && !!document.querySelector('[aria-label="Learning Portal kaufen"]');
+        return correctRoute && !!document.querySelector('[data-learning-content="glossar"] input[aria-label="Vocabulary durchsuchen"]');
       })()`), 'Glossary restored');
     } else if (viewport.mobile) {
       const tabSelect = `Array.from(document.querySelectorAll('select')).find(s =>
@@ -226,8 +222,19 @@ try {
       await until(() => evaluate(`(${tabSelect})?.value === 'quiz'`), 'Learning tab change');
       await evaluate(`(() => {const s=${tabSelect}; s.value='glossar';
         s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-      await until(() => evaluate(`!!document.querySelector('[aria-label="Learning Portal kaufen"]')`), 'Glossary restored');
+      await until(() => evaluate(glossaryReady), 'Glossary restored');
     }
+    // Existing distributed glossary offer links must resolve to the overview, with
+    // consent unchecked and purchase disabled. No checkout request is ever sent.
+    await navigate('/learning?tab=glossar#learning-offer',
+      `location.pathname === '/learning' && !!document.querySelector('[data-learning-content="overview"] [aria-label="Learning Portal kaufen"] input[type="checkbox"]')`);
+    const purchase = await evaluate(`(() => {const section=document.querySelector('[aria-label="Learning Portal kaufen"]');
+      const consent=section.querySelector('input[type="checkbox"]');
+      const button=section.querySelector('button');
+      return {consent:consent.checked,disabled:button.disabled,text:button.textContent};})()`);
+    assert.equal(purchase.consent, false, 'Consent must initially be unchecked');
+    assert.equal(purchase.disabled, true, 'Purchase cannot begin without consent');
+    assert.match(purchase.text, /Learning Portal/, 'Learning purchase CTA missing');
     await capture(viewport.name + '-learning-commerce');
 
     await navigate('/pricing', `!!document.querySelector('#pricing-dialog-title')`);
