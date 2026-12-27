@@ -60,3 +60,17 @@ test('SEO provenance refresh stays deterministic and does not alter tracked sour
   assert.equal(changed, false);
   assert.equal(updated, original);
 });
+
+test('homepage learning offers are distinct and the new card is provenance-bound', async () => {
+  const cardPath = 'src/components/LearningSeriesCard.tsx';
+  const home = SEO_CONTENT_MANIFEST.find(entry => entry.path === '/');
+  assert.ok(home.sourceRefs.includes(cardPath));
+  assert.equal(home.sourceBlobShas[cardPath], SEO_SOURCE_ARTIFACTS[cardPath].sourceBlobSha);
+  const card = await readFile(new URL('../' + cardPath, import.meta.url), 'utf8');
+  assert.match(card, /5 Lernvideos auf Gumroad ansehen/);
+  assert.match(card, /5 Compact-Arbeitsblätter auf eduki ansehen/);
+  assert.match(card, /https:\/\/kulessa\.gumroad\.com\/l\/vguua/);
+  assert.match(card, /https:\/\/eduki\.com\/de\/material\/2718443\//);
+  assert.match(card, /Preise und Angebotsdetails im jeweiligen Shop/);
+  assert.doesNotMatch(card, /\d+\s*€/);
+});

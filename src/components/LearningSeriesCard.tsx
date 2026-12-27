@@ -16,9 +16,10 @@ export function LearningSeriesCard() {
           Screener-Signale verstehen statt raten
         </h2>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-300">
-          5 Lernvideos (Bundle A–E): Sichtbarkeit, Struktur, Hype-Prüfung und Bilanz-Check — mit
-          Prüfpunkten statt Bauchgefühl. Nur für Erwachsene, nicht für Kinder. KI-generierte Inhalte.
-          Formeln und Komponenten sind NOT_PROVEN.
+          Themen A–E: Sichtbarkeit, Struktur, Hype-Prüfung und Bilanz-Check mit
+          Prüfpunkten statt Bauchgefühl. Auf Gumroad findest du fünf Lernvideos;
+          auf eduki fünf Compact-Arbeitsblätter. Nur für Erwachsene, nicht für Kinder.
+          KI-generierte Inhalte. Formeln und Komponenten sind NOT_PROVEN.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <a
@@ -28,7 +29,7 @@ export function LearningSeriesCard() {
             className="rounded-xl px-4 py-3 text-sm font-bold text-slate-950 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4"
             style={{ backgroundColor: '#F9BF21' }}
           >
-            Reihe ansehen – 49 € auf Gumroad
+            5 Lernvideos auf Gumroad ansehen
           </a>
           <a
             href="https://eduki.com/de/material/2718443/capital-ai-lernvideo-reihe-a-e-compact-erwachsenenbildung"
@@ -36,10 +37,12 @@ export function LearningSeriesCard() {
             rel="noopener noreferrer"
             className="rounded-xl border border-slate-500 px-4 py-3 text-sm font-bold text-white hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-offset-4"
           >
-            Auf eduki ansehen – 50 €
+            5 Compact-Arbeitsblätter auf eduki ansehen
           </a>
         </div>
-        <p className="mt-4 text-xs text-slate-400">18+ · KI-Content · Keine Live-Daten · Keine Anlageberatung</p>
+        <p className="mt-4 text-xs text-slate-400">
+          Preise und Angebotsdetails im jeweiligen Shop. 18+ · KI-Content · Keine Live-Daten · Keine Anlageberatung · Keine Renditeversprechen
+        </p>
       </article>
     </section>
   );

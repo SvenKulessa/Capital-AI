@@ -104,7 +104,7 @@ const staticEntries = [
     structuredDataType: 'WebApplication',
     socialEligible: true,
     aiSearchEligible: true,
-    sourceRefs: ["index.html","src/features/home/HomePage.tsx","shared/public-search-focus.mjs","src/features/home/GrowthIntelligenceArticle.tsx"],
+    sourceRefs: ["index.html","src/features/home/HomePage.tsx","shared/public-search-focus.mjs","src/features/home/GrowthIntelligenceArticle.tsx","src/components/LearningSeriesCard.tsx"],
   }),
   contentEntry({
     path: '/learning',
