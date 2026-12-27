@@ -137,6 +137,7 @@ class TestE25Ledger(unittest.TestCase):
         self.transition(ticket, "intent", "INTENT_DURABLE")
         out = self.transition(ticket, "receipt", "RECEIPT_READY")
         sha = out["receipt_sha256"]
+        self.transition(ticket, "verify_receipt", "RECEIPT_VERIFIED", sha)
         self.transition(ticket, "writeback_failed", "WRITEBACK_PENDING", sha)
         with self.assertRaisesRegex(Rejected, "LOGICAL_TASK_UNRESOLVED"):
             self.ledger.provision(self.control, revised, "TRUST", "fixture-worker-revised", 3_600_000)
@@ -438,12 +439,49 @@ class TestE25Ledger(unittest.TestCase):
         self.verify_safe(self.ledger.claim(self.req, self.token), "HOLD")
         self.assertEqual(self.ledger.stats(self.control), {"EFFECT_UNKNOWN": 1})
 
+    def test_direct_writeback_confirmation_requires_explicit_persisted_verification(self):
+        ticket = self.intent()
+        ready = self.transition(ticket, "receipt", "RECEIPT_READY")
+        sha = ready["receipt_sha256"]
+        self.ledger = OfflineLedger(self.root, self.membership)
+        replay = self.verify_safe(self.ledger.claim(self.req, self.token), "VERIFY_RECEIPT_ONLY")
+        self.assertEqual(replay["receipt_sha256"], sha)
+        denied = self.transition(ticket, "confirm_writeback", "HOLD", sha)
+        self.assertEqual(denied["reason"], "RECEIPT_VERIFICATION_REQUIRED")
+        self.assertEqual(self.ledger.stats(self.control), {"RECEIPT_READY": 1})
+        self.transition(ticket, "verify_receipt", "RECEIPT_VERIFIED", sha)
+        self.ledger = OfflineLedger(self.root, self.membership)
+        self.verify_safe(self.ledger.claim(self.req, self.token), "WRITEBACK_ONLY")
+        self.transition(ticket, "confirm_writeback", "DONE", sha)
+        self.verify_safe(self.ledger.claim(self.req, self.token), "REUSE_RECEIPT")
+
+    def test_writeback_failure_cannot_bypass_receipt_verification(self):
+        ticket = self.intent()
+        ready = self.transition(ticket, "receipt", "RECEIPT_READY")
+        sha = ready["receipt_sha256"]
+        self.ledger = OfflineLedger(self.root, self.membership)
+        denied = self.transition(ticket, "writeback_failed", "HOLD", sha)
+        self.assertEqual(denied["reason"], "RECEIPT_VERIFICATION_REQUIRED")
+        self.assertEqual(self.ledger.stats(self.control), {"RECEIPT_READY": 1})
+        other = request("02", scope="fixture-scope-two")
+        token = self.ledger.provision(self.control, other, "PLATFORM", "fixture-worker-two", 3_600_000)
+        self.assertEqual(self.verify_safe(self.ledger.claim(other, token), "BUSY")["reason"],
+                         "WORKER_OCCUPIED")
+        self.transition(ticket, "verify_receipt", "HOLD", "0" * 64)
+        self.transition(ticket, "verify_receipt", "RECEIPT_VERIFIED", sha)
+        self.transition(ticket, "writeback_failed", "WRITEBACK_PENDING", sha)
+        self.ledger = OfflineLedger(self.root, self.membership)
+        self.verify_safe(self.ledger.claim(self.req, self.token), "WRITEBACK_ONLY")
+        self.transition(ticket, "writeback_failed", "WRITEBACK_PENDING", sha)
+        self.transition(ticket, "confirm_writeback", "DONE", sha)
+
     def test_receipt_persists_across_reopen_writeback_only_and_replay(self):
         ticket = self.intent()
         out = self.transition(ticket, "receipt", "RECEIPT_READY")
         sha = out["receipt_sha256"]
         self.assertEqual(digest(out["receipt"]), sha)
         self.assertFalse(out["receipt"]["authorityGranted"])
+        self.transition(ticket, "verify_receipt", "RECEIPT_VERIFIED", sha)
         self.transition(ticket, "writeback_failed", "WRITEBACK_PENDING", sha)
         self.ledger = OfflineLedger(self.root, self.membership)
         replay = self.verify_safe(self.ledger.claim(self.req, self.token), "WRITEBACK_ONLY")
@@ -480,9 +518,14 @@ class TestE25Ledger(unittest.TestCase):
                 child.join(5)
             recv.close()
         reopened = OfflineLedger(self.root, self.membership)
-        replay = self.verify_safe(reopened.claim(self.req, self.token), "WRITEBACK_ONLY")
+        replay = self.verify_safe(reopened.claim(self.req, self.token), "VERIFY_RECEIPT_ONLY")
         self.assertEqual(replay["receipt_sha256"], out["receipt"]["receipt_sha256"])
         self.assertEqual(reopened.stats(self.control), {"RECEIPT_READY": 1})
+        self.verify_safe(reopened.transition(self.req, self.token, out["ticket"],
+                           "verify_receipt", replay["receipt_sha256"]), "RECEIPT_VERIFIED")
+        reopened = OfflineLedger(self.root, self.membership)
+        verified = self.verify_safe(reopened.claim(self.req, self.token), "WRITEBACK_ONLY")
+        self.assertEqual(verified["receipt_sha256"], replay["receipt_sha256"])
         self.verify_safe(reopened.transition(self.req, self.token, out["ticket"],
                            "confirm_writeback", replay["receipt_sha256"]), "DONE")
 
@@ -499,6 +542,7 @@ class TestE25Ledger(unittest.TestCase):
         finally:
             db.close()
         self.verify_safe(self.ledger.claim(self.req, self.token), "HOLD")
+        self.transition(ticket, "verify_receipt", "HOLD", out["receipt_sha256"])
         self.transition(ticket, "confirm_writeback", "HOLD", out["receipt_sha256"])
 
     def test_three_attempt_cap_and_ten_minute_cap(self):

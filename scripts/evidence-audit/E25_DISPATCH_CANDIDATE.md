@@ -48,9 +48,13 @@ policy/Main, missing readiness and conflicting scope all fail closed.
 
 Receipts are deterministic projections of immutable fixture request/claim
 fields with trigger/run/worker identity, exact operation slot and hashes. The
-receipt hash and expected projection are independently compared on readback;
-writeback failure is recorded and replay returns WRITEBACK_ONLY, not a second
-effect. Final writeback is a local synthetic status transition only. There
+receipt hash and expected projection are independently compared on readback.
+The persisted state must progress RECEIPT_READY -> RECEIPT_VERIFIED before
+WRITEBACK_PENDING or DONE; a direct writeback failure/confirmation from READY
+is rejected without changing state or releasing the worker. Before explicit
+verification, replay returns VERIFY_RECEIPT_ONLY; after verification it returns
+WRITEBACK_ONLY, and after DONE it returns REUSE_RECEIPT. No second effect.
+Final writeback is a local synthetic status transition only. There
 is no callback, connector, network, shell execution, SQL/RPC endpoint, real
 Notion writeback, provider effect port, paid call, timer or hosted worker.
 Never pass this fixture to a real operation.
@@ -65,7 +69,9 @@ Tests start separate child processes against one private SQLite fixture and
 assert a single winner for the same slot, distinct slots sharing a
 scope, and distinct scopes sharing the global synthetic worker. Regressions
 exercise logical task HOLD, unknown intent across revision/action/scope,
-writeback-only replay and expired-grant fail-closed recovery. A child exits abruptly after committed intent; a fresh connection
+writeback-only replay, explicit receipt verification across process reopen,
+direct premature failure/confirmation rejection, and expired-grant fail-closed
+recovery. A child exits abruptly after committed intent; a fresh connection
 confirms the scope stays held. A different child commits an effect-free
 receipt and a new connection replays it. Other tests exercise authorization,
 revision/tenant drift, scope and payload conflicts, independent scopes,

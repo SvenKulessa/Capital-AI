@@ -343,8 +343,11 @@ class OfflineLedger:
                     need(row["fingerprint"] == fingerprint, "IDEMPOTENCY_CONFLICT")
                     if row["status"] in ("RECEIPT_READY", "RECEIPT_VERIFIED", "WRITEBACK_PENDING", "DONE"):
                         receipt = self._checked_receipt(row, req)
-                        return result("REUSE_RECEIPT" if row["status"] == "DONE" else "WRITEBACK_ONLY",
-                                      **receipt)
+                        next_state = {"RECEIPT_READY": "VERIFY_RECEIPT_ONLY",
+                                      "RECEIPT_VERIFIED": "WRITEBACK_ONLY",
+                                      "WRITEBACK_PENDING": "WRITEBACK_ONLY",
+                                      "DONE": "REUSE_RECEIPT"}[row["status"]]
+                        return result(next_state, **receipt)
                     if row["status"] in ("INTENT_DURABLE", "EFFECT_UNKNOWN"):
                         return result("HOLD", reason="UNCERTAIN_EFFECT_RECONCILIATION")
                     if row["status"] != "RECLAIMABLE":
@@ -444,6 +447,10 @@ class OfflineLedger:
                     need(state == "RECEIPT_READY", "INVALID_STATE")
                     db.execute("UPDATE claims SET status='RECEIPT_VERIFIED' WHERE slot=?", (slot,))
                     return result("RECEIPT_VERIFIED", **receipt)
+                # Neither a failure report nor confirmation can substitute
+                # for the explicit, persisted receipt verification transition.
+                need(state in ("RECEIPT_VERIFIED", "WRITEBACK_PENDING"),
+                     "RECEIPT_VERIFICATION_REQUIRED")
                 if action == "writeback_failed":
                     db.execute("UPDATE claims SET status='WRITEBACK_PENDING' WHERE slot=?", (slot,))
                     return result("WRITEBACK_PENDING", **receipt)
