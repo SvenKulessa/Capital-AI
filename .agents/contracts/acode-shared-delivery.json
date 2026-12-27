@@ -1,5 +1,6 @@
 {
   "schema": "CAPITAL_AI_ACODE_SHARED_DELIVERY@1",
+  "policySchema": "CAPITAL_AI_ACODE_SHARED_DELIVERY@2",
   "driveFolderId": "1j3VADFmrFfBuPVv9lFGpRsWM5ygAfusv",
   "driveFolder": "CAPITAL-AI-ACODE-CHATGPT-EXCHANGE/shared",
   "androidFolder": "/public/CAPITAL-AI-ACODE-CHATGPT-EXCHANGE/shared",
@@ -47,6 +48,56 @@
       "pythonVenv": "DEPENDENCY_ISOLATION_ONLY",
       "deviceOsIsolation": "SEPARATE_EVIDENCE_REQUIRED",
       "clipboardControlCharacters": "BLOCK_TRANSFER_NO_BYPASS"
+    },
+    "policyStatus": "CANDIDATE_NOT_ACTIVE",
+    "activation": false,
+    "defaultMode": "AUTONOMOUS_LEASED_CREATE",
+    "modes": {
+      "AUTONOMOUS_LEASED_CREATE": {
+        "requireExistingGlobalLease": true,
+        "requirePersistentCreateIntent": true,
+        "fallbackToInteractive": false
+      },
+      "INTERACTIVE_SINGLE_CREATE": {
+        "status": "HOLD_PENDING_SEPARATE_ACTIVATION",
+        "syntheticOnly": true,
+        "maxArtifacts": 1,
+        "requireExplicitOwnerAuthorization": true,
+        "requireVerifiedExistingConnectorIdentityAndCreatePermission": true,
+        "requirePrivacyAndRightsReview": true,
+        "binding": [
+          "requestId",
+          "project",
+          "scope",
+          "operation",
+          "mode",
+          "connectorIdentity",
+          "folderId",
+          "filename",
+          "sha256"
+        ],
+        "requireExactParentChainAndCompleteListing": true,
+        "requireEffectiveWriterExclusionThroughReadback": true,
+        "listingAloneProvesExclusion": false,
+        "requireExistingExclusionMechanism": true,
+        "missingExclusion": "HOLD_NO_FALLBACK",
+        "forbidAutonomousFallback": true,
+        "forbidAutomaticRetry": true,
+        "forbidOverwriteDeleteRename": true,
+        "ambiguousUpload": "HOLD_NO_BLIND_RETRY",
+        "sameNameDifferentBytes": "DENY",
+        "verifiedExistingBytes": "SKIP",
+        "readback": [
+          "fileId",
+          "folderId",
+          "filename",
+          "bytes",
+          "sha256",
+          "completeUniqueListing"
+        ],
+        "missingReadback": "HOLD",
+        "allowIsSyntheticOnly": true
+      }
     }
   },
   "terminalOutput": {
