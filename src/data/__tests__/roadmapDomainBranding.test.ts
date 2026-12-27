@@ -98,7 +98,7 @@ test('AGENTS.md mandates three evidence-based next-chat actions without new gate
   const g = app.chatGovernance;
   assert.match(app.prompt, /3\/5\/7-Intervalle/);
   assert.match(app.prompt, /ACOPY LOCAL_INBOX_ONLY/);
-  assert.match(app.prompt, /CAPITAL_AI_ACODE_SHARED_DELIVERY@1/);
+  assert.match(app.prompt, /CAPITAL_AI_ACODE_SHARED_DELIVERY@2/);
   assert.match(app.prompt, /ACODEX_ON_DEMAND_SYNC@1/);
   assert.match(app.prompt, /keine Rohchats oder Secrets/);
   assert.doesNotMatch(app.prompt, /Lernintervalle 3\/7/);

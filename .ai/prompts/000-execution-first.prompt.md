@@ -212,7 +212,7 @@ CLI examples (routing metadata, not execution):
 `node scripts/skill-routing.mjs /resume`
 `node scripts/skill-routing.mjs --plan --domain PLATFORM "/resume LangGraph checkpoint repair"`
 
-## AcodeX Chat-Delivery (CAPITAL_AI_ACODE_SHARED_DELIVERY@1 / ACODE_ACOPY_INTEGRATION@1 / ACODEX_ON_DEMAND_SYNC@1 / ACODEX_TERMINAL_STATUS_BRANDING@1)
+## AcodeX Chat-Delivery (CAPITAL_AI_ACODE_SHARED_DELIVERY@2 / ACODE_ACOPY_INTEGRATION@1 / ACODEX_ON_DEMAND_SYNC@1 / ACODEX_TERMINAL_STATUS_BRANDING@1)
 
 In allen Domain-Chats die Root-AGENTS.md-Abschnitte zur Acode-Shared-Delivery und ACOPY anwenden: versionierter Code in den bestehenden Shared Folder, autorisierter Create-only-Upload mit Parent-/SHA-Readback, vorhandener Startup-Guard, nichtinteraktiver `acopy`-Aufruf, keine Credentials oder interaktive Authentifizierung in Clipboard-Ausgaben. Bei Blockern lokale versionierte Datei und konkreten manuellen Transferweg statt behauptetem Upload liefern. Keine zweite Sync- oder Governance-Architektur.
 

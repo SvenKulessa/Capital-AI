@@ -1,6 +1,7 @@
-// CAPITAL_AI_ACODE_SHARED_DELIVERY@1: static name/path validation only.
+// CAPITAL_AI_ACODE_SHARED_DELIVERY@2: static name/path and inactive synthetic policy evaluation.
 // No network, filesystem writes, Drive synchronization or script execution.
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -31,6 +32,73 @@ export function checkAcodeArtifactName(filename) {
     driveUpload: 'NOT_PROVEN',
     deviceSync: 'NOT_PROVEN',
   };
+}
+
+
+// Offline policy fixture only. No provider port, lock acquisition, persistence,
+// runtime admission, upload or activation. A caller-supplied fixture is NOT evidence
+// of identity, authorization, effective exclusion, listing or readback in reality.
+// A future host must authenticate and independently establish these facts; it must
+// not use this function to bypass the existing leased writer or DRIVE_UPLOAD HOLD.
+const BINDING = ['requestId', 'project', 'scope', 'operation', 'mode',
+  'connectorIdentity', 'folderId', 'filename', 'sha256'];
+const sameBinding = (evidence, request) => evidence &&
+  BINDING.every(key => Object.hasOwn(evidence, key) && evidence[key] === request[key]);
+const idValid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{10,120}$/.test(value);
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const bytesValid = bytes => bytes instanceof Uint8Array && bytes.length > 0 && bytes.length <= 32 * 1024 * 1024;
+const decision = (disposition, reason) => Object.freeze({ disposition, reason,
+  syntheticOnly: true, activation: false, authorized: false, effect: 'NONE',
+  driveUpload: 'NOT_PROVEN', deviceSync: 'NOT_PROVEN' });
+
+export function evaluateInteractiveSingleCreateCandidate(input) {
+  const deny = reason => decision('DENY', reason);
+  const hold = reason => decision('HOLD', reason);
+  if (input?.syntheticFixture !== true) return hold('SYNTHETIC_FIXTURE_ONLY');
+  const {request: r, bytes, ownerAuthorization: a, connector: c, exclusion: x,
+    listing: l, readback: b, priorEffect, reportedFileId} = input;
+  if (!r || r.mode !== 'INTERACTIVE_SINGLE_CREATE' || r.execution !== 'INTERACTIVE_UI' ||
+      r.artifactCount !== 1 || r.operation !== 'CREATE_ONLY') return deny('INTERACTIVE_SINGLE_CREATE_ONLY');
+  if (r.project !== 'CAPITAL-AI' || r.scope !== 'ACODE' || r.folderId !== contract.driveFolderId ||
+      r.folderPath !== contract.driveFolder) return deny('TARGET_SCOPE_MISMATCH');
+  if (checkAcodeArtifactName(r.filename).status !== 'VERIFIED') return deny('INVALID_FILENAME');
+  if (!bytesValid(bytes) || digest(bytes) !== r.sha256) return deny('PAYLOAD_HASH_MISMATCH');
+  if (!idValid(r.requestId) || !idValid(r.connectorIdentity) || !sameBinding(a, r) ||
+      a.explicitOwnerRequest !== true || a.ownerIdentityVerified !== true || a.scopeVerified !== true ||
+      a.revoked !== false || a.current !== true) return deny('OWNER_AUTHORIZATION_NOT_PROVEN');
+  if (r.privacyReview !== 'VERIFIED' || r.rightsReview !== 'VERIFIED' ||
+      !['PUBLIC', 'REDACTED'].includes(r.sensitivity)) return deny('PRIVACY_OR_RIGHTS_NOT_PROVEN');
+  if (!sameBinding(c, r) || c.existingAuthenticatedConnector !== true || c.createPermission !== true ||
+      c.parentChainVerified !== true || c.exactTargetVerified !== true) return hold('CONNECTOR_OR_PARENT_NOT_PROVEN');
+  // An unknown write is sticky. A caller must first reconcile it independently;
+  // it is never treated as a fresh operation or retried by this candidate.
+  if (priorEffect !== 'NOT_ATTEMPTED' && priorEffect !== 'CREATE_REPORTED') return hold('UPLOAD_EFFECT_UNRESOLVED');
+  if (!sameBinding(x, r) || x.existingMechanism !== true || x.effectiveExclusionVerified !== true ||
+      x.allWritersCovered !== true || x.throughReadback !== true || x.competingWriters !== 0)
+    return hold('WRITER_EXCLUSION_NOT_PROVEN');
+  if (!sameBinding(l, r) || l.complete !== true || l.nextPageToken !== null || !Array.isArray(l.files))
+    return hold('LISTING_INCOMPLETE');
+  const ids = new Set(), names = new Set();
+  for (const f of l.files) {
+    if (!f || !idValid(f.id) || typeof f.name !== 'string' || f.name.length < 1 || f.name.length > 240 ||
+        /[\\/\0]/.test(f.name) || f.parentId !== r.folderId || f.trashed !== false ||
+        ids.has(f.id) || names.has(f.name.toLowerCase())) return hold('LISTING_INCONSISTENT');
+    ids.add(f.id); names.add(f.name.toLowerCase());
+  }
+  const existing = l.files.find(f => f.name.toLowerCase() === r.filename.toLowerCase());
+  if (!existing) return priorEffect === 'CREATE_REPORTED' ? hold('INDEPENDENT_READBACK_REQUIRED') :
+    decision('ALLOW', 'SYNTHETIC_PRECONDITIONS_MET');
+  if (existing.name !== r.filename) return deny('CASE_COLLISION');
+  if (priorEffect === 'CREATE_REPORTED' && reportedFileId !== existing.id)
+    return hold('REPORTED_FILE_ID_MISMATCH');
+  if (!sameBinding(b, r) || b.independent !== true || b.fileId !== existing.id ||
+      b.parentId !== r.folderId || b.name !== r.filename || b.trashed !== false || !bytesValid(b.bytes))
+    return hold('INDEPENDENT_READBACK_REQUIRED');
+  if (digest(b.bytes) !== r.sha256) return priorEffect === 'CREATE_REPORTED' ?
+    hold('POST_CREATE_CONTENT_MISMATCH') : deny('SAME_NAME_DIFFERENT_BYTES');
+  // Never authorize another write after a verified existing artifact, including
+  // the successful independent readback of a previously reported creation.
+  return decision('SKIP', 'IDENTICAL_BYTES_INDEPENDENTLY_READ_BACK');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
