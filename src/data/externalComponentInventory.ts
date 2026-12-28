@@ -360,7 +360,7 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
   },
   {
     id: 'hadolint', name: 'Hadolint', domain: 'TRUST', kind: 'Dockerfile Linter',
-    installedAt: null, activeVersion: '2.15.1', pipelineVersion: 'hadolint/hadolint:v2.15.1-alpine@sha256:a1d49ae1a4e83c1dbad26b8c1ad7588c8bd1e04f4866b34ad3cac50335198552', lifecycle: 'ACTIVE',
+    installedAt: null, activeVersion: '2.17.0', pipelineVersion: 'hadolint/hadolint:v2.17.0-alpine@sha256:4bddb3dfc0f5183dfd32ddd0d63b4371a472b1845dd967aef63bc2cd7a89a480', lifecycle: 'ACTIVE',
     functionSummary: 'Dockerfile-Hardening/Lint als Bestandteil des Security-Scanner-Images.',
     webAppBinding: 'Dockerfile.security', license: 'GPL-3.0', cadsScore: 84.0, scoreState: 'VERIFIED',
     domainAssignments: ['CI build-security only'],
@@ -400,7 +400,7 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
   },
   {
     id: 'web-build-stack', name: 'Web Build Stack', domain: 'PRODUCT', kind: 'Frontend Build Toolchain',
-    installedAt: null, activeVersion: 'Vite 8.4.5 / TypeScript 7.1.2 / Tailwind 4.3.5 / React 19.3.1 / Lucide 1.94.0 / tsx 4.23.16 / Motion 15.0.3 / Three.js 0.188.0', pipelineVersion: 'resolved in package-lock.json; TypeScript 7.0.2 BLOCKED; production runtime NOT_PROVEN', lifecycle: 'ACTIVE',
+    installedAt: null, activeVersion: 'Vite 8.4.6 / TypeScript 7.1.2 / Tailwind 4.3.5 / React 19.3.1 / Lucide 1.96.0 / tsx 4.23.16 / Motion 15.0.3 / Three.js 0.188.0', pipelineVersion: 'resolved in package-lock.json; TypeScript 7.0.2 BLOCKED; production runtime NOT_PROVEN', lifecycle: 'ACTIVE',
     functionSummary: 'Frontend-Kompilierung, Typprüfung, React-Runtime und CSS-Toolchain.',
     webAppBinding: 'package.json + package-lock.json + vite.config.ts + tsconfig.json', license: 'MIT / Apache-2.0', cadsScore: 88.0, scoreState: 'PROVISIONAL',
     domainAssignments: ['web build', 'browser runtime'],
@@ -410,7 +410,7 @@ export const EXTERNAL_COMPONENT_INVENTORY: readonly ExternalComponentInventoryIt
   },
   {
     id: 'web-runtime-dependencies', name: 'Web Runtime Dependency Closure', domain: 'PLATFORM', kind: 'Node Runtime Dependencies',
-    installedAt: null, activeVersion: 'redis 6.4.0 / zod 4.6.7 / nodemailer 10.6.10', pipelineVersion: 'deploy/runtime/package-lock.json resolved; live deployment NOT_PROVEN', lifecycle: 'ACTIVE',
+    installedAt: null, activeVersion: 'redis 6.4.0 / zod 4.6.7 / nodemailer 11.1.0', pipelineVersion: 'deploy/runtime/package-lock.json resolved; live deployment NOT_PROVEN', lifecycle: 'ACTIVE',
     functionSummary: 'Minimale Production-Dependency-Closure für Valkey/Redis und Runtime-Validierung.',
     webAppBinding: 'deploy/runtime/package.json + deploy/runtime/package-lock.json', license: 'Apache-2.0 / MIT', cadsScore: 90.0, scoreState: 'VERIFIED',
     domainAssignments: ['production runtime'],
