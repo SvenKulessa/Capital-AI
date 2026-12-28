@@ -19,7 +19,7 @@ export const SEO_SOURCE_ARTIFACTS = Object.freeze({
     contentSha256: '7cc338dcc464da57bbb03290e14ee364851325890c11ed2924c26f41d8ae382b',
   }),
   'src/features/home/HomePage.tsx': Object.freeze({ sourceBlobSha: 'eb9f33d33d79fe1ee8ed2503fcd62a48bfe1f8a2', contentSha256: 'c58a837aee9dc75a5a72bfa50d498844f4ceb0abdb1a5dcbe77247c4ef11e9ef' }),
-  'src/components/LearningSeriesCard.tsx': Object.freeze({ sourceBlobSha: '6c5ece74633d3a1b80f7c592234b969e4428bbbd', contentSha256: '74f5909d2451e8cc20699b579d58386d63f27881f941d5394fa5a4074df05843' }),
+  'src/components/LearningSeriesCard.tsx': Object.freeze({ sourceBlobSha: '08f173118a61f62e229c77750ff35f22a88b0e60', contentSha256: '31883b67e473d3eb7b4ab71b622b0d8b1cef62f3a0bc661574c8d22b13e3a56a' }),
   'shared/public-search-focus.mjs': Object.freeze({ sourceBlobSha: '878d279092482afe2bfd4ebd76a372b5ba03a7c8', contentSha256: '7886a095d7fa2f62ea902a2ec1621e882a9538199ebdd237206a52a7bfdf33d4' }),
   'src/features/home/GrowthIntelligenceArticle.tsx': Object.freeze({ sourceBlobSha: '2686aa38d6c693c231d93b791dc25e8cb64be71c', contentSha256: 'c3671011c39c024d438d956bb8d41bc0f7727f87272fae90394b7033d084dd0f' }),
   'src/features/learning/LearningPortalPage.tsx': Object.freeze({
@@ -69,7 +69,7 @@ const SEO_SOURCE_SET_DIGESTS = Object.freeze({
   'src/i18n/landingSectionCopy.ts|src/i18n/messages.ts': '664c8fd2fb8195dbada706e1ddb75c0b56b9d5b8edceab558f73913ba78e919d',
   'shared/architecture-governance-vocabulary.mjs|shared/learning-journey.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/components/ContactForm.tsx|src/data/vocabularyOffer.ts|src/features/learning/LearningJourney.tsx|src/features/learning/LearningPortalPage.tsx|src/features/learning/LearningPurchase.tsx': 'bfd48347b6938330dac42df3504439fd61f80885e393f61e9fdf9f339b8b39cb',
   'shared/blog-articles.mjs': '38bb352e357569488d490dbd97d0206dac75e9492e82f9e1e437e4c1eee6e331',
-  'index.html|shared/public-search-focus.mjs|src/components/LearningSeriesCard.tsx|src/features/home/GrowthIntelligenceArticle.tsx|src/features/home/HomePage.tsx': '7655fe16f8402ee4b6e7b5ebbdefd9f8d47ea117b727ba96aa0efa9082956dea',
+  'index.html|shared/public-search-focus.mjs|src/components/LearningSeriesCard.tsx|src/features/home/GrowthIntelligenceArticle.tsx|src/features/home/HomePage.tsx': 'ced2553b7a346efbd71f8fce29be57d01e7763ea1fd5f894aa9b0ccb988567ca',
   'shared/architecture-governance-vocabulary.mjs|shared/quant-learning-demo.json|shared/researched-vocabulary.json|shared/vocabulary-metadata.mjs|src/features/learning/LearningPortalPage.tsx': '41b1dffc50adab2056ee9da4b2c3f69c117ee81d9cc7d05d73242acd6fc22132',
   'src/components/LegalAndFaqPages.tsx|src/content/publicLegalContent.ts': '0888210f32ede12edf3d46eb0b77906e48557f5362fe520df23abfb3555a7b0d',
   'shared/license-metadata.mjs|src/components/LicenseInformationPages.tsx': 'b3d4044f7173bf04767a6a56b7b0b22774aacb93bee08ef9b71ae1c4769a3b05',

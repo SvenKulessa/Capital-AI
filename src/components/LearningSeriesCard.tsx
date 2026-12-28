@@ -22,7 +22,7 @@ export function LearningSeriesCard() {
           KI-generierte Inhalte. Formeln und Komponenten sind NOT_PROVEN.
         </p>
         <p className="mt-4 text-lg font-semibold" style={{ color: '#F9BF21' }}>
-          49 € einmalig auf Gumroad
+          58,31 € inkl. MwSt. in Deutschland (49 € Grundpreis auf Gumroad; Endpreis je nach Land im Checkout)
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <a
@@ -32,7 +32,7 @@ export function LearningSeriesCard() {
             className="rounded-xl px-4 py-3 text-sm font-bold text-slate-950 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4"
             style={{ backgroundColor: '#F9BF21' }}
           >
-            5 Lernvideos auf Gumroad ansehen – 49 €
+            5 Lernvideos auf Gumroad ansehen
           </a>
           <a
             href="https://eduki.com/de/material/2718443/capital-ai-lernvideo-reihe-a-e-compact-erwachsenenbildung"

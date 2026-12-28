@@ -72,6 +72,8 @@ test('homepage learning offers are distinct and the new card is provenance-bound
   assert.match(card, /https:\/\/kulessa\.gumroad\.com\/l\/vguua/);
   assert.match(card, /https:\/\/eduki\.com\/de\/material\/2718443\//);
   assert.match(card, /Preise und Angebotsdetails im jeweiligen Shop/);
-  assert.match(card, /49 € einmalig auf Gumroad/);
+  assert.match(card, /58,31 € inkl\. MwSt\. in Deutschland \(49 € Grundpreis auf Gumroad; Endpreis je nach Land im Checkout\)/);
+  assert.match(card, />\s*5 Lernvideos auf Gumroad ansehen\s*<\/a>/);
+  assert.doesNotMatch(card, /49 € einmalig auf Gumroad|5 Lernvideos auf Gumroad ansehen[^<]*€/);
   assert.doesNotMatch(card, /capitalai\.gumroad\.com\/l\/ekkvc/);
 });

@@ -4,8 +4,21 @@ import { clampHeroBuddyPoint } from './heroBuddyPosition';
 import { HERO_BUDDY_EVENT, takePendingHeroBuddyOpen } from './heroBuddyEvents';
 export { HERO_BUDDY_EVENT, openHeroBuddy } from './heroBuddyEvents';
 import { PRICE_ALERTS_ENABLED } from '../features/alerts/featureFlags';
+import {
+  BUILTIN_BUDDY_TYPES,
+  MAX_BUDDY_MESSAGES,
+  appendBuddySessionGreeting,
+  HERO_BUDDY_TYPE_KEY,
+  buddyHasModule,
+  matchBuddySkill,
+  resolveBuddyType,
+  withBuddySkillHint,
+  type BuddyQuickActionId,
+} from './buddyTypes';
 
 type HeroBuddyProps = {
+  /** Modularer Buddy-Typ (siehe buddyTypes.ts). Unbekannt/fehlt = JaJa. */
+  buddyTypeId?: string;
   onNavigate?: (path: string) => void;
   onOpenMonetization?: () => void;
   onOpenVocabulary?: () => void;
@@ -21,7 +34,6 @@ const JaJa3DAvatar = lazy(() => import('./JaJa3DAvatar'));
 const ChatNextStepActions = lazy(() => import('./ChatNextStepActions').then(module => ({ default: module.ChatNextStepActions })));
 // Private note editor is not part of the initial home bundle. Open it only on demand.
 const BuddyStickyNotes = lazy(() => import('./BuddyStickyNotes').then(module => ({ default: module.BuddyStickyNotes })));
-const DISCLAIMER = 'JaJa erklärt Zusammenhänge. Keine Anlageberatung.';
 export const HERO_BUDDY_HIDDEN_KEY = 'capital_ai_hero_buddy_hidden_v1';
 const HERO_BUDDY_POSITION_KEY = 'capital_ai_hero_buddy_position_v1';
 const HERO_BUDDY_FLOATING_KEY = 'capital_ai_hero_buddy_floating_v1';
@@ -102,6 +114,22 @@ export function HeroBuddy(props: HeroBuddyProps) {
   ]);
   const [sessionGreetingApplied, setSessionGreetingApplied] = useState(false);
   const [settingsOn, setSettingsOn] = useState(false);
+  const [buddyTypeId, setBuddyTypeId] = useState<string>(() => {
+    if (props.buddyTypeId) return resolveBuddyType(props.buddyTypeId).id;
+    if (typeof window === 'undefined') return resolveBuddyType().id;
+    return resolveBuddyType(window.localStorage.getItem(HERO_BUDDY_TYPE_KEY)).id;
+  });
+  const buddyType = resolveBuddyType(buddyTypeId);
+  const selectBuddyType = (id: string) => {
+    const next = resolveBuddyType(id);
+    if (next.id !== buddyType.id) setCaptureRequest(0);
+    setBuddyTypeId(next.id);
+    window.localStorage.setItem(HERO_BUDDY_TYPE_KEY, next.id);
+    setMessages((current) => [
+      ...current.slice(-(MAX_BUDDY_MESSAGES - 1)),
+      { id: `type-${next.id}-${Date.now()}`, role: 'buddy', text: next.persona.greeting },
+    ]);
+  };
   const [keyReport, setKeyReport] = useState<BuddyKeyReport | null>(null);
   const [learnReport, setLearnReport] = useState<LearnStatus | null>(null);
   const [keyNote, setKeyNote] = useState('');
@@ -130,10 +158,8 @@ export function HeroBuddy(props: HeroBuddyProps) {
         const greeting = firstName
           ? `Willkommen zurück, ${firstName}. Ich kann dir bei Navigation, Vocabulary, Analyse und deinem Konto helfen${tier ? ` · Tarif: ${tier}` : ''}.`
           : `Willkommen zurück. Ich kann dir bei Navigation, Vocabulary, Analyse und deinem Konto helfen${tier ? ` · Tarif: ${tier}` : ''}.`;
-        setMessages(current => [
-          ...current.filter(message => message.id !== 'welcome'),
-          { id: 'welcome-session', role: 'buddy', text: greeting },
-        ]);
+        setMessages(current => appendBuddySessionGreeting(current,
+          { id: 'welcome-session', role: 'buddy', text: greeting }));
         setSessionGreetingApplied(true);
       })
       .catch(() => undefined);
@@ -222,22 +248,27 @@ export function HeroBuddy(props: HeroBuddyProps) {
     };
   }, [isFloating, hidden, open]);
 
-  const actions = useMemo(() => [
-    { label: 'Tarife', run: () => props.onOpenMonetization?.() },
-    { label: 'Vocabulary', run: () => props.onOpenVocabulary?.() },
-    { label: 'Analyse', run: () => props.onOpenAnalysis?.() },
-    { label: 'Whale Radar', run: () => props.onOpenWhaleRadar?.() },
-    ...(PRICE_ALERTS_ENABLED ? [{ label: 'Alerts', run: () => props.onOpenAlerts?.() }] : []),
-    { label: 'Login', run: () => props.onNavigate?.('/login') },
-    { label: 'Notizen', run: () => setNotesOpen(value => !value) },
-  ], [props]);
+  const { onNavigate, onOpenMonetization, onOpenVocabulary, onOpenAlerts, onOpenWhaleRadar, onOpenAnalysis } = props;
+  const actions = useMemo(() => {
+    const all: { id: BuddyQuickActionId; label: string; run: () => void }[] = [
+      { id: 'pricing', label: 'Tarife', run: () => onOpenMonetization?.() },
+      { id: 'vocabulary', label: 'Vocabulary', run: () => onOpenVocabulary?.() },
+      { id: 'analysis', label: 'Analyse', run: () => onOpenAnalysis?.() },
+      { id: 'whale-radar', label: 'Whale Radar', run: () => onOpenWhaleRadar?.() },
+      ...(PRICE_ALERTS_ENABLED ? [{ id: 'alerts' as BuddyQuickActionId, label: 'Alerts', run: () => onOpenAlerts?.() }] : []),
+      { id: 'login', label: 'Login', run: () => onNavigate?.('/login') },
+      { id: 'notes', label: 'Notizen', run: () => { setCaptureRequest(0); setNotesOpen(value => !value); } },
+    ];
+    if (!buddyHasModule(buddyType, 'quick-actions')) return [];
+    return all.filter((action) => buddyType.quickActionIds.includes(action.id));
+  }, [buddyType, onNavigate, onOpenMonetization, onOpenVocabulary, onOpenAlerts, onOpenWhaleRadar, onOpenAnalysis]);
 
   const send = (text: string) => {
     const clean = text.trim();
     if (!clean) return;
     const buddyId = `b-${Date.now()}`;
     setMessages((current) => [
-      ...current,
+      ...current.slice(-(MAX_BUDDY_MESSAGES - 2)),
       { id: `u-${buddyId}`, role: 'user', text: clean },
       { id: buddyId, role: 'buddy', text: 'JaJa verarbeitet deine Frage lokal …' },
     ]);
@@ -262,7 +293,9 @@ export function HeroBuddy(props: HeroBuddyProps) {
       });
       return;
     }
-    void answerFor(clean).then(async (local) => {
+    const skillMatch = matchBuddySkill(buddyType, clean);
+    void answerFor(clean).then(async (rawLocal) => {
+      const local = withBuddySkillHint(rawLocal, skillMatch);
       setMessages((current) => current.map((message) =>
         message.id === buddyId ? { ...message, text: local } : message));
       try {
@@ -322,6 +355,7 @@ export function HeroBuddy(props: HeroBuddyProps) {
 
   const hideBuddy = () => {
     window.localStorage.setItem(HERO_BUDDY_HIDDEN_KEY, 'true');
+    setCaptureRequest(0);
     setOpen(false);
     setSpeech(null);
     setHidden(true);
@@ -345,8 +379,9 @@ export function HeroBuddy(props: HeroBuddyProps) {
           {open ? (
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="font-bold text-amber-300">JaJa · Chat Buddy</p>
+                <p className="font-bold text-amber-300">{buddyType.persona.name} · {buddyType.persona.role}</p>
                 <div className="flex items-center gap-1">
+                  {buddyHasModule(buddyType, 'capture') && (<>
                   <button type="button" aria-label="JaJa CAM: Screenshot aufnehmen" title="Screenshot oder Bild wählen"
                     onClick={()=>{setNotesOpen(true);setCaptureRequest(value=>value+1);}}
                     className="min-h-10 min-w-10 rounded-md p-2 text-cyan-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-300">
@@ -357,6 +392,7 @@ export function HeroBuddy(props: HeroBuddyProps) {
                     className="min-h-10 min-w-10 rounded-md p-2 text-rose-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-rose-300">
                     <PenLine className="h-4 w-4" />
                   </button>
+                  </>)}
                   <button type="button" aria-expanded={settingsOn} aria-label="Einstellungen" title="Einstellungen" onClick={() => setSettingsOn((value) => !value)} className="rounded-md p-1 text-slate-400 hover:text-white">
                     <Settings className="h-4 w-4" />
                   </button>
@@ -370,24 +406,35 @@ export function HeroBuddy(props: HeroBuddyProps) {
                   <button type="button" aria-label="Hero Buddy ausblenden" title="Ausblenden" onClick={hideBuddy} className="rounded-md p-1 text-slate-400 hover:text-white">
                     <EyeOff className="h-4 w-4" />
                   </button>
-                  <button type="button" aria-label="Chat schließen" onClick={() => setOpen(false)} className="rounded-md p-1 text-slate-400 hover:text-white">
+                  <button type="button" aria-label="Chat schließen" onClick={() => { setCaptureRequest(0); setOpen(false); }} className="rounded-md p-1 text-slate-400 hover:text-white">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
               </div>
-              {notesOpen && (
+              {notesOpen && buddyHasModule(buddyType, 'notes') && (
                 <section aria-label="Private JaJa-Notizen" className="mb-3 rounded-xl border border-amber-400/30 bg-slate-950 p-2">
                   <div className="mb-2 flex items-center justify-between">
                     <p className="font-semibold text-amber-200">Notizen im privaten Dashboard</p>
-                    <button type="button" onClick={() => setNotesOpen(false)} aria-label="Notizen schließen" className="rounded p-2 text-slate-200"><X className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => { setCaptureRequest(0); setNotesOpen(false); }} aria-label="Notizen schließen" className="rounded p-2 text-slate-200"><X className="h-4 w-4" /></button>
                   </div>
                   <Suspense fallback={<p role="status" className="py-3 text-sm text-slate-300">Private Notizen werden geladen …</p>}>
-                    <BuddyStickyNotes initialText={noteSource} captureRequest={captureRequest} />
+                    <BuddyStickyNotes initialText={noteSource} captureAllowed={buddyHasModule(buddyType, 'capture')}
+                      captureRequest={captureRequest} onCaptureRequestHandled={() => setCaptureRequest(0)} />
                   </Suspense>
                 </section>
               )}
               {settingsOn ? (
                 <div className="mb-2 rounded-xl border border-slate-700 bg-[#030716] px-2 py-2">
+                  <label className="mb-2 block text-[11px] text-slate-300">
+                    Buddy-Modus
+                    <select aria-label="Buddy-Modus wählen" value={buddyType.id}
+                      onChange={(event) => selectBuddyType(event.target.value)}
+                      className="mt-1 block min-h-10 w-full rounded-xl border border-slate-700 bg-[#10182e] px-2 py-1.5 text-xs text-white">
+                      {BUILTIN_BUDDY_TYPES.map((type) => (
+                        <option key={type.id} value={type.id}>{type.label} – {type.description}</option>
+                      ))}
+                    </select>
+                  </label>
                   <p className="text-[11px] text-slate-300">Ohne ausdrückliche Auswahl antwortet JaJa weiterhin lokal. Persönliche Gemini-BYOK-Aufrufe können über das eigene Google-Kontingent kostenpflichtig sein.</p>
                   <label className="mt-3 flex min-h-11 items-start gap-2 rounded-xl border border-pink-300/30 p-2 text-xs text-pink-100">
                     <input type="checkbox" checked={geminiSelected} disabled={!geminiConnected}
@@ -430,9 +477,11 @@ export function HeroBuddy(props: HeroBuddyProps) {
                   </div>
                 ))}
               </div>
+              {buddyHasModule(buddyType, 'next-steps') && (
               <Suspense fallback={null}>
               <ChatNextStepActions task={[...messages].reverse().find(message => message.role === 'user')?.text ?? ''} compact />
               </Suspense>
+              )}
               <div className="mt-2 flex flex-wrap gap-1">
                 {actions.map((action) => (
                   <button key={action.label} type="button" onClick={action.run} className="rounded-full border border-slate-700 px-2 py-1 text-[10px] text-slate-300">{action.label}</button>
@@ -442,7 +491,7 @@ export function HeroBuddy(props: HeroBuddyProps) {
                 <input aria-label="Frage an JaJa" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={400} placeholder="Frage zur Plattform" className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-[#030716] px-2 py-1.5 text-xs text-white outline-none" />
                 <button type="submit" className="rounded-xl bg-amber-400 px-2 text-xs font-bold text-black">Senden</button>
               </form>
-              <p className="mt-2 text-[10px] text-slate-500">{DISCLAIMER}</p>
+              <p className="mt-2 text-[10px] text-slate-500">{buddyType.persona.disclaimer}</p>
             </div>
           ) : (
             <div>
@@ -498,6 +547,7 @@ export function HeroBuddy(props: HeroBuddyProps) {
         }}
         onClick={() => {
           if (wasDragged.current || draggedOnRelease.current) { wasDragged.current = false; draggedOnRelease.current = false; return; }
+          setCaptureRequest(0);
           setOpen(value => !value);
           setSpeech(null);
         }}

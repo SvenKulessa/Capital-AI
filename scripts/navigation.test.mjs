@@ -319,7 +319,9 @@ test('paused price alerts cannot render navigation or run background price check
   assert.doesNotMatch(header, /PRICE ALERTS BELL BUTTON|title="PriceAlerts & Schwellenwerte"/);
   assert.doesNotMatch(readFileSync(new URL('../src/components/HubNavigationPanel.tsx', import.meta.url),'utf8'), /price-alerts/);
   assert.match(overlays, /\{PRICE_ALERTS_ENABLED && \(\s*<PriceAlertsModal/);
-  assert.match(buddy, /\.\.\.\(PRICE_ALERTS_ENABLED \? \[\{ label: 'Alerts'/);
+  assert.match(buddy, /\.\.\.\(\s*PRICE_ALERTS_ENABLED\s*\?\s*\[\{\s*id:\s*'alerts'\s+as\s+BuddyQuickActionId,\s*label:\s*'Alerts',\s*run:\s*\(\)\s*=>\s*onOpenAlerts\?\.\(\)\s*\}\]\s*:\s*\[\]\s*\)/);
+  assert.equal((buddy.match(/id:\s*'alerts'/g) || []).length, 1);
+  assert.equal((buddy.match(/onOpenAlerts\?\.\(\)/g) || []).length, 1);
   assert.match(context, /if \(!PRICE_ALERTS_ENABLED\) return \[\];/);
   assert.match(context, /if \(!PRICE_ALERTS_ENABLED\) throw new Error\('PRICE_ALERTS_PAUSED'\)/);
   assert.match(context, /if \(!PRICE_ALERTS_ENABLED\) return;\s*const intervalSec/);
@@ -854,4 +856,19 @@ test('Compact shows the same Skyline article in the News Hub default and Product
   const compact = readFileSync(new URL('../src/components/BundleCompactSection.tsx', import.meta.url), 'utf8');
   assert.match(compact, /'section' : 'article'/);
   assert.match(compact, /resolveWebsiteBackgroundTemplate\('ny-skyline'/);
+});
+
+test('buddy mode gates nested capture, consumes stale requests, and bounds late greetings', () => {
+  const buddy = readFileSync(new URL('../src/components/HeroBuddy.tsx', import.meta.url), 'utf8');
+  const notes = readFileSync(new URL('../src/components/BuddyStickyNotes.tsx', import.meta.url), 'utf8');
+  const panel = readFileSync(new URL('../src/components/BuddyCapturePanel.tsx', import.meta.url), 'utf8');
+  assert.match(buddy, /if \(next\.id !== buddyType\.id\) setCaptureRequest\(0\);/);
+  assert.match(buddy, /<BuddyStickyNotes initialText=\{noteSource\} captureAllowed=\{buddyHasModule\(buddyType, 'capture'\)\}\s+captureRequest=\{captureRequest\} onCaptureRequestHandled=\{\(\) => setCaptureRequest\(0\)\}/);
+  assert.match(notes, /captureAllowed = true/);
+  assert.match(notes, /const next = buddyCaptureRequestState\(captureAllowed, captureRequest\);\s*if \(next !== null\) setCaptureOpen\(next\);\s*if \(captureRequest > 0\) onCaptureRequestHandled\?\.\(\);/);
+  assert.match(notes, /\{captureAllowed && <button type="button" onClick=\{\(\)=>setCaptureOpen\(open=>!open\)\}/);
+  assert.match(notes, /\{captureAllowed && captureOpen && <BuddyCapturePanel/);
+  assert.match(panel, /mounted\.current=false;\s*activeStream\.current\?\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\);/);
+  assert.match(panel, /canvas\.toBlob\(blob=>\{\s*if\(!mounted\.current\)return;/);
+  assert.match(buddy, /setMessages\(current => appendBuddySessionGreeting\(current,/);
 });
