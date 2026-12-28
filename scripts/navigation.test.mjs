@@ -319,7 +319,9 @@ test('paused price alerts cannot render navigation or run background price check
   assert.doesNotMatch(header, /PRICE ALERTS BELL BUTTON|title="PriceAlerts & Schwellenwerte"/);
   assert.doesNotMatch(readFileSync(new URL('../src/components/HubNavigationPanel.tsx', import.meta.url),'utf8'), /price-alerts/);
   assert.match(overlays, /\{PRICE_ALERTS_ENABLED && \(\s*<PriceAlertsModal/);
-  assert.match(buddy, /\.\.\.\(PRICE_ALERTS_ENABLED \? \[\{ label: 'Alerts'/);
+  assert.match(buddy, /\.\.\.\(\s*PRICE_ALERTS_ENABLED\s*\?\s*\[\{\s*id:\s*'alerts'\s+as\s+BuddyQuickActionId,\s*label:\s*'Alerts',\s*run:\s*\(\)\s*=>\s*onOpenAlerts\?\.\(\)\s*\}\]\s*:\s*\[\]\s*\)/);
+  assert.equal((buddy.match(/id:\s*'alerts'/g) || []).length, 1);
+  assert.equal((buddy.match(/onOpenAlerts\?\.\(\)/g) || []).length, 1);
   assert.match(context, /if \(!PRICE_ALERTS_ENABLED\) return \[\];/);
   assert.match(context, /if \(!PRICE_ALERTS_ENABLED\) throw new Error\('PRICE_ALERTS_PAUSED'\)/);
   assert.match(context, /if \(!PRICE_ALERTS_ENABLED\) return;\s*const intervalSec/);
