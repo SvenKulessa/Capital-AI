@@ -21,6 +21,9 @@ export function LearningSeriesCard() {
           auf eduki fünf Compact-Arbeitsblätter. Nur für Erwachsene, nicht für Kinder.
           KI-generierte Inhalte. Formeln und Komponenten sind NOT_PROVEN.
         </p>
+        <p className="mt-4 text-lg font-semibold" style={{ color: '#F9BF21' }}>
+          58,31 € inkl. MwSt. in Deutschland (49 € Grundpreis auf Gumroad; Endpreis je nach Land im Checkout)
+        </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <a
             href="https://kulessa.gumroad.com/l/vguua"
