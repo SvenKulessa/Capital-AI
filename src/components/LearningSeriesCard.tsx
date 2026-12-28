@@ -21,6 +21,9 @@ export function LearningSeriesCard() {
           auf eduki fünf Compact-Arbeitsblätter. Nur für Erwachsene, nicht für Kinder.
           KI-generierte Inhalte. Formeln und Komponenten sind NOT_PROVEN.
         </p>
+        <p className="mt-4 text-lg font-semibold" style={{ color: '#F9BF21' }}>
+          49 € einmalig auf Gumroad
+        </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <a
             href="https://kulessa.gumroad.com/l/vguua"
@@ -29,7 +32,7 @@ export function LearningSeriesCard() {
             className="rounded-xl px-4 py-3 text-sm font-bold text-slate-950 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4"
             style={{ backgroundColor: '#F9BF21' }}
           >
-            5 Lernvideos auf Gumroad ansehen
+            5 Lernvideos auf Gumroad ansehen – 49 €
           </a>
           <a
             href="https://eduki.com/de/material/2718443/capital-ai-lernvideo-reihe-a-e-compact-erwachsenenbildung"

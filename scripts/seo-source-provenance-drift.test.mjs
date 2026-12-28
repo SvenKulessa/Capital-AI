@@ -72,5 +72,6 @@ test('homepage learning offers are distinct and the new card is provenance-bound
   assert.match(card, /https:\/\/kulessa\.gumroad\.com\/l\/vguua/);
   assert.match(card, /https:\/\/eduki\.com\/de\/material\/2718443\//);
   assert.match(card, /Preise und Angebotsdetails im jeweiligen Shop/);
-  assert.doesNotMatch(card, /\d+\s*€/);
+  assert.match(card, /49 € einmalig auf Gumroad/);
+  assert.doesNotMatch(card, /capitalai\.gumroad\.com\/l\/ekkvc/);
 });
