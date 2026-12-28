@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createAvatarDraft } from './profileAvatarDraft.mjs';
 
 export function ProfileAvatarUpload({ userId }: { userId: string }) {
@@ -14,31 +14,32 @@ function SubjectAvatarUpload({ userId }: { userId: string }) {
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
+  const recheckAvailability = useCallback(async (current: ReturnType<typeof createAvatarDraft>, notify: boolean) => {
+    if (draft.current !== current || current.isPending()) return;
+    setAvailable(false); setBusy(true); setPreview(null); setMessage('');
+    if (picker.current) picker.current.value = '';
+    try {
+      const result = await current.recheck();
+      if (draft.current !== current) return;
+      if (!result) {
+        setMessage('Profilbild momentan nicht verfügbar. Bitte später erneut prüfen.');
+        return;
+      }
+      setUploaded(result.uploaded);
+      setAvailable(current.isAvailable());
+      setRevision(x => x + 1);
+      if (notify) {
+        window.dispatchEvent(new Event('capital-ai:profile-avatar-updated'));
+        setMessage('Gespeicherten Status erneut geprüft. Ein neuer Upload erfolgt nur nach erneuter Auswahl und Speichern.');
+      }
+    } finally { if (draft.current === current) setBusy(false); }
+  }, []);
   useEffect(() => {
-    const controller = new AbortController();
     const local = createAvatarDraft(userId);
     draft.current = local;
-    fetch('/api/profile/logo', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
-      headers: { 'X-Profile-Subject': userId } })
-      .then(async r => {
-        if (controller.signal.aborted) return;
-        const body = await r.json().catch(() => null);
-        if (controller.signal.aborted) return;
-        if ((r.ok && body?.uploaded === true) ||
-            (r.status === 404 && body?.error === 'avatar_not_found')) {
-          setUploaded(r.ok);
-          local.admit();
-          setAvailable(local.isAvailable());
-        } else {
-          // Never present a working upload picker while ClamAV/storage are unavailable.
-          setMessage('Profilbild kann momentan nicht geändert werden.');
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setMessage('Profilbild-Upload momentan nicht erreichbar. Bitte später erneut prüfen.');
-      });
-    return () => { controller.abort(); local.dispose(); draft.current = null; };
-  }, [userId]);
+    void recheckAvailability(local, false);
+    return () => { local.dispose(); draft.current = null; };
+  }, [userId, recheckAvailability]);
   function select(file: File | undefined) {
     const next = draft.current?.select(file) ?? null;
     setPreview(next);
@@ -54,13 +55,13 @@ function SubjectAvatarUpload({ userId }: { userId: string }) {
   }
   async function mutate(remove = false) {
     const current = draft.current;
-    if (!current || !available || busy || (!remove && !preview)) return;
+    if (!current || !available || busy || current.isPending() || (!remove && !preview)) return;
     setBusy(true); setMessage(''); setPreview(null);
     try {
       const response = await (remove ? current.remove() : current.save());
       if (draft.current !== current || !response) return;
       setAvailable(current.isAvailable());
-      if (!response.ok) throw new Error('AVATAR_MUTATION_REJECTED');
+      if (!response.ok || !current.isAvailable()) throw new Error('AVATAR_MUTATION_REJECTED');
       setUploaded(!remove); setRevision(x => x + 1);
       window.dispatchEvent(new Event('capital-ai:profile-avatar-updated'));
       setMessage(remove ? 'Gespeichertes Profilbild entfernt. Das Anmeldeanbieter-Bild wird wieder verwendet.'
@@ -68,7 +69,8 @@ function SubjectAvatarUpload({ userId }: { userId: string }) {
     } catch {
       if (draft.current !== current) return;
       setAvailable(current.isAvailable());
-      setMessage(remove ? 'Profilbild konnte nicht gelöscht werden.' : 'Das Profilbild konnte nicht gespeichert werden.');
+      setMessage(!current.isAvailable() ? 'Ergebnis nicht sicher bestätigt. Bitte gespeicherten Status erneut prüfen. Es wird nichts automatisch erneut übertragen.'
+        : remove ? 'Profilbild konnte nicht gelöscht werden.' : 'Das Profilbild konnte nicht gespeichert werden.');
     } finally { if (draft.current === current) setBusy(false); }
   }
   return (
@@ -80,6 +82,8 @@ function SubjectAvatarUpload({ userId }: { userId: string }) {
         aria-label="Profilbild auswählen" aria-describedby="avatar-upload-availability"
         onChange={e => select(e.target.files?.[0])} />
       <p id="avatar-upload-availability" className="mt-2 text-xs text-slate-300">{available ? 'PNG, JPEG oder WebP, maximal 2 MB. Speicherung nur nach serverseitiger Sicherheitsprüfung.' : 'Profilbild ändern derzeit nicht verfügbar.'}</p>
+      {!available && <button type="button" disabled={busy} onClick={() => { const current = draft.current; if (current) void recheckAvailability(current, true); }}
+        className="mt-3 min-h-11 rounded-lg border border-violet-300/50 px-3 py-2 text-xs text-white">Verfügbarkeit erneut prüfen</button>}
       {preview && <div className="mt-3 space-y-2">
         <img src={preview} alt="Lokale, noch nicht gespeicherte Profilbildvorschau" width={96} height={96}
           className="h-24 w-24 rounded-xl object-cover" onError={cancel} />
