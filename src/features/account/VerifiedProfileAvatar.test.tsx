@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { safeAccountAvatarUrl } from '../../../shared/account-avatar-policy.mjs';
 import { VerifiedProfileAvatar } from './VerifiedProfileAvatar';
+import { ProfileAvatarUpload } from './ProfileAvatarUpload';
+import { createAvatarDraft } from './profileAvatarDraft.mjs';
 
 test('authenticated provider picture renders without a referrer and with accessible alt text', () => {
   const html = renderToStaticMarkup(<VerifiedProfileAvatar avatarUrl="https://lh3.googleusercontent.com/a/avatar.jpg" name="Test User" />);
@@ -60,9 +62,20 @@ test('owner account links to existing profile avatar controls without bypassing 
   assert.match(shell, /active === '\/profile\/dashboard'/);
   assert.match(shell, /onNavigate\('\/profile'\)/);
   assert.match(shell, /Profilbild verwalten/);
-  assert.match(upload, /r\.status === 404/);
+  const draft = readFileSync(new URL('./profileAvatarDraft.mjs', import.meta.url), 'utf8');
+  assert.match(draft, /result\.status === 404 && result\.ok === false && matchesError\(body, 'avatar_not_found'\)/);
   assert.match(upload, /disabled=\{busy \|\| !available\}/);
-  assert.match(upload, /else \{\s*\/\/ Never present a working upload picker[^\n]*\n\s*setMessage\('Profilbild kann momentan nicht geändert werden\.'\);\s*\}/);
+  assert.match(upload, /setAvailable\(false\); setBusy\(true\); setPreview\(null\)/);
+  assert.match(upload, /if \(!result\) \{\s*setMessage\('Profilbild momentan nicht verfügbar\. Bitte später erneut prüfen\.'\);\s*return;\s*\}\s*setUploaded\(result\.uploaded\);\s*setAvailable\(current\.isAvailable\(\)\)/);
+  const verify = upload.slice(upload.indexOf('const recheckAvailability'), upload.indexOf('  useEffect'));
+  assert.match(verify, /await current\.recheck\(\)/);
+  assert.doesNotMatch(verify, /\.save\(|\.remove\(|mutate\(/);
+  assert.match(upload, /recheckAvailability\(current, true\)/);
+  assert.match(upload, /Speicherung nur nach serverseitiger Sicherheitsprüfung\./);
+  const html = renderToStaticMarkup(<ProfileAvatarUpload userId="11111111-1111-4111-8111-111111111111" />);
+  assert.match(html, /<input[^>]*type="file"[^>]*disabled=""/);
+  assert.match(html, /Verfügbarkeit erneut prüfen/);
+  assert.doesNotMatch(html, />Speichern<|>Profilbild entfernen</);
   assert.match(upload, /Profilbild ändern derzeit nicht verfügbar\./);
   assert.doesNotMatch(upload, /Sicherheitsprüfung oder der private Speicher/);
   assert.match(overview, /Owner-Bereich · angemeldet/);
@@ -70,4 +83,44 @@ test('owner account links to existing profile avatar controls without bypassing 
   assert.match(panel, /!isVerified\(snapshot\.github\)/);
   assert.match(panel, /https:\/\/github\.com\/SvenKulessa\/Capital-AI\/pulls/);
   assert.doesNotMatch(upload, /PROFILE_AVATAR_UPLOAD_ENABLED\s*=\s*true/);
+});
+
+test('avatar availability requires exact missing/success response and ambiguous writes never replay', async () => {
+  const subject = '11111111-1111-4111-8111-111111111111';
+  const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+  const responses = [
+    reply(404, { error: 'wrong_error' }),
+    reply(404, { error: 'avatar_not_found', uploaded: true }),
+    reply(404, { error: 'avatar_not_found' }),
+    reply(503, { error: 'private_storage_unavailable' }),
+    reply(200, { uploaded: true, avatarUrl: '/api/profile/avatar/current' }),
+  ];
+  const methods: string[] = [];
+  const fetchImpl: typeof fetch = async (target, options) => {
+    assert.equal(new Headers(options?.headers).get('X-Profile-Subject'), subject);
+    assert.equal(options?.credentials, 'same-origin');
+    assert.equal(options?.cache, 'no-store');
+    const method = options?.method ?? 'GET';
+    assert.equal(target, method === 'POST' ? '/api/profile/upload-logo' : '/api/profile/logo');
+    methods.push(method);
+    const response = responses.shift();
+    assert.ok(response, 'no implicit replay or unexpected fetch');
+    return response;
+  };
+  const draft = createAvatarDraft(subject, { fetchImpl });
+  assert.equal(await draft.recheck(), null);
+  assert.equal(draft.isAvailable(), false);
+  assert.equal(await draft.recheck(), null);
+  assert.equal(draft.isAvailable(), false);
+  assert.deepEqual(await draft.recheck(), { uploaded: false });
+  assert.ok(draft.select(new File([new Uint8Array([1])], 'fixture.png', { type: 'image/png' })));
+  await draft.save();
+  assert.equal(draft.isAvailable(), false);
+  assert.equal(await draft.save(), null);
+  assert.equal(await draft.remove(), null);
+  assert.deepEqual(await draft.recheck(), { uploaded: true });
+  assert.equal(await draft.save(), null);
+  assert.deepEqual(methods, ['GET', 'GET', 'GET', 'POST', 'GET']);
+  assert.equal(responses.length, 0);
+  draft.dispose();
 });
