@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { projectPublicMilestone } from '../publicMilestoneModel';
+import { PublicDevelopmentMilestones } from '../PublicDevelopmentMilestones';
+import publicMilestoneRecord from '../../../data/milestoneNews.json';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CANONICAL_50_COMPONENTS } from '../../../contracts/analysisComponentRegistry';
 import {
@@ -371,4 +374,55 @@ test('absent source stays unavailable after freshness timeout', () => {
   assert.equal(result.score, null);
   assert.equal(result.ranked, false);
   assert.equal(result.reason, 'Pflichtdaten und Quellen fehlen.');
+});
+
+test('public milestone projects fixed public copy only', () => {
+  const value = projectPublicMilestone({edition:'2026-12-24',topics:['compact','learning'],backgroundTemplateId:'golden-gate-nebel'});
+  assert.equal(value?.edition,'2026-12-24');
+  assert.equal(value?.cards.length,2);
+  assert.deepEqual(Object.keys(value ?? {}).sort(),['cards','edition','securityMaintenance']);
+  assert.deepEqual(Object.keys(value?.cards[0] ?? {}).sort(),['color','detail','label']);
+  assert.ok(value?.cards.some(c=>c.label==='Lernen mit Beispielen'));
+  assert.doesNotMatch(JSON.stringify(value),/golden-gate-nebel|receiptId|sourceSha/);
+});
+test('public milestone rejects unknown field and private canaries independently', () => {
+  const base = {edition:'2026-12-24',topics:['compact']};
+  const canary = 'PRIVATE_CANARY_ID_42 https://private.example/owner user@example.invalid';
+  for (const field of ['taskId','userId','metrics','revenue','private','receiptId','sourceSha','url','token','__proto__','owner']) {
+    assert.equal(projectPublicMilestone({...base,[field]:canary}),null,field);
+  }
+  for(const payload of [{...base,edition:canary},{...base,topics:[canary]},{...base,dependencyNote:canary},{...base,backgroundTemplateId:canary}]) {
+    assert.equal(projectPublicMilestone(payload),null);
+  }
+});
+test('public milestone rejects malformed, sparse, duplicate and accessor payloads', () => {
+  const base = {edition:'2026-12-24',topics:['compact']};
+  for (const bad of [null, [], 42, {...base,edition:'2026-02-31'}, {...base,topics:[]}, {...base,topics:['compact','compact']}, {...base,topics:['compact','guidance','learning','resilience','overview']}, {...base,topics:Array(1)}, {...base,topics:Object.assign(['compact'],{private:'CANARY'})}, Object.assign(Object.create({secret:'CANARY'}),base), {...base,[Symbol('secret')]:'CANARY'}, {...base,dependencyNote:['verified-security-maintenance']}]) {
+    assert.equal(projectPublicMilestone(bad),null);
+  }
+  const accessor = Object.defineProperty({...base},'edition',{enumerable:true,get(){throw new Error('must not call getter')}});
+  assert.equal(projectPublicMilestone(accessor),null);
+  const sparseAccessor = Object.defineProperty(['compact'],'0',{enumerable:true,get(){throw new Error('must not call getter')}});
+  assert.equal(projectPublicMilestone({...base,topics:sparseAccessor}),null);
+});
+test('public security maintenance is a fixed editorial note, not a dynamic metric', () => {
+  const projected = projectPublicMilestone({edition:'2026-12-24',topics:['overview'],dependencyNote:'verified-security-maintenance'});
+  assert.equal(projected?.securityMaintenance,true);
+  assert.equal(projectPublicMilestone({edition:'2026-12-24',topics:['overview']})?.securityMaintenance,false);
+});
+test('public development panel renders dated public editorial cards, not private analytics', () => {
+  const markup = renderToStaticMarkup(<PublicDevelopmentMilestones />);
+  assert.match(markup,/Öffentliche Produktentwicklung/);
+  const expected = projectPublicMilestone(publicMilestoneRecord);
+  assert.ok(expected, 'checked-in public issue must satisfy the schema');
+  assert.ok(markup.includes(expected.edition.split('-').reverse().join('.')));
+  assert.match(markup,/Keine Live-Telemetrie/);
+  assert.match(markup,/aria-labelledby="public-development-title"/);
+  assert.doesNotMatch(markup,/\/api\/profile|receiptId|sourceSha|owner@|PRIVATE_CANARY_ID_42/);
+});
+
+test('missing required fields and null-prototype JSON accepted only with valid values', () => {
+  assert.equal(projectPublicMilestone({topics:['compact']}),null);
+  assert.equal(projectPublicMilestone({edition:'2026-12-24'}),null);
+  assert.equal(projectPublicMilestone(Object.assign(Object.create(null),{edition:'2026-12-24',topics:['compact']}))?.cards.length,1);
 });
