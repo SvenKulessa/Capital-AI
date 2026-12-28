@@ -194,6 +194,7 @@
 !shared/architecture-governance-vocabulary.mjs
 !shared/roadmap-source-lineage.mjs
 !shared/vocabulary-access-policy.mjs
+!shared/vocabulary-quest-cards.mjs
 !shared/analytics-measurement-policy.mjs
 !shared/seo-indexing-policy.mjs
 !shared/seo-content-manifest.mjs
@@ -557,6 +558,7 @@
 !shared/sentiment-learning-demo.json
 
 !shared/researched-vocabulary.json
+!shared/vocabulary-quest-cards.json
 
 !shared/video-learning-demo.json
 
@@ -582,6 +584,7 @@
 !scripts/platform/drive-artifact-delivery.test.mjs
 !scripts/platform/drive-create-lease.mjs
 !scripts/navigation.test.mjs
+!scripts/vocabulary-quest-cards.test.mjs
 !scripts/skill-routing.test.mjs
 !scripts/skill-routing.mjs
 !scripts/a2a-workstream-policy.mjs
