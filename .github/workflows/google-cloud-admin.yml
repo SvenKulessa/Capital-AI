@@ -87,7 +87,7 @@ jobs:
           echo 'CLOUD_OPERATOR_LOCAL_IDENTITY_BOUND'
       - id: google_auth
         name: Federate GitHub OIDC to isolated GCP Cloud Operator
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
           project_id: aifinancial-500208
           workload_identity_provider: projects/542877602707/locations/global/workloadIdentityPools/capital-ai-github-admin/providers/capital-ai-github-admin
@@ -147,7 +147,7 @@ jobs:
         run: node scripts/platform/youtube-verification-preflight.mjs
       - id: storage_auth
         name: Federate to the dedicated YouTube demo storage reader
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
           project_id: aifinancial-500208
           workload_identity_provider: projects/542877602707/locations/global/workloadIdentityPools/capital-ai-github-admin/providers/capital-ai-github-admin
@@ -225,7 +225,7 @@ jobs:
         run: node scripts/platform/youtube-verification-recovery.mjs --admission-only
       - id: storage_auth
         name: Federate to existing dedicated storage reader without IAM changes
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
         with:
           project_id: aifinancial-500208
           workload_identity_provider: projects/542877602707/locations/global/workloadIdentityPools/capital-ai-github-admin/providers/capital-ai-github-admin
