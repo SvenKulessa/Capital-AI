@@ -857,3 +857,18 @@ test('Compact shows the same Skyline article in the News Hub default and Product
   assert.match(compact, /'section' : 'article'/);
   assert.match(compact, /resolveWebsiteBackgroundTemplate\('ny-skyline'/);
 });
+
+test('buddy mode gates nested capture, consumes stale requests, and bounds late greetings', () => {
+  const buddy = readFileSync(new URL('../src/components/HeroBuddy.tsx', import.meta.url), 'utf8');
+  const notes = readFileSync(new URL('../src/components/BuddyStickyNotes.tsx', import.meta.url), 'utf8');
+  const panel = readFileSync(new URL('../src/components/BuddyCapturePanel.tsx', import.meta.url), 'utf8');
+  assert.match(buddy, /if \(next\.id !== buddyType\.id\) setCaptureRequest\(0\);/);
+  assert.match(buddy, /<BuddyStickyNotes initialText=\{noteSource\} captureAllowed=\{buddyHasModule\(buddyType, 'capture'\)\}\s+captureRequest=\{captureRequest\} onCaptureRequestHandled=\{\(\) => setCaptureRequest\(0\)\}/);
+  assert.match(notes, /captureAllowed = true/);
+  assert.match(notes, /const next = buddyCaptureRequestState\(captureAllowed, captureRequest\);\s*if \(next !== null\) setCaptureOpen\(next\);\s*if \(captureRequest > 0\) onCaptureRequestHandled\?\.\(\);/);
+  assert.match(notes, /\{captureAllowed && <button type="button" onClick=\{\(\)=>setCaptureOpen\(open=>!open\)\}/);
+  assert.match(notes, /\{captureAllowed && captureOpen && <BuddyCapturePanel/);
+  assert.match(panel, /mounted\.current=false;\s*activeStream\.current\?\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\);/);
+  assert.match(panel, /canvas\.toBlob\(blob=>\{\s*if\(!mounted\.current\)return;/);
+  assert.match(buddy, /setMessages\(current => appendBuddySessionGreeting\(current,/);
+});

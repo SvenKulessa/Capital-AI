@@ -285,3 +285,15 @@ export function withBuddySkillHint(answer: string, match: BuddySkillMatch | null
   if (!match || answer.includes(match.skill.hint)) return answer;
   return `${answer}\n${match.skill.hint}`;
 }
+
+/** The notes editor may open a requested capture only when its mode permits it. */
+export function buddyCaptureRequestState(allowed: boolean, request: number): boolean | null {
+  return !allowed ? false : request > 0 ? true : null;
+}
+
+export const MAX_BUDDY_MESSAGES = 50;
+
+/** A delayed session greeting must replace the placeholder within the same history cap. */
+export function appendBuddySessionGreeting<T extends { id: string }>(current: readonly T[], greeting: T): T[] {
+  return [...current.filter(message => message.id !== 'welcome').slice(-(MAX_BUDDY_MESSAGES - 1)), greeting];
+}

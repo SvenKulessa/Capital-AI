@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILTIN_BUDDY_TYPES,
+  MAX_BUDDY_MESSAGES,
+  appendBuddySessionGreeting,
+  buddyCaptureRequestState,
   DEFAULT_BUDDY_TYPE_ID,
   JAJA_BUDDY_TYPE,
   buddyHasModule,
@@ -66,4 +69,27 @@ test('skill hint is appended once and never duplicates', () => {
   assert.match(once, /Antwort\.\nTipp:/);
   assert.equal(withBuddySkillHint(once, match), once);
   assert.equal(withBuddySkillHint('Antwort.', null), 'Antwort.');
+});
+
+test('capture request is fail-closed in learning and is not replayed after mode change', () => {
+  const defaultAllowed = buddyHasModule(resolveBuddyType(), 'capture');
+  const learningAllowed = buddyHasModule(resolveBuddyType('jaja-lernen'), 'capture');
+  assert.equal(defaultAllowed, true);
+  assert.equal(learningAllowed, false);
+  assert.equal(buddyCaptureRequestState(defaultAllowed, 1), true);
+  assert.equal(buddyCaptureRequestState(learningAllowed, 1), false);
+  assert.equal(buddyCaptureRequestState(learningAllowed, 0), false);
+  assert.equal(buddyCaptureRequestState(defaultAllowed, 0), null);
+  assert.equal(buddyCaptureRequestState(defaultAllowed, 2), true);
+});
+
+test('delayed greeting stays within the 50-message history and retains recent messages', () => {
+  const greeting = { id: 'welcome-session', text: 'welcome back' };
+  const current = Array.from({ length: MAX_BUDDY_MESSAGES }, (_, i) => ({ id: String(i), text: String(i) }));
+  const result = appendBuddySessionGreeting(current, greeting);
+  assert.equal(result.length, 50);
+  assert.deepEqual(result, [...current.slice(1), greeting]);
+  assert.deepEqual(appendBuddySessionGreeting([{ id: 'welcome', text: 'old' }, ...current.slice(1)], greeting), [...current.slice(1), greeting]);
+  assert.deepEqual(appendBuddySessionGreeting([], greeting), [greeting]);
+  assert.equal(current.length, 50);
 });

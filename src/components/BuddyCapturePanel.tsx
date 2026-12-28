@@ -11,12 +11,21 @@ export function BuddyCapturePanel({onAttach,onClose}:Props){
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
   const sourceUrl=useRef<string|null>(null);
   const drawing=useRef(false);
+  const mounted=useRef(true);
+  const activeStream=useRef<MediaStream|null>(null);
   const [source,setSource]=useState<string|null>(null);
   const [inking,setInking]=useState(false);
   const [resetSerial,setResetSerial]=useState(0);
   const [message,setMessage]=useState('Bildausschnitt im Browser freigeben oder eigenes Bild auswählen.');
   const [busy,setBusy]=useState(false);
-  useEffect(()=>()=>{if(sourceUrl.current)URL.revokeObjectURL(sourceUrl.current);},[]);
+  useEffect(()=>{
+    mounted.current=true;
+    return ()=>{
+      mounted.current=false;
+      activeStream.current?.getTracks().forEach(track=>track.stop());
+      if(sourceUrl.current)URL.revokeObjectURL(sourceUrl.current);
+    };
+  },[]);
   useEffect(()=>{
     if(!source)return;
     const image=new Image();
@@ -33,6 +42,7 @@ export function BuddyCapturePanel({onAttach,onClose}:Props){
     image.src=source;
   },[source,resetSerial]);
   const accept=(blob:Blob)=>{
+    if(!mounted.current)return;
     if(!ACCEPTED.has(blob.type)||blob.size>MAX_BYTES||blob.size<1){
       setMessage('Nur PNG, JPG oder WebP bis 4 MB sind erlaubt.');return;
     }
@@ -51,6 +61,8 @@ export function BuddyCapturePanel({onAttach,onClose}:Props){
     let stream:MediaStream|null=null;
     try{
       stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+      if(!mounted.current)return;
+      activeStream.current=stream;
       const video=document.createElement('video');
       video.muted=true;video.playsInline=true;video.srcObject=stream;
       await new Promise<void>((resolve,reject)=>{
@@ -58,7 +70,9 @@ export function BuddyCapturePanel({onAttach,onClose}:Props){
         video.onerror=()=>reject(new Error('DISPLAY_MEDIA'));
         setTimeout(()=>reject(new Error('DISPLAY_TIMEOUT')),8000);
       });
+      if(!mounted.current)return;
       await video.play();
+      if(!mounted.current)return;
       if(video.videoWidth<1||video.videoHeight<1)throw new Error('DISPLAY_EMPTY');
       const canvas=document.createElement('canvas');
       const scale=Math.min(1,1200/video.videoWidth,1200/video.videoHeight);
@@ -72,7 +86,8 @@ export function BuddyCapturePanel({onAttach,onClose}:Props){
       setMessage('Aufnahme abgebrochen oder nicht verfügbar. Kein Bild übertragen. Alternativ Bild hochladen.');
     }finally{
       stream?.getTracks().forEach(track=>track.stop());
-      setBusy(false);
+      activeStream.current=null;
+      if(mounted.current)setBusy(false);
     }
   };
   const point=(event:PointerEvent<HTMLCanvasElement>)=>{
@@ -100,6 +115,7 @@ export function BuddyCapturePanel({onAttach,onClose}:Props){
   const attach=()=>{
     const canvas=canvasRef.current;if(!canvas||!source)return;
     canvas.toBlob(blob=>{
+      if(!mounted.current)return;
       if(!blob||blob.size>MAX_BYTES){setMessage('Bild zu groß. Bitte einen kleineren Ausschnitt verwenden.');return;}
       const name='jaja-markierung-'+Date.now()+'.png';
       onAttach({id:crypto.randomUUID(),name,blob,previewUrl:URL.createObjectURL(blob)});

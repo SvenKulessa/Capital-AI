@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BuddyCapturePanel, type BuddyPrivateImage } from './BuddyCapturePanel';
+import { buddyCaptureRequestState } from './buddyTypes';
 import { buildFrontendDesignPrompt, FRONTEND_FEATURES } from './buddyFrontendPrompt.mjs';
 
 import { readNotes, saveNotes, NotesClientError, type NotesConflict, type NotesSnapshot } from '../features/account/privateNotesOcc';
@@ -57,7 +58,7 @@ function localSummary(text: string): string {
  * Human-readable Buddy lines coexist with existing freeform dashboard notes.
  * Never use global browser storage to persist private note contents.
  */
-export function BuddyStickyNotes({ initialText = '', captureRequest = 0 }: { initialText?: string; captureRequest?: number }) {
+export function BuddyStickyNotes({ initialText = '', captureRequest = 0, captureAllowed = true, onCaptureRequestHandled }: { initialText?: string; captureRequest?: number; captureAllowed?: boolean; onCaptureRequestHandled?: () => void }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [ownerPromptAllowed, setOwnerPromptAllowed] = useState(false);
   const [selectedLines, setSelectedLines] = useState<number[]>([]);
@@ -67,7 +68,11 @@ export function BuddyStickyNotes({ initialText = '', captureRequest = 0 }: { ini
   const [captureOpen, setCaptureOpen] = useState(false);
   const [images, setImages] = useState<BuddyPrivateImage[]>([]);
   const imageRef = useRef<BuddyPrivateImage[]>([]);
-  useEffect(() => { if (captureRequest > 0) setCaptureOpen(true); }, [captureRequest]);
+  useEffect(() => {
+    const next = buddyCaptureRequestState(captureAllowed, captureRequest);
+    if (next !== null) setCaptureOpen(next);
+    if (captureRequest > 0) onCaptureRequestHandled?.();
+  }, [captureAllowed, captureRequest, onCaptureRequestHandled]);
   useEffect(() => () => { imageRef.current.forEach(image => URL.revokeObjectURL(image.previewUrl)); }, []);
   const clearPrivateImages = () => {
     imageRef.current.forEach(image => URL.revokeObjectURL(image.previewUrl));
@@ -360,9 +365,9 @@ export function BuddyStickyNotes({ initialText = '', captureRequest = 0 }: { ini
     <div className="space-y-3 text-xs" aria-label="JaJa Buddy Notizen">
       <p className="text-slate-300">Nur für dein angemeldetes Konto. Speicherung über das private Dashboard, keine Drittanbieter-KI.</p>
       <section aria-label="Private Bildreferenzen" className="space-y-2 rounded-xl border border-cyan-300/20 p-2">
-        <button type="button" onClick={()=>setCaptureOpen(open=>!open)}
-          className="min-h-11 rounded-lg border border-cyan-300/40 px-3 font-medium text-cyan-100">JaJa CAM · Screenshot / Markieren</button>
-        {captureOpen && <BuddyCapturePanel onAttach={attachImage} onClose={()=>setCaptureOpen(false)} />}
+        {captureAllowed && <button type="button" onClick={()=>setCaptureOpen(open=>!open)}
+          className="min-h-11 rounded-lg border border-cyan-300/40 px-3 font-medium text-cyan-100">JaJa CAM · Screenshot / Markieren</button>}
+        {captureAllowed && captureOpen && <BuddyCapturePanel onAttach={attachImage} onClose={()=>setCaptureOpen(false)} />}
         {images.length>0&&<ul className="grid gap-2">
           {images.map(image=><li key={image.id} className="rounded border border-slate-700 p-2">
             <img src={image.previewUrl} alt="Lokaler markierter Screenshot" className="max-h-40 w-full object-contain"/>
