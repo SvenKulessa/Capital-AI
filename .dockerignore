@@ -429,6 +429,7 @@
 !scripts/growth/materialize-wallpaper-pool.mjs
 !scripts/growth/gie-wallpaper.mjs
 !scripts/growth/gie-wallpaper.test.mjs
+!scripts/growth/materialize-wallpaper-pool.test.mjs
 !docs/branding/
 !docs/branding/gie-wallpaper.json
 !docs/branding/universe7-media-routing.json

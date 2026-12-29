@@ -91,7 +91,7 @@ COPY public/assets/jaja-avatar-transparent.webp ./public/assets/jaja-avatar-tran
 COPY public/assets/ny-skyline-hell.jpg ./public/assets/ny-skyline-hell.jpg
 COPY public/assets/editorial-backgrounds ./public/assets/editorial-backgrounds
 COPY assets-src/editorial-backgrounds ./assets-src/editorial-backgrounds
-COPY scripts/growth/materialize-wallpaper-pool.mjs scripts/growth/gie-wallpaper.mjs scripts/growth/gie-wallpaper.test.mjs ./scripts/growth/
+COPY scripts/growth/materialize-wallpaper-pool.mjs scripts/growth/gie-wallpaper.mjs scripts/growth/gie-wallpaper.test.mjs scripts/growth/materialize-wallpaper-pool.test.mjs ./scripts/growth/
 COPY docs/branding/gie-wallpaper.json docs/branding/universe7-media-routing.json ./docs/branding/
 COPY docs/growth/WEBSITE-CONTENT-BACKGROUNDS.md ./docs/growth/WEBSITE-CONTENT-BACKGROUNDS.md
 COPY prompts/022-branding-director.md ./prompts/022-branding-director.md
@@ -256,6 +256,7 @@ RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mj
     && node --test server/user-provider-vault.test.mjs server/user-analysis-bindings.test.mjs server/private-provider-query.test.mjs server/provider-query-state.test.mjs server/kraken-order-dry-run.test.mjs server/uniswap-trading.test.mjs scripts/stripe-catalog-readback.test.mjs scripts/stripe-three-purchase-e2e.test.mjs scripts/benchmark-ledger-migration.test.mjs scripts/benchmark-cost-calibration.test.mjs \
     && node --import tsx --test server/advisor-security.test.mjs scripts/blueprint-evidence-contract.test.mjs \
     && node --import tsx --test scripts/merge-milestone.test.mjs scripts/merge-milestone-news-policy.test.mjs scripts/growth/pr-merge-social-batch.test.mjs scripts/growth/firecrawl-client.test.mjs \
+    && node --test scripts/growth/gie-wallpaper.test.mjs scripts/growth/materialize-wallpaper-pool.test.mjs \
     && node --test scripts/branding-assets.test.mjs \
     && CAPITAL_AI_REQUIRE_INSTALLED_LICENSE_EVIDENCE=true node --test scripts/license-evidence.test.mjs \
     && node scripts/license-evidence.mjs \
