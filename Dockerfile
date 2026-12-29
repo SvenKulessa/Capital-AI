@@ -243,24 +243,24 @@ COPY scripts/trust/governance-v6/contracts.json scripts/trust/governance-v6/acce
 RUN --network=none node --test scripts/trust/governance-v6/acceptance.test.mjs
 COPY server/sec-edgar-fundamentals.mjs server/sec-edgar-fundamentals.test.mjs ./server/
 RUN --network=none node --test server/sec-edgar-fundamentals.test.mjs
-RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mjs server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs \
-    && node --test src/components/buddyFrontendPrompt.test.mjs scripts/daily-dependency-watch.test.mjs scripts/static-legal-routes.test.mjs server/google-analytics-readback.test.mjs server/evidence-dashboard-readback.test.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs server/repository-tool-catalog.test.mjs server/tool-update-discovery.test.mjs packages/eif-product/plugin-update-manager.test.mjs server/tool-catalog-assessment.test.mjs \
-    && node --test scripts/mail-templates.test.mjs server/mta-sts.test.mjs server/well-known.test.mjs server/auth-security.test.mjs server/password-blocklist.test.mjs server/account-avatar.test.mjs scripts/supabase-auth-config.test.mjs scripts/seo-content-manifest.test.mjs scripts/seo-source-provenance-drift.test.mjs \
-    && node --test apps/vocabulary/tests/companion.test.mjs \
-    && node --test scripts/seo-production-readback.test.mjs \
-    && node --test scripts/locale-policy.test.mjs server/locale-html.test.mjs \
-    && node --import tsx --test src/i18n/messages.test.ts src/i18n/landingSectionCopy.test.ts src/i18n/legalAvailability.test.ts src/i18n/accountWorkspaceCopy.test.ts src/i18n/authCopy.test.ts \
-    && node --test server/growth-owner-evidence-archive.test.mjs server/founder-access.test.mjs server/private-knowledge-vault.test.mjs server/blueprint-private-cloud.test.mjs server/blueprint-commerce.test.mjs server/historical-analytics-demo.test.mjs server/prompt-injection-guard.test.mjs server/vocabulary-checkout.test.mjs server/vocabulary-game.test.mjs server/subscription-checkout.test.mjs server/cads-marketplace.test.mjs server/cads-commerce.test.mjs server/benchmark-runs.test.mjs server/benchmark-store.test.mjs server/public-artifact-policy.test.mjs scripts/cads-marketplace-migration.test.mjs scripts/cads-marketplace-production-manifest.test.mjs scripts/provider-query-guard-migration.test.mjs scripts/billing-catalog.test.mjs \
-    && node --test server/smartclip-sandbox-commerce.test.mjs server/smartclip-image-local.test.mjs \
-    && node --test server/agent-operations-pilot.test.mjs server/agent-operations-pilot-store.test.mjs scripts/agent-operations-pilot-migration.test.mjs \
-    && node --test server/user-provider-vault.test.mjs server/user-analysis-bindings.test.mjs server/private-provider-query.test.mjs server/provider-query-state.test.mjs server/kraken-order-dry-run.test.mjs server/uniswap-trading.test.mjs scripts/stripe-catalog-readback.test.mjs scripts/stripe-three-purchase-e2e.test.mjs scripts/benchmark-ledger-migration.test.mjs scripts/benchmark-cost-calibration.test.mjs \
-    && node --import tsx --test server/advisor-security.test.mjs scripts/blueprint-evidence-contract.test.mjs \
-    && node --import tsx --test scripts/merge-milestone.test.mjs scripts/merge-milestone-news-policy.test.mjs scripts/growth/pr-merge-social-batch.test.mjs scripts/growth/firecrawl-client.test.mjs \
-    && node --test scripts/branding-assets.test.mjs \
-    && CAPITAL_AI_REQUIRE_INSTALLED_LICENSE_EVIDENCE=true node --test scripts/license-evidence.test.mjs \
-    && node scripts/license-evidence.mjs \
-    && node --import tsx --test scripts/frontend-security.test.mjs \
-    && node --run lint && node --run test
+RUN --network=none node --test scripts/growth/adaptive-product-lifecycle.test.mjs server/buddy-gemini-byok.test.mjs server/profile-provider-avatar.test.mjs scripts/social-hub-navigation.test.mjs
+RUN --network=none node --test src/components/buddyFrontendPrompt.test.mjs scripts/daily-dependency-watch.test.mjs scripts/static-legal-routes.test.mjs server/google-analytics-readback.test.mjs server/evidence-dashboard-readback.test.mjs server/issue-lifecycle.test.mjs server/issue-intelligence.test.mjs server/issue-intelligence-e03.test.mjs server/repository-tool-catalog.test.mjs server/tool-update-discovery.test.mjs packages/eif-product/plugin-update-manager.test.mjs server/tool-catalog-assessment.test.mjs
+RUN --network=none node --test scripts/mail-templates.test.mjs server/mta-sts.test.mjs server/well-known.test.mjs server/auth-security.test.mjs server/password-blocklist.test.mjs server/account-avatar.test.mjs scripts/supabase-auth-config.test.mjs scripts/seo-content-manifest.test.mjs scripts/seo-source-provenance-drift.test.mjs
+RUN --network=none node --test apps/vocabulary/tests/companion.test.mjs
+RUN --network=none node --test scripts/seo-production-readback.test.mjs
+RUN --network=none node --test scripts/locale-policy.test.mjs server/locale-html.test.mjs
+RUN --network=none node --import tsx --test src/i18n/messages.test.ts src/i18n/landingSectionCopy.test.ts src/i18n/legalAvailability.test.ts src/i18n/accountWorkspaceCopy.test.ts src/i18n/authCopy.test.ts
+RUN --network=none node --test server/growth-owner-evidence-archive.test.mjs server/founder-access.test.mjs server/private-knowledge-vault.test.mjs server/blueprint-private-cloud.test.mjs server/blueprint-commerce.test.mjs server/historical-analytics-demo.test.mjs server/prompt-injection-guard.test.mjs server/vocabulary-checkout.test.mjs server/vocabulary-game.test.mjs server/subscription-checkout.test.mjs server/cads-marketplace.test.mjs server/cads-commerce.test.mjs server/benchmark-runs.test.mjs server/benchmark-store.test.mjs server/public-artifact-policy.test.mjs scripts/cads-marketplace-migration.test.mjs scripts/cads-marketplace-production-manifest.test.mjs scripts/provider-query-guard-migration.test.mjs scripts/billing-catalog.test.mjs
+RUN --network=none node --test server/smartclip-sandbox-commerce.test.mjs server/smartclip-image-local.test.mjs
+RUN --network=none node --test server/agent-operations-pilot.test.mjs server/agent-operations-pilot-store.test.mjs scripts/agent-operations-pilot-migration.test.mjs
+RUN --network=none node --test server/user-provider-vault.test.mjs server/user-analysis-bindings.test.mjs server/private-provider-query.test.mjs server/provider-query-state.test.mjs server/kraken-order-dry-run.test.mjs server/uniswap-trading.test.mjs scripts/stripe-catalog-readback.test.mjs scripts/stripe-three-purchase-e2e.test.mjs scripts/benchmark-ledger-migration.test.mjs scripts/benchmark-cost-calibration.test.mjs
+RUN --network=none node --import tsx --test server/advisor-security.test.mjs scripts/blueprint-evidence-contract.test.mjs
+RUN --network=none node --import tsx --test scripts/merge-milestone.test.mjs scripts/merge-milestone-news-policy.test.mjs scripts/growth/pr-merge-social-batch.test.mjs scripts/growth/firecrawl-client.test.mjs
+RUN --network=none node --test scripts/branding-assets.test.mjs
+RUN --network=none CAPITAL_AI_REQUIRE_INSTALLED_LICENSE_EVIDENCE=true node --test scripts/license-evidence.test.mjs
+RUN --network=none node scripts/license-evidence.mjs
+RUN --network=none node --import tsx --test scripts/frontend-security.test.mjs
+RUN --network=none node --run lint && node --run test
 COPY --from=build /app/dist ./dist
 RUN --network=none node --import tsx --test server/growth-owner-engine-readback.test.mjs server/openai-provider.test.mjs
 
