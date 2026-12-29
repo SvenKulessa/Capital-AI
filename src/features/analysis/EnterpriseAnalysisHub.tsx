@@ -1,5 +1,6 @@
 import { PortfolioBenchmarkDashboard } from './PortfolioBenchmarkDashboard';
 import { AnalyticsHubArticle } from './AnalyticsHubArticle';
+import { PublicDevelopmentMilestones } from './PublicDevelopmentMilestones';
 import { HistoricalAnalyticsDemo } from './HistoricalAnalyticsDemo';
 import { ProductDisclaimer } from '../../components/ProductDisclaimer';
 import { HubNavigationPanel } from '../../components/HubNavigationPanel';
@@ -32,6 +33,7 @@ export function EnterpriseAnalysisHub({
     <div className="space-y-6">
       <HubNavigationPanel hubId="marketscreener" onNavigate={navigateAppLocation} />
       {active === 'overview' && <AnalyticsHubArticle />}
+      {active === 'overview' && <PublicDevelopmentMilestones />}
       {active === 'overview' && <PortfolioBenchmarkDashboard />}
       {active === 'overview' && <HistoricalAnalyticsDemo showMethodology={false} />}
       {active === 'components' && <AnalysisComponentExplorer />}
