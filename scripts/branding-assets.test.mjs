@@ -147,7 +147,9 @@ test('3D avatar is lazy, accessible, and included in Docker production build', (
   assert.ok(!boundedLoader.includes('GLTFLoader'), 'Use only the verified first-party GLB subset');
   assert.ok(dockerfile.includes('COPY scripts/generate-jaja-3d.mjs'));
   assert.ok(ignore.includes('!scripts/generate-jaja-3d.mjs'));
-  assert.ok(pkg.scripts.build.startsWith('node scripts/generate-jaja-3d.mjs'));
+  assert.ok(dockerfile.includes('COPY scripts/growth/materialize-wallpaper-pool.mjs'));
+  assert.ok(ignore.includes('!scripts/growth/materialize-wallpaper-pool.mjs'));
+  assert.equal(pkg.scripts.build, 'node scripts/growth/materialize-wallpaper-pool.mjs && node scripts/generate-jaja-3d.mjs && vite build');
 });
 
 

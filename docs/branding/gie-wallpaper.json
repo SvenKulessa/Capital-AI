@@ -1,0 +1,78 @@
+{
+  "schema": "CAPITAL_AI_GIE_WALLPAPER@1",
+  "version": "1.0.0",
+  "site": "capital-ai.online",
+  "scope": "decorative-editorial-background",
+  "route": [
+    "EIF",
+    "GIE",
+    "VIE",
+    "SPE"
+  ],
+  "mediaRouting": "docs/branding/universe7-media-routing.json",
+  "selection": "primary_editorial_context_not_keywords",
+  "origin": "ai-generated",
+  "contentTypes": [
+    "news",
+    "report",
+    "learning",
+    "product",
+    "blog",
+    "editorial-module"
+  ],
+  "profiles": {
+    "PLATFORM": "A real data center aisle with orderly closed cabinets and discreet practical lights.",
+    "AI_AUTOMATION": "A real optical workbench with a single glass prism on a precision mount in a research lab.",
+    "PRODUCT_SALES": "One unbranded graphite device on a ceramic plinth with a closed back and precise machined edges, no visible display.",
+    "CREATIVITY_COMMUNITY": "An empty contemporary studio overlooking a stadium with a single unbranded football on natural grass.",
+    "TRUST": "A quiet mobile testing bench with an unbranded handset lying face down in warm edge light.",
+    "LEARNING": "A quiet university study desk with a closed book in angled daylight.",
+    "GROWTH": "An executive office overlooking a commercial harbor in blue hour with realistic reflected lights."
+  },
+  "look": [
+    "One photorealistic real-world scene in premium commercial editorial photography.",
+    "Graphite and midnight navy shadows, restrained teal reflections, a subtle amber rim light and clean highlight roll-off.",
+    "Use a plausible lens perspective, stable geometry, correct proportions, realistic materials, contact shadows, depth and reflections.",
+    "One crisp visual subject near the right third. Preserve silhouette and edges at mobile crop. Leave the left third dark, quiet and naturally low contrast for later copy."
+  ],
+  "exclude": [
+    "text, digits, watermarks, logos, identifiable brands or people",
+    "invented screens, dashboards, charts, prices, testimonials, results, metrics or product features",
+    "holograms, fictitious controls, floating objects, impossible optics, distorted hardware, repeated parts, collages and plastic-looking CGI"
+  ],
+  "file": {
+    "mime": "image/webp",
+    "ratio": [
+      16,
+      9
+    ],
+    "ratioTolerance": 0.005,
+    "minWidth": 1600,
+    "maxBytes": 180000,
+    "animation": false,
+    "metadata": false
+  },
+  "display": {
+    "viewports": [
+      360,
+      393,
+      412,
+      1366
+    ],
+    "headlineContrast": 4.5,
+    "alt": "",
+    "copyLayer": "html",
+    "fallback": "static-dark",
+    "immutableAssignment": "backgroundTemplateId"
+  },
+  "review": [
+    "subjectAndContext",
+    "naturalGeometryAndLight",
+    "truthfulProductBoundary",
+    "noTextOrMarks",
+    "mobileCropAndContrast",
+    "originAndRights"
+  ],
+  "failure": "REVIEW_REQUIRED",
+  "production": false
+}

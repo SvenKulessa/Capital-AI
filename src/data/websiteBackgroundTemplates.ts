@@ -57,12 +57,32 @@ export const WEBSITE_BACKGROUND_TEMPLATES = [
     scope: [],
     decorative: true,
   },
+  {
+    id: 'wall-street-kurstafel',
+    status: 'candidate',
+    imagePath: '/assets/editorial-backgrounds/wall-street-kurstafel-leinwaende.webp',
+    sha256: 'b7e0901920dbba4606c4d660952119ded7c58b2d726484ab571629a7c76ef2a8',
+    origin: 'ai-generated-for-capital-ai',
+    rightsStatus: 'NOT_PROVEN',
+    delivery: 'build-materialized-base64',
+    scope: [],
+    decorative: true,
+  },
 ] as const;
 
 export const WEBSITE_CONTENT_BACKGROUND_POOL_V1 = [
   'ny-skyline', 'golden-gate-nebel', 'tokio-blaue-stunde', 'marina-bay-nacht', 'dolomiten-wolkenmeer',
 ] as const;
 export type WebsiteContentBackgroundId = typeof WEBSITE_CONTENT_BACKGROUND_POOL_V1[number];
+// V2 appends without reassigning V1 articles (hash-modulo stability).
+export const WEBSITE_CONTENT_BACKGROUND_POOL_V2 = [
+  ...WEBSITE_CONTENT_BACKGROUND_POOL_V1, 'wall-street-kurstafel',
+] as const;
+export function resolveWebsiteContentBackgroundV2(id: unknown) {
+  return WEBSITE_BACKGROUND_TEMPLATES.find(candidate =>
+    candidate.id === id && WEBSITE_CONTENT_BACKGROUND_POOL_V2.some(allowed => allowed === id)
+  ) ?? null;
+}
 
 export function resolveWebsiteContentBackground(id: unknown) {
   return WEBSITE_BACKGROUND_TEMPLATES.find(candidate =>
