@@ -1,0 +1,14 @@
+{
+  "schema": "CAPITAL_AI_WALLPAPER_POOL@1",
+  "entries": [
+    {
+      "id": "wall-street-kurstafel",
+      "source": "assets-src/editorial-backgrounds/wall-street-kurstafel-leinwaende.webp.b64",
+      "target": "public/assets/editorial-backgrounds/wall-street-kurstafel-leinwaende.webp",
+      "sha256": "b7e0901920dbba4606c4d660952119ded7c58b2d726484ab571629a7c76ef2a8",
+      "maxBytes": 180000,
+      "rightsStatus": "NOT_PROVEN",
+      "origin": "ai-generated-for-capital-ai"
+    }
+  ]
+}
