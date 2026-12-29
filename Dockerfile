@@ -91,7 +91,10 @@ COPY public/assets/jaja-avatar-transparent.webp ./public/assets/jaja-avatar-tran
 COPY public/assets/ny-skyline-hell.jpg ./public/assets/ny-skyline-hell.jpg
 COPY public/assets/editorial-backgrounds ./public/assets/editorial-backgrounds
 COPY assets-src/editorial-backgrounds ./assets-src/editorial-backgrounds
-COPY scripts/growth/materialize-wallpaper-pool.mjs ./scripts/growth/materialize-wallpaper-pool.mjs
+COPY scripts/growth/materialize-wallpaper-pool.mjs scripts/growth/gie-wallpaper.mjs scripts/growth/gie-wallpaper.test.mjs ./scripts/growth/
+COPY docs/branding/gie-wallpaper.json docs/branding/universe7-media-routing.json ./docs/branding/
+COPY docs/growth/WEBSITE-CONTENT-BACKGROUNDS.md ./docs/growth/WEBSITE-CONTENT-BACKGROUNDS.md
+COPY prompts/022-branding-director.md ./prompts/022-branding-director.md
 COPY public/fonts ./public/fonts
 COPY public/learning/editorial/news-milestone.svg ./public/learning/editorial/news-milestone.svg
 COPY public/learning/editorial/chart-accessibility-20261010.svg ./public/learning/editorial/chart-accessibility-20261010.svg

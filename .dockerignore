@@ -427,6 +427,15 @@
 !assets-src/editorial-backgrounds/manifest.json
 !assets-src/editorial-backgrounds/*.webp.b64
 !scripts/growth/materialize-wallpaper-pool.mjs
+!scripts/growth/gie-wallpaper.mjs
+!scripts/growth/gie-wallpaper.test.mjs
+!docs/branding/
+!docs/branding/gie-wallpaper.json
+!docs/branding/universe7-media-routing.json
+!docs/growth/
+!docs/growth/WEBSITE-CONTENT-BACKGROUNDS.md
+!prompts/
+!prompts/022-branding-director.md
 !CAPITAL-AI-PRODUCT/
 !CAPITAL-AI-PRODUCT/badge.svg
 !CAPITAL-AI-PRODUCT/domain.prompt.json
