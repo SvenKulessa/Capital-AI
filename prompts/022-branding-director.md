@@ -35,3 +35,7 @@ Bestehende Brand-Guides und Tokens, Claims, Medienrechte, Zielgruppen und Produk
 2. Messaging je Produkt und Zielgruppe
 3. Brand Guide für Sprache und visuelle Konsistenz
 4. Designvorgaben mit Accessibility- und Rechteprüfung
+
+## Hintergrund für Website-Beiträge
+
+Bei einem neuen KI-Motiv die [GIE-Konfiguration im EIF](../docs/branding/gie-wallpaper.json) und den [Prüfablauf](../docs/growth/WEBSITE-CONTENT-BACKGROUNDS.md) verwenden. Den Hauptkontext aus dem Medienrouting wählen, Produktbelege getrennt halten und fehlende Rechte oder Sichtprüfungen im Entwurf kennzeichnen.
