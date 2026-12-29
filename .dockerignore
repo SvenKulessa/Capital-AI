@@ -422,6 +422,11 @@
 !public/assets/ny-skyline-hell.jpg
 !public/assets/editorial-backgrounds/
 !public/assets/editorial-backgrounds/*.webp
+!assets-src/
+!assets-src/editorial-backgrounds/
+!assets-src/editorial-backgrounds/manifest.json
+!assets-src/editorial-backgrounds/*.webp.b64
+!scripts/growth/materialize-wallpaper-pool.mjs
 !CAPITAL-AI-PRODUCT/
 !CAPITAL-AI-PRODUCT/badge.svg
 !CAPITAL-AI-PRODUCT/domain.prompt.json
