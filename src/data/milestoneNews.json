@@ -1,10 +1,7 @@
 {
-  "edition": "2026-12-24",
+  "edition": "2026-12-30",
   "topics": [
-    "compact",
-    "guidance",
-    "learning",
-    "resilience"
+    "learning"
   ],
-  "backgroundTemplateId": "golden-gate-nebel"
+  "backgroundTemplateId": "marina-bay-nacht"
 }
