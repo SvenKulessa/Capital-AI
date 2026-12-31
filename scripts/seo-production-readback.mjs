@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { SEO_CONTENT_MANIFEST } from '../shared/seo-content-manifest.mjs';
 import { blogArticleForPath } from '../shared/blog-articles.mjs';
-import { SEO_ROUTE_POLICY } from '../shared/seo-indexing-policy.mjs';
+import { SEO_ROUTE_POLICY, isSitemapEligiblePath } from '../shared/seo-indexing-policy.mjs';
 import { vocabularyMetadata } from '../shared/vocabulary-metadata.mjs';
 import { publicContentFindings } from '../shared/public-content-boundary.mjs';
 
@@ -195,7 +195,7 @@ export async function productionReadback({ origin = CANONICAL_ORIGIN, full = fal
   await get('/robots.txt', (_response, body) => add('/robots.txt', 'CANONICAL_SITEMAP', body.includes(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`)));
   await get('/sitemap.xml', (_response, body) => {
     const locations = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-    const expected = SEO_CONTENT_MANIFEST.filter(entry => !localePreviews.has(entry.path));
+    const expected = SEO_CONTENT_MANIFEST.filter(entry => !localePreviews.has(entry.path) && isSitemapEligiblePath(entry.path));
     add('/sitemap.xml', 'EXACT_INDEX_ALLOWLIST', locations.length === expected.length &&
       new Set(locations).size === locations.length && expected.every(entry => locations.includes(entry.canonical)));
   });

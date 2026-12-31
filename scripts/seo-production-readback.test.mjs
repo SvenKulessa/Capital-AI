@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { productionReadback } from './seo-production-readback.mjs';
 import { SEO_CONTENT_MANIFEST } from '../shared/seo-content-manifest.mjs';
 import { blogArticleForPath } from '../shared/blog-articles.mjs';
+import { isSitemapEligiblePath } from '../shared/seo-indexing-policy.mjs';
 
 const X_ARTICLE = blogArticleForPath('/blog/x-api-expansions-kosten');
 
@@ -31,7 +32,7 @@ function fixture(url, options) {
     '<svg xmlns="http://www.w3.org/2000/svg"><title>Originalillustration</title></svg>',
     { headers: { 'content-type': 'image/svg+xml' } });
   else if (path === '/robots.txt') body = 'Sitemap: https://capital-ai.online/sitemap.xml';
-  else if (path === '/sitemap.xml') body = '<urlset>' + SEO_CONTENT_MANIFEST.map(item => `<url><loc>${item.canonical}</loc></url>`).join('') + '</urlset>';
+  else if (path === '/sitemap.xml') body = '<urlset>' + SEO_CONTENT_MANIFEST.filter(item => isSitemapEligiblePath(item.path)).map(item => `<url><loc>${item.canonical}</loc></url>`).join('') + '</urlset>';
   else if (path === '/login') return new Response('<meta name="robots" content="noindex, nofollow">', { headers: { 'x-robots-tag': 'noindex, nofollow' } });
   else if (path === '/marketscreener/dokumentation') return new Response(
     '<html><head><title>Screener-Blueprint · Vorschau</title></head><body><div id="root"><main id="capital-ai-blueprint-preview" lang="de"><h1>Screener-Blueprint · Vorschau</h1><h2>Synthetisches Beispiel</h2><a href="/pricing">Bestehende Angebote vergleichen</a></main></div></body></html>',
@@ -253,7 +254,7 @@ test('PR production baseline tolerates a complete old locale preview deployment,
       },
     });
     if (path === '/sitemap.xml') return new Response('<urlset>' + SEO_CONTENT_MANIFEST
-      .filter(entry => !paths.includes(entry.path))
+      .filter(entry => !paths.includes(entry.path) && isSitemapEligiblePath(entry.path))
       .map(entry => `<url><loc>${entry.canonical}</loc></url>`).join('') + '</urlset>');
     return fixture(url, options);
   };

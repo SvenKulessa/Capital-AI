@@ -2,7 +2,7 @@
 // Search-only configuration as code. No property creation, IAM or OAuth changes.
 import { pathToFileURL } from 'node:url';
 import { createGoogleMaintenance, GSC_SEARCH_CONFIGURATION_PATHS } from '../server/google-maintenance-api.mjs';
-import { SEO_PUBLIC_IMAGE_PATHS } from '../shared/seo-indexing-policy.mjs';
+import { SEO_PUBLIC_IMAGE_PATHS, isSitemapEligiblePath } from '../shared/seo-indexing-policy.mjs';
 import { SEO_CONTENT_MANIFEST } from '../shared/seo-content-manifest.mjs';
 
 const ORIGIN = 'https://capital-ai.online';
@@ -52,7 +52,7 @@ export async function auditSearchSurface(fetchImpl = fetch) {
         add(path, 'SITEMAP_REFERENCE', lines.includes('Sitemap: ' + SEARCH_CONFIGURATION.sitemap));
       } else if (path === '/sitemap.xml') {
         const urls = [...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-        const expected = new Set(SEO_CONTENT_MANIFEST.map(entry => entry.canonical));
+        const expected = new Set(SEO_CONTENT_MANIFEST.filter(entry => isSitemapEligiblePath(entry.path)).map(entry => entry.canonical));
         add(path, 'PUBLIC_PAGE_SITEMAP', /(?:application|text)\/xml/i.test(type) && urls.length === expected.size && new Set(urls).size === expected.size && urls.every(url => expected.has(url)));
         const home = [...text.matchAll(/<url\b[^>]*>([\s\S]*?)<\/url>/g)].find(([, block]) => block.includes('<loc>' + ORIGIN + '/</loc>'));
         const lastmod = SEO_CONTENT_MANIFEST.find(entry => entry.path === '/').sitemapLastmod;
