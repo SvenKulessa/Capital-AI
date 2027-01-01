@@ -80,3 +80,60 @@ test('Workbench serialization and portable module make the same bounded recommen
   assert.equal(JSON.stringify(browserRouter(input)), JSON.stringify(routeMasterSkills(input)));
   assert.ok(browserRouter(input).supporting.length <= 2);
 });
+
+test('curated OpenAI names route identically in Workbench and Node, without execution', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const browser = runInNewContext('(' + routeMasterSkills.toString() + ')', { masterSkills });
+  const fixtures = {
+    engineering: 'aspnet-core cli-creator gh-address-comments gh-fix-ci migrate-to-codex notion-spec-to-implementation winui-app yeet figma-implement-design',
+    mcp: 'chatgpt-apps',
+    cloud: 'cloudflare-deploy netlify-deploy render-deploy vercel-deploy',
+    prompt: 'define-goal',
+    design: 'figma-code-connect-components figma-create-design-system-rules figma-create-new-file figma-generate-design figma-generate-library figma-use figma hatch-pet',
+    data: 'jupyter-notebook',
+    workspace: 'linear notion-meeting-intelligence',
+    knowledge: 'notion-knowledge-capture notion-research-documentation openai-docs',
+    document: 'pdf',
+    quality: 'playwright-interactive playwright screenshot',
+    security: 'security-best-practices security-ownership-map security-threat-model',
+    operations: 'sentry',
+    media: 'speech transcribe',
+  };
+  const names = new Set();
+  for (const [id, list] of Object.entries(fixtures)) {
+    const domain = masterSkills.find(s => s.id === id).domain;
+    for (const name of list.split(' ')) {
+      names.add(name);
+      for (const route of [routeMasterSkills, browser]) {
+        assert.equal(route(name).primary, id, name);
+        const result = route('$' + name + ' Docker OAuth PDF', { domains: [domain] });
+        assert.equal(result.primary, id, name);
+        assert.equal(result.authorityGranted, false);
+        assert.equal(result.execution, 'NOT_EXECUTED');
+        assert.equal(route('$' + name + ' Docker', { domains: [] }).primary, null);
+      }
+    }
+  }
+  assert.equal(names.size, 39);
+});
+
+test('explicit names respect restrictions, length and manual overrides', () => {
+  for (const input of ['$constructor Docker', '$__proto__', '$gh-fix-ci-extra Docker',
+    '$gh-fix-ci ' + 'x'.repeat(8192)]) assert.equal(routeMasterSkills(input).primary, null);
+  assert.equal(routeMasterSkills('$gh-fix-ci PDF', { domains: ['WORKSPACE'] }).primary, null);
+  assert.equal(routeMasterSkills('$gh-fix-ci', { primarySkillId: 'learning' }).primary, 'learning');
+  assert.equal(routeMasterSkills('  $GH-FIX-CI\nDocker').primary, 'engineering');
+});
+
+test('common tasks route without a catalog identifier', () => {
+  for (const [goal, id] of [
+    ['Bitte die fehlgeschlagenen Checks prüfen und CI reparieren', 'engineering'],
+    ['Erstelle ein Bedrohungsmodell', 'security'],
+    ['Mobile Ansicht testen', 'quality'],
+    ['Ein ChatGPT Plugin planen', 'mcp'],
+    ['OpenAI Dokumentation lesen', 'knowledge'],
+    ['Auf Render bereitstellen', 'cloud'],
+    ['Fix failing checks', 'engineering'],
+    ['Prepare a threat model', 'security'],
+  ]) assert.equal(routeMasterSkills(goal).primary, id, goal);
+});

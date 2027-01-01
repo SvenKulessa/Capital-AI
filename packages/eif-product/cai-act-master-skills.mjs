@@ -4,15 +4,15 @@ export function routeMasterSkills(input, options = {}) {
   const tokenize = value => value.normalize('NFKC').toLowerCase().replace(/ß/g, 'ss')
     .normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]+/gu) ?? [];
   const synonyms = {
-    security: ['schwachstelle', 'vulnerability', 'angriffsfläche', 'security audit'],
+    security: ['bedrohungsmodell', 'threat model', 'schwachstelle', 'vulnerability', 'angriffsfläche', 'security audit'],
     governance: ['merge admission', 'freigaberegeln', 'approval policy', 'approval gates'],
     evidence: ['deployment sha', 'belegkette', 'proof of deployment', 'verify release identity'],
-    quality: ['abnahmetest', 'regression tests', 'barrierefreiheit prüfen', 'acceptance criteria'],
+    quality: ['browser testen', 'browser tests', 'mobile ansicht testen', 'abnahmetest', 'regression tests', 'barrierefreiheit prüfen', 'acceptance criteria'],
     legal: ['nutzungsrechte', 'lizenzbedingungen', 'license terms', 'copyright'],
-    engineering: ['fehlerbehebung', 'fix a bug', 'debug build', 'quellcode ändern'],
-    cloud: ['container build', 'hosting', 'deployment infrastructure', 'container image'],
+    engineering: ['ci reparieren', 'fehlgeschlagene checks', 'fix failing checks', 'review kommentare', 'fehlerbehebung', 'fix a bug', 'debug build', 'quellcode ändern'],
+    cloud: ['auf render bereitstellen', 'container build', 'hosting', 'deployment infrastructure', 'container image'],
     database: ['rpc', 'datenbank', 'query permissions', 'database migration'],
-    mcp: ['tool schema', 'connector scopes', 'modellkontextprotokoll', 'oauth scopes'],
+    mcp: ['chatgpt app', 'chatgpt plugin', 'tool schema', 'connector scopes', 'modellkontextprotokoll', 'oauth scopes'],
     operations: ['betrieb', 'production incident', 'observability', 'logs'],
     automation: ['zeitgesteuert', 'scheduled job', 'wiederkehrend', 'recurring job'],
     prompt: ['anweisung umformulieren', 'rewrite instructions', 'prompt verbessern', 'arbeitsanweisung schärfen'],
@@ -22,7 +22,7 @@ export function routeMasterSkills(input, options = {}) {
     design: ['ui', 'oberfläche', 'interface design', 'interaction design'],
     web: ['startseite', 'landing page', 'webseite', 'web performance'],
     data: ['kennzahlen', 'dataset', 'datenqualität', 'data analysis'],
-    knowledge: ['wissensbasis', 'handbuch', 'knowledge base', 'internal documentation'],
+    knowledge: ['openai dokumentation', 'openai documentation', 'wissensbasis', 'handbuch', 'knowledge base', 'internal documentation'],
     learning: ['lernen', 'lernziel', 'study plan', 'teach me', 'architektur lernen'],
     update: ['versionsabgleich', 'verify updates', 'compatibility update', 'versionswechsel'],
     market: ['wettbewerb', 'zielmarkt', 'market size', 'market research'],
@@ -45,6 +45,56 @@ export function routeMasterSkills(input, options = {}) {
     return makeResult(masterSkills.some(s => allowed(s) && s.id === options.primarySkillId) ? options.primarySkillId : null);
   }
   if (typeof input !== 'string' || input.length > 8192) return makeResult(null);
+  // Curated identifiers from github.com/openai/skills/skills/.curated.
+  // Local recommendations only. No installation, discovery or provider calls.
+  const catalog = {
+    'aspnet-core': 'engineering',
+    'chatgpt-apps': 'mcp',
+    'cli-creator': 'engineering',
+    'cloudflare-deploy': 'cloud',
+    'define-goal': 'prompt',
+    'figma': 'design',
+    'figma-code-connect-components': 'design',
+    'figma-create-design-system-rules': 'design',
+    'figma-create-new-file': 'design',
+    'figma-generate-design': 'design',
+    'figma-generate-library': 'design',
+    'figma-implement-design': 'engineering',
+    'figma-use': 'design',
+    'gh-address-comments': 'engineering',
+    'gh-fix-ci': 'engineering',
+    'hatch-pet': 'design',
+    'jupyter-notebook': 'data',
+    'linear': 'workspace',
+    'migrate-to-codex': 'engineering',
+    'netlify-deploy': 'cloud',
+    'notion-knowledge-capture': 'knowledge',
+    'notion-meeting-intelligence': 'workspace',
+    'notion-research-documentation': 'knowledge',
+    'notion-spec-to-implementation': 'engineering',
+    'openai-docs': 'knowledge',
+    'pdf': 'document',
+    'playwright': 'quality',
+    'playwright-interactive': 'quality',
+    'render-deploy': 'cloud',
+    'screenshot': 'quality',
+    'security-best-practices': 'security',
+    'security-ownership-map': 'security',
+    'security-threat-model': 'security',
+    'sentry': 'operations',
+    'speech': 'media',
+    'transcribe': 'media',
+    'vercel-deploy': 'cloud',
+    'winui-app': 'engineering',
+    'yeet': 'engineering',
+  };
+  const request = input.normalize('NFKC').trim().toLowerCase();
+  // Only an explicit leading $skill or an exact catalog name selects a route.
+  const name = request.startsWith('$') ? request.slice(1).split(/\s/, 1)[0] : request;
+  if (request.startsWith('$') || Object.hasOwn(catalog, name)) {
+    const id = Object.hasOwn(catalog, name) ? catalog[name] : null;
+    return makeResult(masterSkills.some(s => s.id === id && allowed(s)) ? id : null);
+  }
   const words = tokenize(input);
   const singles = new Set(words);
   const phrase = ' ' + words.join(' ') + ' ';
