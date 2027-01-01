@@ -318,3 +318,28 @@ test('unreachable live pages cannot produce a public security pass',async()=>{
   assert.equal(report.assetCount,0);
   await assert.rejects(publicContentReadback({origin:'https://example.invalid'}),/ORIGIN_INVALID/);
 });
+
+test('only the verified pre-Stage-A deployment uses the complete old sitemap in PR checks', async () => {
+  const base = '42d22cd14ee7e95be19069be0d169c8723f484f4';
+  const all = SEO_CONTENT_MANIFEST.map(entry => entry.canonical);
+  const check = (urls, sourceSha = base, pullRequestPreview = true) => productionReadback({
+    pullRequestPreview,
+    fetchImpl(url, options) {
+      const path = new URL(url).pathname;
+      if (path === '/healthz') return Response.json({ status: 'ok',
+        runtimeIdentity: { sourceSha, evidence: 'RENDER_DEPLOYMENT_ENVIRONMENT' } });
+      if (path === '/sitemap.xml') return new Response('<urlset>' +
+        urls.map(loc => '<url><loc>' + loc + '</loc></url>').join('') + '</urlset>');
+      return fixture(url, options);
+    },
+  });
+  const preview = await check(all);
+  assert.equal(preview.sitemapExpectation, 'PRE_STAGE_A');
+  assert.equal(preview.seoStatus, 'PASS');
+  assert.equal((await check(all, base, false)).seoStatus, 'FAIL');
+  assert.equal((await check(all, 'a'.repeat(40))).seoStatus, 'FAIL');
+  assert.equal((await check(all, null)).seoStatus, 'FAIL');
+  assert.equal((await check(all.slice(1))).seoStatus, 'FAIL');
+  assert.equal((await check([...all.slice(1), all[1]])).seoStatus, 'FAIL');
+  assert.equal((await check([...all, 'https://capital-ai.online/profile'])).seoStatus, 'FAIL');
+});

@@ -97,7 +97,7 @@ export async function publicContentReadback({origin=CANONICAL_ORIGIN,fetchImpl=f
   return {scope:'CANONICAL_PUBLIC_ROUTES_AND_DISCOVERED_TEXT_ASSETS',status:checks.some(x=>x.status==='FAIL')?'FAIL':truncated||!assets.size||checks.some(x=>x.status==='NOT_PROVEN')?'NOT_PROVEN':'PASS',routeCount:paths.length,assetCount:assets.size,truncated,checks,editorialApproval:'NOT_PROVEN',completeBrowserCoverage:'NOT_PROVEN'};
 }
 
-export async function productionReadback({ origin = CANONICAL_ORIGIN, full = false, allowLocalePreview = false, fetchImpl = fetch } = {}) {
+export async function productionReadback({ origin = CANONICAL_ORIGIN, full = false, allowLocalePreview = false, pullRequestPreview = false, fetchImpl = fetch } = {}) {
   const target = new URL(origin);
   if (target.protocol !== 'https:' || target.username || target.password || target.search || target.hash || target.pathname !== '/') {
     throw new Error('origin_must_be_https_without_credentials_or_path');
@@ -193,12 +193,6 @@ export async function productionReadback({ origin = CANONICAL_ORIGIN, full = fal
     /image\/svg\+xml/i.test(response.headers.get('content-type') || '')
     && /<svg\b/i.test(svg) && /<title(?:\s|>)/i.test(svg)));
   await get('/robots.txt', (_response, body) => add('/robots.txt', 'CANONICAL_SITEMAP', body.includes(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`)));
-  await get('/sitemap.xml', (_response, body) => {
-    const locations = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-    const expected = SEO_CONTENT_MANIFEST.filter(entry => !localePreviews.has(entry.path) && isSitemapEligiblePath(entry.path));
-    add('/sitemap.xml', 'EXACT_INDEX_ALLOWLIST', locations.length === expected.length &&
-      new Set(locations).size === locations.length && expected.every(entry => locations.includes(entry.canonical)));
-  });
   for (const path of ['/llms.txt', '/sitemap.md']) {
     await get(path, (_response, body) => add(path, 'PUBLIC_DISCOVERY', body.includes(`${CANONICAL_ORIGIN}/learning`) &&
       !/\/profile|\/control-center|\/api\//.test(body)));
@@ -232,6 +226,17 @@ export async function productionReadback({ origin = CANONICAL_ORIGIN, full = fal
         evidence: 'RENDER_DEPLOYMENT_ENVIRONMENT' };
     }
   });
+  // Only the known pre-Stage-A deployment serves the original full manifest.
+  // Manual checks and unverified runtimes always require the new sitemap.
+  const baseline = pullRequestPreview && runtimeIdentity.sourceSha === '42d22cd14ee7e95be19069be0d169c8723f484f4';
+  await get('/sitemap.xml', (_response, body) => {
+    const locations = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+    const expected = SEO_CONTENT_MANIFEST.filter(entry => !localePreviews.has(entry.path) &&
+      (baseline || isSitemapEligiblePath(entry.path)));
+    const unique = new Set(locations);
+    add('/sitemap.xml', 'EXACT_INDEX_ALLOWLIST', locations.length === expected.length &&
+      unique.size === locations.length && expected.every(entry => unique.has(entry.canonical)));
+  });
   let commerce = { checkoutConfigured: false, purchaseEvidence: 'NOT_PROVEN', marketplaceReady: false };
   await get('/api/billing/subscriptions/readiness', (_response, body) => {
     const data = JSON.parse(body);
@@ -247,6 +252,7 @@ export async function productionReadback({ origin = CANONICAL_ORIGIN, full = fal
     schema: 'CAPITAL_AI_PUBLIC_PRODUCTION_READBACK@1', observedAt: new Date().toISOString(),
     origin: target.origin, scope: full ? 'ALL_INDEX_ROUTES' : 'STATIC_AND_TWO_VOCABULARY_SAMPLES',
     fetchedIndexRoutes: entries.length, seoStatus: checks.some(check => check.status === 'FAIL') ? 'FAIL' : 'PASS',
+    sitemapExpectation: baseline ? 'PRE_STAGE_A' : 'STAGE_A',
     localeDeployment: localePreviews.size ? 'NOT_DEPLOYED' : 'CHECKED',
     healthReadback, runtimeIdentity, commerce, productionReady: false, checks,
   };
@@ -261,7 +267,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (!args[index + 1] || args[index + 1].startsWith('--')) throw new Error(`missing_${flag}_value`);
       return args[index + 1];
     };
-    const report = await productionReadback({ origin: value('--origin'), full: args.includes('--full'), allowLocalePreview: args.includes('--allow-locale-preview') });
+    const report = await productionReadback({ origin: value('--origin'), full: args.includes('--full'), allowLocalePreview: args.includes('--allow-locale-preview'),
+      pullRequestPreview: process.env.GITHUB_EVENT_NAME === 'pull_request' });
     if (args.includes('--markdown')) report.markdown = await markdownReadback();
     if (args.includes('--public-content')) report.publicContent = await publicContentReadback({origin:value('--origin')});
     const output = value('--output');
