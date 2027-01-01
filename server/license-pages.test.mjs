@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { isSitemapEligiblePath } from '../shared/seo-indexing-policy.mjs';
 import { createApp } from './index.mjs';
 import { licenseMetadata } from '../shared/license-metadata.mjs';
 import {
@@ -96,15 +97,15 @@ test('Vocabulary remains public while only search-eligible terms enter the sitem
     assert.equal(sitemapResponse.status, 200);
     assert.match(sitemapResponse.headers.get('content-type') || '', /application\/xml/);
     const sitemap = await sitemapResponse.text();
-    const indexable = publicEntries.filter(entry => !entry.id.startsWith('capital-'));
-    assert.equal((sitemap.match(/<loc>https:\/\/capital-ai\.online\/vocabulary\//g) || []).length, indexable.length);
+    const eligible = publicEntries.filter(entry => isSitemapEligiblePath(entry.path));
+    assert.equal((sitemap.match(/<loc>https:\/\/capital-ai\.online\/vocabulary\//g) || []).length, eligible.length);
     assert.match(sitemap, /<loc>https:\/\/capital-ai\.online\/vocabulary<\/loc>/);
     for (const entry of publicEntries) {
-      assert.equal(sitemap.includes(`<loc>https://capital-ai.online${entry.path}</loc>`), !entry.id.startsWith('capital-'), entry.path);
+      assert.equal(sitemap.includes(`<loc>https://capital-ai.online${entry.path}</loc>`), isSitemapEligiblePath(entry.path), entry.path);
     }
     const ownerGatedEntry = vocabularyMetadata.find((entry) => QUANT_PRO_IDS.has(entry.id));
     assert.ok(ownerGatedEntry);
-    assert.equal(sitemap.includes(`<loc>https://capital-ai.online${ownerGatedEntry.path}</loc>`), true);
+    assert.equal(sitemap.includes(`<loc>https://capital-ai.online${ownerGatedEntry.path}</loc>`), isSitemapEligiblePath(ownerGatedEntry.path));
     const ownerGatedResponse = await fetch(origin + ownerGatedEntry.path);
     assert.equal(ownerGatedResponse.status, 200);
     assert.doesNotMatch(ownerGatedResponse.headers.get('x-robots-tag') ?? '', /noindex/);

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { createGoogleMaintenance, GSC_SEARCH_CONFIGURATION_PATHS } from '../server/google-maintenance-api.mjs';
 import { SEO_CONTENT_MANIFEST } from '../shared/seo-content-manifest.mjs';
-import { SEO_PUBLIC_IMAGE_PATHS } from '../shared/seo-indexing-policy.mjs';
+import { SEO_PUBLIC_IMAGE_PATHS, isSitemapEligiblePath } from '../shared/seo-indexing-policy.mjs';
 import { runSearchConfiguration, SEARCH_CONFIGURATION } from './google-search-config.mjs';
 
 const origin = 'https://capital-ai.online';
@@ -30,7 +30,7 @@ async function fixture({ permission = 'siteOwner', sites, blockedImage = false, 
       assert.equal(options.headers?.Authorization, undefined);
       if (url.pathname === '/') return new Response(html, { headers: { 'content-type': 'text/html' } });
       if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\nDisallow: /docs/growth/research/\nDisallow: /generated/\nDisallow: /evidence/\nSitemap: ' + SEARCH_CONFIGURATION.sitemap);
-      if (url.pathname === '/sitemap.xml') return new Response('<urlset>' + SEO_CONTENT_MANIFEST.map(entry => '<url><loc>' + entry.canonical + '</loc>' + (entry.sitemapLastmod ? '<lastmod>' + (staleHomeDate && entry.path === '/' ? '2026-10-14' : entry.sitemapLastmod) + '</lastmod>' : '') + '</url>').join('') + (invalidSitemap ? '<url><loc>https://capital-ai.online/profile</loc></url>' : '') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
+      if (url.pathname === '/sitemap.xml') return new Response('<urlset>' + SEO_CONTENT_MANIFEST.filter(entry => isSitemapEligiblePath(entry.path)).map(entry => '<url><loc>' + entry.canonical + '</loc>' + (entry.sitemapLastmod ? '<lastmod>' + (staleHomeDate && entry.path === '/' ? '2026-10-14' : entry.sitemapLastmod) + '</lastmod>' : '') + '</url>').join('') + (invalidSitemap ? '<url><loc>https://capital-ai.online/profile</loc></url>' : '') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
       assert.ok(SEO_PUBLIC_IMAGE_PATHS.includes(url.pathname));
       return new Response(png, { headers: { 'content-type': 'image/png', ...(blockedImage ? { 'x-robots-tag': 'noindex' } : {}) } });
     }

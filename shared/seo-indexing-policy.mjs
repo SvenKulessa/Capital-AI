@@ -142,6 +142,20 @@ export function isSeoIndexable(pathname) {
   return resolveSeoIndexingPolicy(pathname).classification === SEO_INDEXING_STATES.INDEX;
 }
 
+// Sitemap prioritisation Stufe A (owner-approved draft, 2026-12-31):
+// Series-ID vocabulary URLs (slug ending in -NNNN, e.g. finance-voc-aidev-0001)
+// stay reachable and indexable, but are no longer promoted via sitemap.xml.
+// Core, blog and readable vocabulary terms remain sitemap-eligible.
+// Removing a URL from the sitemap is not deindexing and not noindex (Stufe B
+// would need separate QA evidence and owner approval).
+const SITEMAP_EXCLUDED_VOCABULARY_SERIES = /^\/vocabulary\/[a-z0-9][a-z0-9_-]*-\d{4}$/;
+
+export function isSitemapEligiblePath(pathname) {
+  const normalized = normalize(pathname);
+  if (SITEMAP_EXCLUDED_VOCABULARY_SERIES.test(normalized)) return false;
+  return isSeoIndexable(normalized);
+}
+
 export function robotsDirectiveFor(pathname) {
   return isSeoIndexable(pathname)
     ? 'index, follow, max-snippet:-1, max-image-preview:large'

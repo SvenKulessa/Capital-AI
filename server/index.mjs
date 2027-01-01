@@ -71,6 +71,7 @@ import { LANGUAGES, messages } from '../src/i18n/messages.ts';
 import { sectionMessages } from '../src/i18n/landingSectionCopy.ts';
 import {
   isSeoIndexable,
+  isSitemapEligiblePath,
   isSeoPublicImage,
   robotsDirectiveFor,
   seoIndexableStaticPaths,
@@ -805,7 +806,7 @@ export function createApp(root = defaultRoot, options = {}) {
     return res.end(xml);
   }
   if (publicPath === '/sitemap.xml' || publicPath === '/sitemap-main.xml') {
-    const paths = [...new Set([...seoIndexableStaticPaths(), ...publicVocabularyEntries.filter(entry => isSeoIndexable(entry.path)).map(entry => entry.path)])];
+    const paths = [...new Set([...seoIndexableStaticPaths(), ...publicVocabularyEntries.filter(entry => isSitemapEligiblePath(entry.path)).map(entry => entry.path)])];
     const xml = '<?xml version="1.0" encoding="UTF-8"?>' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' +
       paths.map(route => {

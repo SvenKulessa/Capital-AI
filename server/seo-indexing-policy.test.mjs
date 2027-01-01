@@ -12,6 +12,7 @@ import {
   SEO_INDEXING_STATES,
   SEO_ROUTE_POLICY,
   isSeoIndexable,
+  isSitemapEligiblePath,
   SEO_PUBLIC_IMAGE_PATHS,
   resolveSeoIndexingPolicy,
   seoIndexableStaticPaths,
@@ -302,6 +303,18 @@ test('server enforces INDEX versus noindex and derives sitemap from SEO-00 polic
     }
     for (const route of ['/login', '/profile', '/control-center', '/tokenomics', '/dokumentation', '/architecture']) {
       assert.ok(!sitemap.includes(`<loc>https://capital-ai.online${route}</loc>`), route);
+    }
+    // Stufe A: series-ID vocabulary stays indexable/reachable, leaves sitemap only.
+    const series = vocabularyMetadata.filter(entry => /-\d{4}$/.test(entry.path));
+    assert.ok(series.length > 0, 'series-ID vocabulary fixture must exist');
+    for (const entry of series) {
+      assert.equal(isSeoIndexable(entry.path), true, entry.path);
+      assert.equal(isSitemapEligiblePath(entry.path), false, entry.path);
+      assert.ok(!sitemap.includes(`<loc>https://capital-ai.online${entry.path}</loc>`), entry.path);
+    }
+    for (const route of ['/learning', '/vocabulary', '/vocabulary/orderbuch', '/blog/barrierefreie-finanzcharts']) {
+      assert.equal(isSitemapEligiblePath(route), true, route);
+      assert.ok(sitemap.includes(`<loc>https://capital-ai.online${route}</loc>`), route);
     }
 
     for (const discoveryPath of ['/llms.txt', '/sitemap.md']) {

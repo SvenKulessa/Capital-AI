@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { productionReadback } from './seo-production-readback.mjs';
 import { SEO_CONTENT_MANIFEST } from '../shared/seo-content-manifest.mjs';
 import { blogArticleForPath } from '../shared/blog-articles.mjs';
+import { isSitemapEligiblePath } from '../shared/seo-indexing-policy.mjs';
 
 const X_ARTICLE = blogArticleForPath('/blog/x-api-expansions-kosten');
 
@@ -31,7 +32,7 @@ function fixture(url, options) {
     '<svg xmlns="http://www.w3.org/2000/svg"><title>Originalillustration</title></svg>',
     { headers: { 'content-type': 'image/svg+xml' } });
   else if (path === '/robots.txt') body = 'Sitemap: https://capital-ai.online/sitemap.xml';
-  else if (path === '/sitemap.xml') body = '<urlset>' + SEO_CONTENT_MANIFEST.map(item => `<url><loc>${item.canonical}</loc></url>`).join('') + '</urlset>';
+  else if (path === '/sitemap.xml') body = '<urlset>' + SEO_CONTENT_MANIFEST.filter(item => isSitemapEligiblePath(item.path)).map(item => `<url><loc>${item.canonical}</loc></url>`).join('') + '</urlset>';
   else if (path === '/login') return new Response('<meta name="robots" content="noindex, nofollow">', { headers: { 'x-robots-tag': 'noindex, nofollow' } });
   else if (path === '/marketscreener/dokumentation') return new Response(
     '<html><head><title>Screener-Blueprint · Vorschau</title></head><body><div id="root"><main id="capital-ai-blueprint-preview" lang="de"><h1>Screener-Blueprint · Vorschau</h1><h2>Synthetisches Beispiel</h2><a href="/pricing">Bestehende Angebote vergleichen</a></main></div></body></html>',
@@ -253,7 +254,7 @@ test('PR production baseline tolerates a complete old locale preview deployment,
       },
     });
     if (path === '/sitemap.xml') return new Response('<urlset>' + SEO_CONTENT_MANIFEST
-      .filter(entry => !paths.includes(entry.path))
+      .filter(entry => !paths.includes(entry.path) && isSitemapEligiblePath(entry.path))
       .map(entry => `<url><loc>${entry.canonical}</loc></url>`).join('') + '</urlset>');
     return fixture(url, options);
   };
@@ -316,4 +317,29 @@ test('unreachable live pages cannot produce a public security pass',async()=>{
   assert.equal(report.status,'NOT_PROVEN');
   assert.equal(report.assetCount,0);
   await assert.rejects(publicContentReadback({origin:'https://example.invalid'}),/ORIGIN_INVALID/);
+});
+
+test('only the verified pre-Stage-A deployment uses the complete old sitemap in PR checks', async () => {
+  const base = '42d22cd14ee7e95be19069be0d169c8723f484f4';
+  const all = SEO_CONTENT_MANIFEST.map(entry => entry.canonical);
+  const check = (urls, sourceSha = base, pullRequestPreview = true) => productionReadback({
+    pullRequestPreview,
+    fetchImpl(url, options) {
+      const path = new URL(url).pathname;
+      if (path === '/healthz') return Response.json({ status: 'ok',
+        runtimeIdentity: { sourceSha, evidence: 'RENDER_DEPLOYMENT_ENVIRONMENT' } });
+      if (path === '/sitemap.xml') return new Response('<urlset>' +
+        urls.map(loc => '<url><loc>' + loc + '</loc></url>').join('') + '</urlset>');
+      return fixture(url, options);
+    },
+  });
+  const preview = await check(all);
+  assert.equal(preview.sitemapExpectation, 'PRE_STAGE_A');
+  assert.equal(preview.seoStatus, 'PASS');
+  assert.equal((await check(all, base, false)).seoStatus, 'FAIL');
+  assert.equal((await check(all, 'a'.repeat(40))).seoStatus, 'FAIL');
+  assert.equal((await check(all, null)).seoStatus, 'FAIL');
+  assert.equal((await check(all.slice(1))).seoStatus, 'FAIL');
+  assert.equal((await check([...all.slice(1), all[1]])).seoStatus, 'FAIL');
+  assert.equal((await check([...all, 'https://capital-ai.online/profile'])).seoStatus, 'FAIL');
 });
