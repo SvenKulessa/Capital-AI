@@ -15,6 +15,7 @@ import type { AssetSubclass, MainCategory, MarketAsset } from '../../entities/ma
 import type { CoreModule } from '../../entities/module/model';
 
 const CompactSocialNews = lazy(() => import('./CompactSocialNews').then(module => ({ default: module.CompactSocialNews })));
+const KiTrendsTeaser = lazy(() => import('./KiTrendsTeaser').then(module => ({ default: module.KiTrendsTeaser })));
 const HomeEditorialNews = lazy(() => import('./HomeEditorialNews').then(module => ({ default: module.HomeEditorialNews })));
 const HomeHubDirectory = lazy(() => import('../../components/HomeHubDirectory').then(module => ({ default: module.HomeHubDirectory })));
 
@@ -51,6 +52,7 @@ export function HomePage({ onNavigate, onOpenModule, onOpenSectorAnalysis, onOpe
   return (
     <>
       <Hero />
+      <Suspense fallback={null}><KiTrendsTeaser onNavigate={onNavigate} /></Suspense>
       <LearningSeriesCard />
       <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6"><BundleCompactSection variant="homepage" /></div>
       <SkillSuiteVideoSection />

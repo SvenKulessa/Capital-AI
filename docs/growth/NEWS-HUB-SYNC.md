@@ -16,28 +16,21 @@ Muse Space `news-hub-ki-trends-produkt-chancen`, 18 Items, Poll 1 Stimme.
 Poll-Votes Website getrennt zählen, Space-Stimmen nicht ungekennzeichnet mischen.
 Labels: 18+ · KI · Keine Live-Daten · Keine Anlageberatung.
 
-## Router-Verdrahtung: NICHT verdrahtet in diesem PR (ehrlich)
-`server/index.mjs` ist der große bestehende Router; Eingriff ohne Vollsicht wäre riskant.
-Exaktes Snippet für den Folge-Schritt nach Review:
-
-```js
-import { ingestTier1 } from './news-ingest/tier1.mjs';
-import { checkIngestSecret, toRow, validateItem } from './news-hub-sync.mjs';
-// in request handler, before static fallback:
-if (url.pathname === '/api/news' && req.method === 'GET') { /* Supabase select published, cache 300s */ }
-if (url.pathname === '/api/polls/active' && req.method === 'GET') { /* real counts only, cache 30s */ }
-if (/^\/api\/polls\/[^/]+\/vote$/.test(url.pathname) && req.method === 'POST') { /* rate-limit 10/min/IP, voter_hash */ }
-if (url.pathname === '/api/internal/news-sync' && req.method === 'POST') {
-  if (!checkIngestSecret(req.headers['x-news-sync-secret'], process.env.NEWS_SYNC_SECRET)) { res.writeHead(401); return res.end(); }
-  const { items } = await ingestTier1(); // plus Space items from body, validateItem + toRow + upsert
-}
-```
-
-## Frontend
-`src/features/social/KiTrendsSection.tsx` neu, Integration in SocialHubPage + Hero-Teaser ist Folge-Schritt (bestehende Dateien in diesem PR nicht angefasst).
+## Router- und Frontend-Verdrahtung (in diesem PR)
+`server/news-hub-api.mjs` (`createNewsHubApi({env,fetchImpl}).handle(req,res,url,json)`,
+Supabase-REST-Muster wie benchmark-store) ist in `server/index.mjs` vor dem
+GET-only-Gate verdrahtet:
+- `GET /api/news?category=&limit=` public, Cache 300s, ohne Env/Tabellen ehrlich `{items:[],status:not_configured|unavailable}`
+- `GET /api/polls/active` public, Cache 30s, echte Counts
+- `POST /api/polls/:id/vote {optionId}` Rate-Limit 10/min/IP, `voter_hash=sha256(ip+ua+salt)`, Unique -> 409
+- `POST /api/internal/news-sync {items[],poll}` nur `x-news-sync-secret` == `NEWS_SYNC_SECRET` (timingSafeEqual), sonst 401; Upsert `on_conflict=dedupe_key`
+Frontend: `KiTrendsSection` in NewsHubPage (hub=all) inkl. Poll-Widget,
+`KiTrendsTeaser` direkt unter dem Hero auf der Startseite; beide rendern
+nichts bei leerer/fehlender API, Labels 18+/KI/Keine Live-Daten/Keine
+Anlageberatung, Quellenlink, „Datum unbekannt“.
+Tests: `node server/news-hub-api.test.mjs` (Mock-Supabase, kein Live-Netz).
 
 ## Offen / gated
 - Merge, Deployment, Migration anwenden: Sven-Freigabe
 - Secrets: `NEWS_SYNC_SECRET`, optional `CURRENTS_API_KEY` (nie im Chat/Repo)
 - Cron-Workflow `.github/workflows/*`: GitHub App hat keine Workflows-Permission (403 belegt), daher nicht in diesem PR; via Browser/manuell oder Muse Scheduled Task
-- Router-Verdrahtung + Frontend-Integration: Folge-PR nach Review
