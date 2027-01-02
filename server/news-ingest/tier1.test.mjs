@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { parseGdelt, parseArxiv, parseCrossref, parseEcb, parseSec, parseWikimedia, parseCurrents, normalize, dedupe, scoreItem, ingestTier1, SOURCES } from './tier1.mjs';
+import { parseGdelt, parseArxiv, parseCrossref, parseEcb, parseSec, parseWikimedia, parseCurrents, normalize, dedupe, scoreItem, sanitizeDate, ingestTier1, SOURCES } from './tier1.mjs';
 
 const at = '2027-01-02T08:24:00Z';
 const gdelt = parseGdelt({ articles: [{ title: 'KI-Agenten im Fintech-Workflow', url: 'https://example.de/a?utm_source=x', domain: 'example.de', seendate: '20270102T080000Z' }] });
@@ -46,4 +46,29 @@ const fakeFetch = async url => ({
 const run = await ingestTier1({ fetchImpl: fakeFetch, env: {}, fetchedAt: at });
 assert.equal(run.items.length, 1);
 assert.ok(run.errors.some(e => e.source === 'currents' && e.skipped === 'disabled-no-key'));
+
+// Fix-PR: Crossref relevance + date sanity
+const cr = parseCrossref({ message: { items: [
+  { title: ['Medieval Poetry Studies'], URL: 'https://doi.org/10.1/poetry', published: { 'date-parts': [[2121, 2, 1]] } },
+  { title: ['AI Agents in Fintech Payments'], URL: 'https://doi.org/10.1/ai', published: { 'date-parts': [[2121, 2, 1]] } },
+  { title: ['Machine Learning for Digital Banking'], URL: 'https://doi.org/10.1/ml', published: { 'date-parts': [[2027, 1, 1]] } },
+] } });
+assert.equal(cr.length, 2, 'irrelevant Crossref work rejected');
+assert.equal(normalize(cr[0], at).publishedAt, null, 'year 2121 rejected as honest null');
+assert.equal(normalize(cr[1], at).publishedAt, '2027-01-01');
+assert.equal(sanitizeDate('2027-01-20', at), null, 'future >7d rejected');
+assert.equal(sanitizeDate('2027-02-30', at), null, 'invalid calendar date rejected');
+
+// Fix-PR: ECB official SDMX URL + GDELT timeout/retry, graceful skip
+const seen = [];
+let gdeltCalls = 0;
+const flakyFetch = async url => {
+  seen.push(url);
+  if (new URL(url).hostname === 'api.gdeltproject.org') { gdeltCalls++; throw new Error('timeout'); }
+  return { ok: true, json: async () => fixtureFor(url), text: async () => '<feed></feed>' };
+};
+const run2 = await ingestTier1({ fetchImpl: flakyFetch, env: {}, fetchedAt: at });
+assert.equal(gdeltCalls, 2, 'GDELT retried exactly once');
+assert.ok(run2.errors.some(e => e.source === 'gdelt'), 'GDELT failure recorded, ingest continues');
+assert.ok(seen.some(u => u === 'https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?format=jsondata&lastNObservations=1'), 'ECB EXR SDMX URL');
 console.log('tier1 ingest tests PASS');

@@ -35,6 +35,9 @@ services:
         sync: false
       - key: SUPABASE_SECRET_KEY
         sync: false
+      # News Hub internal sync shared secret; owner sets value in Render only.
+      - key: NEWS_SYNC_SECRET
+        sync: false
       # X-only state/account storage may move to a JWT-authorized Supabase Edge
       # function. Opt in after Edge deploy; this does not remove other consumers
       # of SUPABASE_SECRET_KEY from the existing Render service.

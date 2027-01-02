@@ -45,10 +45,19 @@ export function scoreItem(item, now = new Date()) {
   return { score: Math.min(100, score), reasons };
 }
 
+export function sanitizeDate(value, fetchedAt = new Date().toISOString()) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return null;
+  const d = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(d) || d.toISOString().slice(0, 10) !== value.slice(0, 10)) return null;
+  // Honest dates only: reject implausible/future dates (e.g. Crossref year 2121).
+  if (d.getUTCFullYear() < 1990 || d - new Date(fetchedAt) > 7 * 86400000) return null;
+  return value.slice(0, 10);
+}
+
 export function normalize(raw, fetchedAt = new Date().toISOString()) {
   if (!raw?.title || !raw?.url) return null;
   let url; try { url = normalizeUrl(raw.url); if (!url.startsWith('https://')) return null; } catch { return null; }
-  const publishedAt = raw.publishedAt && /^\d{4}-\d{2}-\d{2}/.test(raw.publishedAt) ? raw.publishedAt.slice(0, 10) : null;
+  const publishedAt = sanitizeDate(raw.publishedAt, fetchedAt);
   const category = raw.category || classify(raw.title);
   const item = {
     id: dedupeKey(url),
@@ -72,10 +81,16 @@ export function dedupe(items) {
   return [...seen.values()];
 }
 
-async function fetchJson(url, fetchImpl, headers = {}) {
-  const res = await fetchImpl(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(10000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${new URL(url).hostname}`);
-  return res.json();
+async function fetchJson(url, fetchImpl, headers = {}, { timeoutMs = 10000, retries = 0 } = {}) {
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetchImpl(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(timeoutMs) });
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${new URL(url).hostname}`);
+      return await res.json();
+    } catch (e) { lastError = e; }
+  }
+  throw lastError;
 }
 async function fetchText(url, fetchImpl) {
   const res = await fetchImpl(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(10000) });
@@ -96,17 +111,23 @@ export function parseArxiv(xml) {
     publishedAt: e.match(/<published>(\d{4}-\d{2}-\d{2})/)?.[1] ?? null,
   }));
 }
+const CROSSREF_RELEVANCE = /artificial intelligence|machine learning|large language model|\bllm\b|generative ai|\bai\b|ai agent|agentic|fintech|financial technology|digital banking|payment|künstliche intelligenz|ki-agent/i;
+export function isCrossrefRelevant(work) {
+  const text = [work?.title?.[0], ...(work?.subject ?? []), work?.['container-title']?.[0]].filter(Boolean).join(' ');
+  return CROSSREF_RELEVANCE.test(text);
+}
 export function parseCrossref(json) {
-  return (json?.message?.items ?? []).map(w => ({
-    title: w.title?.[0], url: w.URL, source: 'Crossref', category: 'Modelle',
-    publishedAt: w.published?.['date-parts']?.[0] ? w.published['date-parts'][0].map((n, i) => i === 0 ? n : String(n).padStart(2, '0')).join('-') : null,
-  }));
+  return (json?.message?.items ?? []).filter(isCrossrefRelevant).map(w => {
+    const parts = w.published?.['date-parts']?.[0];
+    const publishedAt = parts?.length >= 3 ? parts.slice(0, 3).map((n, i) => i === 0 ? n : String(n).padStart(2, '0')).join('-') : null;
+    return { title: w.title?.[0], url: w.URL, source: 'Crossref', category: 'Modelle', publishedAt };
+  });
 }
 export function parseEcb(json) {
   // SDMX-JSON: one synthetic macro item per series, no invented values in title.
   const series = json?.dataSets?.[0]?.series ?? {};
   return Object.keys(series).map(() => ({
-    title: 'EZB-Statistik aktualisiert: Zinsen und Geldpolitik im Euroraum',
+    title: 'EZB-Referenzkurs aktualisiert: Euro und US-Dollar',
     url: 'https://www.ecb.europa.eu/stats/html/index.en.html', source: 'Europäische Zentralbank',
     category: 'Markt & Geld', publishedAt: null,
   }));
@@ -132,10 +153,10 @@ export function parseCurrents(json) {
 }
 
 export const SOURCES = [
-  { name: 'gdelt', enabled: () => true, run: async f => parseGdelt(await fetchJson('https://api.gdeltproject.org/api/v2/doc/doc?query=(KI%20OR%20Fintech%20OR%20%22artificial%20intelligence%22)&mode=artlist&maxrecords=25&format=json&sort=datedesc', f)) },
+  { name: 'gdelt', enabled: () => true, run: async f => parseGdelt(await fetchJson('https://api.gdeltproject.org/api/v2/doc/doc?query=(KI%20OR%20Fintech%20OR%20%22artificial%20intelligence%22)&mode=artlist&maxrecords=25&format=json&sort=datedesc', f, {}, { timeoutMs: 4000, retries: 1 })) },
   { name: 'arxiv', enabled: () => true, run: async f => parseArxiv(await fetchText('https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&sortOrder=descending&max_results=10', f)) },
   { name: 'crossref', enabled: () => true, run: async f => parseCrossref(await fetchJson('https://api.crossref.org/works?query=artificial+intelligence+finance&rows=10&sort=published&order=desc&mailto=news@capital-ai.online', f)) },
-  { name: 'ecb', enabled: () => true, run: async f => parseEcb(await fetchJson('https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.G_N_A.SV_C_YM?format=jsondata&lastNObservations=1', f)) },
+  { name: 'ecb', enabled: () => true, run: async f => parseEcb(await fetchJson('https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?format=jsondata&lastNObservations=1', f)) },
   { name: 'sec', enabled: () => true, run: async f => parseSec(await fetchJson('https://data.sec.gov/submissions/CIK0000320193.json', f)) },
   { name: 'wikimedia', enabled: () => true, run: async f => parseWikimedia(await fetchJson('https://api.wikimedia.org/core/v1/wikipedia/de/search/page?q=k%C3%BCnstliche%20Intelligenz&limit=5', f)) },
   { name: 'currents', enabled: env => Boolean(env?.CURRENTS_API_KEY), run: async (f, env) => parseCurrents(await fetchJson('https://api.currentsapi.services/v1/latest-news?language=de', f, { Authorization: env.CURRENTS_API_KEY })) },
