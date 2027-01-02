@@ -809,3 +809,13 @@
 !scripts/trust/governance-v6/
 !scripts/trust/governance-v6/contracts.json
 !scripts/trust/governance-v6/acceptance.test.mjs
+
+# News Hub: exact server imports and offline regression inputs.
+!server/news-hub-api.mjs
+!server/news-hub-sync.mjs
+!server/news-hub-api.test.mjs
+!server/news-hub-sync.test.mjs
+!server/news-ingest/
+!server/news-ingest/tier1.mjs
+!server/news-ingest/tier1.test.mjs
+!supabase/migrations/20270102040000_news_hub_sync.sql

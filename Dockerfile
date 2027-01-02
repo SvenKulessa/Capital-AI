@@ -229,6 +229,9 @@ COPY scripts/independent-review-manifest.mjs scripts/independent-review-manifest
 # The root npm test suite includes picomatch runtime isolation checks in this build stage.
 COPY scripts/picomatch-runtime-isolation.test.mjs ./scripts/
 COPY scripts/social-hub-navigation.test.mjs ./scripts/
+# News Hub runtime modules (exact local import closure).
+COPY server/news-hub-api.mjs server/news-hub-sync.mjs ./server/
+
 # Production compilation and evidence are independent of the CI-only regression stage.
 FROM build-source AS build
 # Runtime evidence is generated from this exact offline production build.
@@ -239,6 +242,10 @@ RUN --network=none node scripts/license-evidence.mjs \
     && CAPITAL_AI_BENCHMARK_ENV=isolated-nonproduction node --import tsx scripts/benchmark-scoring-capacity.mjs > /app/scoring-capacity.json
 
 FROM build-source AS ci-validation
+COPY server/news-hub-api.test.mjs server/news-hub-sync.test.mjs ./server/
+COPY server/news-ingest/tier1.mjs server/news-ingest/tier1.test.mjs ./server/news-ingest/
+COPY supabase/migrations/20270102040000_news_hub_sync.sql ./supabase/migrations/
+RUN --network=none node --test server/news-hub-api.test.mjs server/news-hub-sync.test.mjs server/news-ingest/tier1.test.mjs
 COPY scripts/trust/governance-v6/contracts.json scripts/trust/governance-v6/acceptance.test.mjs ./scripts/trust/governance-v6/
 RUN --network=none node --test scripts/trust/governance-v6/acceptance.test.mjs
 COPY server/sec-edgar-fundamentals.mjs server/sec-edgar-fundamentals.test.mjs ./server/
@@ -308,6 +315,7 @@ COPY --from=runtime-benchmark /app/packages/benchmark-core ./packages/benchmark-
 COPY --from=build /app/scripts/pr-queue.mjs /app/scripts/pr-shadow-admission.mjs ./scripts/
 COPY --from=build /app/contracts/private-provider-query-operations.json ./contracts/private-provider-query-operations.json
 COPY server/founder-access.mjs server/private-knowledge-vault.mjs server/private-knowledge-api.mjs server/blueprint-private-cloud.mjs server/blueprint-commerce.mjs server/historical-analytics-demo.mjs server/learning-inquiry.mjs server/learning-simulator.mjs server/index.mjs server/seo-agent-discovery.mjs server/market.mjs server/market-spot-ingestion.mjs server/spot-provider-wire.mjs server/spot-feed-lifecycle.mjs server/private-market-batch.mjs server/private-market-cache.mjs server/open-source-market-policy.mjs server/ecb-reference-rates.mjs server/auth.mjs server/password-blocklist.mjs server/account-avatar.mjs server/profile-provider-avatar.mjs server/profile-avatar-upload.mjs server/profile-avatar-clamav.mjs server/auth-security.mjs server/subscription-entitlements.mjs server/user-provider-vault.mjs server/user-analysis-bindings.mjs server/provider-query-state.mjs server/private-provider-query.mjs server/kraken-order-dry-run.mjs server/uniswap-trading.mjs server/telegram.mjs server/privacy.mjs server/http-security.mjs server/security-headers.mjs server/api-rate-policy.mjs server/mta-sts.mjs server/well-known.mjs server/scorer-proxy.mjs server/scorer-bus.mjs server/observability.mjs server/cads-observability.mjs server/vocabulary-checkout.mjs server/vocabulary-game.mjs server/select-due-vocabulary.mjs server/vocabulary-quant-pro-index.mjs server/enterprise-trial.mjs server/subscription-checkout.mjs server/cads-marketplace.mjs server/cads-commerce.mjs server/benchmark-runs.mjs server/benchmark-store.mjs server/public-artifact-policy.mjs server/chat-buddy-keys.mjs server/chat-buddy-learn.mjs server/buddy-gemini-byok.mjs ./server/
+COPY server/news-hub-api.mjs server/news-hub-sync.mjs ./server/
 # Render's nonsecret Git commit is a separate, unattested build claim.
 # Never impersonate the GitHub Actions builder or OCI attestation.
 ARG RENDER_GIT_COMMIT

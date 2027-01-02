@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { CATEGORIES, checkIngestSecret, toRow, validateItem } from './news-hub-sync.mjs';
 
 // News Hub API: public reads, poll vote, secret-gated Space/Tier-1 sync.
@@ -39,13 +39,16 @@ async function readJsonBody(req, maxBytes = 256 * 1024) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return null; }
 }
 export function voterHash(ip, userAgent, salt) {
-  return createHash('sha256').update(`${ip}|${userAgent}|${salt}`).digest('hex');
+  return createHmac('sha256', salt).update(JSON.stringify([ip, userAgent])).digest('hex');
 }
 
 export function createNewsHubApi({ env = process.env, fetchImpl = fetch } = {}) {
   const config = dbConfig(env);
+  const voteSecret = typeof env.NEWS_SYNC_SECRET === 'string' && env.NEWS_SYNC_SECRET ? env.NEWS_SYNC_SECRET : null;
   const voteHits = new Map(); // ip -> timestamps, process-local abuse bound
   function voteAllowed(ip, now = Date.now()) {
+    for (const [key, timestamps] of voteHits) if (timestamps.at(-1) <= now - 60_000) voteHits.delete(key);
+    if (!voteHits.has(ip) && voteHits.size >= 10000) return false;
     const hits = (voteHits.get(ip) || []).filter(t => now - t < 60_000);
     if (hits.length >= 10) { voteHits.set(ip, hits); return false; }
     hits.push(now); voteHits.set(ip, hits); return true;
@@ -55,10 +58,9 @@ export function createNewsHubApi({ env = process.env, fetchImpl = fetch } = {}) 
     if (!poll.ok || !Array.isArray(poll.payload) || !poll.payload[0]) return null;
     const votes = await db(fetchImpl, config,
       `/rest/v1/news_hub_poll_votes?select=option_id&poll_id=eq.${encodeURIComponent(poll.payload[0].id)}`);
-    const counts = {};
-    if (votes.ok && Array.isArray(votes.payload)) {
-      for (const v of votes.payload) counts[v.option_id] = (counts[v.option_id] || 0) + 1;
-    }
+    if (!votes.ok || !Array.isArray(votes.payload)) return null;
+    const counts = Object.create(null);
+    for (const v of votes.payload) counts[v.option_id] = (counts[v.option_id] || 0) + 1;
     return { ...poll.payload[0], counts };
   }
   return {
@@ -95,14 +97,15 @@ export function createNewsHubApi({ env = process.env, fetchImpl = fetch } = {}) 
         if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); json(res, 405, { error: 'method_not_allowed' }); return true; }
         const ip = req.socket?.remoteAddress || 'unknown';
         if (!voteAllowed(ip)) { res.setHeader('Retry-After', '60'); json(res, 429, { error: 'rate_limited' }); return true; }
-        if (!config) { json(res, 503, { error: 'poll_unavailable' }); return true; }
+        if (!config || !voteSecret) { json(res, 503, { error: 'poll_unavailable' }); return true; }
         const body = await readJsonBody(req, 4096);
-        const pollId = decodeURIComponent(voteMatch[1]);
+        let pollId;
+        try { pollId = decodeURIComponent(voteMatch[1]); } catch { json(res, 400, { error: 'invalid_poll_id' }); return true; }
         const poll = await activePoll().catch(() => null);
         if (!poll || poll.id !== pollId) { json(res, 404, { error: 'poll_not_found' }); return true; }
         const optionIds = (Array.isArray(poll.options) ? poll.options : []).map(o => o.id ?? o);
         if (!body || !optionIds.includes(body.optionId)) { json(res, 400, { error: 'invalid_option' }); return true; }
-        const hash = voterHash(ip, req.headers['user-agent'] || '', env.NEWS_SYNC_SECRET || 'capital-ai-news-hub');
+        const hash = voterHash(ip, req.headers['user-agent'] || '', voteSecret);
         const insert = await db(fetchImpl, config, '/rest/v1/news_hub_poll_votes', {
           method: 'POST',
           headers: { Prefer: 'return=minimal' },
@@ -131,18 +134,20 @@ export function createNewsHubApi({ env = process.env, fetchImpl = fetch } = {}) 
       if (rows.length) {
         const upsert = await db(fetchImpl, config, '/rest/v1/news_hub_items?on_conflict=dedupe_key', {
           method: 'POST',
-          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+          headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
           body: JSON.stringify(rows),
         }).catch(() => null);
         if (!upsert?.ok) { json(res, 503, { error: 'news_store_unavailable' }); return true; }
-        stored = rows.length;
+        if (!Array.isArray(upsert.payload)) { json(res, 503, { error: 'news_store_unconfirmed' }); return true; }
+        stored = upsert.payload.length;
       }
       if (body.poll?.id && body.poll?.question && Array.isArray(body.poll?.options)) {
-        await db(fetchImpl, config, '/rest/v1/news_hub_polls?on_conflict=id', {
+        const pollWrite = await db(fetchImpl, config, '/rest/v1/news_hub_polls?on_conflict=id', {
           method: 'POST',
-          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify({ id: String(body.poll.id), question: String(body.poll.question), options: body.poll.options, active: true }),
+          headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+          body: JSON.stringify({ id: String(body.poll.id), question: String(body.poll.question), options: body.poll.options, active: false }),
         }).catch(() => null);
+        if (!pollWrite?.ok) { json(res, 503, { error: 'poll_store_unavailable', stored, rejected }); return true; }
       }
       json(res, 200, { ok: true, stored, rejected });
       return true;

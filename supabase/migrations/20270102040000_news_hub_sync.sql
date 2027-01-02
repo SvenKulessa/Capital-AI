@@ -10,12 +10,12 @@ create table if not exists public.news_hub_items (
   opportunity_de text not null,
   published_at date, -- null = Datum unbekannt, never invent
   fetched_at timestamptz not null,
-  status text not null default 'published' check (status in ('draft','published','hidden')),
+  status text not null default 'draft' check (status in ('draft','published','hidden')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create table if not exists public.news_hub_polls (
-  id text primary key, question text not null, options jsonb not null, active boolean not null default true
+  id text primary key, question text not null, options jsonb not null, active boolean not null default false
 );
 create table if not exists public.news_hub_poll_votes (
   id bigint generated always as identity primary key,
