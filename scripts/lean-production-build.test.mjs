@@ -18,6 +18,6 @@ test('CI validation remains mandatory and runtime does not depend on it',()=>{
  assert.match(workflow,/target: ci-validation/);
  assert.match(workflow,/target: build/);
  assert.doesNotMatch(docker,/FROM ci-validation AS|--from=ci-validation/);
- assert.match(stage('runtime'),/sqlite-libs>=3\.54\.1-r1/);
+ assert.match(stage('runtime'),/sqlite-libs>=3\.54\.1-r2(?=')/);
  for(const name of ['scoring-capacity.json','growth-owner-engine-snapshot.json']) assert.ok(stage('runtime').includes(name));
 });
