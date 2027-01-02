@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import { checkAcodeArtifactName, contract, evaluateInteractiveSingleCreateCandidate } from './acode-shared-delivery.mjs';
+import { checkAcopyInvocation, checkAcodeArtifactName, contract, evaluateInteractiveSingleCreateCandidate } from './acode-shared-delivery.mjs';
 
 test('canonical shared target matches owner-approved Drive and Android paths', () => {
   assert.equal(contract.schema, 'CAPITAL_AI_ACODE_SHARED_DELIVERY@1');
@@ -196,4 +196,29 @@ test('Option B 12: background, batch, or autonomous fallback denies; original in
   const root=readFileSync(new URL('../../AGENTS.md',import.meta.url),'utf8');
   assert.match(root,/DRIVE_UPLOAD` HOLD und alle übrigen HOLDs bleiben erhalten/);
   assert.match(root,/Bis dahin gilt Punkt 7 uneingeschränkt/);
+});
+
+// User-facing wrapper syntax only; body semantics/authorization remain separate.
+test('ACOPY direct, diagnostics and canonical heredoc', () => {
+  for (const input of ["acopy git --version","acopy python3 -B /verified/script.py","acopy --probe","acopy --config","acopy sh -c 'printf ok'","acopy sh -s <<'ACODE'\nset -u\nprintf ok\nACODE","acopy sh -s <<'ACODE'\nprintf a | grep a\nACODE\n"]) {
+    assert.equal(checkAcopyInvocation(input).status,'SYNTAX_PASS',input);
+    assert.equal(checkAcopyInvocation(input).execution,'NOT_PROVEN');
+  }
+});
+test('ACOPY malformed, argumentless, piped and ambiguous wrapper forms denied', () => {
+  for (const input of ["acopy","acopy ","git --version | acopy","acopy git --version | acopy","acopy --unknown","acopy --probe extra","acopy git --version; echo fail","acopy git $(echo fail)","acopy sh -s <<'ACODE'\nprint","acopy sh -s <<'ACODE'\nACODE","acopy sh -s <<'ACODE'\nfoo\nACODE\nother","acopy sh -s <<'ACODE'\nACODE\nfoo\nACODE","acopy echo \"unterminated","acopy echo x\x1b","acopy echo a\nacopy echo b","acopy sh -s <<'ACODE'\necho a | acopy\nACODE"]) assert.equal(checkAcopyInvocation(input).status,'BLOCKED',input);
+});
+
+test('ACOPY CLI checks stdin but never executes or echoes supplied text', () => {
+  const file = fileURLToPath(new URL('./acode-shared-delivery.mjs', import.meta.url));
+  const result = spawnSync(process.execPath,[file,'--check-invocation'],{input:'acopy echo synthetic_marker',encoding:'utf8'});
+  assert.equal(result.status,0);
+  assert.match(result.stdout,/ACOPY_SYNTAX=SYNTAX_PASS/);
+  assert.match(result.stdout,/EXECUTION=NOT_PROVEN/);
+  assert.doesNotMatch(result.stdout,/synthetic_marker/);
+  for (const input of ['echo a | acopy','x'.repeat(65537)]) {
+    const blocked=spawnSync(process.execPath,[file,'--check-invocation'],{input,encoding:'utf8'});
+    assert.equal(blocked.status,2);
+    assert.match(blocked.stdout,/ACOPY_SYNTAX=BLOCKED/);
+  }
 });
