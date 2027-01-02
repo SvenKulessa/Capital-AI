@@ -1,6 +1,6 @@
 // CAPITAL_AI_ACODE_SHARED_DELIVERY@2: static name/path and inactive synthetic policy evaluation.
 // No network, filesystem writes, Drive synchronization or script execution.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -8,6 +8,29 @@ import { resolve } from 'node:path';
 export const contract = Object.freeze(JSON.parse(
   readFileSync(new URL('../../.agents/contracts/acode-shared-delivery.json', import.meta.url), 'utf8'),
 ));
+
+// Syntax-only delivery preflight. Does not execute text, grant authority,
+// inspect credentials, or certify heredoc script safety.
+export function checkAcopyInvocation(input) {
+  const deny = reason => ({status:'BLOCKED',reason,execution:'NOT_PROVEN'});
+  const pass = form => ({status:'SYNTAX_PASS',form,execution:'NOT_PROVEN'});
+  if (typeof input !== 'string' || !input || input.length > 65536) return deny('INVALID_INPUT');
+  if (/[\x00-\x08\x0b-\x1f\x7f]/u.test(input)) return deny('CONTROL_CHARACTER');
+  const text = input.endsWith('\n') ? input.slice(0,-1) : input;
+  const lines = text.split('\n');
+  if (/\|\s*acopy(?:\s|$)/u.test(text)) return deny('PIPE_TO_ACOPY');
+  if (lines[0] === "acopy sh -s <<'ACODE'") {
+    if (lines.length < 3 || lines.at(-1) !== 'ACODE' ||
+        lines.slice(1,-1).includes('ACODE') ||
+        !lines.slice(1,-1).some(line=>line.trim())) return deny('INVALID_HEREDOC');
+    return pass('HEREDOC');
+  }
+  if (lines.length !== 1) return deny('MULTILINE_DIRECT');
+  if (text === 'acopy --probe' || text === 'acopy --config') return pass('DIAGNOSTIC');
+  if (!/^acopy +[A-Za-z0-9_./+][A-Za-z0-9_./+-]*(?: +(?:[A-Za-z0-9_./+=:@%,~-]+|'[^'\x00-\x1f]*'|"[^"$`\\\x00-\x1f]*"))* *$/u.test(text))
+    return deny('INVALID_OR_AMBIGUOUS_DIRECT');
+  return pass('DIRECT');
+}
 
 export function checkAcodeArtifactName(filename) {
   if (typeof filename !== 'string' || filename.length > 180 || filename.includes('/') || filename.includes('\\')) {
@@ -102,6 +125,19 @@ export function evaluateInteractiveSingleCreateCandidate(input) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] === '--check-invocation') {
+    // Read a bounded size from stdin; report only result and reason.
+    const buffer = Buffer.alloc(65537);
+    let used = 0, count;
+    while (used < buffer.length && (count = readSync(0, buffer, used, buffer.length-used, null)) > 0) used += count;
+    const input = buffer.subarray(0, used);
+    const checked = process.argv.length === 3 && input.length <= 65536
+      ? checkAcopyInvocation(input.toString('utf8')) : {status:'BLOCKED',reason:'INVALID_INPUT',execution:'NOT_PROVEN'};
+    console.log('ACOPY_SYNTAX=' + checked.status);
+    if (checked.reason) console.log('REASON=' + checked.reason);
+    console.log('EXECUTION=NOT_PROVEN');
+    process.exitCode = checked.status === 'SYNTAX_PASS' ? 0 : 2;
+  } else {
   const checked = checkAcodeArtifactName(process.argv[2]);
   console.log('ACODE_NAME=' + checked.status);
   if (checked.reason) console.log('REASON=' + checked.reason);
@@ -109,4 +145,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   console.log('DRIVE_UPLOAD=NOT_PROVEN');
   console.log('ACODE_SYNC=NOT_PROVEN');
   process.exitCode = checked.status === 'VERIFIED' ? 0 : 2;
+  }
 }
