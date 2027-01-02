@@ -107,6 +107,7 @@ import { inspectChatBuddyKeys } from './chat-buddy-keys.mjs';
 import { createBuddyGeminiByok } from './buddy-gemini-byok.mjs';
 import { createCompanion } from '../shared/vocabulary-companion/gateway.mjs';
 import { learnStatus } from './chat-buddy-learn.mjs';
+import { createNewsHubApi } from './news-hub-api.mjs';
 
 const moduleRoot = path.dirname(fileURLToPath(import.meta.url));
 const defaultRoot = path.resolve(moduleRoot, '../dist');
@@ -545,6 +546,7 @@ export function createApp(root = defaultRoot, options = {}) {
   const profileProviderAvatar = createProfileProviderAvatar({auth,fetchImpl:options.fetchImpl||fetch});
   const buddyGeminiByok = createBuddyGeminiByok({auth,env:runtimeEnv,fetchImpl:options.fetchImpl||fetch});
   const companion = createCompanion({auth,env:runtimeEnv,send:options.fetchImpl||fetch});
+  const newsHubApi = createNewsHubApi({ env: runtimeEnv, fetchImpl: options.fetchImpl || fetch });
   const server = http.createServer({ maxHeaderSize: 8192, requestTimeout: 10000, headersTimeout: 10000, keepAliveTimeout: 5000 }, async (req, res) => {
   let url;
   const requestContext = beginRequest(req);
@@ -625,6 +627,7 @@ export function createApp(root = defaultRoot, options = {}) {
   if (await cadsCommerce.handle(req, res, url, json)) return;
   if (await agentOperationsPilot.handle(req, res, url, json)) return;
   if (await scorerProxy.handle(req, res, url, json, requestContext.requestId)) return;
+  if (await newsHubApi.handle(req, res, url, json)) return;
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return json(res, 405, { error: 'method_not_allowed' }); }
   if (url.pathname === '/healthz') return json(res, 200, { ...health(), buildIdentity, renderGitBuildIdentity, runtimeIdentity });
   if (url.pathname === '/metrics') {

@@ -313,3 +313,20 @@ test('runtime Node license is exact to the digest-pinned base version and upstre
   assert.equal(createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex'),
     '5987b4664195746b91e21677f5b68defebab86fc');
 });
+
+{
+  test('build and runtime retain exact News Hub import closure, tests run offline in CI only',()=>{
+    const root=new URL('../',import.meta.url);
+    const docker=readFileSync(new URL('Dockerfile',root),'utf8');
+    const ignore=readFileSync(new URL('.dockerignore',root),'utf8');
+    const build=docker.split(/^FROM .* AS build-source$/m)[1].split(/^FROM /m)[0];
+    const runtime=docker.split(/^FROM .* AS runtime$/m)[1];
+    const ci=docker.split(/^FROM .* AS ci-validation$/m)[1].split(/^FROM /m)[0];
+    for(const file of ['server/news-hub-api.mjs','server/news-hub-sync.mjs']){
+      assert.ok(ignore.split(/\r?\n/).includes('!'+file));
+      for(const stage of [build,runtime]) assert.ok(stage.split(/\r?\n/).some(line=>line.startsWith('COPY ')&&line.split(/\s+/).includes(file)&&line.endsWith('./server/')));
+    }
+    assert.ok(ci.includes('RUN --network=none node --test server/news-hub-api.test.mjs server/news-hub-sync.test.mjs server/news-ingest/tier1.test.mjs'));
+    assert.ok(!runtime.includes('server/news-hub-api.test.mjs'));
+  });
+}
