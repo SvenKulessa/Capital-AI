@@ -1,0 +1,24 @@
+name: growth-higgsfield-seedance-manual
+
+# Manual only: every run makes one billable Higgsfield generation request.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seedance-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Higgsfield SDK (no package.json change)
+        run: npm install --no-save --no-package-lock @higgsfield/client
+      - name: Run Seedance 2.5 test generation
+        env:
+          HF_CREDENTIALS: ${{ secrets.HIGGSFIELD_API }}
+        run: node scripts/higgsfield-seedance-test.mjs
