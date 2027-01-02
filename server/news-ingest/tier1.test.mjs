@@ -14,7 +14,7 @@ assert.equal(dedupe([item, normalize({ ...gdelt[0], url: 'https://example.de/a' 
 assert.equal(parseArxiv('<entry><id>http://arxiv.org/abs/2601.00001</id><title>Agent\n Models</title><published>2027-01-01T00:00:00Z</published></entry>')[0].url, 'https://arxiv.org/abs/2601.00001');
 assert.equal(parseCrossref({ message: { items: [{ title: ['AI Finance'], URL: 'https://doi.org/10.1/x', published: { 'date-parts': [[2027, 1, 2]] } }] } })[0].publishedAt, '2027-01-02');
 assert.equal(parseEcb({ dataSets: [{ series: { '0:0': {} } }] })[0].source, 'Europäische Zentralbank');
-assert.ok(parseSec({ cik: '0000320193', name: 'Apple Inc.', filings: { recent: { form: ['10-K'], accessionNumber: ['0000320193-27-000001'], primaryDocument: ['a.htm'], filingDate: ['2027-01-02'] } } })[0].url.includes('sec.gov'));
+assert.equal(new URL(parseSec({ cik: '0000320193', name: 'Apple Inc.', filings: { recent: { form: ['10-K'], accessionNumber: ['0000320193-27-000001'], primaryDocument: ['a.htm'], filingDate: ['2027-01-02'] } } })[0].url).hostname, 'www.sec.gov');
 assert.ok(parseWikimedia({ pages: [{ title: 'Künstliche Intelligenz' }] })[0].url.startsWith('https://de.wikipedia.org/wiki/'));
 assert.equal(parseCurrents({ news: [{ title: 'T', url: 'https://example.com/n', published: '2027-01-02 08:00:00' }] })[0].publishedAt, '2027-01-02');
 
@@ -24,13 +24,23 @@ assert.equal(SOURCES.find(s => s.name === 'currents').enabled({}), false);
 assert.equal(SOURCES.find(s => s.name === 'currents').enabled({ CURRENTS_API_KEY: 'x' }), true);
 
 // ingest with fixture fetch, no live network
+const fixtureFor = url => {
+  const host = new URL(url).hostname;
+  switch (host) {
+    case 'api.gdeltproject.org': return { articles: [{ title: 'KI-Agenten Produkt', url: 'https://example.de/g', domain: 'example.de', seendate: '20270102T080000Z' }] };
+    case 'api.crossref.org': return { message: { items: [] } };
+    case 'data-api.ecb.europa.eu': return { dataSets: [{ series: {} }] };
+    case 'data.sec.gov': return { filings: { recent: { form: [] } } };
+    default: return { pages: [] };
+  }
+};
+assert.deepEqual(fixtureFor('https://data.sec.gov.evil.example/'), { pages: [] });
+assert.deepEqual(fixtureFor('https://evil.example/?next=https://data.sec.gov/'), { pages: [] });
+assert.deepEqual(fixtureFor('https://data.sec.gov@evil.example/'), { pages: [] });
+assert.deepEqual(fixtureFor('https://data.sec.gov/submissions/x'), { filings: { recent: { form: [] } } });
 const fakeFetch = async url => ({
   ok: true,
-  json: async () => url.includes('gdelt') ? { articles: [{ title: 'KI-Agenten Produkt', url: 'https://example.de/g', domain: 'example.de', seendate: '20270102T080000Z' }] }
-    : url.includes('crossref') ? { message: { items: [] } }
-    : url.includes('ecb') ? { dataSets: [{ series: {} }] }
-    : url.includes('sec.gov') ? { filings: { recent: { form: [] } } }
-    : { pages: [] },
+  json: async () => fixtureFor(url),
   text: async () => '<feed></feed>',
 });
 const run = await ingestTier1({ fetchImpl: fakeFetch, env: {}, fetchedAt: at });
